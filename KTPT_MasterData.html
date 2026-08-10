@@ -1,0 +1,168 @@
+<style>
+  .ktpt-md-page .section-header {
+    color: #3f4b11;
+    border-bottom-color: #7b8c23;
+  }
+  .ktpt-md-shell {
+    background: #fbfdf2;
+    border: 1px solid #c9d873;
+    border-radius: 8px;
+    padding: 16px;
+  }
+  .ktpt-md-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .ktpt-md-btn {
+    background: #66751d;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 10px 18px;
+    font-weight: 600;
+  }
+  .ktpt-md-btn:hover { background: #505c17; }
+  .ktpt-md-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .ktpt-md-card {
+    background: #fff;
+    border: 1px solid #dce6a1;
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .ktpt-md-card .count {
+    font-size: 26px;
+    font-weight: 700;
+    color: #3f4b11;
+  }
+  .ktpt-status-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+  }
+  .ktpt-status-table th,
+  .ktpt-status-table td {
+    border: 1px solid #d7e5e1;
+    padding: 9px;
+    font-size: 14px;
+  }
+  .ktpt-status-table th {
+    background: #edf3c9;
+    color: #3f4b11;
+  }
+  .ktpt-badge {
+    display: inline-block;
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-weight: 700;
+    font-size: 12px;
+  }
+  .ktpt-badge-ok { background: #d9f4e5; color: #136b3b; }
+  .ktpt-badge-warn { background: #fff0cf; color: #815000; }
+</style>
+
+<div class="ktpt-md-page">
+  <h2 class="section-header">Quản lý Danh mục KT_PT</h2>
+  <div class="ktpt-md-shell">
+    <div class="ktpt-md-actions">
+      <button type="button" id="ktptMdSetupBtn" class="ktpt-md-btn">
+        <i class="fas fa-table me-2"></i>Kiểm tra/Tạo danh mục
+      </button>
+      <span class="text-muted">Giai đoạn này tạo sheet và dữ liệu mặc định. Chức năng sửa/xóa danh mục sẽ triển khai sau.</span>
+    </div>
+    <div id="ktptMdMessage" class="message hidden"></div>
+    <div id="ktptMdSummary" class="ktpt-md-grid"></div>
+    <div id="ktptMdStatus"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  window.KTPT_UI = window.KTPT_UI || {};
+
+  window.KTPT_UI.escapeHtml = window.KTPT_UI.escapeHtml || function(value) {
+    return String(value === undefined || value === null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  };
+
+  window.KTPT_UI.renderFoundationStatus = window.KTPT_UI.renderFoundationStatus || function(containerId, status) {
+    var container = document.getElementById(containerId);
+    if (!container) return;
+    var rows = Array.isArray(status) ? status : [];
+    var esc = window.KTPT_UI.escapeHtml;
+    container.innerHTML = '<table class="ktpt-status-table">' +
+      '<thead><tr><th>Sheet</th><th>Trạng thái</th><th>Số dòng</th><th>Cột còn thiếu</th></tr></thead>' +
+      '<tbody>' + rows.map(function(row) {
+        var missing = row.missingColumns || [];
+        var badge = row.exists && !missing.length
+          ? '<span class="ktpt-badge ktpt-badge-ok">Sẵn sàng</span>'
+          : '<span class="ktpt-badge ktpt-badge-warn">Cần cập nhật</span>';
+        return '<tr><td><strong>' + esc(row.sheetName) + '</strong></td><td>' + badge +
+          '</td><td>' + esc(row.rowCount) + '</td><td>' + esc(missing.join(', ')) + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  };
+
+  function renderSummary(data) {
+    var esc = window.KTPT_UI.escapeHtml;
+    var summary = [
+      { label: 'Cầu cảng', count: (data.cauCang || []).length },
+      { label: 'Loại hàng hóa', count: (data.loaiHangHoa || []).length },
+      { label: 'Loại bố trí', count: (data.loaiBoTri || []).length },
+      { label: 'Nhóm PT khai thác', count: (data.nhomPtKt || []).length }
+    ];
+    var container = document.getElementById('ktptMdSummary');
+    if (!container) return;
+    container.innerHTML = summary.map(function(item) {
+      return '<div class="ktpt-md-card"><div class="count">' + esc(item.count) +
+        '</div><div>' + esc(item.label) + '</div></div>';
+    }).join('');
+  }
+
+  window.initKTPTMasterDataPage = function() {
+    var setupBtn = document.getElementById('ktptMdSetupBtn');
+
+    function loadData() {
+      return window.googleScriptRunPromise('KTPT_getPlanInitData')
+        .then(function(data) {
+          renderSummary(data.masterData || {});
+          window.KTPT_UI.renderFoundationStatus('ktptMdStatus', data.foundationStatus || []);
+        })
+        .catch(function(error) {
+          showMessage('ktptMdMessage', 'Không đọc được danh mục KT_PT: ' + (error.message || error), 'error');
+        });
+    }
+
+    if (setupBtn) {
+      setupBtn.onclick = function() {
+        setLoadingState('ktptMdSetupBtn', 'ktptMdMessage', true, 'Đang kiểm tra/tạo danh mục...');
+        window.googleScriptRunPromise('KTPT_setupFoundationSheets')
+          .then(function(result) {
+            showMessage('ktptMdMessage', result.message || 'Đã hoàn tất kiểm tra danh mục.', 'success');
+            return loadData();
+          })
+          .catch(function(error) {
+            showMessage('ktptMdMessage', 'Không thể tạo danh mục KT_PT: ' + (error.message || error), 'error');
+          })
+          .finally(function() {
+            setLoadingState('ktptMdSetupBtn', 'ktptMdMessage', false);
+          });
+      };
+    }
+
+    loadData();
+  };
+
+  registerViewInit('KTPT_MasterData', window.initKTPTMasterDataPage);
+})();
+</script>

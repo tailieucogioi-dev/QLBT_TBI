@@ -1,0 +1,593 @@
+<!-- ImportData.html -->
+<style>
+/* ═══ TOOLBAR TABS ═══════════════════════════════════════════════ */
+.imp-toolbar {
+    display: flex;
+    background: #d6e8f5;
+    border: 2px solid #7fb3d3;
+    border-radius: 10px;
+    padding: 5px;
+    gap: 4px;
+    margin-bottom: 0;
+    flex-wrap: wrap;
+}
+.imp-tab {
+    flex: 1;
+    min-width: 110px;
+    padding: 9px 12px;
+    border: 2px solid transparent;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    background: transparent;
+    color: #1a5276;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: all .18s;
+    white-space: nowrap;
+}
+.imp-tab i { font-size: 13px; }
+.imp-tab:hover:not(.active) {
+    background: rgba(26,82,118,0.1);
+    border-color: #a8c9e8;
+}
+.imp-tab.active {
+    background: #1a5276;
+    color: #ffffff;
+    font-weight: 600;
+    border-color: #154360;
+    box-shadow: 0 2px 6px rgba(26,82,118,0.35);
+}
+
+/* ═══ WRAPPER NOI TOOLBAR VA NOI DUNG ══════════════════════════ */
+.imp-content-area {
+    border: 2px solid #7fb3d3;
+    border-top: none;
+    border-radius: 0 0 10px 10px;
+    background: #ffffff;
+    padding: 16px;
+}
+
+/* ═══ BOX TIEN DO + KEO THA ══════════════════════════════════════ */
+.imp-box {
+    border: 2px solid #b8d0e8;
+    border-radius: 10px;
+    background: #ffffff;
+    padding: 16px;
+    margin-bottom: 14px;
+}
+.imp-box-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1a5276;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* ═══ PROGRESS BAR ═══════════════════════════════════════════════ */
+.imp-prog-track {
+    height: 6px;
+    background: #dde3ea;
+    border-radius: 3px;
+    margin-bottom: 12px;
+}
+.imp-prog-fill {
+    height: 100%;
+    background: #1a5276;
+    border-radius: 3px;
+    transition: width .35s ease;
+}
+.imp-prog-dots { display: flex; }
+.imp-prog-dot  { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.imp-prog-dot .imp-dot {
+    width: 20px; height: 20px; border-radius: 50%;
+    border: 2px solid #b0bec9;
+    background: #ffffff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; color: #999;
+    transition: all .25s;
+}
+.imp-prog-dot.done .imp-dot  { background: #1a5276; border-color: #1a5276; color: #fff; }
+.imp-prog-dot.active .imp-dot {
+    background: #ffffff; border-color: #1a5276; color: #1a5276;
+    box-shadow: 0 0 0 3px rgba(26,82,118,0.18);
+}
+.imp-prog-dot .imp-dot-lbl {
+    font-size: 12px; color: #999;
+    text-align: center; line-height: 1.3; white-space: nowrap;
+}
+.imp-prog-dot.done .imp-dot-lbl  { color: #1a5276; font-weight: 600; }
+.imp-prog-dot.active .imp-dot-lbl { color: #1a5276; font-weight: 700; }
+
+/* ═══ DROP ZONE ══════════════════════════════════════════════════ */
+.imp-zone {
+    border: 2px dashed #adc8de;
+    border-radius: 8px;
+    padding: 18px 16px;
+    text-align: center;
+    cursor: pointer;
+    background: #f5f9fc;
+    transition: border-color .2s, background .2s;
+}
+.imp-zone:hover, .imp-zone.drag {
+    border-color: #1a5276;
+    background: #e8f1fa;
+}
+
+/* ═══ STRUCT BOX ═════════════════════════════════════════════════ */
+.imp-struct-box {
+    border: 2px solid #7fb3d3;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 12px;
+}
+.imp-struct-head {
+    background: #1a5276;
+    color: #ffffff;
+    padding: 10px 16px;
+    font-size: 14px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.imp-struct-body { padding: 12px; background: #eef4fb; }
+.imp-col-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.imp-col-table th {
+    background: #d4e6f1; color: #154360;
+    padding: 7px 10px; text-align: left; font-weight: 600;
+    border: 1px solid #aed6f1;
+}
+.imp-col-table td { padding: 6px 10px; border: 1px solid #aed6f1; vertical-align: middle; }
+.imp-col-table tr:nth-child(even) td { background: #e8f4fb; }
+
+/* ═══ PREVIEW TABLE ══════════════════════════════════════════════ */
+.imp-preview { max-height: 340px; overflow-y: auto; margin-top: 12px; }
+.imp-preview table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.imp-preview thead th {
+    position: sticky; top: 0; background: #1a5276; color: #fff;
+    padding: 7px 10px; border: 1px solid #154360; font-weight: 500;
+}
+.imp-preview tbody td { padding: 6px 10px; border: 1px solid #dee2e6; }
+.imp-preview tbody tr:nth-child(even) td { background: #f8f9fa; }
+.imp-preview tbody tr.row-error td { background: #ffeaea; }
+
+/* ═══ RESULT ════════════════════════════════════════════════════ */
+.imp-result-ok  { background: #d1e7dd; border-left: 5px solid #28a745; border-radius: 8px; padding: 12px 16px; margin-bottom: 10px; font-size: 14px; }
+.imp-result-err { background: #f8d7da; border-left: 5px solid #dc3545; border-radius: 8px; padding: 12px 16px; margin-bottom: 10px; font-size: 14px; }
+.imp-err-table  { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+.imp-err-table th { background: #842029; color: #fff; padding: 6px 9px; border: 1px solid #6a1921; font-weight: 500; }
+.imp-err-table td { padding: 6px 9px; border: 1px solid #f5c6cb; vertical-align: top; }
+.imp-err-table tr:nth-child(even) td { background: #fde8ea; }
+
+/* ═══ BADGES ════════════════════════════════════════════════════ */
+.badge-req { display:inline-block; font-size:11px; padding:2px 7px; border-radius:8px; background:#f8d7da; color:#842029; font-weight:600; }
+.badge-opt { display:inline-block; font-size:11px; padding:2px 7px; border-radius:8px; background:#d1e7dd; color:#0a3622; font-weight:600; }
+</style>
+
+<div class="container">
+    <div class="dashboard-header-wrapper d-flex justify-content-between align-items-center flex-wrap gap-2" style="margin-bottom:12px;">
+        <h2 class="section-header mb-0" style="font-size:22px;">Nhập dữ liệu từ file</h2>
+        <div id="impGlobalMsg" class="message-inline"></div>
+    </div>
+
+    <div class="imp-toolbar" id="impTabs">
+        <button class="imp-tab active" data-tab="gio"><i class="fas fa-clock"></i>Giờ Hoạt động</button>
+        <button class="imp-tab" data-tab="pt"><i class="fas fa-truck"></i>Phương tiện</button>
+        <button class="imp-tab" data-tab="nv"><i class="fas fa-user"></i>Nhân viên</button>
+        <button class="imp-tab" data-tab="hh"><i class="fas fa-tools"></i>Hư hỏng</button>
+        <button class="imp-tab" data-tab="pc"><i class="fas fa-link"></i>Phân công</button>
+    </div>
+
+    <div class="imp-content-area">
+        <div id="impContent"></div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+function initImportDataPage() {
+    var globalMsg = document.getElementById('impGlobalMsg');
+
+    // ── Cau hinh tung tab ──────────────────────────────────────────────────
+    var TAB_CFG = {
+        gio: {
+            title: 'Gi\u1EDD Ho\u1EA1t \u0111\u1ED9ng Ph\u01B0\u01A1ng ti\u1EC7n',
+            serverFn: 'importHourLogBatch',
+            cols: [
+                { key:'Ma_PT',         label:'Ma_PT',         req:true,  hint:'Ma PT, ton tai trong DM_PT' },
+                { key:'Ngay_Ghi_Nhan', label:'Ngay_Ghi_Nhan', req:true,  hint:'DD/MM/YYYY hoac YYYY-MM-DD' },
+                { key:'Chi_So_Moi',    label:'Chi_So_Moi',    req:true,  hint:'Ch\u1EC9 s\u1ED1 \u0111\u1ED3ng h\u1ED3 (s\u1ED1 nguy\u00EAn)' },
+                { key:'Loai_Ghi_Nhan', label:'Loai_Ghi_Nhan', req:true,  hint:'Cap nhat gio HD dinh ky | Thay moi dong ho gio HD' },
+                { key:'Chi_So_Cu',     label:'Chi_So_Cu',     req:false, hint:'Ch\u1EC9 \u0111i\u1EC1n khi thay \u0111\u1ED3ng h\u1ED3 m\u1EDBi' }
+            ],
+            mapRow: function(r, findCol, headers) {
+                return {
+                    maPt:        String(r[findCol(headers,'Ma_PT')]||'').trim(),
+                    ngayGhiNhan: flexDate(r[findCol(headers,'Ngay_Ghi_Nhan')]),
+                    chiSoMoi:    String(r[findCol(headers,'Chi_So_Moi')]||'').trim(),
+                    loaiGhiNhan: String(r[findCol(headers,'Loai_Ghi_Nhan')]||'C\u1EADp nh\u1EADt gi\u1EDD HD \u0111\u1ECBnh k\u1EF3').trim(),
+                    chiSoCu:     String(r[findCol(headers,'Chi_So_Cu')]||'').trim()
+                };
+            },
+            previewCols: ['Ma_PT','Ngay_Ghi_Nhan','Chi_So_Moi','Loai_Ghi_Nhan','Chi_So_Cu'],
+            previewVal: function(row, col) {
+                var map = { 'Ma_PT':row.maPt,'Ngay_Ghi_Nhan':row.ngayGhiNhan,'Chi_So_Moi':row.chiSoMoi,'Loai_Ghi_Nhan':row.loaiGhiNhan,'Chi_So_Cu':row.chiSoCu };
+                return map[col]||'';
+            },
+            clientCheck: function(row) {
+                if (!row.maPt) return 'M\u00E3 PT tr\u1ED1ng';
+                if (!row.ngayGhiNhan) return 'Ng\u00E0y Ghi Nh\u1EADn tr\u1ED1ng';
+                if (!row.chiSoMoi || isNaN(parseFloat(row.chiSoMoi))) return 'Ch\u1EC9 s\u1ED1 m\u1EDBi kh\u00F4ng h\u1EE3p l\u1EC7';
+                return null;
+            }
+        },
+        pt: {
+            title: 'Ph\u01B0\u01A1ng ti\u1EC7n (DM_PT)',
+            serverFn: 'importEquipmentBatch',
+            cols: [
+                { key:'Ma_PT',    label:'Ma_PT',    req:true,  hint:'Tối đa 10 ký tự' },
+                { key:'Ten_PT',   label:'Ten_PT',   req:true,  hint:'Tên phương tiện' },
+                { key:'Nhom_PT',  label:'Nhom_PT',  req:true,  hint:'Nhóm phương tiện' },
+                { key:'Trang_thai',label:'Trang_thai',req:true, hint:'Hoạt động | Dự phòng | Hư hỏng' },
+                { key:'Model',    label:'Model',    req:false, hint:'' },
+                { key:'So_Seri',  label:'So_Seri',  req:false, hint:'' },
+                { key:'Nam_SX',       label:'Nam_SX',       req:false, hint:'Năm sản xuất (4 chữ số)' },
+                { key:'Nam_Su_Dung',  label:'Nam_Su_Dung',  req:false, hint:'Năm đưa vào sử dụng (để trống = dùng Nam_SX)' }
+            ],
+            mapRow: function(r, findCol, headers) {
+                return {
+                    maPt:      String(r[findCol(headers,'Ma_PT')]||'').trim(),
+                    tenPt:     String(r[findCol(headers,'Ten_PT')]||'').trim(),
+                    nhomPt:    String(r[findCol(headers,'Nhom_PT')]||'').trim(),
+                    trangThai: String(r[findCol(headers,'Trang_thai')]||'Hoạt động').trim(),
+                    model:     String(r[findCol(headers,'Model')]||'').trim(),
+                    soSeri:    String(r[findCol(headers,'So_Seri')]||'').trim(),
+                    namSx:     String(r[findCol(headers,'Nam_SX')]||'').trim(),
+                    namSd:     String(r[findCol(headers,'Nam_Su_Dung')]||'').trim()
+                };
+            },
+            previewCols: ['Ma_PT','Ten_PT','Nhom_PT','Trang_thai','Model','So_Seri','Nam_SX','Nam_Su_Dung'],
+            previewVal: function(row, col) {
+                var map = {'Ma_PT':row.maPt,'Ten_PT':row.tenPt,'Nhom_PT':row.nhomPt,'Trang_thai':row.trangThai,'Model':row.model,'So_Seri':row.soSeri,'Nam_SX':row.namSx,'Nam_Su_Dung':row.namSd};
+                return map[col]||'';
+            },
+            clientCheck: function(row) {
+                if (!row.maPt)             return 'Mã PT trống';
+                if (row.maPt.length > 10)  return 'Mã PT vượt 10 ký tự';
+                if (!row.tenPt)            return 'Tên PT trống';
+                if (!row.nhomPt)           return 'Nhóm PT trống';
+                if (!row.trangThai)        return 'Trạng thái trống';
+                return null;
+            }
+        },
+        nv: {
+            title: 'Nh\u00E2n vi\u00EAn (DM_NV)',
+            serverFn: 'importStaffBatch',
+            cols: [
+                { key:'Ma_NV',    label:'Ma_NV',    req:true,  hint:'T\u1ED1i \u0111a 10 k\u00FD t\u1EF1' },
+                { key:'Ten_NV',   label:'Ten_NV',   req:true,  hint:'H\u1ECD t\u00EAn nh\u00E2n vi\u00EAn' },
+                { key:'Vai_Tro',  label:'Vai_Tro',  req:true,  hint:'Qu\u1EA3n l\u00FD | \u0110i\u1EC1u khi\u1EC3n' },
+                { key:'Chuc_Danh',label:'Chuc_Danh',req:false, hint:'Ch\u1EE9c v\u1EE5 / v\u1ECB tr\u00ED' }
+            ],
+            mapRow: function(r, findCol, headers) {
+                return {
+                    maNv:     String(r[findCol(headers,'Ma_NV')]||'').trim(),
+                    tenNv:    String(r[findCol(headers,'Ten_NV')]||'').trim(),
+                    vaiTro:   String(r[findCol(headers,'Vai_Tro')]||'').trim(),
+                    chucDanh: String(r[findCol(headers,'Chuc_Danh')]||'').trim()
+                };
+            },
+            previewCols: ['Ma_NV','Ten_NV','Vai_Tro','Chuc_Danh'],
+            previewVal: function(row, col) {
+                var map = {'Ma_NV':row.maNv,'Ten_NV':row.tenNv,'Vai_Tro':row.vaiTro,'Chuc_Danh':row.chucDanh};
+                return map[col]||'';
+            },
+            clientCheck: function(row) {
+                if (!row.maNv) return 'M\u00E3 NV tr\u1ED1ng';
+                if (!row.tenNv) return 'T\u00EAn NV tr\u1ED1ng';
+                var vtNorm = normStr(row.vaiTro).replace(/\s+/g,'');
+                if (vtNorm !== 'quanly' && vtNorm !== 'dieukhien') return 'Vai tr\u00F2 ph\u1EA3i l\u00E0 Qu\u1EA3n l\u00FD ho\u1EB7c \u0110i\u1EC1u khi\u1EC3n';
+                return null;
+            }
+        },
+        hh: {
+            title: 'M\u00E3 H\u01B0 h\u1ECFng (DM_HU_HONG)',
+            serverFn: 'importDamageTypeBatch',
+            cols: [
+                { key:'Ma_HH',        label:'Ma_HH',        req:true,  hint:'M\u00E3 h\u01B0 h\u1ECFng' },
+                { key:'Nhom_HH',      label:'Nhom_HH',      req:true,  hint:'Nh\u00F3m h\u01B0 h\u1ECFng' },
+                { key:'Ten_HH',       label:'Ten_HH',       req:true,  hint:'T\u00EAn m\u00F4 t\u1EA3 ng\u1EAFn' },
+                { key:'Mo_Ta_Chi_Tiet',label:'Mo_Ta_Chi_Tiet',req:false,hint:'M\u00F4 t\u1EA3 chi ti\u1EBFt th\u00EAm' }
+            ],
+            mapRow: function(r, findCol, headers) {
+                return {
+                    maHh:        String(r[findCol(headers,'Ma_HH')]||'').trim(),
+                    nhomHh:      String(r[findCol(headers,'Nhom_HH')]||'').trim(),
+                    tenHh:       String(r[findCol(headers,'Ten_HH')]||'').trim(),
+                    moTaChiTiet: String(r[findCol(headers,'Mo_Ta_Chi_Tiet')]||'').trim()
+                };
+            },
+            previewCols: ['Ma_HH','Nhom_HH','Ten_HH','Mo_Ta_Chi_Tiet'],
+            previewVal: function(row, col) {
+                var map = {'Ma_HH':row.maHh,'Nhom_HH':row.nhomHh,'Ten_HH':row.tenHh,'Mo_Ta_Chi_Tiet':row.moTaChiTiet};
+                return map[col]||'';
+            },
+            clientCheck: function(row) {
+                if (!row.maHh)  return 'M\u00E3 HH tr\u1ED1ng';
+                if (!row.nhomHh) return 'Nh\u00F3m HH tr\u1ED1ng';
+                if (!row.tenHh)  return 'T\u00EAn HH tr\u1ED1ng';
+                return null;
+            }
+        },
+        pc: {
+            title: 'Ph\u00E2n c\u00F4ng PT cho NV (PHAN_CONG_PT)',
+            serverFn: 'importAssignmentBatch',
+            cols: [
+                { key:'Ma_NV_Ref', label:'Ma_NV_Ref', req:true,  hint:'Ma nhan vien (phai ton tai trong DM_NV)' },
+                { key:'Ma_PT_Ref', label:'Ma_PT_Ref', req:true,  hint:'Ma phuong tien (phai ton tai trong DM_PT)' }
+            ],
+            mapRow: function(r, findCol, headers) {
+                return {
+                    maNvRef: String(r[findCol(headers,'Ma_NV_Ref')]||'').trim(),
+                    maPtRef: String(r[findCol(headers,'Ma_PT_Ref')]||'').trim()
+                };
+            },
+            previewCols: ['Ma_NV_Ref','Ma_PT_Ref'],
+            previewVal: function(row, col) {
+                var map = {'Ma_NV_Ref':row.maNvRef,'Ma_PT_Ref':row.maPtRef};
+                return map[col]||'';
+            },
+            clientCheck: function(row) {
+                if (!row.maNvRef) return 'M\u00E3 NV tr\u1ED1ng';
+                if (!row.maPtRef) return 'M\u00E3 PT tr\u1ED1ng';
+                return null;
+            }
+        }
+    };
+
+    // ── Trang thai hien tai ────────────────────────────────────────────────
+    var currentTab   = 'gio';
+    var parsedRows   = [];
+    var currentStep  = 1;
+
+    // ── Tab switching ──────────────────────────────────────────────────────
+    // Ham chuan hoa chuoi (xoa dau, lowercase) de so sanh Vai_Tro
+    function normStr(s) {
+        // Thay the chu d-gach TRUOC khi NFD (vi u0111/u0110 khong co canonical decomposition)
+        var r = String(s||'')
+            .replace(/\u0111/g,'d').replace(/\u0110/g,'D')  // d-gach -> d/D
+            .normalize('NFD')                                  // tach dau khoi ky tu
+            .replace(/[\u0300-\u036f]/g,'')                  // xoa dau
+            .toLowerCase();
+        return r;
+    }
+
+    document.getElementById('impTabs').addEventListener('click', function(e) {
+        var tab = e.target.closest('.imp-tab');
+        if (!tab) return;
+        var key = tab.getAttribute('data-tab');
+        if (key === currentTab) return;
+        document.querySelectorAll('.imp-tab').forEach(function(t){ t.classList.remove('active'); });
+        tab.classList.add('active');
+        currentTab = key;
+        parsedRows = [];
+        renderStep1();
+    });
+
+    // ── Utility: flexDate ──────────────────────────────────────────────────
+    function flexDate(v) {
+        if (!v) return '';
+        var s = String(v).trim();
+        var m1 = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+        if (m1) return m1[3]+'-'+m1[2].padStart(2,'0')+'-'+m1[1].padStart(2,'0');
+        if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.substring(0,10);
+        var d = new Date(s);
+        if (!isNaN(d.getTime())) return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+        return s;
+    }
+
+    // ── findCol: tim ten cot linh hoat ────────────────────────────────────
+    function findCol(headers, key) {
+        var norm = function(s){
+            // Bo dau tieng Viet, lowercase, xoa _ va space
+            return normStr(s).replace(/\s+/g,'');
+        };
+        var kn = norm(key);
+        for (var i=0; i<headers.length; i++) {
+            if (norm(headers[i]) === kn) return headers[i];
+        }
+        // Thu khop chinh xac (co phan biet case)
+        if (headers.indexOf(key) !== -1) return key;
+        return null; // Khong tim thay - tra ve null
+    }
+
+    // ── Render thanh tien do ──────────────────────────────────────────────
+    function stepHtml(active) {
+        var labels = ['Ch\u1ECDn file','Ki\u1EC3m tra d\u1EEF li\u1EC7u','X\u00E1c nh\u1EADn','K\u1EBFt qu\u1EA3'];
+        var pct    = ['25%','50%','75%','100%'][active-1];
+        var html   = '<div class="imp-prog-track"><div class="imp-prog-fill" style="width:'+pct+'"></div></div>';
+        html += '<div class="imp-prog-dots">';
+        for (var i=1;i<=4;i++) {
+            var cls = i < active ? 'done' : (i===active ? 'active' : '');
+            var num = i < active ? '\u2713' : String(i);
+            html += '<div class="imp-prog-dot '+cls+'">';
+            html += '<div class="imp-dot">'+num+'</div>';
+            html += '<div class="imp-dot-lbl">'+labels[i-1]+'</div>';
+            html += '</div>';
+        }
+        html += '</div>';
+        return html;
+    }
+
+    function renderStep1() {
+        currentStep = 1;
+        var cfg = TAB_CFG[currentTab];
+        var colRows = cfg.cols.map(function(c){
+            return '<tr><td><code>'+c.key+'</code></td>'
+                 + '<td>'+(c.req?'<span class="badge-req">B\u1EAFt bu\u1ED9c</span>':'<span class="badge-opt">T\u00F9y ch\u1ECDn</span>')+'</td>'
+                 + '<td style="color:var(--color-text-secondary);font-size:12px;">'+c.hint+'</td></tr>';
+        }).join('');
+
+        document.getElementById('impContent').innerHTML =
+            // Khung 1: Tien do + Keo tha
+            '<div class="imp-box">'
+            + '<div class="imp-box-title"><i class="fas fa-tasks"></i>Ti\u1EBFn \u0111\u1ED9 th\u1EF1c hi\u1EC7n</div>'
+            + stepHtml(1)
+            + '<div style="height:12px;"></div>'
+            + '<div class="imp-zone" id="dropZone">'
+            + '<i class="fas fa-cloud-upload-alt" style="font-size:22px;color:#1a5276;display:block;margin-bottom:6px;"></i>'
+            + '<p style="font-size:13px;font-weight:500;margin:0 0 3px;">K\u00E9o th\u1EA3 file v\u00E0o \u0111\u00E2y ho\u1EB7c nh\u1EA5p \u0111\u1EC3 ch\u1ECDn</p>'
+            + '<p style="font-size:11px;color:var(--color-text-secondary);margin:0;">H\u1ED7 tr\u1EE3: CSV (.csv) v\u00E0 Excel (.xlsx, .xls)</p>'
+            + '<input type="file" id="fileInput" accept=".csv,.xlsx,.xls" style="display:none;">'
+            + '</div>'
+            + '</div>'
+            // Khung 2: Cau truc file
+            + '<div class="imp-struct-box">'
+            + '<div class="imp-struct-head"><i class="fas fa-table"></i>C\u1EA5u tr\u00FAc file: '+cfg.title+'</div>'
+            + '<div class="imp-struct-body"><table class="imp-col-table">'
+            + '<thead><tr><th>T\u00EAn c\u1ED9t</th><th>B\u1EAFt bu\u1ED9c</th><th>M\u00F4 t\u1EA3 / V\u00ED d\u1EE5</th></tr></thead>'
+            + '<tbody>'+colRows+'</tbody></table></div></div>';
+
+        // Gan events
+        var dz = document.getElementById('dropZone');
+        var fi = document.getElementById('fileInput');
+        dz.addEventListener('click', function(e){ if(e.target===dz||e.target.tagName!=='INPUT') fi.click(); });
+        dz.addEventListener('dragover',function(e){e.preventDefault();dz.classList.add('drag');});
+        dz.addEventListener('dragleave',function(){dz.classList.remove('drag');});
+        dz.addEventListener('drop',function(e){e.preventDefault();dz.classList.remove('drag');handleFile(e.dataTransfer.files[0]);});
+        fi.addEventListener('change',function(){if(this.files[0])handleFile(this.files[0]);});
+    }
+
+    function handleFile(file) {
+        if (!file) return;
+        var ext = file.name.split('.').pop().toLowerCase();
+        if (['csv','xlsx','xls'].indexOf(ext)===-1){showMessage(globalMsg.id,'Ch\u1EC9 h\u1ED7 tr\u1EE3 file CSV, XLSX, XLS.','error');return;}
+        showMessage(globalMsg.id,'<span style="font-size:12px;"><i class="fas fa-spinner fa-spin me-1"></i> \u0110ang \u0111\u1ECDc file...</span>','info');
+        var reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                var wb = XLSX.read(e.target.result, {type:'array', cellDates:true});
+                var ws = wb.Sheets[wb.SheetNames[0]];
+                var raw = XLSX.utils.sheet_to_json(ws, {defval:'', raw:false});
+                if (!raw||!raw.length){showMessage(globalMsg.id,'File tr\u1ED1ng ho\u1EB7c kh\u00F4ng \u0111\u1ECDc \u0111\u01B0\u1EE3c.','error');return;}
+                var headers = Object.keys(raw[0]);
+                var cfg = TAB_CFG[currentTab];
+                parsedRows = raw.map(function(r,i){
+                    var row = cfg.mapRow(r, findCol, headers);
+                    row._row = i+2;
+                    row._err = cfg.clientCheck(row);
+                    return row;
+                }).filter(function(r){
+                    // 1. Loai hang trong hoan toan
+                    var hasData = Object.keys(r).some(function(k){
+                        return k!=='_row' && k!=='_err' && String(r[k]||'').trim()!=='';
+                    });
+                    if (!hasData) return false;
+                    // 2. Loai hang tieu de: neu tat ca gia tri deu la ten cot -> la header row
+                    var cfg2 = TAB_CFG[currentTab];
+                    // Tap gia tri ten cot da chuan hoa
+                    var colKeySet = {};
+                    cfg2.cols.forEach(function(c){ colKeySet[normStr(c.key).replace(/\s/g,'')] = true; });
+                    // Lay tat ca gia tri co trong row (tru _row, _err)
+                    var rowVals = Object.keys(r).filter(function(k){ return k!=='_row'&&k!=='_err'; })
+                                         .map(function(k){ return normStr(String(r[k]||'')).replace(/\s/g,''); })
+                                         .filter(function(v){ return v; });
+                    // Neu co it nhat 1 gia tri va tat ca deu la ten cot -> la header
+                    if (rowVals.length > 0 && rowVals.every(function(v){ return colKeySet[v]; })) return false;
+                    return true;
+                });
+                showMessage(globalMsg.id,'','');
+                renderStep2();
+            } catch(err){showMessage(globalMsg.id,'\u0110\u1ECDc file th\u1EA5t b\u1EA1i: '+err.message,'error');}
+        };
+        reader.readAsArrayBuffer(file);
+    }
+
+    function renderStep2() {
+        currentStep = 2;
+        var cfg = TAB_CFG[currentTab];
+        var okCount  = parsedRows.filter(function(r){return !r._err;}).length;
+        var errCount = parsedRows.length - okCount;
+
+        var thHtml = cfg.previewCols.map(function(c){return '<th>'+c+'</th>';}).join('') + '<th>TT</th>';
+        var tbHtml = parsedRows.map(function(r){
+            var tds = cfg.previewCols.map(function(c){return '<td>'+cfg.previewVal(r,c)+'</td>';}).join('');
+            var status = r._err
+                ? '<span style="color:#A32D2D;font-size:11px;">\u26A0 '+r._err+'</span>'
+                : '<span style="color:#27500A;font-size:11px;">\u2713 OK</span>';
+            return '<tr class="'+(r._err?'row-error':'')+'">' + tds + '<td>'+status+'</td></tr>';
+        }).join('');
+
+        document.getElementById('impContent').innerHTML =
+            '<div class="imp-box">'
+            + stepHtml(2)
+            + '<div style="height:10px;"></div>'
+            + '<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">'
+            + '<span style="font-size:13px;"><strong>'+parsedRows.length+'</strong> d\u00F2ng | '
+            + '<span style="color:#27500A;font-weight:500;">'+okCount+' h\u1EE3p l\u1EC7</span>'
+            + (errCount?' | <span style="color:#A32D2D;font-weight:500;">'+errCount+' l\u1ED7i</span>':'')
+            + '</span>'
+            + '<div class="d-flex gap-2">'
+            + '<button class="btn btn-outline-secondary btn-sm" id="btnBack"><i class="fas fa-arrow-left me-1"></i>\u0110\u1ED5i file</button>'
+            + '<button class="btn btn-primary btn-sm" id="btnConfirm"'+(okCount===0?' disabled':'')+'><i class="fas fa-check me-1"></i>X\u00E1c nh\u1EADn import ('+okCount+' d\u00F2ng)</button>'
+            + '</div></div>'
+            + '<div class="imp-preview"><table><thead><tr>'+thHtml+'</tr></thead><tbody>'+tbHtml+'</tbody></table></div>'
+            + '</div>';
+
+        document.getElementById('btnBack').onclick = function(){parsedRows=[];renderStep1();showMessage(globalMsg.id,'','');};
+        document.getElementById('btnConfirm').onclick = doImport;
+    }
+
+    async function doImport() {
+        var cfg = TAB_CFG[currentTab];
+        var goodRows = parsedRows.filter(function(r){return !r._err;});
+        if (!goodRows.length) return;
+        currentStep = 3;
+        document.getElementById('btnConfirm').disabled = true;
+        showMessage(globalMsg.id,'<span style="font-size:12px;"><i class="fas fa-spinner fa-spin me-1"></i> Dang import '+goodRows.length+' d\u00F2ng...</span>','info');
+        try {
+            // Xoa _row, _err truoc khi gui len server
+            var cleanRows = goodRows.map(function(r){
+                var c = {}; for (var k in r){ if(k!=='_row'&&k!=='_err') c[k]=r[k]; } return c;
+            });
+            var result = await window.googleScriptRunPromise(cfg.serverFn, cleanRows);
+            showMessage(globalMsg.id,'','');
+            renderStep4(result);
+        } catch(e) {
+            showMessage(globalMsg.id,'\u0110\u00E3 c\u00F3 l\u1ED7i t\u1EEB server: '+e.message,'error');
+            document.getElementById('btnConfirm') && (document.getElementById('btnConfirm').disabled=false);
+            currentStep=2;
+        }
+    }
+
+    function renderStep4(result) {
+        currentStep = 4;
+        var html = stepHtml(4);
+        if (result.imported > 0)
+            html += '<div class="imp-result-ok"><strong><i class="fas fa-check-circle me-2"></i>Thanh cong: '+result.imported+' d\u00F2ng \u0111\u00E3 import th\u00E0nh c\u00F4ng</strong></div>';
+        if (result.errors && result.errors.length) {
+            html += '<div class="imp-result-err"><strong><i class="fas fa-times-circle me-2"></i>'+result.errors.length+' d\u00F2ng b\u1ECF qua do l\u1ED7i:</strong>'
+                 + '<table class="imp-err-table mt-2"><thead><tr><th>Dong</th><th>Ma</th><th>Ly do</th></tr></thead><tbody>';
+            result.errors.forEach(function(e){html+='<tr><td>'+e.row+'</td><td>'+e.ma+'</td><td>'+e.reason+'</td></tr>';});
+            html += '</tbody></table></div>';
+        }
+        if (!result.imported && (!result.errors||!result.errors.length))
+            html += '<div class="imp-result-err"><strong>Khong co dong nao duoc import.</strong></div>';
+        html += '<button class="btn btn-primary mt-3" id="btnMore"><i class="fas fa-redo me-1"></i>Import th\u00EAm file</button>';
+        document.getElementById('impContent').innerHTML = html;
+        document.getElementById('btnMore').onclick = function(){parsedRows=[];renderStep1();showMessage(globalMsg.id,'','');};
+    }
+
+    // Khoi tao
+    renderStep1();
+}
+registerViewInit('ImportData', initImportDataPage);
+</script>

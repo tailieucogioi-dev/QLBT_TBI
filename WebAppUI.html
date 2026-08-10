@@ -1,0 +1,2436 @@
+<!DOCTYPE html>
+<html> 
+<head>
+    <base target="_top">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <!-- THÊM CÁC DÒNG NÀY ĐỂ TÍCH HỢP BOOTSTRAP 5 CSS VÀ FONT AWESOME -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+    <!-- THÊM: Select2 CSS (Cần cho Mã HH Multi-select) -->
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    
+    <!-- THÊM DATATABLES CSS (Cần cho các Báo cáo và Quản lý Danh mục)-->
+    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
+    
+    <!-- THÊM JQUERY (CẦN CHO DATATABLES) -->
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+
+    <!-- THÊM DATATABLES JS -->
+    <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+    
+    <!-- THÊM: Select2 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <!-- KẾT THÚC THÊM BOOTSTRAP 5 CSS VÀ FONT AWESOME -->
+  <style>
+    
+    /* Reset và Font cơ bản - Bootstrap đã lo phần lớn */
+    body { 
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+        margin: 0; 
+        padding: 0; 
+        background-color: #f0f2f5; 
+        color: #333;  
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: flex; /* Dùng flexbox cho toàn bộ body */
+        flex-direction: column; /* Sắp xếp các phần tử theo cột */
+    }
+
+    /* Navbar - Giữ cấu trúc HTML gốc, chỉ điều chỉnh CSS */
+    .navbar {
+        background-color: #004085; /* MÀU XANH ĐẬM HƠN (như màu cũ của menu-header) */
+        color: white;
+        padding: 15px 30px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    .navbar h1 { margin: 0; font-size: 24px; }
+    .navbar-user-info { 
+        font-size: 14px; 
+        display: flex; /* Để căn chỉnh tên và nút đăng xuất */
+        align-items: center;
+    }
+    .navbar-user-info button {
+        background-color: #007bff;
+        color: white;
+        border: none;
+        padding: 8px 15px;
+        border-radius: 5px;
+        cursor: pointer;
+        margin-left: 15px;
+        transition: background-color 0.3s ease;
+    }
+    .navbar-user-info button:hover { background-color: #004085; }
+
+    /* Main Container */
+    .main-container {
+        display: flex;
+        flex-grow: 1; /* Cho phép nó mở rộng để chiếm hết không gian còn lại */
+        min-height: calc(100vh - 70px); /* Adjust based on navbar height */
+        min-height: calc(100dvh - 70px);
+    }
+
+    /* Sidebar */
+    .sidebar {
+        width: 250px;
+        min-width: 250px;
+        flex-shrink: 0;
+        background-color: #f8f9fa;
+        padding: 20px;
+        box-shadow: 2px 0 5px rgba(0, 0, 0, 0.05);
+        overflow-y: auto;
+    }
+    .sidebar ul { 
+        list-style: none; 
+        padding: 0; 
+        margin: 0; 
+    }
+    .sidebar li { 
+        margin-bottom: 10px; 
+    }
+    .sidebar a {
+        display: block;
+        padding: 10px 15px;
+        background-color: #e9ecef;
+        color: #333;
+        text-decoration: none;
+        border-radius: 5px;
+        transition: background-color 0.3s ease, color 0.3s ease;
+        display: flex; /* Để căn chỉnh icon và text */
+        align-items: center;
+    }
+    .sidebar a i { /* Style cho icon */
+        margin-right: 10px;
+    }
+    .sidebar a:hover, .sidebar a.active {
+        background-color: #007bff;
+        color: white;
+    }
+    /* Ẩn sidebar trên mobile mặc định */
+    .sidebar.hidden-mobile {
+         display: none !important;
+    }
+
+    /* Content Area */
+    .content-area {
+        flex-grow: 1;
+        padding: 30px;
+        background-color: white;
+        overflow-x: hidden;
+    }
+
+    /* Headers */
+    .section-header {
+        font-size: 22px;
+        color: #0056b3;
+        margin-bottom: 20px;
+        border-bottom: 2px solid #0056b3;
+        padding-bottom: 10px;
+    }
+    h3 {
+        color: #0056b3;
+        border-bottom: 2px solid #007bff;
+        padding-bottom: 10px;
+        margin-top: 30px;
+        margin-bottom: 20px;
+        font-size: 20px;
+    }
+
+    /* Form Elements - Sử dụng các class Bootstrap cơ bản */
+    .form-group { 
+        margin-bottom: 15px; 
+    }
+    label { 
+        display: block; 
+        margin-bottom: 5px; 
+        font-weight: bold; 
+        color: #555; 
+    }
+    input[type="text"], input[type="date"], input[type="datetime-local"], input[type="number"], textarea, select {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #ced4da;
+        border-radius: 5px;
+        box-sizing: border-box;
+        font-size: 15px;
+        /* Thêm class form-control của Bootstrap */
+        /* Các thuộc tính này sẽ được Bootstrap CSS áp dụng */
+    }
+    textarea { 
+        resize: vertical; 
+        min-height: 80px; 
+    }
+
+    /* Buttons - Sử dụng các class Bootstrap cơ bản */
+    .btn-primary, .btn-success, .btn-danger, .btn-info { 
+        border: none; 
+        padding: 12px 25px; 
+        border-radius: 5px; 
+        cursor: pointer; 
+        font-size: 16px; 
+        transition: background-color 0.3s ease; 
+        margin-right: 10px; 
+        margin-top: 5px;
+        /* Các thuộc tính này sẽ được Bootstrap CSS áp dụng */
+    }
+    .btn-primary { background-color: #007bff; color: white; }
+    .btn-primary:hover { background-color: #0056b3; }
+    .btn-success { background-color: #28a745; color: white; }
+    .btn-success:hover { background-color: #218838; }
+    .btn-danger { background-color: #dc3545; color: white; }
+    .btn-danger:hover { background-color: #c82333; }
+    .btn-info { background-color: #17a2b8; color: white; }
+    .btn-info:hover { background-color: #138496; }
+
+    /* Messages - Sử dụng các class Bootstrap alert */
+    .message { 
+        margin-top: 15px; 
+        padding: 10px; 
+        border-radius: 5px; 
+        /* Các thuộc tính này sẽ được Bootstrap CSS áp dụng */
+    }
+    .message.success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    .message.error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    .message.info { background-color: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+    .hidden { 
+        display: none !important; /* Quan trọng để đảm bảo ẩn */
+    }
+
+    /* Login Container - Điều chỉnh để trở lại vị trí cũ */
+    .login-container {
+        position: absolute; /* Giữ absolute để căn giữa trong body */
+        top: 30%; /* ĐẨY LÊN TRÊN 2 HÀNG (từ 40% xuống 30%) */
+        left: 50%;
+        transform: translate(-50%, -50%);
+        
+        max-width: 400px; /* Giữ chiều rộng cũ */
+        padding: 40px; 
+        background-color: #ffffff; 
+        border-radius: 12px; 
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2); 
+        text-align: center;
+        border-top: 5px solid #007bff; 
+        z-index: 10; 
+    }
+    .login-container h2 {
+        color: #0056b3;
+        margin-bottom: 25px;
+        font-size: 24px;
+    }
+    .login-container .btn-primary {
+        width: 100%;
+        margin-top: 15px;
+    }
+
+    /* Table styles - Sử dụng các class Bootstrap cơ bản */
+    .data-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    .data-table th, .data-table th {
+        border: 1px solid #dee2e6;
+        padding: 10px;
+        text-align: left;
+        font-size: 14px;
+    }
+    .data-table th { background-color: #e9ecef; font-weight: bold; color: #495057; }
+    .data-table tbody tr:nth-child(even) { background-color: #f8f9fa; }
+    .data-table tbody tr:hover { background-color: #e2e6ea; cursor: pointer; }
+    .data-table tbody tr.active { 
+        background-color: #e2e6ea !important; /* Nổi bật dòng được chọn */
+    }
+
+    .report-filter-area {
+        background-color: #f0f2f5;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        border: 1px solid #e9ecef;
+        display: flex; 
+        flex-wrap: wrap; 
+        gap: 15px; 
+        align-items: flex-end; 
+    }
+    .report-filter-area .form-group {
+        flex: 1 1 auto; 
+        min-width: 180px; 
+        margin-bottom: 0; 
+    }
+    .report-filter-area .btn-primary {
+        flex-shrink: 0; 
+        margin-top: 0; 
+        margin-right: 0; 
+    }
+    
+    @media screen and (max-width: 768px) {
+        .navbar {
+            flex-direction: column;
+            align-items: flex-start;
+            padding: 10px 15px;
+        }
+        .navbar h1 {
+            font-size: 20px;
+            margin-bottom: 10px;
+        }
+        .navbar-user-info {
+            width: 100%;
+            text-align: right;
+        }
+        .navbar-user-info button {
+            margin-left: 0;
+            margin-top: 5px;
+        }
+        .main-container {
+            flex-direction: column; 
+            min-height: calc(100vh - 120px); 
+        }
+        .sidebar {
+            width: 100%;
+            min-width: unset;
+            height: auto;
+            order: 2; 
+            padding: 10px 15px;
+        }
+        .sidebar.hidden-mobile {
+            display: none; 
+        }
+        .content-area {
+            order: 1; 
+            padding: 15px;
+        }
+        .sidebar a {
+            padding: 8px 10px;
+            font-size: 14px;
+        }
+        .section-header {
+            font-size: 20px;
+            margin-bottom: 15px;
+        }
+        h3 {
+            font-size: 18px;
+            margin-top: 20px;
+            margin-bottom: 15px;
+        }
+        input[type="text"], input[type="date"], input[type="datetime-local"], input[type="number"], textarea, select {
+            padding: 10px; 
+            font-size: 16px;
+        }
+        .btn-primary, .btn-success, .btn-danger, .btn-info {
+            padding: 12px 20px; 
+            font-size: 16px;
+            width: 100%; 
+            margin-right: 0;
+            margin-bottom: 10px;
+        }
+
+        /* Responsive tables for small screens */
+        .data-table-wrapper {
+            overflow-x: auto; 
+            width: 100%;
+            margin-top: 20px;
+        }
+        .data-table {
+            width: 100%;
+            min-width: 600px; 
+        }
+        .data-table th, .data-table td {
+            padding: 8px;
+        }
+        /* Login container trên mobile */
+        .login-container {
+            max-width: 90%; 
+            padding: 1.5rem;
+        }
+    }
+    /* Nút toggle sidebar */
+    .sidebar-toggle-button {
+        display: none; 
+        background-color: #007bff;
+        color: white;
+        border: none;
+        padding: 10px 15px;
+        border-radius: 5px;
+        cursor: pointer;
+        margin: 10px; 
+    }
+    @media screen and (max-width: 768px) {
+        .sidebar-toggle-button {
+            display: block; 
+        }
+    }
+    body.mobile-operator-mode .content-area {
+        background: linear-gradient(180deg, #f4f8ff 0%, #ffffff 22%);
+    }
+    body.mobile-operator-mode .navbar {
+        padding-bottom: 12px;
+    }
+    body.mobile-operator-mode .sidebar-toggle-button {
+        border-radius: 999px;
+        padding: 10px 16px;
+        box-shadow: 0 8px 18px rgba(0, 123, 255, 0.18);
+    }
+    body.operator-no-sidebar .sidebar {
+        display: none !important;
+    }
+    body.operator-no-sidebar .sidebar-toggle-button {
+        display: none !important;
+    }
+    body.operator-no-sidebar .main-container {
+        display: block;
+    }
+    body.operator-no-sidebar .content-area {
+        width: 100%;
+        max-width: 100%;
+        padding: 28px 32px;
+    }
+    body.login-screen .sidebar,
+    body.login-screen .sidebar-toggle-button {
+        display: none !important;
+    }
+    body.login-screen .main-container {
+        display: block;
+        min-height: calc(100dvh - 70px);
+    }
+    body.login-screen .content-area {
+        width: 100%;
+        max-width: 100%;
+        min-height: calc(100dvh - 70px);
+        padding: 18px 14px 24px;
+        background: linear-gradient(180deg, #f4f7fc 0%, #ffffff 24%);
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        position: relative;
+    }
+    body.login-screen .login-container {
+        position: relative;
+        top: auto;
+        left: auto;
+        transform: none;
+        width: min(400px, 100%);
+        margin: 48px auto 0;
+    }
+    @media screen and (max-width: 768px) {
+        body.operator-no-sidebar .content-area {
+            padding: 14px 12px 18px;
+        }
+        body.login-screen .content-area {
+            padding: 16px 10px 24px;
+            min-height: calc(100dvh - 64px);
+            align-items: flex-start;
+        }
+        body.login-screen .login-container {
+            width: min(92vw, 420px);
+            margin-top: 28px;
+        }
+    }
+    body.mobile-landscape .navbar {
+        flex-direction: row;
+        align-items: center;
+        padding: 8px 14px;
+    }
+    body.mobile-landscape .navbar h1 {
+        font-size: 18px;
+        margin-bottom: 0;
+    }
+    body.mobile-landscape .navbar-user-info {
+        width: auto;
+        text-align: right;
+    }
+    body.mobile-landscape .main-container {
+        min-height: calc(100dvh - 58px);
+    }
+    body.mobile-landscape .content-area,
+    body.mobile-landscape.operator-no-sidebar .content-area {
+        padding: 12px 16px 18px;
+    }
+    body.mobile-landscape .container {
+        max-width: 100%;
+    }
+    @media screen and (max-width: 992px) and (orientation: landscape) {
+        .navbar {
+            flex-direction: row;
+            align-items: center;
+        }
+        .navbar h1 {
+            margin-bottom: 0;
+        }
+        .navbar-user-info {
+            width: auto;
+            text-align: right;
+        }
+        body.operator-no-sidebar .content-area {
+            padding: 12px 16px 18px;
+        }
+    }
+    /* Thêm CSS cho mục chính */
+    .sidebar .menu-header {
+        background-color: #004085; 
+        color: white;
+        font-weight: bold;
+        padding: 12px 15px; 
+        margin-top: 10px;
+        margin-bottom: 0;
+        border-radius: 5px 5px 0 0;
+        cursor: pointer;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .sidebar .menu-header:hover {
+        background-color: #0056b3;
+    }
+    /* Điều chỉnh lại mục con */
+    .sidebar ul ul {
+        border-top: none;
+        padding: 5px 0 10px 0;
+        background-color: #f0f2f5; 
+        border-radius: 0 0 5px 5px;
+    }
+    .sidebar ul ul a {
+        padding: 8px 15px 8px 30px; 
+        background-color: transparent;
+        color: #333;
+    }
+    .sidebar ul ul a:hover, .sidebar ul ul a.active {
+        background-color: #e9ecef;
+        color: #007bff;
+    }
+    /* Điều chỉnh lại mục chính (Dashboard, Bắt đầu, Kết thúc) */
+    .sidebar li a {
+        margin-bottom: 5px;
+    }
+    .sidebar li:has(.menu-header) {
+        margin-bottom: 0; 
+    }
+    /* Dashboard Card Styles (MỚI) */
+    .dashboard-cards {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 20px;
+        margin-bottom: 30px;
+        max-width: 1200px;    
+    }
+    .card {
+        flex: 1 1 200px; 
+        background-color: #fff;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+        border-left: 5px solid;
+    }
+    .card-title {
+        font-size: 16px;
+        color: #6c757d;
+        margin-bottom: 10px;
+    }
+    .card-value {
+        font-size: 32px;
+        font-weight: bold;
+    }
+    .card.red { border-left-color: #dc3545; }
+    .card.blue { border-left-color: #007bff; }
+    .card.green { border-left-color: #28a745; }
+    .card.orange { border-left-color: #ffc107; }
+
+    /* Context Menu & Modal CSS (đã có từ trước, đảm bảo tương thích) */
+    .context-menu {
+        position: fixed;
+        z-index: 1000;
+        background-color: #fff;
+        border: 1px solid #ccc;
+        box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.2);
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        min-width: 200px;
+        border-radius: 4px;
+        overflow: hidden;
+    }
+    .context-menu li {
+        padding: 8px 12px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: background-color 0.1s;
+    }
+    .context-menu li:hover {
+        background-color: #007bff;
+        color: white;
+    }
+    .context-menu .separator {
+        height: 1px;
+        background-color: #eee;
+        margin: 4px 0;
+    }
+    .context-trigger-cell-nk { /* sử dung: BreakdownReport.htlm và trùng với PlannedRepairStatus.htlm*/
+        cursor: context-menu; 
+        font-weight: bold;
+        color: #0056b3 !important; 
+        text-decoration: underline dotted;
+    }
+    .context-trigger-cell { /* sử dung: ManageEquipment,ManageStaff,ManageDamage, ManageAssignment.htlm */
+        cursor: context-menu; 
+        font-weight: bold;
+        color: #0056b3 !important; 
+        text-decoration: underline dotted;
+    }
+    .data-table td.ma-nk-cell { /* không có các file khác*/
+        cursor: context-menu; 
+        font-weight: bold;
+        color: #007bff;
+    }
+    .modal.hidden {
+        display: none !important;
+    }
+    .modal { 
+      position: fixed; 
+      z-index: 1001; 
+      left: 0; 
+      top: 0; 
+      width: 100%; 
+      height: 100%; 
+      overflow: auto; 
+      background-color: rgba(0,0,0,0.4); 
+      display: flex; 
+      align-items: flex-start; /* Căn chỉnh lên phía trên */
+      justify-content: center; /* Căn giữa ngang */
+    }
+    .modal-content { 
+      background-color: #fefefe; 
+      margin-top: 50px; /* Khoảng cách 50px từ đỉnh màn hình */
+      margin-bottom: 50px; /* Khoảng cách dưới (nếu nội dung dài) */
+      margin-left: auto;   /* Căn giữa ngang */
+      margin-right: auto;  /* Căn giữa ngang */
+      padding: 20px; 
+      border: 1px solid #888; 
+      width: 90%; 
+      max-width: 600px; 
+      border-radius: 8px; 
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2); 
+      position: relative; 
+    }
+    .close-button { 
+        color: #aaa; 
+        font-size: 28px; 
+        font-weight: bold; 
+        position: absolute; 
+        top: 10px;
+        right: 15px;
+        cursor: pointer; 
+    }
+    .close-button:hover, .close-button:focus { 
+        color: black; 
+        text-decoration: none; 
+    }
+    .modal-details-section {
+        margin-bottom: 15px;
+        padding: 10px;
+        background-color: #f8f9fa;
+        border-radius: 5px;
+        border: 1px solid #e9ecef;
+    }
+    .modal-details-section p {
+        margin: 5px 0;
+    }
+    .modal-details-section strong {
+        color: #0056b3;
+    }
+    .modal-form-group {
+        margin-bottom: 15px;
+    }
+    .modal-form-group label {
+        display: block;
+        margin-bottom: 5px;
+        font-weight: bold;
+        color: #555;
+    }
+    .modal-form-group textarea {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #ced4da;
+        border-radius: 5px;
+        box-sizing: border-box;
+        font-size: 15px;
+        resize: vertical;
+        min-height: 80px;
+    }
+    .modal-buttons {
+        text-align: right;
+        margin-top: 20px;
+    }
+    .modal-buttons button {
+        margin-left: 10px;
+    }
+
+    /* Hiệu ứng hover card (desktop, laptop): phóng to nhẹ và đổi màu nền nhạt */
+    .dashboard-cards .card {
+      transition: all 0.3s ease;
+    }
+
+    .dashboard-cards .card:hover {
+      transform: scale(1.03);
+      background-color: #f8f9fa;
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    /* Responsive (tablet & mobile) Dashboard Cards */
+    @media (max-width: 992px) {
+      .dashboard-cards {
+         gap: 15px;
+        }
+      .dashboard-cards .card {
+         flex: 1 1 calc(50% - 15px); /* 2 card mỗi hàng trên tablet */
+        }
+    }
+    @media (max-width: 576px) {
+      .dashboard-cards .card {
+          flex: 1 1 100%; /* 1 card mỗi hàng trên điện thoại */
+        }
+      .card-value {
+         font-size: 26px; /* Giảm nhẹ kích cỡ chữ cho mobile */
+        }
+    }
+    /* ******************************* */
+     /* THAY ĐỔI CỐT LÕI: CSS CHUNG GOM TỪ 4 FILE QUẢN LÝ DANH MỤC */
+    .container {
+        padding-top: 5px !important; 
+        position: relative; 
+    }
+    .header-wrapper {
+        display: flex;
+        justify-content: space-between; 
+        align-items: flex-start; 
+        margin-bottom: 0px; 
+        padding-bottom: 5px; 
+    }
+    .top-header { 
+        font-size: 24px;
+        color: #0056b3;
+        margin-top: 0 !important; 
+        margin-bottom: 0;
+        padding-bottom: 5px; 
+        border-bottom: 2px solid #0056b3; 
+        flex-shrink: 0; 
+    }
+    .header-alert-wrapper {
+        padding: 5px 10px; 
+        font-size: 0.85rem; 
+        margin-left: 15px; 
+        flex-shrink: 1; 
+        align-self: flex-start; 
+    }
+    /* CSS cho Tiêu đề Cột (Áp dụng cho tất cả các bảng DataTables) */
+    #assignmentTable thead th,
+    #equipmentTable thead th,
+    #staffTable thead th,
+    #damageTypeTable thead th {
+        background-color: #0056b3; 
+        color: white; 
+        border-color: #004085; 
+    }
+    /* KHỐI CHỨA SEARCH (CĂN PHẢI) */
+    #topControls {
+        display: flex;
+        justify-content: flex-end; 
+        margin-bottom: 5px; 
+        margin-top: 0px !important; 
+        padding-top: 0px; 
+    }
+    /* Đảm bảo ô search được hiển thị */
+    #topControls .dataTables_filter {
+        display: block !important;
+        margin-top: 0 !important;
+        margin-bottom: 0 !important;
+        padding: 0 !important;
+    }
+    /* BỐ CỤC DƯỚI CÙNG (Length, Info, Paginate cùng hàng) */
+    #assignmentTable_wrapper .dataTables_bottom,
+    #equipmentTable_wrapper .dataTables_bottom,
+    #staffTable_wrapper .dataTables_bottom,
+    #damageTypeTable_wrapper .dataTables_bottom {
+        display: flex;
+        justify-content: space-between; 
+        align-items: center; 
+        padding-top: 10px; 
+    }
+    #assignmentTable_wrapper .dataTables_length, 
+    #assignmentTable_wrapper .dataTables_info, 
+    #assignmentTable_wrapper .dataTables_paginate,
+    #equipmentTable_wrapper .dataTables_length, 
+    #equipmentTable_wrapper .dataTables_info, 
+    #equipmentTable_wrapper .dataTables_paginate,
+    #staffTable_wrapper .dataTables_length, 
+    #staffTable_wrapper .dataTables_info, 
+    #staffTable_wrapper .dataTables_paginate,
+    #damageTypeTable_wrapper .dataTables_length, 
+    #damageTypeTable_wrapper .dataTables_info, 
+    #damageTypeTable_wrapper .dataTables_paginate {
+        display: block !important; 
+    }
+
+  </style>
+    <script>
+        <?!= HtmlService.createHtmlOutputFromFile('_Utils').getContent() ?>
+        
+    </script>
+    <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+</head>
+<body>
+    <!-- Navbar -->
+    <div class="navbar bg-primary text-white shadow-sm">
+        <div class="container-fluid">
+            <h1 class="navbar-brand mb-0 fs-4">Hệ thống Quản lý Bảo trì Phương tiện</h1>
+            
+            <!-- Toggle button cho sidebar trên mobile -->
+            <button class="sidebar-toggle-button btn btn-primary d-lg-none" type="button" id="sidebarToggleButton">
+                <i class="fas fa-bars"></i> Menu
+            </button>
+
+            <div id="navbar-user-info" class="navbar-user-info">
+                <!-- User info and logout button will be here -->
+            </div>
+        </div>
+    </div>
+
+    <div class="main-container d-flex flex-grow-1">
+        <!-- Sidebar -->
+        <div id="sidebar" class="sidebar d-flex flex-column p-3 bg-light shadow-sm hidden-mobile">
+            <!-- Navigation menu for logged-in users -->
+        </div>
+        <!-- Content Area -->
+        <div id="content-area" class="content-area flex-grow-1 p-4 bg-white">
+            <!-- Dynamic content (login, repair entry, reports, etc.) will be loaded here -->
+        </div>
+    </div>
+
+    <script>
+        // ====================================================================
+        // FALLBACK: helper tối thiểu để app vẫn khởi động nếu _Utils chưa được include
+        // ====================================================================
+        if (typeof window.hideContextMenu !== 'function') {
+            window.hideContextMenu = function() {
+                document.querySelectorAll('.context-menu').forEach(function(menu) {
+                    menu.classList.add('hidden');
+                });
+            };
+        }
+
+        if (typeof window.contextMenuActions !== 'object' || !window.contextMenuActions) {
+            window.contextMenuActions = {
+                ADD: 'add',
+                EDIT: 'edit',
+                DELETE: 'delete'
+            };
+        }
+
+        if (!window.__contextMenuOutsideClickBound) {
+            window.__contextMenuOutsideClickBound = true;
+            document.addEventListener('click', function(event) {
+                if (event.target && event.target.closest && event.target.closest('.context-menu')) {
+                    return;
+                }
+                if (typeof window.hideContextMenu === 'function') {
+                    window.hideContextMenu();
+                }
+            });
+        }
+
+        if (typeof window.showMessage !== 'function') {
+            window.showMessage = function(elementId, text, type) {
+                const messageElement = document.getElementById(elementId);
+                if (!messageElement) return;
+                messageElement.innerHTML = text;
+                messageElement.className = 'message ' + type;
+            };
+        }
+
+        if (typeof window.debugLog !== 'function') {
+            window.debugLog = function(message, level, elementId) {
+                if (typeof level === 'undefined') level = 'log';
+                if (typeof elementId === 'undefined') elementId = null;
+                const DEBUG_MODE_FALLBACK = false;
+                if (!DEBUG_MODE_FALLBACK) return;
+
+                const prefix = 'CLIENT_DEBUG: ';
+                if (level === 'error') {
+                    console.error(prefix + message);
+                    if (elementId) window.showMessage(elementId, message, 'error');
+                } else if (level === 'warn') {
+                    console.warn(prefix + message);
+                } else {
+                    console.log(prefix + message);
+                }
+            };
+        }
+
+        if (typeof window.isAppMobileViewport !== 'function') {
+            window.isAppMobileViewport = function(includeLandscape) {
+                if (typeof includeLandscape === 'undefined') includeLandscape = true;
+                const coarsePointer = typeof window.matchMedia === 'function'
+                    ? window.matchMedia('(pointer: coarse)').matches
+                    : false;
+                const isLandscape = typeof window.matchMedia === 'function'
+                    ? window.matchMedia('(orientation: landscape)').matches
+                    : window.innerWidth > window.innerHeight;
+                if (coarsePointer) {
+                    return Math.min(window.innerWidth, window.innerHeight) <= 820 && (includeLandscape || !isLandscape);
+                }
+                return window.innerWidth <= 767.98 && (includeLandscape || !isLandscape);
+            };
+        }
+
+        if (typeof window.setLoadingState !== 'function') {
+            window.setLoadingState = function(buttonId, messageId, isLoading, loadingText) {
+                if (typeof loadingText === 'undefined') loadingText = 'Đang xử lý...';
+                const button = document.getElementById(buttonId);
+                const messageElement = document.getElementById(messageId);
+                if (button) button.disabled = isLoading;
+                if (!messageElement) return;
+                if (isLoading) {
+                    messageElement.innerHTML = loadingText;
+                    messageElement.className = 'message info';
+                }
+            };
+        }
+
+        if (typeof window.formatDateTimeLocal !== 'function') {
+            window.formatDateTimeLocal = function(date) {
+                const year = date.getFullYear();
+                const month = (date.getMonth() + 1).toString().padStart(2, '0');
+                const day = date.getDate().toString().padStart(2, '0');
+                const hours = date.getHours().toString().padStart(2, '0');
+                const minutes = date.getMinutes().toString().padStart(2, '0');
+                return year + '-' + month + '-' + day + 'T' + hours + ':' + minutes;
+            };
+        }
+
+        if (typeof window.formatDisplayDateTime !== 'function') {
+            window.formatDisplayDateTime = function(dateString) {
+                if (!dateString || dateString === 'N/A') return '';
+                let date;
+                if (dateString instanceof Date) {
+                    date = dateString;
+                } else if (typeof dateString === 'number') {
+                    date = new Date(dateString);
+                } else {
+                    const str = String(dateString).trim();
+                    if (/^\d{10,13}$/.test(str)) {
+                        date = new Date(parseInt(str, 10));
+                    } else if (/^\d{1,2}\/\d{1,2}\/\d{4}(\s|$)/.test(str)) {
+                        // Dạng dd/MM/yyyy hoặc dd/MM/yyyy HH:mm:ss — parse thủ công
+                        const [datePart, timePart] = str.split(' ');
+                        const [dd, MM, yyyy] = datePart.split('/').map(Number);
+                        const [hh=0, mi=0, ss=0] = timePart ? timePart.split(':').map(Number) : [];
+                        date = new Date(yyyy, MM - 1, dd, hh, mi, ss);
+                    } else if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+                        date = new Date(str.replace(' ', 'T'));
+                    } else {
+                        date = new Date(str);
+                    }
+                }
+                if (isNaN(date.getTime())) return String(dateString);
+                const d = date.getDate().toString().padStart(2, '0');
+                const m = (date.getMonth() + 1).toString().padStart(2, '0');
+                const y = date.getFullYear();
+                const hh = date.getHours().toString().padStart(2, '0');
+                const mm = date.getMinutes().toString().padStart(2, '0');
+                const ss = date.getSeconds().toString().padStart(2, '0');
+                return d + '/' + m + '/' + y + ' ' + hh + ':' + mm + ':' + ss;
+            };
+        }
+
+        if (typeof window.formatDisplayDate !== 'function') {
+            window.formatDisplayDate = function(dateString) {
+                if (!dateString || dateString === 'N/A') return '';
+                let date;
+                if (dateString instanceof Date) {
+                    date = dateString;
+                } else if (typeof dateString === 'number') {
+                    date = new Date(dateString);
+                } else {
+                    const str = String(dateString).trim();
+                    if (/^\d{10,13}$/.test(str)) {
+                        // Timestamp ms
+                        date = new Date(parseInt(str, 10));
+                    } else if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(str)) {
+                        // Dạng dd/MM/yyyy — parse thủ công để tránh JS nhầm US locale (mm/dd/yyyy)
+                        const parts = str.split('/');
+                        date = new Date(parseInt(parts[2]), parseInt(parts[1]) - 1, parseInt(parts[0]));
+                    } else if (/^\d{1,2}\/\d{1,2}\/\d{4}\s/.test(str)) {
+                        // Dạng dd/MM/yyyy HH:mm:ss
+                        const parts = str.split(/[\s\/]/);
+                        date = new Date(parseInt(parts[2]), parseInt(parts[1]) - 1, parseInt(parts[0]),
+                            ...((str.split(' ')[1] || '').split(':').map(Number)));
+                    } else if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+                        // Dạng yyyy-MM-dd hoặc ISO — an toàn với new Date
+                        date = new Date(str.replace(' ', 'T'));
+                    } else {
+                        date = new Date(str);
+                    }
+                }
+                if (isNaN(date.getTime())) return String(dateString);
+                const d = date.getDate().toString().padStart(2, '0');
+                const m = (date.getMonth() + 1).toString().padStart(2, '0');
+                const y = date.getFullYear();
+                return d + '/' + m + '/' + y;
+            };
+        }
+
+        if (typeof window.formatDate !== 'function') {
+            window.formatDate = function(dateString) {
+                return window.formatDisplayDate(dateString);
+            };
+        }
+
+        if (typeof window.populateDropdown !== 'function') {
+            window.populateDropdown = function(selectElement, dataList, valueKey, textKey) {
+                if (!selectElement) return;
+                selectElement.innerHTML = '<option value="">-- Chọn --</option>';
+                if (!dataList || !Array.isArray(dataList) || dataList.length === 0) return;
+                dataList.forEach(function(item) {
+                    if (!item || item[valueKey] === undefined || item[textKey] === undefined) return;
+                    const option = document.createElement('option');
+                    option.value = item[valueKey];
+                    option.textContent = item[textKey];
+                    selectElement.appendChild(option);
+                });
+            };
+        }
+
+        if (typeof window.createOptionElement !== 'function') {
+            window.createOptionElement = function(value, text) {
+                const option = document.createElement('option');
+                option.value = value;
+                option.textContent = text;
+                option.setAttribute('data-select2-search', String(text || '').toLowerCase());
+                return option;
+            };
+        }
+
+        if (typeof window.initializeReportFilters !== 'function') {
+            window.initializeReportFilters = function(startDateInput, endDateInput) {
+                if (!startDateInput || !endDateInput) return;
+                startDateInput.value = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0];
+                endDateInput.value = new Date().toISOString().split('T')[0];
+            };
+        }
+
+        if (typeof window.getTempAssignedMaPt !== 'function') {
+            window.getTempAssignedMaPt = function() {
+                const maNv = sessionStorage.getItem('current_user_ma_nv');
+                if (!maNv) return null;
+                return sessionStorage.getItem('tempPt_' + maNv) || null;
+            };
+        }
+
+        if (typeof window.setTempAssignedMaPt !== 'function') {
+            window.setTempAssignedMaPt = function(maPt) {
+                const maNv = sessionStorage.getItem('current_user_ma_nv');
+                if (!maNv) return;
+                sessionStorage.setItem('tempPt_' + maNv, maPt);
+            };
+        }
+
+        if (typeof window.clearTempAssignedMaPt !== 'function') {
+            window.clearTempAssignedMaPt = function() {
+                const maNv = sessionStorage.getItem('current_user_ma_nv');
+                if (!maNv) return;
+                sessionStorage.removeItem('tempPt_' + maNv);
+            };
+        }
+
+        if (typeof window.getCombinedAssignedPts !== 'function') {
+            window.getCombinedAssignedPts = function(fixedList) {
+                const safeList = Array.isArray(fixedList) ? fixedList : [];
+                const tempMaPt = window.getTempAssignedMaPt();
+                if (!tempMaPt) return safeList;
+                const isAlreadyInList = safeList.some(function(pt) { return pt && pt.maPt === tempMaPt; });
+                if (isAlreadyInList) return safeList;
+                const allEquipment = window.allEquipment || [];
+                const tempPtDetail = allEquipment.find(function(pt) { return pt && pt.Ma_PT === tempMaPt; });
+                if (tempPtDetail) {
+                    return safeList.concat([{
+                        maPt: tempMaPt,
+                        tenPt: String(tempPtDetail.Ma_PT || '').trim() + ' - ' + String(tempPtDetail.Ten_PT || '').trim(),
+                        nhomPt: tempPtDetail.Nhom_PT
+                    }]);
+                }
+                return safeList.concat([{ maPt: tempMaPt, tenPt: tempMaPt, nhomPt: 'N/A' }]);
+            };
+        }
+
+        if (typeof window.throttledUpdateActivity !== 'function') {
+            window.lastActivityUpdateTime = 0;
+            window.throttledUpdateActivity = function(maNv) {
+                if (!maNv) return;
+                const now = Date.now();
+                if (now - (window.lastActivityUpdateTime || 0) <= 120000) return;
+                window.lastActivityUpdateTime = now;
+                if (window.google && google.script && google.script.run) {
+                    google.script.run.withFailureHandler(console.error).updateLastActivity(maNv);
+                }
+            };
+        }
+
+        if (typeof window.registerViewInit !== 'function') {
+            window.registerViewInit = function(viewName, initFunction) {
+                window['init' + viewName + 'Page'] = initFunction;
+                if (window.currentActiveView === viewName && typeof initFunction === 'function') {
+                    setTimeout(function() {
+                        initFunction();
+                        window.currentActiveView = null;
+                    }, 0);
+                }
+            };
+        }
+
+        if (typeof window.sanitizeExportFileName !== 'function') {
+            window.sanitizeExportFileName = function(fileName) {
+                return String(fileName || 'Bao_cao').replace(/[\\/:*?"<>|]+/g, '_').trim() || 'Bao_cao';
+            };
+        }
+
+        if (typeof window.openExportFileLink !== 'function') {
+            window.openExportFileLink = function(result) {
+                const fileUrl = result && (result.downloadUrl || result.url);
+                if (!fileUrl) return;
+                try {
+                    const link = document.createElement('a');
+                    link.href = fileUrl;
+                    link.target = '_blank';
+                    link.rel = 'noopener';
+                    link.style.display = 'none';
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                } catch (e) {
+                    console.warn('openExportFileLink fallback failed.', e);
+                }
+            };
+        }
+
+        if (typeof window.getExportSuccessMessage !== 'function') {
+            window.getExportSuccessMessage = function(fileName, result) {
+                const extension = result && result.extension ? String(result.extension).toUpperCase() : 'CSV';
+                const finalName = result && result.name ? result.name : window.sanitizeExportFileName(fileName) + '.' + String(extension).toLowerCase();
+                let message = 'Da tai file ' + extension + ': <strong>' + finalName + '</strong>.';
+                if (result && result.fallback) {
+                    message += '<br><small>Da xuat CSV thay the.</small>';
+                }
+                return message;
+            };
+        }
+
+        if (typeof window.showExportError !== 'function') {
+            window.showExportError = function(messageElementId, error, context) {
+                const errMessage = error && error.message ? error.message : String(error || 'Khong ro loi');
+                console.error('[EXPORT_CLIENT_ERROR]', context || '', error);
+                if (typeof window.showMessage === 'function') {
+                    window.showMessage(
+                        messageElementId,
+                        'Loi khi xuat file: ' + errMessage + '<br><small>Da ghi log chan doan. Kiem tra Apps Script Executions/Logs voi tu khoa EXPORT_ERROR, EXPORT_CLIENT_ERROR.</small>',
+                        'error'
+                    );
+                } else {
+                    alert('Loi khi xuat file: ' + errMessage);
+                }
+            };
+        }
+        window.reportExportError = window.showExportError;
+        
+        // Parser CSV đơn giản nhưng đúng chuẩn (xử lý dấu " bao quanh field và dấu , bên trong field)
+        if (typeof window.parseCsvToRows !== 'function') {
+            window.parseCsvToRows = function(csvText) {
+                const text = String(csvText || '').replace(/^\uFEFF/, ''); // bỏ BOM nếu có
+                const rows = [];
+                let row = [];
+                let field = '';
+                let inQuotes = false;
+                for (let i = 0; i < text.length; i++) {
+                    const c = text[i];
+                    if (inQuotes) {
+                        if (c === '"') {
+                            if (text[i + 1] === '"') { field += '"'; i++; }
+                            else { inQuotes = false; }
+                        } else {
+                            field += c;
+                        }
+                    } else {
+                        if (c === '"') { inQuotes = true; }
+                        else if (c === ',') { row.push(field); field = ''; }
+                        else if (c === '\r') { /* bỏ qua, xử lý ở \n */ }
+                        else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+                        else { field += c; }
+                    }
+                }
+                // Dòng cuối nếu không kết thúc bằng \n
+                if (field.length > 0 || row.length > 0) { row.push(field); rows.push(row); }
+                return rows;
+            };
+        }
+
+        if (typeof window.downloadCsvFile !== 'function') {
+            window.downloadCsvFile = function(csvContent, fileName) {
+                if (!csvContent) {
+                    throw new Error('Khong co du lieu de xuat.');
+                }
+                const safeFileName = window.sanitizeExportFileName(fileName);
+                const blob = new Blob([String(csvContent)], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = safeFileName + '.csv';
+                link.style.display = 'none';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+                return { extension: 'csv', downloaded: true, fallback: true };
+            };
+        }
+        
+        // Xuất file Excel (.xlsx) THẬT bằng SheetJS, dùng cùng nội dung CSV do backend trả về
+        if (typeof window.downloadXlsxFile !== 'function') {
+            window.downloadXlsxFile = function(csvContent, fileName) {
+                if (!csvContent) {
+                    throw new Error('Khong co du lieu de xuat.');
+                }
+                if (typeof XLSX === 'undefined') {
+                    // Thư viện SheetJS chưa tải được (lỗi mạng/CDN) → fallback về CSV
+                    console.warn('[EXPORT] Thu vien XLSX khong san sang, fallback ve CSV.');
+                    return window.downloadCsvFile(csvContent, fileName);
+                }
+                try {
+                    const rows = window.parseCsvToRows(csvContent);
+                    const worksheet = XLSX.utils.aoa_to_sheet(rows);
+                    const workbook = XLSX.utils.book_new();
+                    XLSX.utils.book_append_sheet(workbook, worksheet, 'BaoCao');
+                    const safeFileName = window.sanitizeExportFileName(fileName);
+                    XLSX.writeFile(workbook, safeFileName + '.xlsx');
+                    return { extension: 'xlsx', downloaded: true, fallback: false };
+                } catch (e) {
+                    console.error('[EXPORT] Loi tao file xlsx, fallback ve CSV.', e);
+                    const result = window.downloadCsvFile(csvContent, fileName);
+                    result.fallback = true;
+                    return result;
+                }
+            };
+        }
+        
+        if (typeof window.downloadReportFileFromCsv !== 'function') {
+            window.downloadReportFileFromCsv = async function(csvContent, fileName, exportFormat) {
+                if (!csvContent) {
+                    throw new Error('Khong co du lieu de xuat.');
+                }
+                const fmt = String(exportFormat || 'csv').toLowerCase();
+                if (fmt === 'xlsx' || fmt === 'excel') {
+                    return window.downloadXlsxFile(csvContent, fileName);
+                }
+                return window.downloadCsvFile(csvContent, fileName);
+            };
+        }
+
+        if (typeof window.exportReportFileFromServer !== 'function') {
+            window.exportReportFileFromServer = async function(exportFunctionName, exportArgs, fileName, exportFormat) {
+                if (!exportFunctionName) {
+                    throw new Error('Thieu ten ham xuat file.');
+                }
+                const isGoogleAppsScript = typeof google !== 'undefined' && google.script && google.script.run;
+                if (!isGoogleAppsScript || typeof window.googleScriptRunPromise !== 'function') {
+                    throw new Error('Chi co the xuat file qua server trong moi truong Google Apps Script.');
+                }
+                console.log('[EXPORT_CLIENT_START_DIRECT_FALLBACK]', exportFunctionName, exportArgs, fileName, exportFormat);
+                const args = Array.isArray(exportArgs) ? exportArgs : [];
+                const csvContent = await window.googleScriptRunPromise(exportFunctionName, ...args);
+                const result = await window.downloadReportFileFromCsv(csvContent, fileName, exportFormat || 'csv');
+                result.exportFunctionName = exportFunctionName;
+                result.csvLength = csvContent ? String(csvContent).length : 0;
+                console.log('[EXPORT_CLIENT_SUCCESS_FALLBACK]', result);
+                return result;
+            };
+        }
+
+        if (typeof window.runExportDiagnostics !== 'function') {
+            window.runExportDiagnostics = async function(messageElementId) {
+                const targetId = messageElementId || 'reportMessage';
+                try {
+                    if (document.getElementById(targetId)) {
+                        window.showMessage(targetId, 'Dang chay chan doan xuat file...', 'info');
+                    }
+                    const result = await window.googleScriptRunPromise('diagnoseExportToLog');
+                    console.log('[EXPORT_DIAG_CLIENT_SUCCESS]', result);
+                    if (document.getElementById(targetId)) {
+                        window.showMessage(targetId, 'Chan doan xuat file thanh cong. Luong hien tai tai file truc tiep tren trinh duyet, khong tao file Drive.', 'success');
+                    }
+                    return result;
+                } catch (error) {
+                    window.showExportError(targetId, error, 'diagnoseExportToLog');
+                    throw error;
+                }
+            };
+        }
+
+        var debugLog = window.debugLog;
+        var showMessage = window.showMessage;
+        var formatDateTimeLocal = window.formatDateTimeLocal;
+        var formatDisplayDateTime = window.formatDisplayDateTime;
+        var formatDisplayDate = window.formatDisplayDate;
+        var formatDate = window.formatDate;
+        var populateDropdown = window.populateDropdown;
+        var createOptionElement = window.createOptionElement;
+        var registerViewInit = window.registerViewInit;
+
+        // ====================================================================
+        // TỐI ƯU HÓA: BỘ NHỚ ĐỆM TOÀN CỤC TẠI CLIENT (GLOBAL CLIENT CACHE)
+        // ====================================================================
+        window.PROJECT_CACHE = {
+            equipment: [],
+            assignedPhuongTien: [],
+            nhomPtList: [],
+            staff: [],
+            damageTypes: [],
+            damageTypesRaw: [],
+            assignmentList: [],
+            prefixMap: {},
+            lastUpdated: null,
+            cacheLevel: 'none'
+        };
+
+        // SỬ DỤNG GETTER/SETTER ĐỂ GIÁM SÁT BIẾN TOÀN CỤC
+        window._currentUserMaNV = null;
+        window._currentUserRole = null;
+        window._currentUserTenNV = null;
+
+        Object.defineProperty(window, 'currentUserMaNV', {
+            get: function() { 
+                if (!this._currentUserMaNV) {
+                    this._currentUserMaNV = sessionStorage.getItem('current_user_ma_nv');
+                }
+                return this._currentUserMaNV; 
+            },
+            set: function(val) {
+                debugLog(`DEBUG_SCOPE: currentUserMaNV changed: ${this._currentUserMaNV} -> ${val}`);
+                this._currentUserMaNV = val;
+                if (val) sessionStorage.setItem('current_user_ma_nv', val);
+                else sessionStorage.removeItem('current_user_ma_nv');
+            }
+        });
+
+        Object.defineProperty(window, 'currentUserRole', {
+            get: function() { return this._currentUserRole; },
+            set: function(val) { this._currentUserRole = val; }
+        });
+
+        Object.defineProperty(window, 'currentUserTenNV', {
+            get: function() { return this._currentUserTenNV; },
+            set: function(val) { this._currentUserTenNV = val; }
+        });
+
+        // THAY ĐỔI CỐT LÕI: Wrapper để cập nhật hoạt động cuối cùng
+        window.googleScriptRunPromise = function(functionName, ...args) {
+            return new Promise((resolve, reject) => {
+                const runObject = google.script.run
+                    .withSuccessHandler(resolve)
+                    .withFailureHandler(reject);
+                    
+                if (typeof runObject[functionName] === 'function') {
+                    runObject[functionName](...args);
+                } else {
+                    reject(new Error(`Hàm Server-side không tồn tại: ${functionName}`));
+                }
+            });
+        };
+
+        // THÊM: Cơ chế Heartbeat để tự động đăng xuất khi hết phiên
+        let heartbeatInterval = null;
+        let navDebounceTimer = null;
+        let latestNavigationRequestId = 0;
+        let isViewLoading = false;
+        const VIEW_HTML_CACHE_TTL_MS = 10 * 60 * 1000;
+        const VIEW_CACHE_PREFIX = 'VIEW_HTML_CACHE_20260608_CHECKLIST_IMPORT_REPORTS_';
+        const viewHtmlCache = {};
+        let pendingLoginPerfSessionId = null;
+        let hasMarkedFirstViewForLogin = false;
+        let perfSessionCounter = 0;
+        const perfSessions = {};
+        const E2E_LOGIN_BENCH_CONSOLE_ENABLED = false;
+        const ENABLE_BACKGROUND_VIEW_PREFETCH = true;
+        const prefetchInFlightViews = new Set();
+
+        function perfNowMs() {
+            return (window.performance && typeof window.performance.now === 'function')
+                ? window.performance.now()
+                : Date.now();
+        }
+
+        function perfStartLoginFlow(maNv) {
+            const id = `login_${Date.now()}_${++perfSessionCounter}`;
+            perfSessions[id] = {
+                id: id,
+                maNv: String(maNv || '').trim(),
+                startedAtIso: new Date().toISOString(),
+                t0: perfNowMs(),
+                marks: []
+            };
+            perfMark(id, 'click_login');
+            return id;
+        }
+
+        function perfMark(id, name, meta) {
+            if (typeof meta === 'undefined') meta = {};
+            const s = perfSessions[id];
+            if (!s) return;
+            const t = perfNowMs();
+            s.marks.push({
+                name: name,
+                tsMs: t,
+                deltaMs: Math.round((t - s.t0) * 100) / 100,
+                meta: meta
+            });
+        }
+
+        function perfFlush(id) {
+            const s = perfSessions[id];
+            if (!s) return null;
+            const marks = s.marks.slice();
+            const summary = {
+                id: s.id,
+                maNv: s.maNv,
+                startedAtIso: s.startedAtIso,
+                totalMs: marks.length > 0 ? marks[marks.length - 1].deltaMs : 0,
+                marks: marks
+            };
+            if (E2E_LOGIN_BENCH_CONSOLE_ENABLED) {
+                console.log('[E2E_LOGIN_BENCH]', summary);
+            }
+            try {
+                sessionStorage.setItem('E2E_LOGIN_BENCH_LAST', JSON.stringify(summary));
+            } catch (e) {}
+            delete perfSessions[id];
+            return summary;
+        }
+
+        function requestNavigate(viewName, params, delayMs) {
+            if (typeof params === 'undefined') params = {};
+            if (typeof delayMs === 'undefined') delayMs = 0;
+            if (navDebounceTimer) clearTimeout(navDebounceTimer);
+            navDebounceTimer = setTimeout(() => {
+                navDebounceTimer = null;
+                navigateTo(viewName, params);
+            }, delayMs);
+        }
+
+        function isMobileViewport() {
+            if (typeof window.isAppMobileViewport === 'function') {
+                return window.isAppMobileViewport(true);
+            }
+            return window.innerWidth <= 767.98;
+        }
+
+        function isOperatorMobileMode() {
+            return isMobileViewport() && String(window.currentUserRole || '').trim() === 'Điều khiển';
+        }
+
+        function unlockOrientationIfPossible() {
+            try {
+                if (screen.orientation && typeof screen.orientation.unlock === 'function') {
+                    screen.orientation.unlock();
+                }
+            } catch (e) {}
+        }
+
+        /* legacy responsive helper removed */
+        function syncResponsiveChromeLegacyUnused() {
+            return null;
+            const sidebarToggleButton = document.getElementById('sidebarToggleButton');
+            const sidebar = document.getElementById('sidebar');
+            const isMobile = isMobileViewport();
+
+            document.body.classList.toggle('mobile-operator-mode', isOperatorMobileMode());
+            document.body.classList.toggle('operator-no-sidebar', String(window.currentUserRole || '').trim() === 'Äiá»u khiá»ƒn');
+
+            if (!sidebarToggleButton || !sidebar) return;
+
+            if (isMobile) {
+                sidebarToggleButton.classList.remove('d-lg-none');
+                sidebarToggleButton.innerHTML = sidebar.classList.contains('hidden-mobile')
+                    ? '<i class="fas fa-bars"></i> Menu'
+                    : '<i class="fas fa-times"></i> ÄÃ³ng Menu';
+                return;
+            }
+
+            sidebarToggleButton.classList.add('d-lg-none');
+            sidebar.classList.remove('hidden-mobile');
+            sidebarToggleButton.innerHTML = '<i class="fas fa-bars"></i> Menu';
+        }
+
+        function syncResponsiveChromeSafe() {
+            const sidebarToggleButton = document.getElementById('sidebarToggleButton');
+            const sidebar = document.getElementById('sidebar');
+            const isMobile = isMobileViewport();
+            const isMobileLandscape = window.matchMedia('(pointer: coarse)').matches
+                && window.matchMedia('(orientation: landscape)').matches;
+
+            document.body.classList.toggle('mobile-operator-mode', isOperatorMobileMode());
+            document.body.classList.toggle('mobile-landscape', isMobileLandscape);
+            document.body.classList.toggle('operator-no-sidebar', currentUserRole === 'Điều khiển');
+
+            if (!sidebarToggleButton || !sidebar) return;
+
+            if (isMobile) {
+                sidebarToggleButton.classList.remove('d-lg-none');
+                sidebarToggleButton.innerHTML = sidebar.classList.contains('hidden-mobile')
+                    ? '<i class="fas fa-bars"></i> Menu'
+                    : '<i class="fas fa-times"></i> Close Menu';
+                return;
+            }
+
+            sidebarToggleButton.classList.add('d-lg-none');
+            sidebar.classList.remove('hidden-mobile');
+            sidebarToggleButton.innerHTML = '<i class="fas fa-bars"></i> Menu';
+        }
+
+        let responsiveChromeTimer = null;
+        function scheduleResponsiveChromeSync() {
+            if (responsiveChromeTimer) clearTimeout(responsiveChromeTimer);
+            responsiveChromeTimer = setTimeout(() => {
+                unlockOrientationIfPossible();
+                syncResponsiveChromeSafe();
+                window.dispatchEvent(new CustomEvent('app:viewportchange', {
+                    detail: {
+                        isMobile: isMobileViewport(),
+                        orientation: window.innerWidth > window.innerHeight ? 'landscape' : 'portrait'
+                    }
+                }));
+            }, 90);
+            setTimeout(() => {
+                unlockOrientationIfPossible();
+                syncResponsiveChromeSafe();
+            }, 320);
+        }
+
+        if (!window.__responsiveChromeSyncBound) {
+            window.__responsiveChromeSyncBound = true;
+            window.addEventListener('resize', scheduleResponsiveChromeSync, { passive: true });
+            window.addEventListener('orientationchange', scheduleResponsiveChromeSync, { passive: true });
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', scheduleResponsiveChromeSync, { passive: true });
+            }
+        }
+
+        function schedulePostLoginWarmup() {
+            if (isOperatorMobileMode()) {
+                setTimeout(prefetchViewsInBackground, 1800);
+                setTimeout(prewarmManageRepairDataInBackground, 2800);
+                return;
+            }
+            prefetchViewsInBackground();
+            prewarmManageRepairDataInBackground();
+        }
+
+        function prefetchSingleViewIfNeeded(viewName) {
+            const target = String(viewName || '').trim();
+            if (!target) return;
+            if (getCachedViewHtml(target)) return;
+            if (prefetchInFlightViews.has(target)) return;
+            prefetchInFlightViews.add(target);
+            google.script.run
+                .withSuccessHandler(function(html) {
+                    if (html) setCachedViewHtml(target, html);
+                    prefetchInFlightViews.delete(target);
+                })
+                .withFailureHandler(function() {
+                    prefetchInFlightViews.delete(target);
+                })
+                .loadView(target);
+        }
+
+        function getViewCacheStorageKey(viewName) {
+            return VIEW_CACHE_PREFIX + viewName;
+        }
+
+        function getCachedViewHtml(viewName) {
+            const now = Date.now();
+            const mem = viewHtmlCache[viewName];
+            if (mem && (now - mem.ts) < VIEW_HTML_CACHE_TTL_MS && mem.html) {
+                return mem.html;
+            }
+            try {
+                const raw = sessionStorage.getItem(getViewCacheStorageKey(viewName));
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.html && parsed.ts && (now - parsed.ts) < VIEW_HTML_CACHE_TTL_MS) {
+                    viewHtmlCache[viewName] = parsed;
+                    return parsed.html;
+                }
+                sessionStorage.removeItem(getViewCacheStorageKey(viewName));
+            } catch (e) {}
+            return null;
+        }
+
+        function setCachedViewHtml(viewName, htmlContent) {
+            if (!viewName || !htmlContent) return;
+            const payload = { html: htmlContent, ts: Date.now() };
+            viewHtmlCache[viewName] = payload;
+            try {
+                sessionStorage.setItem(getViewCacheStorageKey(viewName), JSON.stringify(payload));
+            } catch (e) {}
+        }
+
+        function clearViewHtmlCache() {
+            Object.keys(viewHtmlCache).forEach(k => delete viewHtmlCache[k]);
+            try {
+                for (let i = sessionStorage.length - 1; i >= 0; i--) {
+                    const key = sessionStorage.key(i);
+                    if (key && key.indexOf(VIEW_CACHE_PREFIX) === 0) {
+                        sessionStorage.removeItem(key);
+                    }
+                }
+            } catch (e) {}
+        }
+        window.clearViewHtmlCache = clearViewHtmlCache;
+
+        function startSessionHeartbeat() {
+            if (heartbeatInterval) {
+                clearInterval(heartbeatInterval);
+                debugLog("WebAppUI: Heartbeat cũ đã được dọn dẹp.");
+            }
+            
+            debugLog("WebAppUI: Bắt đầu Heartbeat kiểm tra phiên (45 giây/lần).");
+            heartbeatInterval = setInterval(function() {
+                const maNv = window.currentUserMaNV; // Sử dụng getter (tự động lấy từ sessionStorage nếu cần)
+                
+                if (maNv) {
+                    debugLog("WebAppUI: Heartbeat đang kiểm tra trạng thái phiên cho " + maNv + "...");
+                    google.script.run
+                        .withSuccessHandler(function(status) {
+                            if (!status.isLoggedIn) {
+                                console.warn("WebAppUI: Heartbeat phát hiện phiên đã hết hạn.");
+                                if (heartbeatInterval) {
+                                    clearInterval(heartbeatInterval);
+                                    heartbeatInterval = null;
+                                }
+                                window.currentUserMaNV = null;
+                                window.currentUserRole = null;
+                                window.currentUserTenNV = null;
+                                // Chuyển hướng trước, thông báo sau (thông báo hiện trên form login)
+                                renderLogin("Phiên làm việc đã hết hạn. Hệ thống đã tự động đưa bạn về trang đăng nhập để bảo vệ dữ liệu.", "error");
+                            } else {
+                                debugLog("WebAppUI: Phiên vẫn còn hiệu lực.");
+                            }
+                        })
+                        .withFailureHandler(function(err) {
+                            console.error("WebAppUI: Lỗi Heartbeat:", err.message || err);
+                        })
+                        .checkSessionStatus();
+                } else {
+                    console.error("WebAppUI: Heartbeat gặp lỗi - Không tìm thấy MaNV. Đang thử khôi phục từ storage...");
+                    const recovered = sessionStorage.getItem('current_user_ma_nv');
+                    if (recovered) {
+                        window.currentUserMaNV = recovered;
+                        debugLog("WebAppUI: Đã khôi phục MaNV: " + recovered);
+                    } else {
+                        console.error("WebAppUI: Không thể khôi phục MaNV. Heartbeat dừng.");
+                        if (heartbeatInterval) {
+                            clearInterval(heartbeatInterval);
+                            heartbeatInterval = null;
+                        }
+                    }
+                }
+            }, 45 * 1000);
+ // Rút ngắn xuống 45 giây để kiểm tra nhạy hơn
+        }
+
+        let globalHydrationPromise = null;
+
+        function cacheLevelWeight(level) {
+            if (level === 'full') return 2;
+            if (level === 'lite') return 1;
+            return 0;
+        }
+
+        function mergeProjectCache(data, level) {
+            window.PROJECT_CACHE.equipment = data.equipment || window.PROJECT_CACHE.equipment || [];
+            window.PROJECT_CACHE.assignedPhuongTien = data.assignedPhuongTien || window.PROJECT_CACHE.assignedPhuongTien || [];
+            window.PROJECT_CACHE.nhomPtList = data.nhomPtList || window.PROJECT_CACHE.nhomPtList || [];
+            if (Array.isArray(data.staff) && data.staff.length > 0) window.PROJECT_CACHE.staff = data.staff;
+            if (Array.isArray(data.damageTypes) && data.damageTypes.length > 0) window.PROJECT_CACHE.damageTypes = data.damageTypes;
+            if (Array.isArray(data.damageTypesRaw) && data.damageTypesRaw.length > 0) window.PROJECT_CACHE.damageTypesRaw = data.damageTypesRaw;
+            if (Array.isArray(data.assignmentList) && data.assignmentList.length > 0) window.PROJECT_CACHE.assignmentList = data.assignmentList;
+            window.PROJECT_CACHE.prefixMap = data.prefixMap || window.PROJECT_CACHE.prefixMap || {};
+            window.PROJECT_CACHE.nhomHhToMaHtMap = data.nhomHhToMaHtMap || window.PROJECT_CACHE.nhomHhToMaHtMap || {};
+            window.PROJECT_CACHE.nhomHhFilterMap = data.nhomHhFilterMap || window.PROJECT_CACHE.nhomHhFilterMap || {};
+            window.allEquipment = window.PROJECT_CACHE.equipment || [];
+            window.PROJECT_CACHE.lastUpdated = new Date();
+            const incomingLevel = String(level || data.cacheLevel || 'none').toLowerCase();
+            const currentLevel = String(window.PROJECT_CACHE.cacheLevel || 'none').toLowerCase();
+            window.PROJECT_CACHE.cacheLevel = cacheLevelWeight(incomingLevel) > cacheLevelWeight(currentLevel) ? incomingLevel : currentLevel;
+            sessionStorage.setItem('PROJECT_CACHE', JSON.stringify(window.PROJECT_CACHE));
+        }
+
+        window.mergeProjectCacheData = function(data, level) {
+            mergeProjectCache(data || {}, level);
+            return window.PROJECT_CACHE;
+        };
+
+        window.invalidateProjectCache = function() {
+            sessionStorage.removeItem('PROJECT_CACHE');
+            window.PROJECT_CACHE = {
+                equipment: [],
+                assignedPhuongTien: [],
+                nhomPtList: [],
+                staff: [],
+                damageTypes: [],
+                damageTypesRaw: [],
+                assignmentList: [],
+                prefixMap: {},
+                nhomHhToMaHtMap: {},
+                nhomHhFilterMap: {},
+                lastUpdated: null,
+                cacheLevel: 'none'
+            };
+            window.allEquipment = [];
+            debugLog('WebAppUI: PROJECT_CACHE đã được vô hiệu hóa thủ công.');
+        };
+
+        /**
+         * Nạp danh mục tĩnh từ Server vào PROJECT_CACHE.
+         * @param {boolean} forceRefresh
+         * @param {'lite'|'full'} level
+         * @returns {Promise}
+         */
+        async function initGlobalData(forceRefresh, level) {
+            if (typeof forceRefresh === 'undefined') forceRefresh = false;
+            if (typeof level === 'undefined') level = 'lite';
+            if (!currentUserMaNV) return;
+            const desiredLevel = String(level || 'lite').toLowerCase();
+            
+            // THÊM: Thử khôi phục từ sessionStorage để tránh reload khi Refresh trang
+            if (!forceRefresh && !window.PROJECT_CACHE.lastUpdated) {
+                const storedCache = sessionStorage.getItem('PROJECT_CACHE');
+                if (storedCache) {
+                    try {
+                        const parsed = JSON.parse(storedCache);
+                        // Nếu cache chưa quá 1 giờ thì dùng lại
+                        if (parsed.lastUpdated && (new Date() - new Date(parsed.lastUpdated)) < 3600000) {
+                            window.PROJECT_CACHE = parsed;
+                            debugLog("WebAppUI: Đã khôi phục PROJECT_CACHE từ sessionStorage.");
+                            if (cacheLevelWeight(String(parsed.cacheLevel || 'none').toLowerCase()) >= cacheLevelWeight(desiredLevel)) {
+                                return;
+                            }
+            }
+            } catch (e) {
+                        debugLog("WebAppUI: Không thể khôi phục cache từ storage: " + e.message);
+                    }
+                }
+            }
+
+            if (!forceRefresh && cacheLevelWeight(String(window.PROJECT_CACHE.cacheLevel || 'none').toLowerCase()) >= cacheLevelWeight(desiredLevel)) {
+                return;
+            }
+
+            debugLog(`WebAppUI: Đang nạp danh mục tĩnh từ Server (level=${desiredLevel})...`);
+            try {
+                const data = await window.googleScriptRunPromise('getGlobalInitData', desiredLevel, forceRefresh === true);
+                mergeProjectCache(data || {}, desiredLevel);
+                debugLog(`WebAppUI: Nạp danh mục tĩnh THÀNH CÔNG (level=${desiredLevel}) và đã lưu vào Storage.`);
+            } catch (error) {
+                debugLog("WebAppUI: LỖI khi nạp danh mục: " + error.message, 'error');
+                throw error;
+            }
+        }
+
+        window.refreshProjectCache = async function(level) {
+            if (typeof level === 'undefined') level = 'full';
+            window.invalidateProjectCache();
+            await initGlobalData(true, level);
+        };
+
+        function hydrateGlobalDataInBackground() {
+            if (globalHydrationPromise) return globalHydrationPromise;
+            if (cacheLevelWeight(String(window.PROJECT_CACHE.cacheLevel || 'none').toLowerCase()) >= cacheLevelWeight('full')) {
+                return Promise.resolve();
+            }
+            globalHydrationPromise = initGlobalData(false, 'full')
+                .then(() => {
+                    debugLog('WebAppUI: Background hydration completed (full).');
+                })
+                .catch((e) => {
+                    console.warn('WebAppUI: Background hydration failed:', e && e.message ? e.message : e);
+                })
+                .finally(() => {
+                    globalHydrationPromise = null;
+                });
+            return globalHydrationPromise;
+        }
+
+
+        document.addEventListener('DOMContentLoaded', function() {
+            debugLog("WebAppUI: DOMContentLoaded fired. Attempting to get current user session.");
+            const localSessionMaNv = sessionStorage.getItem('current_user_ma_nv');
+            if (!localSessionMaNv) {
+                document.getElementById('sidebar').classList.add('hidden-mobile');
+                renderLogin();
+                return;
+            }
+            google.script.run
+                .withSuccessHandler(async function(session) {
+                    debugLog("WebAppUI: getCurrentUserSession success:", session);
+                    const isSameBrowserSession = session && session.isLoggedIn && String(session.maNv || '').trim() === String(localSessionMaNv || '').trim();
+                    if (isSameBrowserSession) {
+                        currentUserMaNV = session.maNv;
+                        currentUserRole = session.role;
+                        currentUserTenNV = session.tenNV;
+                        
+                        renderApp();
+                        setTimeout(() => {
+                            initGlobalData(false, 'lite')
+                                .then(() => hydrateGlobalDataInBackground())
+                                .catch((e) => {
+                                    console.warn('WebAppUI: Init global data in background failed:', e && e.message ? e.message : e);
+                                });
+                        }, 1500);
+                    } else {
+                        sessionStorage.removeItem('current_user_ma_nv');
+                        document.getElementById('sidebar').classList.add('hidden-mobile'); 
+                        renderLogin();
+                    }
+                })
+                .withFailureHandler(function(error) {
+                    sessionStorage.removeItem('current_user_ma_nv');
+                    if (error.message && error.message.includes('SESSION_EXPIRED_FORCE_LOGOUT')) {
+                        // Phien het han - hien thi login form, khong hien alert
+                        document.getElementById('sidebar').classList.add('hidden-mobile');
+                        renderLogin();
+                    } else {
+                        // Loi khac moi hien alert
+                        console.error('WebAppUI: Loi khoi dong:', error.message);
+                        renderLogin('Loi he thong khi khoi dong. Vui long tai lai trang.', 'error');
+                    }
+                })
+                .getCurrentUserSession();
+        });
+
+        function showGlobalError(error) {
+            console.error('WebAppUI: Lỗi hệ thống:', error.message);
+            alert('Lỗi hệ thống: ' + error.message);
+        }
+
+        function renderLogin(initialMessage, messageType) {
+            if (typeof initialMessage === 'undefined') initialMessage = '';
+            if (typeof messageType === 'undefined') messageType = 'info';
+            debugLog("WebAppUI: Rendering login screen.");
+            document.body.classList.add('login-screen');
+            document.body.classList.remove('mobile-operator-mode');
+            document.body.classList.remove('operator-no-sidebar');
+            document.body.classList.remove('mobile-landscape');
+            document.getElementById('sidebar').innerHTML = '';
+            document.getElementById('sidebarToggleButton').classList.add('d-lg-none');
+            document.getElementById('navbar-user-info').innerHTML = ''; // Xóa thông tin user trên navbar
+            document.getElementById('sidebar').classList.add('hidden-mobile'); // Đảm bảo sidebar ẩn
+
+            const contentArea = document.getElementById('content-area');
+            // Xóa toàn bộ nội dung cũ trong contentArea trước khi chèn form login
+            contentArea.innerHTML = `
+                <div class="login-container">
+                    <h2 class="section-header">Đăng nhập Hệ thống QLBT</h2>
+                    <div class="form-group mb-3">
+                        <label for="ma_nv" class="form-label">Mã Nhân viên:</label>
+                        <input type="text" id="ma_nv" name="ma_nv" class="form-control" required>
+                    </div>
+                    <button class="btn btn-primary w-100" onclick="handleLogin()">Đăng nhập</button>
+                    <div id="loginMessage" class="message mt-3"></div>
+                </div>
+            `;
+            
+            // Nếu có thông báo khởi tạo, hiển thị nó ngay
+            if (initialMessage) {
+                const loginMessageDiv = document.getElementById('loginMessage');
+                loginMessageDiv.className = 'message ' + (messageType === 'error' ? 'error' : 'info');
+                loginMessageDiv.textContent = initialMessage;
+            }
+
+            // Hỗ trợ nhấn Enter để đăng nhập ngay sau khi nhập Mã Nhân viên
+            const maNvInput = document.getElementById('ma_nv');
+            if (maNvInput) {
+                maNvInput.focus();
+                maNvInput.addEventListener('keydown', function(event) {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                        handleLogin();
+                    }
+                });
+            }
+        }
+
+        function prefetchViewsInBackground() {
+            if (!ENABLE_BACKGROUND_VIEW_PREFETCH) return;
+            const role = String(window.currentUserRole || '').trim();
+            if (role !== 'Quản lý' && role !== 'Điều khiển') return;
+            const operatorMobileMode = isOperatorMobileMode();
+            const targetViews = role === 'Điều khiển'
+                ? (operatorMobileMode
+                    ? [
+                        'StartRepair',
+                        'EndRepair',
+                        'OperatorBreakdownReport'
+                    ]
+                    : [
+                        'OperatorStatus',
+                        'StartRepair',
+                        'EndRepair',
+                        'OperatorBreakdownReport'
+                    ])
+                : [
+                    'Dashboard',
+                    'StartRepair',
+                    'EndRepair',
+                    'LogEquipmentHours',
+                    'DailyRepairLog',
+                    'ExtendPlannedRepair',
+                    'ConvertRepair',
+                    'ImportData',
+                    'ManageEquipment',
+                    'ManageStaff',
+                    'ManageDamageTypes',
+                    'ManageAssignment',
+                    'BreakdownReport',
+                    'PlannedRepairStatus',
+                    'EquipmentStatusReport',
+                    'EquipmentHoursReport',
+                    'InactiveStaffReport',
+                    'LiquidatedEquipmentReport',
+                    'GeneralStatistics',
+                    'RecurrentFailureAnalysis',
+                    'PerformanceSummary',
+                    'MaintenanceEfficiency',
+                    'EmailConfig',
+                    'AuditLogReport'
+                ];
+            let idx = 0;
+            const workerCount = operatorMobileMode ? 1 : 3;
+            function next() {
+                if (idx >= targetViews.length) return;
+                const viewName = targetViews[idx++];
+                if (getCachedViewHtml(viewName)) {
+                    setTimeout(next, operatorMobileMode ? 25 : 5);
+                    return;
+                }
+                google.script.run
+                    .withSuccessHandler(function(html) {
+                        if (html) setCachedViewHtml(viewName, html);
+                        setTimeout(next, operatorMobileMode ? 35 : 5);
+                    })
+                    .withFailureHandler(function() {
+                        setTimeout(next, operatorMobileMode ? 60 : 10);
+                    })
+                    .loadView(viewName);
+            }
+            for (let i = 0; i < workerCount; i++) {
+                setTimeout(next, operatorMobileMode ? (140 + (i * 80)) : (80 + (i * 20)));
+            }
+        }
+
+        function prewarmManageRepairDataInBackground() {
+            const role = String(window.currentUserRole || '').trim();
+            if (role !== 'Quản lý' && role !== 'Điều khiển') return;
+            const operatorMobileMode = isOperatorMobileMode();
+            const tasks = role === 'Điều khiển'
+                ? [
+                    { name: 'getInitialStartRepairData', args: [] },
+                    { name: 'getActiveRepairData', args: [] }
+                ]
+                : [
+                    { name: 'getPlannedActiveRepairsForDailyLog', args: [] },
+                    { name: 'getPlannedRepairsForExtension', args: [] },
+                    { name: 'getConversionThreshold', args: [] },
+                    { name: 'getConvertibleRepairs', args: [] },
+                    { name: 'getActiveRepairData', args: [] }
+                ];
+            let idx = 0;
+            function nextWarm() {
+                if (idx >= tasks.length) return;
+                const task = tasks[idx++];
+                const runner = google.script.run
+                    .withSuccessHandler(function() { setTimeout(nextWarm, operatorMobileMode ? 180 : 15); })
+                    .withFailureHandler(function() { setTimeout(nextWarm, operatorMobileMode ? 260 : 25); });
+                runner[task.name].apply(runner, task.args);
+            }
+            setTimeout(nextWarm, operatorMobileMode ? 900 : 300);
+        }
+
+        function renderApp() {
+            if (pendingLoginPerfSessionId) {
+                perfMark(pendingLoginPerfSessionId, 'render_app_start');
+            }
+            document.body.classList.remove('login-screen');
+            startSessionHeartbeat(); // Đảm bảo Heartbeat được kích hoạt/khởi động lại
+            debugLog("WebAppUI: Rendering main app screen for user:", currentUserTenNV);
+            document.getElementById('navbar-user-info').innerHTML = `
+                <span class="text-white me-3">Chào mừng, <strong>${currentUserTenNV} (${currentUserRole})</strong></span>
+                <button class="btn btn-outline-light" onclick="handleLogout()">Đăng xuất</button>
+            `;
+            // THAY ĐỔI CỐT LÕI 1: Đảm bảo Mã NV được lưu trữ trong sessionStorage
+            sessionStorage.setItem('current_user_ma_nv', currentUserMaNV); 
+
+            const sidebarToggleButton = document.getElementById('sidebarToggleButton');
+            const sidebar = document.getElementById('sidebar');
+
+            // Logic hiển thị/ẩn nút toggle sidebar và trạng thái sidebar trên mobile
+            if (isMobileViewport()) {
+                sidebarToggleButton.classList.remove('d-lg-none'); // Hiển thị nút
+                sidebar.classList.add('hidden-mobile'); // Ẩn sidebar
+                sidebarToggleButton.innerHTML = '<i class="fas fa-bars"></i> Menu';
+            } else {
+                sidebarToggleButton.classList.add('d-lg-none'); // Ẩn nút
+                sidebar.classList.remove('hidden-mobile'); // Hiển thị sidebar
+            }
+            sidebarToggleButton.onclick = toggleMobileSidebar;
+            syncResponsiveChromeSafe();
+            document.body.classList.toggle('mobile-operator-mode', isOperatorMobileMode());
+            document.body.classList.toggle('operator-no-sidebar', currentUserRole === 'Điều khiển');
+            renderSidebar();
+            hasMarkedFirstViewForLogin = false;
+           
+            const targetView = '<?!= targetView ?>'; 
+            
+            if (targetView && targetView !== 'null') {
+                navigateTo(targetView);
+            } else if (currentUserRole === 'Điều khiển') {
+                navigateTo('OperatorStatus'); 
+            } else {
+                navigateTo('Dashboard');
+            }
+            schedulePostLoginWarmup();
+        }
+
+        function renderSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            if (!sidebar) {
+                console.error("WebAppUI: Lỗi: Không tìm thấy phần tử sidebar!");
+                return;
+            }
+            debugLog("WebAppUI: Bắt đầu render sidebar.");
+            let menuHtml = `<ul class="nav flex-column w-100">`; // Sử dụng Bootstrap nav classes
+            if (currentUserRole === 'Quản lý') {
+                menuHtml += `<li class="nav-item"><a class="nav-link" href="#" data-view-name="Dashboard"><i class="fas fa-tachometer-alt me-2"></i> Dashboard</a></li>`;
+            }
+            menuHtml += `
+                <li class="nav-item"><a class="nav-link" href="#" data-view-name="StartRepair"><i class="fas fa-play-circle me-2"></i> Bắt đầu sửa chữa</a></li>
+                <li class="nav-item"><a class="nav-link" href="#" data-view-name="EndRepair"><i class="fas fa-stop-circle me-2"></i> Kết thúc sửa chữa</a></li>`;
+
+            if (currentUserRole === 'Quản lý') {
+                menuHtml += `
+                    <li class="nav-item">
+                        <a class="nav-link menu-header d-flex justify-content-between align-items-center" href="#" data-toggle-menu="ktptMenu">
+                            <i class="fas fa-anchor me-2"></i> KH-Khai thác &amp; Bố trí PT <i class="fas fa-chevron-down ms-auto arrow"></i>
+                        </a>
+                        <ul id="ktptMenu" class="hidden nav flex-column ps-3">
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="KTPT_Plan">Kế hoạch KT_PT</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="KTPT_Report">Báo cáo KT_PT</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="KTPT_MasterData">Quản lý Danh mục</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link menu-header d-flex justify-content-between align-items-center" href="#" data-toggle-menu="manageRepairMenu">
+                            <i class="fas fa-tools me-2"></i> Quản lý Sửa chữa <i class="fas fa-chevron-down ms-auto arrow"></i>
+                        </a>
+                        <ul id="manageRepairMenu" class="hidden nav flex-column ps-3">
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="LogEquipmentHours">Nhập giờ hoạt động</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="ImportData">Nhập dữ liệu từ file</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="DailyRepairLog">Cập nhật SC-KH hàng ngày</a></li>
+                            
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="ExtendPlannedRepair">Gia hạn sửa chữa có kế hoạch</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="ConvertRepair">Chuyển đổi ĐX/CĐ sang Kế hoạch</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link menu-header d-flex justify-content-between align-items-center" href="#" data-toggle-menu="manageMenu">
+                            <i class="fas fa-folder-open me-2"></i> Quản lý Danh mục <i class="fas fa-chevron-down ms-auto arrow"></i>
+                        </a>
+                        <ul id="manageMenu" class="hidden nav flex-column ps-3">
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="ManageEquipment">Phương tiện</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="ManageStaff">Nhân viên</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="ManageDamageTypes">Danh mục mã hư hỏng</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="ManageAssignment">Phân công phương tiện</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link menu-header d-flex justify-content-between align-items-center" href="#" data-toggle-menu="reportMenu">
+                            <i class="fas fa-file-alt me-2"></i> Báo cáo <i class="fas fa-chevron-down ms-auto arrow"></i>
+                        </a>
+                        <ul id="reportMenu" class="hidden nav flex-column ps-3">
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="BreakdownReport">Thời gian sửa chữa các PT</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="DamageGroupReport">Nhóm mã hư hỏng</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="EquipmentStatusReport">Tình trạng PT tại thời điểm báo cáo</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="PlannedRepairStatus">Sửa chữa có kế hoạch</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="EquipmentHoursReport">Giờ hoạt động phương tiện</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="InactiveStaffReport">Nhân viên nghỉ/chuyển công tác</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="LiquidatedEquipmentReport">Phương tiện thanh lý/chuyển đơn vị</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link menu-header d-flex justify-content-between align-items-center" href="#" data-toggle-menu="statsMenu">
+                            <i class="fas fa-chart-line me-2"></i> Thống kê & Phân tích <i class="fas fa-chevron-down ms-auto arrow"></i>
+                        </a>
+                        <ul id="statsMenu" class="hidden nav flex-column ps-3">
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="GeneralStatistics">Tổng quan & Phân tích hư hỏng</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="RecurrentFailureAnalysis">Phân tích lỗi lặp lại</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="PerformanceSummary">Báo cáo hiệu suất tổng hợp</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="MaintenanceEfficiency">Phân tích Bảo trì</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link menu-header d-flex justify-content-between align-items-center" href="#" data-toggle-menu="systemMenu">
+                            <i class="fas fa-cogs me-2"></i> Hệ thống <i class="fas fa-chevron-down ms-auto arrow"></i>
+                        </a>
+                        <ul id="systemMenu" class="hidden nav flex-column ps-3">
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="ArchivingSettings">Lưu trữ & Bảo trì</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="AuditLogReport">Nhật ký hoạt động (Audit)</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="ChecklistImportManager">Auto Checklist & Thiếu giờ HĐ</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link menu-header d-flex justify-content-between align-items-center" href="#" data-toggle-menu="configMenu">
+                            <i class="fas fa-cog me-2"></i> Cài đặt <i class="fas fa-chevron-down ms-auto arrow"></i>
+                        </a>
+                        <ul id="configMenu" class="hidden nav flex-column ps-3">
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="SettingsChecklist"><i class="fas fa-sliders-h me-2"></i> Quản lý File Checklist</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="ConfigAgeFactors">Hệ số điều chỉnh MTTR/MTBF</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="ConfigRepairAlerts">Ngưỡng chuyển đổi sửa chữa</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="EmailConfig">Cấu hình Email tự động</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="ClearCache">Xóa Cache dữ liệu & Cấu hình phiên</a></li>
+                            
+                        </ul>
+                    </li>
+                `;
+            } else if (currentUserRole === 'Điều khiển') {
+                menuHtml += `<li class="nav-item"><a class="nav-link" href="#" data-view-name="OperatorStatus"><i class="fas fa-info-circle me-2"></i> Trạng thái PT của tôi</a></li>`;
+                menuHtml += `<li class="nav-item"><a class="nav-link" href="#" data-view-name="OperatorBreakdownReport"><i class="fas fa-file-alt me-2"></i> Báo cáo hư hỏng của tôi</a></li>`;
+            }
+            menuHtml += `</ul>`;
+            sidebar.innerHTML = menuHtml;
+            debugLog("WebAppUI: Sidebar đã được render với HTML.");
+            const sidebarLinks = sidebar.querySelectorAll('a.nav-link'); // Chỉ chọn các link có class nav-link
+            debugLog(`WebAppUI: Số lượng liên kết trong sidebar: ${sidebarLinks.length}`);
+            sidebarLinks.forEach((link, index) => {
+                debugLog(`WebAppUI: Link ${index}: text="${link.textContent}", data-view-name="${link.getAttribute('data-view-name')}", data-toggle-menu="${link.getAttribute('data-toggle-menu')}"`);
+                
+                link.removeAttribute('onclick'); 
+
+                link.addEventListener('click', function(event) {
+                    event.preventDefault(); 
+                    debugLog(`WebAppUI: Event listener for link "${this.textContent}" triggered.`);
+                    const viewName = this.getAttribute('data-view-name'); 
+                    const toggleMenuId = this.getAttribute('data-toggle-menu'); // Lấy ID của menu con cần toggle
+
+                    if (viewName) {
+                        requestNavigate(viewName);
+                    } else if (toggleMenuId) {
+                        toggleSubMenu(toggleMenuId); // Gọi hàm toggleSubMenu hiện có của bạn
+                    } else {
+                        console.warn(`WebAppUI: Link "${this.textContent}" không có thuộc tính data-view-name hoặc data-toggle-menu.`);
+                    }
+                });
+                const hoverViewName = link.getAttribute('data-view-name');
+                if (hoverViewName) {
+                    link.addEventListener('pointerenter', function() {
+                        prefetchSingleViewIfNeeded(hoverViewName);
+                    }, { passive: true });
+                    link.addEventListener('touchstart', function() {
+                        prefetchSingleViewIfNeeded(hoverViewName);
+                    }, { passive: true });
+                }
+            });
+            debugLog("WebAppUI: Sidebar event listeners đã được thêm bằng JavaScript.");
+        }
+
+        function toggleSubMenu(menuId) {
+            debugLog(`WebAppUI: Toggling submenu: ${menuId}`);
+            const menu = document.getElementById(menuId);
+            if (menu) {
+                menu.classList.toggle('hidden');
+                // Xoay mũi tên
+                const arrow = document.querySelector(`a[data-toggle-menu="${menuId}"] .arrow`);
+                if (arrow) {
+                    arrow.classList.toggle('fa-chevron-down');
+                    arrow.classList.toggle('fa-chevron-up');
+                }
+            } else {
+                console.warn(`WebAppUI: Cảnh báo: Không tìm thấy submenu với ID: ${menuId}`);
+            }
+        }
+        
+        function toggleMobileSidebar() {
+          const sidebar = document.getElementById('sidebar');
+          const button = document.getElementById('sidebarToggleButton');
+          sidebar.classList.toggle('hidden-mobile');
+          if (button) {
+            button.innerHTML = sidebar.classList.contains('hidden-mobile') ? '<i class="fas fa-bars"></i> Menu' : '<i class="fas fa-times"></i> Đóng Menu';
+          }
+          debugLog("WebAppUI: Sidebar mobile toggled.");
+        }
+
+        function applyLoadedViewHtml(viewName, htmlContent, contentArea) {
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = htmlContent;
+
+            const scripts = tempDiv.querySelectorAll('script');
+            scripts.forEach(script => script.remove());
+
+            contentArea.innerHTML = tempDiv.innerHTML;
+            debugLog(`WebAppUI: View ${viewName} HTML (without scripts) đã tải thành công vào content-area.`);
+
+            scripts.forEach(script => {
+                const newScript = document.createElement('script');
+                Array.from(script.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value));
+                newScript.textContent = script.textContent;
+                contentArea.appendChild(newScript);
+                debugLog(`WebAppUI: Script from ${viewName} appended and executed.`);
+            });
+
+            if (isMobileViewport()) {
+                const sidebar = document.getElementById('sidebar');
+                const sidebarToggleButton = document.getElementById('sidebarToggleButton');
+                if (sidebar && sidebarToggleButton && !sidebar.classList.contains('hidden-mobile')) {
+                    sidebar.classList.add('hidden-mobile');
+                    sidebarToggleButton.innerHTML = '<i class="fas fa-bars"></i> Menu';
+                    debugLog("WebAppUI: Auto-hiding sidebar on mobile after navigation.");
+                }
+            }
+            debugLog(`WebAppUI: View ${viewName} đã tải và thực thi script thành công.`);
+        }
+
+        function navigateTo(viewName, params) {
+            if (typeof params === 'undefined') params = {};
+            debugLog(`WebAppUI: navigateTo được gọi với viewName: ${viewName}, params: ${JSON.stringify(params)}`);
+            const contentArea = document.getElementById('content-area');
+            if (!contentArea) {
+                console.error("WebAppUI: Lỗi: Không tìm thấy phần tử 'content-area'!");
+                return;
+            }
+            if (isViewLoading && window.currentActiveView === viewName && Object.keys(params).length === 0) {
+                debugLog(`WebAppUI: Bỏ qua navigate trùng cho view "${viewName}" khi request trước đang chạy.`);
+                return;
+            }
+            const requestId = ++latestNavigationRequestId;
+            isViewLoading = true;
+            // An sidebar ngay lap tuc tren mobile khi click menu (khong cho doi view tai xong)
+            if (isMobileViewport()) {
+                const _sb  = document.getElementById('sidebar');
+                const _stb = document.getElementById('sidebarToggleButton');
+                if (_sb && !_sb.classList.contains('hidden-mobile')) {
+                    _sb.classList.add('hidden-mobile');
+                    if (_stb) _stb.innerHTML = '<i class="fas fa-bars"></i> Menu';
+                }
+            }
+            contentArea.innerHTML = '<p class="text-center mt-5"><i class="fas fa-spinner fa-spin me-2"></i> Đang tải...</p>'; // Icon spinner
+         
+            document.querySelectorAll('.sidebar a.nav-link').forEach(link => link.classList.remove('active'));
+            const activeLink = document.querySelector(`.sidebar a.nav-link[data-view-name='${viewName}']`);
+            if (activeLink) activeLink.classList.add('active');
+
+            window.currentActiveView = viewName;  
+            const canUseCache = Object.keys(params).length === 0;
+            if (canUseCache) {
+                const cachedHtml = getCachedViewHtml(viewName);
+                if (cachedHtml) {
+                    debugLog(`WebAppUI: Dùng cache cho view ${viewName}.`);
+                    try {
+                        applyLoadedViewHtml(viewName, cachedHtml, contentArea);
+                        if (pendingLoginPerfSessionId && !hasMarkedFirstViewForLogin) {
+                            perfMark(pendingLoginPerfSessionId, 'first_view_ready', { viewName: viewName, source: 'cache' });
+                            perfFlush(pendingLoginPerfSessionId);
+                            hasMarkedFirstViewForLogin = true;
+                            pendingLoginPerfSessionId = null;
+                        }
+                    } catch (e) {
+                        console.error(`WebAppUI: Lỗi khi render cache view ${viewName}:`, e);
+                        contentArea.innerHTML = `<div class="alert alert-danger" role="alert">Lỗi hiển thị chức năng: ${e.message}</div>`;
+                    } finally {
+                        isViewLoading = false;
+                    }
+                    return;
+                }
+            }
+           
+            if (Object.keys(params).length > 0) {
+                google.script.run.withFailureHandler(showGlobalError).setTempViewParams(params);
+            }
+            debugLog(`WebAppUI: Đang cố gắng gọi google.script.run.loadView('${viewName}')`);
+            google.script.run
+                .withSuccessHandler(function(htmlContent) {
+                    if (requestId !== latestNavigationRequestId) {
+                        debugLog(`WebAppUI: Bỏ qua response cũ của view "${viewName}" (requestId=${requestId}).`);
+                        return;
+                    }
+                    debugLog(`WebAppUI: loadView('${viewName}') success. htmlContent length: ${htmlContent ? htmlContent.length : 'null'}`);
+
+                    try {
+                        if (canUseCache) setCachedViewHtml(viewName, htmlContent);
+                        applyLoadedViewHtml(viewName, htmlContent, contentArea);
+                        if (pendingLoginPerfSessionId && !hasMarkedFirstViewForLogin) {
+                            perfMark(pendingLoginPerfSessionId, 'first_view_ready', { viewName: viewName });
+                            perfFlush(pendingLoginPerfSessionId);
+                            hasMarkedFirstViewForLogin = true;
+                            pendingLoginPerfSessionId = null;
+                            setTimeout(() => {
+                                initGlobalData(false, 'lite')
+                                    .then(() => hydrateGlobalDataInBackground())
+                                    .catch((e) => {
+                                        console.warn('WebAppUI: Post-login hydration failed:', e && e.message ? e.message : e);
+                                    });
+                            }, 0);
+                        }
+
+                    } catch (e) {
+                        console.error(`WebAppUI: Lỗi khi gán innerHTML hoặc thực thi script cho content-area:`, e);
+                        contentArea.innerHTML = `<div class="alert alert-danger" role="alert">Lỗi hiển thị chức năng: ${e.message}</div>`;
+                    } finally {
+                        isViewLoading = false;
+                    }
+                })
+                .withFailureHandler(function(error) {
+                    if (requestId !== latestNavigationRequestId) {
+                        debugLog(`WebAppUI: Bỏ qua lỗi cũ của view "${viewName}" (requestId=${requestId}).`);
+                        return;
+                    }
+                    console.error(`WebAppUI: Lỗi khi tải view ${viewName} từ backend:`, error);
+                     // THAY ĐỔI CỐT LÕI: BẮT LỖI ĐẶC BIỆT VÀ NGẮT VÒNG LẶP
+                    if (error.message.includes("SESSION_EXPIRED_FORCE_LOGOUT") || error.message.includes("Bạn cần đăng nhập để truy cập chức năng này")) {
+                        renderLogin("Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.", "error");
+                    } else {
+                        contentArea.innerHTML = `<div class="alert alert-danger" role="alert">Không thể tải chức năng: ${error.message}</div>`;
+                    }
+                    isViewLoading = false;
+                })
+                .loadView(viewName);
+        }
+
+        function handleLogin() {
+            const ma_nv = document.getElementById('ma_nv').value;
+            const loginMessageDiv = document.getElementById('loginMessage');
+            if (ma_nv) {
+                const perfId = perfStartLoginFlow(ma_nv);
+                loginMessageDiv.className = 'message info'; // Sử dụng class message gốc
+                loginMessageDiv.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Đang đăng nhập...'; // Icon spinner
+                google.script.run
+                  .withSuccessHandler(function(response) { 
+                        if (response.success) {
+                            perfMark(perfId, 'login_api_success');
+                            currentUserMaNV = response.maNv; 
+                            currentUserRole = response.role;
+                            currentUserTenNV = response.tenNV;
+                            sessionStorage.setItem('current_user_ma_nv', currentUserMaNV); 
+                            if (response.preloadedViewName && response.preloadedViewHtml) {
+                                setCachedViewHtml(response.preloadedViewName, response.preloadedViewHtml);
+                            }
+
+                            // Ghi audit LOGIN theo request nền, không chặn UX đăng nhập.
+                            google.script.run
+                                .withFailureHandler(function(err) {
+                                    console.warn('WebAppUI: recordLoginAuditEvent failed:', err && err.message ? err.message : err);
+                                })
+                                .recordLoginAuditEvent();
+                            perfMark(perfId, 'init_global_data_deferred');
+                            pendingLoginPerfSessionId = perfId;
+                            setTimeout(renderApp, 0);
+                        }  else if (response.isSessionConflict) {
+                            perfMark(perfId, 'login_api_conflict');
+                            perfFlush(perfId);
+                            // THAY ĐỔI CỐT LÕI: XỬ LÝ XUNG ĐỘT PHIÊN
+                            const details = response.conflictDetails;
+                            const conflictMessage = `
+                                <strong>LỖI XUNG ĐỘT PHIÊN:</strong> Mã NV: <strong>${details.maNv}</strong> đang hoạt động.
+                                <br>Thời gian đăng nhập trước: <strong>${details.loginTime}</strong>.
+                                <br>
+                                <button class="btn btn-danger btn-sm mt-2" onclick="handleForceLogin('${details.maNv}')">
+                                    <i class="fas fa-exclamation-triangle me-2"></i> Buộc Đăng nhập (Ngắt phiên cũ)
+                                </button>
+                            `;
+                            loginMessageDiv.className = 'message error'; 
+                            loginMessageDiv.innerHTML = conflictMessage;
+                        }else {
+                            perfMark(perfId, 'login_api_failed');
+                            perfFlush(perfId);
+                            loginMessageDiv.className = 'message error'; 
+                            loginMessageDiv.textContent = response.message;
+                        }
+                   })
+                   .withFailureHandler(function(error) {
+                        perfMark(perfId, 'login_api_error', { message: error && error.message ? error.message : String(error) });
+                        perfFlush(perfId);
+                        showGlobalError(error);
+                   })
+                   .loginWithWarmView(ma_nv);
+            
+            } else {
+                loginMessageDiv.className = 'message error'; // Sử dụng class message gốc
+                loginMessageDiv.textContent = 'Vui lòng nhập Mã Nhân viên.';
+            }
+        }
+        
+        function handleForceLogin(maNv) {
+            const loginMessageDiv = document.getElementById('loginMessage');
+            loginMessageDiv.className = 'message info'; 
+            loginMessageDiv.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Đang buộc đăng xuất phiên cũ...';
+
+            google.script.run
+                .withSuccessHandler(function(response) {
+                    // Sau khi buộc đăng xuất thành công, thử đăng nhập lại
+                    handleLogin(); 
+                })
+                .withFailureHandler(function(error) {
+                    loginMessageDiv.className = 'message error'; 
+                    loginMessageDiv.textContent = `Lỗi khi buộc đăng nhập: ${error.message}`;
+                })
+                .forceLogoutSession(maNv);
+        }
+         
+        function handleLogout() {
+            // Dung heartbeat ngay lap tuc truoc khi xoa session
+            if (heartbeatInterval) {
+                clearInterval(heartbeatInterval);
+                heartbeatInterval = null;
+            }
+            google.script.run
+             .withSuccessHandler(function(response) {
+                window.clearTempAssignedMaPt();
+                sessionStorage.removeItem('current_user_ma_nv');
+ 
+                // [FIX BUG 3] Xóa toàn bộ PROJECT_CACHE khi đăng xuất.
+                // Nếu không xóa, người dùng tiếp theo (khác vai trò) sẽ thừa hưởng
+                // cache cũ (assignedPhuongTien, cacheLevel, lastUpdated) →
+                // initGlobalData() bỏ qua fetch dữ liệu mới → sai phân quyền.
+                sessionStorage.removeItem('PROJECT_CACHE');
+                clearViewHtmlCache();
+                window.PROJECT_CACHE = {
+                    equipment: [],
+                    assignedPhuongTien: [],
+                    nhomPtList: [],
+                    staff: [],
+                    damageTypes: [],
+                    damageTypesRaw: [],
+                    assignmentList: [],
+                    prefixMap: {},
+                    lastUpdated: null,
+                    cacheLevel: 'none'
+                };
+                debugLog('WebAppUI: handleLogout - đã xóa PROJECT_CACHE.');
+ 
+                currentUserMaNV = null;
+                currentUserRole = null;
+                currentUserTenNV = null;
+                document.getElementById('sidebar').classList.add('hidden-mobile');
+                renderLogin();
+              })
+              .withFailureHandler(showGlobalError)
+              .logout();
+        }
+
+    </script>
+</body>
+</html>

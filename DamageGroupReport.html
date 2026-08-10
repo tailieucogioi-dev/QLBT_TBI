@@ -1,0 +1,821 @@
+<style>
+    #damageGroupReportRoot .page-header-wrapper {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+    }
+    #damageGroupReportRoot .page-header-wrapper .section-header {
+        margin-bottom: 0 !important;
+        padding-bottom: 0 !important;
+        border-bottom: none !important;
+    }
+    #damageGroupReportRoot .page-header-wrapper .message {
+        font-size: 12px;
+        font-style: italic;
+        display: flex;
+        align-items: center;
+        max-width: 360px;
+        margin: 0;
+        background: none !important;
+        border: none !important;
+        padding: 0 !important;
+    }
+    #damageGroupReportRoot .dg-filter {
+        background: #eef6ff;
+        border: 1px solid #bfdbfe;
+        border-radius: 10px;
+        padding: 12px 14px;
+        margin-bottom: 12px;
+    }
+    #damageGroupReportRoot .dg-filter .form-label {
+        font-size: 12px;
+        font-weight: 700;
+        color: #1d4ed8;
+        margin-bottom: 4px;
+    }
+    #damageGroupReportRoot .dg-filter .form-control,
+    #damageGroupReportRoot .dg-filter .form-select {
+        height: 34px;
+        font-size: 13px;
+        border-color: #93b8f5;
+    }
+    #damageGroupReportRoot .dg-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        height: 100%;
+    }
+    #damageGroupReportRoot .dg-actions .btn {
+        height: 34px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 0 16px;
+        white-space: nowrap;
+    }
+    #damageGroupReportRoot .dg-result {
+        background: #fffaf0;
+        border: 1px solid #f6c56b;
+        border-radius: 10px;
+        padding: 12px 14px;
+        box-shadow: 0 4px 12px rgba(180, 83, 9, 0.08);
+    }
+    #damageGroupReportRoot .dg-result-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+        border-bottom: 1px solid rgba(217, 119, 6, 0.22);
+        padding-bottom: 8px;
+    }
+    #damageGroupReportRoot .dg-result-title {
+        margin: 0 0 3px;
+        color: #7c2d12;
+        font-weight: 800;
+    }
+    #damageGroupReportRoot #dgSummary {
+        color: #92400e;
+        font-weight: 700;
+    }
+    #damageGroupReportRoot .dg-tabs {
+        display: flex;
+        gap: 6px;
+        margin: 0;
+    }
+    #damageGroupReportRoot .dg-tab {
+        border: 1px solid #cbd5e1;
+        background: #fff;
+        color: #334155;
+        border-radius: 6px;
+        padding: 6px 12px;
+        font-weight: 700;
+        font-size: 13px;
+    }
+    #damageGroupReportRoot .dg-tab.active {
+        background: #b45309;
+        color: #fff;
+        border-color: #b45309;
+    }
+    #damageGroupReportRoot .dg-chart-panel {
+        overflow-x: auto;
+        padding: 8px 0 2px;
+    }
+    #damageGroupReportRoot .dg-chart {
+        width: 460px;
+        min-height: 330px;
+        border: 1px solid #f3c36a;
+        border-radius: 8px;
+        background: #fff;
+        padding: 8px;
+    }
+    #damageGroupReportRoot .dg-legend {
+        display: flex;
+        gap: 8px 12px;
+        flex-wrap: wrap;
+        margin: 8px 0 0;
+        font-size: 12px;
+        color: #475569;
+    }
+    #damageGroupReportRoot .dg-legend span {
+        background: #fff7d6;
+        border: 1px solid #f5c453;
+        border-radius: 6px;
+        padding: 3px 7px;
+        color: #78350f;
+        font-weight: 700;
+    }
+    #damageGroupReportRoot table {
+        font-size: 13px;
+    }
+    #damageGroupReportRoot .dg-clickable {
+        color: #0d6efd;
+        cursor: pointer;
+        font-weight: 700;
+    }
+    #damageGroupReportRoot .dg-heatmap-wrap {
+        overflow-x: auto;
+        border: 1px solid #f3c36a;
+        border-radius: 8px;
+        background: #fff;
+    }
+    #damageGroupReportRoot .dg-heatmap {
+        min-width: 760px;
+        margin: 0;
+    }
+    #damageGroupReportRoot .dg-heatmap th {
+        position: sticky;
+        top: 0;
+        background: #5b3414;
+        color: #fff;
+        white-space: nowrap;
+        text-align: center;
+    }
+    #damageGroupReportRoot .dg-heatmap td {
+        text-align: center;
+        white-space: nowrap;
+        cursor: pointer;
+    }
+    #damageGroupReportRoot .dg-heatmap td.zero {
+        color: #b8a58f;
+        cursor: default;
+        background: #fffaf0;
+    }
+    #damageGroupReportRoot .dg-detail-header {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        align-items: center;
+        margin: 0 0 10px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid rgba(15, 118, 110, 0.22);
+    }
+    #damageGroupReportRoot .dg-detail-shell {
+        background: #f1fbf8;
+        border: 1px solid #6ee7b7;
+        border-radius: 10px;
+        padding: 12px 14px;
+        box-shadow: 0 4px 12px rgba(13, 148, 136, 0.08);
+    }
+    #damageGroupReportRoot .dg-detail-title {
+        color: #0f766e;
+        font-weight: 800;
+        margin: 0;
+    }
+    #damageGroupReportRoot .dg-detail-table {
+        margin-bottom: 0;
+    }
+    #damageGroupReportRoot .dg-detail-table thead th {
+        background: #0f766e;
+        color: #fff;
+        border-color: #0d9488;
+    }
+    #damageGroupReportRoot .dg-detail-table tbody tr:nth-child(odd) {
+        background: #ffffff;
+    }
+    #damageGroupReportRoot .dg-detail-table tbody tr:nth-child(even) {
+        background: #e8f7f2;
+    }
+    #damageGroupReportRoot .dg-detail-table tbody tr:hover {
+        background: #d1fae5;
+    }
+    @media (max-width: 768px) {
+        #damageGroupReportRoot .page-header-wrapper { align-items: flex-start; flex-direction: column; }
+        #damageGroupReportRoot .dg-result-head { align-items: flex-start; }
+        #damageGroupReportRoot .dg-chart { min-height: 300px; }
+        #damageGroupReportRoot .dg-actions { justify-content: stretch; }
+        #damageGroupReportRoot .dg-actions .btn { width: 100%; }
+    }
+</style>
+
+<div class="container" id="damageGroupReportRoot">
+    <div class="page-header-wrapper">
+        <h2 class="section-header mb-0">Báo cáo nhóm mã hư hỏng</h2>
+        <div id="damageGroupReportMessage" class="message"></div>
+    </div>
+
+    <div class="dg-filter">
+        <div class="row g-2 align-items-end">
+            <div class="col-lg-2 col-md-3 col-sm-6">
+                <label for="dgStartDate" class="form-label">Từ ngày:</label>
+                <input type="date" id="dgStartDate" class="form-control">
+            </div>
+            <div class="col-lg-2 col-md-3 col-sm-6">
+                <label for="dgEndDate" class="form-label">Đến ngày:</label>
+                <input type="date" id="dgEndDate" class="form-control">
+            </div>
+            <div class="col-lg-2 col-md-3 col-sm-6">
+                <label for="dgPtMode" class="form-label">Cấp độ lọc PT:</label>
+                <select id="dgPtMode" class="form-select">
+                    <option value="">-- Chọn cấp độ PT --</option>
+                    <option value="INDIVIDUAL">Từng phương tiện</option>
+                    <option value="GROUP">Nhóm phương tiện</option>
+                </select>
+            </div>
+            <div class="col-lg-3 col-md-3 col-sm-6 hidden" id="dgPtSelectWrap">
+                <label for="dgPtSelect" class="form-label">Chọn mã PT:</label>
+                <select id="dgPtSelect" class="form-select"></select>
+            </div>
+            <div class="col-lg-3 col-md-3 col-sm-6 hidden" id="dgNhomPtSelectWrap">
+                <label for="dgNhomPtSelect" class="form-label">Chọn nhóm PT:</label>
+                <select id="dgNhomPtSelect" class="form-select"></select>
+            </div>
+        </div>
+        <div class="row g-2 align-items-end mt-1">
+            <div class="col-lg-2 col-md-3 col-sm-6">
+                <label for="dgDamageMode" class="form-label">Cấp độ lọc HH:</label>
+                <select id="dgDamageMode" class="form-select">
+                    <option value="">-- Chọn cấp độ HH --</option>
+                    <option value="CODE">Từng mã hư hỏng</option>
+                    <option value="GROUP">Nhóm hư hỏng</option>
+                    <option value="ALL">Tất cả</option>
+                </select>
+            </div>
+            <div class="col-lg-4 col-md-5 col-sm-6 hidden" id="dgDamageValueWrap">
+                <label for="dgDamageValue" class="form-label" id="dgDamageValueLabel">Chọn mã HH:</label>
+                <select id="dgDamageValue" class="form-select"></select>
+            </div>
+            <div class="col-lg-6 col-md-4 col-sm-12 ms-auto">
+                <div class="dg-actions">
+                    <button class="btn btn-primary" id="dgGenerateBtn"><i class="fas fa-search"></i> Tạo báo cáo</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="dgResultShell" class="dg-result hidden">
+        <div class="dg-result-head">
+            <div>
+                <h5 id="dgResultTitle" class="dg-result-title"></h5>
+                <div id="dgSummary" class="small"></div>
+            </div>
+            <div id="dgTabs" class="dg-tabs hidden">
+                <button type="button" class="dg-tab active" data-tab="table">Bảng</button>
+                <button type="button" class="dg-tab" data-tab="chart">Biểu đồ</button>
+            </div>
+        </div>
+        <div id="dgTablePanel"></div>
+        <div id="dgChartPanel" class="dg-chart-panel hidden">
+            <div id="dgChart" class="dg-chart"></div>
+            <div id="dgLegend" class="dg-legend"></div>
+        </div>
+    </div>
+    <div id="dgDetailPanel" class="hidden"></div>
+</div>
+
+<script>
+    function initDamageGroupReportPage() {
+        const root = document.getElementById('damageGroupReportRoot');
+        const msg = document.getElementById('damageGroupReportMessage');
+        const startDateInput = document.getElementById('dgStartDate');
+        const endDateInput = document.getElementById('dgEndDate');
+        const ptModeSelect = document.getElementById('dgPtMode');
+        const ptSelect = document.getElementById('dgPtSelect');
+        const nhomPtSelect = document.getElementById('dgNhomPtSelect');
+        const ptSelectWrap = document.getElementById('dgPtSelectWrap');
+        const nhomPtSelectWrap = document.getElementById('dgNhomPtSelectWrap');
+        const damageModeSelect = document.getElementById('dgDamageMode');
+        const damageValueWrap = document.getElementById('dgDamageValueWrap');
+        const damageValueLabel = document.getElementById('dgDamageValueLabel');
+        const damageValueSelect = document.getElementById('dgDamageValue');
+        const generateBtn = document.getElementById('dgGenerateBtn');
+        const resultShell = document.getElementById('dgResultShell');
+        const resultTitle = document.getElementById('dgResultTitle');
+        const summaryDiv = document.getElementById('dgSummary');
+        const tabsDiv = document.getElementById('dgTabs');
+        const tablePanel = document.getElementById('dgTablePanel');
+        const chartPanel = document.getElementById('dgChartPanel');
+        const chartDiv = document.getElementById('dgChart');
+        const legendDiv = document.getElementById('dgLegend');
+        const detailPanel = document.getElementById('dgDetailPanel');
+
+        let equipmentList = [];
+        let damageTypes = [];
+        let prefixMap = {};
+        let currentData = null;
+        let chartRows = [];
+        let messageTimer = null;
+
+        window.initializeReportFilters(startDateInput, endDateInput);
+        const todayISO = new Date().toISOString().split('T')[0];
+        startDateInput.setAttribute('max', todayISO);
+        endDateInput.setAttribute('max', todayISO);
+
+        const normalizeKey = (value) => String(value || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[đĐ]/g, 'd')
+            .replace(/[^a-zA-Z0-9. ]/g, '')
+            .toLowerCase()
+            .replace(/\s+/g, ' ')
+            .trim();
+
+        const fallbackPrefix = {
+            'xe nang': 'FTR',
+            'xe dau keo': 'FTR',
+            'xe nang container': 'FTR',
+            'can cau bo di dong': 'GW.LB',
+            'can cau gantry': 'QC.RTG',
+            'can cau rtg': 'QC.RTG'
+        };
+
+        const resolvePrefixByNhomPt = (nhomPt) => {
+            const raw = String(nhomPt || '').trim();
+            let prefix = prefixMap[raw];
+            const normalized = normalizeKey(raw);
+            if (!prefix) {
+                const matchedKey = Object.keys(prefixMap || {}).find(k => normalizeKey(k) === normalized);
+                if (matchedKey) prefix = prefixMap[matchedKey];
+            }
+            if (!prefix && fallbackPrefix[normalized]) prefix = fallbackPrefix[normalized];
+            return String(prefix || '').trim();
+        };
+
+        const getSelectedPrefixes = () => {
+            if (ptModeSelect.value === 'INDIVIDUAL') {
+                const pt = equipmentList.find(item => String(item.Ma_PT).trim() === String(ptSelect.value).trim());
+                return pt ? [resolvePrefixByNhomPt(pt.Nhom_PT)].filter(Boolean) : [];
+            }
+            const nhomPt = nhomPtSelect.value;
+            const prefixes = equipmentList
+                .filter(pt => String(pt.Nhom_PT).trim() === nhomPt)
+                .map(pt => resolvePrefixByNhomPt(pt.Nhom_PT))
+                .filter(Boolean);
+            return Array.from(new Set(prefixes));
+        };
+
+        const getGroupCode = (maHh) => {
+            const parts = String(maHh || '').trim().split('-');
+            return parts.length >= 3 ? parts.slice(0, parts.length - 1).join('-') : String(maHh || '').trim();
+        };
+
+        const getSystemCodeFromGroup = (groupCode) => {
+            const parts = String(groupCode || '').trim().split('-');
+            return parts.length >= 2 ? parts[parts.length - 1] : '';
+        };
+
+        const getShortCode = (code) => {
+            const parts = String(code || '').trim().split('-');
+            if (parts.length <= 2) return String(code || '').trim();
+            return parts.slice(parts.length - 2).join('-');
+        };
+
+        const escapeHtml = (value) => String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+
+        const clearReportMessage = () => {
+            if (messageTimer) {
+                clearTimeout(messageTimer);
+                messageTimer = null;
+            }
+            showMessage(msg.id, '', '');
+        };
+
+        const showTempMessage = (text, type = 'error', delayMs = 3500) => {
+            if (messageTimer) clearTimeout(messageTimer);
+            showMessage(msg.id, text, type);
+            messageTimer = setTimeout(() => {
+                showMessage(msg.id, '', '');
+                messageTimer = null;
+            }, delayMs);
+        };
+
+        const populateFilterOptions = () => {
+            const ptOptions = [{ value: '', text: '-- Chọn mã PT --' }]
+                .concat(equipmentList.map(pt => ({ value: pt.Ma_PT, text: `${pt.Ma_PT} - ${pt.Ten_PT}` })));
+            const nhomPtList = Array.from(new Set(equipmentList.map(pt => String(pt.Nhom_PT || '').trim()).filter(Boolean))).sort();
+            const nhomPtOptions = [{ value: '', text: '-- Chọn nhóm PT --' }]
+                .concat(nhomPtList.map(nh => ({ value: nh, text: nh })));
+            populateDropdown(ptSelect, ptOptions, 'value', 'text');
+            populateDropdown(nhomPtSelect, nhomPtOptions, 'value', 'text');
+            togglePtMode(false);
+            refreshDamageOptions();
+        };
+
+        const togglePtMode = (clearValue = true) => {
+            const mode = ptModeSelect.value;
+            if (clearValue) {
+                ptSelect.value = '';
+                nhomPtSelect.value = '';
+            }
+            ptSelectWrap.classList.toggle('hidden', mode !== 'INDIVIDUAL');
+            nhomPtSelectWrap.classList.toggle('hidden', mode !== 'GROUP');
+            refreshDamageOptions();
+        };
+
+        const refreshDamageOptions = () => {
+            const mode = damageModeSelect.value;
+            const hasDamageValue = mode === 'CODE' || mode === 'GROUP';
+            damageValueWrap.classList.toggle('hidden', !hasDamageValue);
+            damageValueSelect.innerHTML = '';
+            damageValueLabel.textContent = mode === 'GROUP' ? 'Chọn nhóm HH:' : 'Chọn mã HH:';
+            if (!hasDamageValue) return;
+
+            const hasPtValue = (ptModeSelect.value === 'INDIVIDUAL' && ptSelect.value)
+                || (ptModeSelect.value === 'GROUP' && nhomPtSelect.value);
+            if (!hasPtValue) {
+                damageValueSelect.appendChild(createOptionElement('', '-- Chọn phương tiện trước --'));
+                return;
+            }
+
+            const prefixes = getSelectedPrefixes();
+            const prefixSet = new Set(prefixes);
+            const filteredDamage = damageTypes.filter(hh => prefixes.length === 0 || Array.from(prefixSet).some(prefix => String(hh.maHh).startsWith(prefix + '-')));
+
+            if (mode === 'CODE') {
+                damageValueSelect.appendChild(createOptionElement('', '-- Chọn mã hư hỏng --'));
+                filteredDamage.forEach(hh => {
+                    damageValueSelect.appendChild(createOptionElement(hh.maHh, `${hh.maHh} - ${hh.tenHh}`));
+                });
+                return;
+            }
+
+            const groupMap = new Map();
+            filteredDamage.forEach(hh => {
+                const groupCode = getGroupCode(hh.maHh);
+                if (!groupCode || groupMap.has(groupCode)) return;
+                groupMap.set(groupCode, `${groupCode} - ${hh.nhomHh || groupCode}`);
+            });
+            damageValueSelect.appendChild(createOptionElement('', '-- Chọn nhóm hư hỏng --'));
+            Array.from(groupMap.entries()).sort((a, b) => a[0].localeCompare(b[0])).forEach(([value, text]) => {
+                damageValueSelect.appendChild(createOptionElement(value, text));
+            });
+        };
+
+        const getParams = () => ({
+            startDate: startDateInput.value,
+            endDate: endDateInput.value,
+            ptMode: ptModeSelect.value,
+            ptValue: ptModeSelect.value === 'GROUP' ? nhomPtSelect.value : (ptModeSelect.value === 'INDIVIDUAL' ? ptSelect.value : ''),
+            damageMode: damageModeSelect.value,
+            damageValue: damageModeSelect.value === 'ALL' ? '' : damageValueSelect.value
+        });
+
+        const validateParams = (params) => {
+            if (!params.startDate || !params.endDate) return 'Vui lòng chọn Từ ngày và Đến ngày.';
+            if (!params.ptMode) return 'Vui lòng chọn cấp độ lọc PT.';
+            if (!params.ptValue) return 'Vui lòng chọn Phương tiện.';
+            if (!params.damageMode) return 'Vui lòng chọn cấp độ lọc HH.';
+            if (params.damageMode !== 'ALL' && !params.damageValue) return 'Vui lòng chọn Hư hỏng.';
+            return '';
+        };
+
+        const renderLegend = (legend) => {
+            legendDiv.innerHTML = (legend || []).map(item => `<span><strong>${escapeHtml(item.code)}:</strong> ${escapeHtml(item.name)}</span>`).join('');
+        };
+
+        const showTab = (tabName) => {
+            tabsDiv.querySelectorAll('.dg-tab').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabName));
+            tablePanel.classList.toggle('hidden', tabName !== 'table');
+            chartPanel.classList.toggle('hidden', tabName !== 'chart');
+            detailPanel.classList.add('hidden');
+            if (tabName === 'chart') drawChart();
+        };
+
+        const renderDetailTable = (rows, title) => {
+            const htmlRows = (rows || []).map((row, index) => `
+                <tr>
+                    <td>${index + 1}</td>
+                    <td>${escapeHtml(row.maNk)}</td>
+                    <td>${escapeHtml(row.maPt)}</td>
+                    <td>${escapeHtml(row.maHh)}</td>
+                    <td>${escapeHtml(row.hdTruocSc)}</td>
+                    <td>${escapeHtml(row.ngayGioBD)}</td>
+                    <td>${escapeHtml(row.ngayGioHT)}</td>
+                    <td>${escapeHtml(row.moTaHh)}</td>
+                    <td>${escapeHtml(row.ketQuaSc)}</td>
+                    <td>${escapeHtml(row.trangThai)}</td>
+                </tr>
+            `).join('');
+            detailPanel.innerHTML = `
+                <div class="dg-detail-shell">
+                    <div class="dg-detail-header">
+                        <h5 class="dg-detail-title">${escapeHtml(title || 'Chi tiết hư hỏng phương tiện')}</h5>
+                        <button type="button" class="btn btn-sm btn-success" id="dgBackBtn"><i class="fas fa-arrow-left me-1"></i> Quay lại</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover align-middle dg-detail-table">
+                            <thead>
+                                <tr><th>STT</th><th>Ma_NK</th><th>Mã PT</th><th>Mã HH</th><th>HD_Truoc_SC</th><th>Ngay_Gio_BD</th><th>Ngay_Gio_HT</th><th>Mo_Ta_HH</th><th>Ket_Qua_SC</th><th>Trang_Thai</th></tr>
+                            </thead>
+                            <tbody>${htmlRows || '<tr><td colspan="10" class="text-center">Không có dữ liệu chi tiết.</td></tr>'}</tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+            tablePanel.classList.add('hidden');
+            chartPanel.classList.add('hidden');
+            resultShell.classList.add('hidden');
+            tabsDiv.classList.add('hidden');
+            detailPanel.classList.remove('hidden');
+            document.getElementById('dgBackBtn').onclick = () => {
+                detailPanel.classList.add('hidden');
+                resultShell.classList.remove('hidden');
+                if (currentData && currentData.mode !== 'PT_CODE' && currentData.mode !== 'GROUP_ALL') {
+                    tabsDiv.classList.remove('hidden');
+                    showTab('table');
+                } else {
+                    tabsDiv.classList.add('hidden');
+                    tablePanel.classList.remove('hidden');
+                    chartPanel.classList.add('hidden');
+                }
+            };
+        };
+
+        const renderMainDetailTable = (rows, title) => {
+            const htmlRows = (rows || []).map((row, index) => `
+                <tr>
+                    <td>${index + 1}</td>
+                    <td>${escapeHtml(row.maNk)}</td>
+                    <td>${escapeHtml(row.maPt)}</td>
+                    <td>${escapeHtml(row.maHh)}</td>
+                    <td>${escapeHtml(row.hdTruocSc)}</td>
+                    <td>${escapeHtml(row.ngayGioBD)}</td>
+                    <td>${escapeHtml(row.ngayGioHT)}</td>
+                    <td>${escapeHtml(row.moTaHh)}</td>
+                    <td>${escapeHtml(row.ketQuaSc)}</td>
+                    <td>${escapeHtml(row.trangThai)}</td>
+                </tr>
+            `).join('');
+            tablePanel.innerHTML = `
+                <div class="table-responsive">
+                    <table class="table table-striped table-bordered table-hover align-middle">
+                        <thead class="table-primary">
+                            <tr><th>STT</th><th>Ma_NK</th><th>Mã PT</th><th>Mã HH</th><th>HD_Truoc_SC</th><th>Ngay_Gio_BD</th><th>Ngay_Gio_HT</th><th>Mo_Ta_HH</th><th>Ket_Qua_SC</th><th>Trang_Thai</th></tr>
+                        </thead>
+                        <tbody>${htmlRows || '<tr><td colspan="10" class="text-center">Không có dữ liệu chi tiết.</td></tr>'}</tbody>
+                    </table>
+                </div>
+            `;
+            tablePanel.classList.remove('hidden');
+            chartPanel.classList.add('hidden');
+            detailPanel.classList.add('hidden');
+            tabsDiv.classList.add('hidden');
+            resultTitle.textContent = title || 'Từng phương tiện - từng hư hỏng';
+        };
+
+        const drillToDetail = (filter) => {
+            if (!currentData) return;
+            let rows = currentData.details || [];
+            const titleParts = [];
+            if (filter.maPt) {
+                rows = rows.filter(row => row.maPt === filter.maPt);
+                titleParts.push(filter.maPt);
+            }
+            if (filter.maHh) {
+                rows = rows.filter(row => row.maHh === filter.maHh);
+                titleParts.push(filter.maHh);
+            }
+            if (filter.nhomMaHh) {
+                rows = rows.filter(row => row.nhomMaHh === filter.nhomMaHh);
+                titleParts.push(filter.nhomMaHh);
+            }
+            renderDetailTable(rows, `Chi tiết hư hỏng phương tiện ${titleParts.join(' - ') || 'báo cáo'}`);
+        };
+
+        const renderTable = (data) => {
+            chartRows = [];
+            const mode = data.mode;
+            tabsDiv.classList.remove('hidden');
+            chartPanel.classList.add('hidden');
+            tablePanel.classList.remove('hidden');
+            detailPanel.classList.add('hidden');
+            resultShell.classList.remove('hidden');
+
+            if (mode === 'PT_CODE') {
+                tabsDiv.classList.add('hidden');
+                renderMainDetailTable(data.details, 'Từng phương tiện - từng hư hỏng');
+                return;
+            }
+
+            if (mode === 'GROUP_ALL') {
+                renderHeatmap(data);
+                chartRows = [];
+                tabsDiv.classList.add('hidden');
+                return;
+            }
+
+            const titleByMode = {
+                PT_GROUP: 'Từng phương tiện - nhóm hư hỏng',
+                PT_ALL: 'Từng phương tiện - tất cả nhóm hư hỏng',
+                GROUP_CODE: 'Nhóm phương tiện - từng hư hỏng',
+                GROUP_GROUP: 'Nhóm phương tiện - nhóm hư hỏng'
+            };
+            resultTitle.textContent = titleByMode[mode] || 'Báo cáo';
+            const labelHeader = (mode === 'PT_GROUP') ? 'Mã hư hỏng' : (mode === 'PT_ALL' ? 'Nhóm mã HH' : 'Mã PT');
+            const rowsHtml = (data.rows || []).map((row, index) => {
+                const label = row.maHh || row.nhomMaHh || row.maPt || row.key;
+                const filterAttrs = row.maHh
+                    ? `data-mahh="${escapeHtml(row.maHh)}"`
+                    : (row.nhomMaHh ? `data-nhomhh="${escapeHtml(row.nhomMaHh)}"` : `data-mapt="${escapeHtml(row.maPt)}"`);
+                chartRows.push({
+                    label: label,
+                    shortLabel: (mode === 'PT_GROUP' || mode === 'PT_ALL') ? (row.shortLabel || getShortCode(label)) : label,
+                    count: row.count || 0,
+                    filter: { maHh: row.maHh || '', nhomMaHh: row.nhomMaHh || '', maPt: row.maPt || '' }
+                });
+                return `<tr>
+                    <td>${index + 1}</td>
+                    <td><span class="dg-clickable" ${filterAttrs}>${escapeHtml(label)}</span></td>
+                    <td>${row.count || 0}</td>
+                </tr>`;
+            }).join('');
+
+            tablePanel.innerHTML = `
+                <div class="table-responsive">
+                    <table class="table table-striped table-bordered table-hover align-middle">
+                        <thead class="table-primary"><tr><th>STT</th><th>${labelHeader}</th><th>Số lần</th></tr></thead>
+                        <tbody>${rowsHtml || '<tr><td colspan="3" class="text-center">Không có dữ liệu.</td></tr>'}</tbody>
+                    </table>
+                </div>
+            `;
+            tablePanel.querySelectorAll('.dg-clickable').forEach(el => {
+                el.addEventListener('click', () => {
+                    drillToDetail({
+                        maPt: el.dataset.mapt || '',
+                        maHh: el.dataset.mahh || '',
+                        nhomMaHh: el.dataset.nhomhh || ''
+                    });
+                });
+            });
+        };
+
+        const renderHeatmap = (data) => {
+            const groups = data.groups || [];
+            resultTitle.textContent = 'Nhóm phương tiện - tất cả nhóm hư hỏng';
+            const columnMax = {};
+            groups.forEach(g => {
+                columnMax[g] = Math.max(1, ...(data.rows || []).map(row => row.counts[g] || 0));
+            });
+            const palette = [214, 158, 28, 277, 336, 184, 112, 12, 252, 308, 72, 198];
+            const heatCellStyle = (groupIndex, val, groupCode) => {
+                if (!val) return '';
+                const hue = palette[groupIndex % palette.length];
+                const intensity = Math.max(0, Math.min(1, val / (columnMax[groupCode] || 1)));
+                const lightness = Math.round(96 - (intensity * 46));
+                const color = lightness < 58 ? '#ffffff' : '#1f2937';
+                return `style="background:hsl(${hue}, 78%, ${lightness}%); color:${color}; font-weight:700;"`;
+            };
+            const header = groups.map(g => `<th title="${escapeHtml(g)}">${escapeHtml(getShortCode(g))}</th>`).join('');
+            const body = (data.rows || []).map(row => {
+                const cells = groups.map((g, groupIndex) => {
+                    const val = row.counts[g] || 0;
+                    const style = heatCellStyle(groupIndex, val, g);
+                    return `<td class="${val ? 'dg-heat-cell' : 'zero'}" ${style} data-mapt="${escapeHtml(row.maPt)}" data-nhomhh="${escapeHtml(g)}">${val || ''}</td>`;
+                }).join('');
+                return `<tr><th>${escapeHtml(row.maPt)}</th>${cells}<th>${row.total}</th></tr>`;
+            }).join('');
+            tablePanel.innerHTML = `
+                <div class="dg-heatmap-wrap">
+                    <table class="table table-bordered dg-heatmap">
+                        <thead><tr><th>Mã PT</th>${header}<th>Tổng</th></tr></thead>
+                        <tbody>${body || '<tr><td colspan="2" class="text-center">Không có dữ liệu.</td></tr>'}</tbody>
+                    </table>
+                </div>
+                <div class="dg-legend">${(data.legend || []).map(item => `<span><strong>${escapeHtml(item.code)}:</strong> ${escapeHtml(item.name)}</span>`).join('')}</div>
+            `;
+            tablePanel.querySelectorAll('.dg-heat-cell').forEach(td => {
+                td.addEventListener('click', () => drillToDetail({ maPt: td.dataset.mapt, nhomMaHh: td.dataset.nhomhh }));
+            });
+        };
+
+        const drawChart = () => {
+            chartDiv.innerHTML = '';
+            renderLegend(currentData ? currentData.legend : []);
+            if (!chartRows.length) {
+                chartDiv.innerHTML = '<div class="alert alert-info">Dạng này không cần biểu đồ riêng.</div>';
+                return;
+            }
+            if (typeof google === 'undefined' || !google.visualization) {
+                chartDiv.innerHTML = '<div class="alert alert-warning">Thư viện biểu đồ chưa sẵn sàng.</div>';
+                return;
+            }
+            const chartPalette = ['#2563eb', '#16a34a', '#f97316', '#7c3aed', '#dc2626', '#0891b2', '#ca8a04', '#db2777', '#4f46e5', '#059669'];
+            const arr = [['Mục', 'Số lần', { role: 'style' }, { role: 'tooltip' }]]
+                .concat(chartRows.map((row, index) => [
+                    row.shortLabel,
+                    row.count,
+                    `color: ${chartPalette[index % chartPalette.length]}`,
+                    `${row.label}: ${row.count} lần`
+                ]));
+            const dt = google.visualization.arrayToDataTable(arr);
+            const chart = new google.visualization.ColumnChart(chartDiv);
+            const chartWidth = Math.max(340, Math.min(720, 260 + (chartRows.length * 72)));
+            chartDiv.style.width = chartWidth + 'px';
+            chart.draw(dt, {
+                legend: { position: 'none' },
+                height: 330,
+                chartArea: { left: 48, top: 20, width: '80%', height: '68%' },
+                hAxis: { slantedText: true, slantedTextAngle: 35 },
+                vAxis: { minValue: 0, format: '0' },
+                bar: { groupWidth: chartRows.length <= 2 ? 80 : 64 }
+            });
+            google.visualization.events.addListener(chart, 'select', function() {
+                const selection = chart.getSelection();
+                if (!selection.length) return;
+                const row = chartRows[selection[0].row];
+                if (row) drillToDetail(row.filter);
+            });
+        };
+
+        const renderReport = (data) => {
+            currentData = data;
+            summaryDiv.textContent = data.success ? `Tổng số phiếu phù hợp: ${data.total || 0}` : '';
+            if (!data.success) {
+                showTempMessage(data.message || 'Không tạo được báo cáo.', 'error');
+                tablePanel.innerHTML = '';
+                tabsDiv.classList.add('hidden');
+                resultShell.classList.add('hidden');
+                return;
+            }
+            clearReportMessage();
+            renderTable(data);
+            renderLegend(data.legend || []);
+            if (data.mode !== 'PT_CODE' && data.mode !== 'GROUP_ALL') {
+                tabsDiv.classList.remove('hidden');
+                showTab('table');
+            } else {
+                tabsDiv.classList.add('hidden');
+            }
+        };
+
+        const generateReport = async () => {
+            const params = getParams();
+            const validation = validateParams(params);
+            if (validation) {
+                showTempMessage(validation, 'error');
+                return;
+            }
+            clearReportMessage();
+            window.setLoadingState(generateBtn.id, msg.id, true, 'Đang tạo báo cáo...');
+            tablePanel.innerHTML = '';
+            chartPanel.classList.add('hidden');
+            detailPanel.classList.add('hidden');
+            resultShell.classList.add('hidden');
+            try {
+                const data = await window.googleScriptRunPromise('getDamageGroupReportData', params);
+                window.setLoadingState(generateBtn.id, msg.id, false);
+                renderReport(data);
+            } catch (error) {
+                window.setLoadingState(generateBtn.id, msg.id, false);
+                showTempMessage('Lỗi khi tạo báo cáo: ' + error.message, 'error');
+            }
+        };
+
+        const loadInitData = async () => {
+            try {
+                const cache = window.PROJECT_CACHE || {};
+                if (Array.isArray(cache.equipment) && cache.equipment.length && Array.isArray(cache.damageTypes) && cache.damageTypes.length) {
+                    equipmentList = cache.equipment.map(pt => ({ Ma_PT: String(pt.Ma_PT || '').trim(), Ten_PT: String(pt.Ten_PT || '').trim(), Nhom_PT: String(pt.Nhom_PT || '').trim() }));
+                    damageTypes = cache.damageTypes.map(hh => ({ maHh: String(hh.maHh || '').trim(), tenHh: String(hh.tenHh || '').replace(String(hh.maHh || '').trim() + ' - ', ''), nhomHh: String(hh.nhomHh || '').trim() }));
+                    prefixMap = cache.prefixMap || {};
+                } else {
+                    const data = await window.googleScriptRunPromise('getDamageGroupReportInitData');
+                    equipmentList = data.equipmentList || [];
+                    damageTypes = data.damageTypes || [];
+                    prefixMap = data.phuongTienPrefixMap || {};
+                }
+                populateFilterOptions();
+            } catch (error) {
+                showTempMessage('Lỗi tải dữ liệu bộ lọc: ' + error.message, 'error');
+            }
+        };
+
+        ptModeSelect.onchange = () => togglePtMode(true);
+        ptSelect.onchange = refreshDamageOptions;
+        nhomPtSelect.onchange = refreshDamageOptions;
+        damageModeSelect.onchange = refreshDamageOptions;
+        generateBtn.onclick = generateReport;
+        tabsDiv.querySelectorAll('.dg-tab').forEach(btn => btn.onclick = () => showTab(btn.dataset.tab));
+
+        loadInitData();
+    }
+    registerViewInit('DamageGroupReport', initDamageGroupReportPage);
+</script>

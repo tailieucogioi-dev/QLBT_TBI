@@ -1,0 +1,79 @@
+<style>
+  .ktpt-report-page .section-header {
+    color: #7a3b09;
+    border-bottom-color: #c66a13;
+  }
+  .ktpt-report-shell {
+    background: #fff8ee;
+    border: 1px solid #f0b25d;
+    border-radius: 8px;
+    padding: 16px;
+  }
+  .ktpt-report-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .ktpt-report-card {
+    background: #fff;
+    border: 1px solid #f2d1a7;
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .ktpt-report-card strong {
+    color: #7a3b09;
+  }
+  .ktpt-report-note {
+    background: #fff0d8;
+    border-left: 5px solid #c66a13;
+    border-radius: 6px;
+    padding: 12px 14px;
+    color: #6d390d;
+  }
+</style>
+
+<div class="ktpt-report-page">
+  <h2 class="section-header">Báo cáo KT_PT</h2>
+  <div class="ktpt-report-shell">
+    <div class="ktpt-report-note">
+      Giai đoạn 1 chỉ tạo khung báo cáo và nguồn dữ liệu. Các công thức giao thời gian, đáp ứng khai thác và năng suất sẽ được triển khai sau khi màn hình nhập kế hoạch hoàn tất.
+    </div>
+    <div id="ktptReportMessage" class="message hidden"></div>
+    <div id="ktptReportTypes" class="ktpt-report-grid"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  window.KTPT_UI = window.KTPT_UI || {};
+  window.KTPT_UI.escapeHtml = window.KTPT_UI.escapeHtml || function(value) {
+    return String(value === undefined || value === null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  };
+
+  window.initKTPTReportPage = function() {
+    var container = document.getElementById('ktptReportTypes');
+    window.googleScriptRunPromise('KTPT_getReportInitData')
+      .then(function(data) {
+        var esc = window.KTPT_UI.escapeHtml;
+        var reportTypes = data && Array.isArray(data.reportTypes) ? data.reportTypes : [];
+        container.innerHTML = reportTypes.map(function(item) {
+          return '<div class="ktpt-report-card">' +
+            '<strong>' + esc(item.text) + '</strong>' +
+            '<div class="text-muted mt-2">' + esc(item.value) + '</div>' +
+            '</div>';
+        }).join('');
+      })
+      .catch(function(error) {
+        showMessage('ktptReportMessage', 'Không đọc được cấu hình báo cáo: ' + (error.message || error), 'error');
+      });
+  };
+
+  registerViewInit('KTPT_Report', window.initKTPTReportPage);
+})();
+</script>

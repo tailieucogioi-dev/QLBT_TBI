@@ -1,0 +1,357 @@
+<div class="container modern-hours-page">
+    <style>
+        .modern-hours-page .page-head { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:14px; }
+        .modern-hours-page .page-head .section-header { margin-bottom:0 !important; padding-bottom:0 !important; border-bottom:none !important; }
+        .modern-hours-page .page-head .message { margin:0 !important; padding:5px 12px !important; font-size:12px !important; min-height:auto !important; max-width:400px; border-radius:8px; }
+        .modern-hours-page .page-head .message:empty { display:none !important; }
+        .modern-hours-page .hours-filter-card { background:linear-gradient(145deg,#f7fbff 0%,#eef5ff 100%); border:1px solid #d9e8ff; border-top:4px solid #1f6ed4; border-radius:14px; box-shadow:0 8px 24px rgba(31,110,212,.08); padding:16px; margin-bottom:16px; }
+        .modern-hours-page .btn-action-row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+        .modern-hours-page .btn-action-row .btn { min-width:180px; flex-shrink:0; }
+        .modern-hours-page .btn-action-row .message { margin:0 !important; flex:1; min-width:150px; min-height:auto !important; border-radius:8px; font-size:13px; padding:6px 12px; }
+        .modern-hours-page .btn-action-row .message:empty { display:none !important; }
+        .modern-hours-page #hoursInputTableArea { background:#fff; border:1px solid #dbe6f4; border-radius:14px; padding:18px; box-shadow:0 6px 18px rgba(15,23,42,.06); margin-top:8px !important; }
+        .modern-hours-page #hoursInputTableArea:empty { display:none !important; }
+        .modern-hours-page #hoursInputTableArea h3 { font-size:1.15rem; color:#fff; font-weight:700; margin-bottom:14px; margin-top:0; background:linear-gradient(135deg,#1f6ed4 0%,#1553a0 100%); padding:10px 16px; border-radius:10px; letter-spacing:0.3px; display:flex; align-items:center; gap:8px; }
+        .modern-hours-page #hoursInputTableArea thead th { background:linear-gradient(180deg,#e8f1ff 0%,#dae7fc 100%); color:#113564; font-weight:700; font-size:0.9rem; }
+        .modern-hours-page #hoursInputTableArea tbody td { font-size:0.9rem; }
+        .modern-hours-page #hoursInputTableArea tbody td strong { color:#1f6ed4; }
+        .modern-hours-page #hoursInputTableArea #submitHourLogBtn { font-size:0.95rem; padding:8px 24px; border-radius:10px; box-shadow:0 4px 12px rgba(40,167,69,.25); }
+    </style>
+
+    <div class="page-head">
+        <h2 class="section-header mb-0">Nhập Chỉ số Đồng hồ Giờ Hoạt động</h2>
+        <div id="logHoursMessage" class="message"></div>
+    </div>
+
+    <div class="report-filter-area row g-3 align-items-end mb-4 hours-filter-card">
+        <div class="col-md-4 col-sm-6">
+            <label for="filterLevel" class="form-label fw-bold">Cấp độ lọc:</label>
+            <select id="filterLevel" class="form-select">
+                <option value="GROUP">Theo Nhóm Phương tiện</option>
+                <option value="INDIVIDUAL">Từng Phương tiện</option>
+            </select>
+        </div>
+        <div class="col-md-4 col-sm-6" id="groupFilterDiv">
+            <label for="nhomPtSelectHours" class="form-label fw-bold">Chọn nhóm Phương tiện:</label>
+            <select id="nhomPtSelectHours" class="form-select"><option value="">-- Chọn Nhóm PT --</option></select>
+        </div>
+        <div class="col-md-4 col-sm-6 hidden" id="ptFilterDiv">
+            <label for="ptSelectHours" class="form-label fw-bold">Chọn Mã Phương tiện:</label>
+            <select id="ptSelectHours" class="form-select"><option value="">-- Chọn Mã PT --</option></select>
+        </div>
+        <div class="col-md-4 col-sm-6">
+            <label for="ngayGhiNhanHours" class="form-label fw-bold">Ngày ghi nhận chỉ số:</label>
+            <input type="date" id="ngayGhiNhanHours" class="form-control" required>
+        </div>
+        <div class="col-md-4 col-sm-6">
+            <label for="loaiGhiNhan" class="form-label fw-bold">Loại ghi nhận:</label>
+            <select id="loaiGhiNhan" class="form-select">`r`n                <option value="Cập nhật giờ HD định kỳ">Cập nhật giờ HĐ định kỳ</option>`r`n                <option value="Thay mới đồng hồ giờ HD">Thay mới đồng hồ giờ HĐ</option>`r`n            </select>
+        </div>
+        <div class="col-md-8 col-sm-12">
+            <div class="btn-action-row">
+                <button class="btn btn-primary" id="loadPtForHoursBtn"><i class="fas fa-sync-alt me-2"></i> Tải Phương tiện</button>
+                <div id="logHoursActionMessage" class="message action-inline-msg"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="hoursInputTableArea" class="mt-4 table-responsive"></div>
+</div>
+
+<script>
+    function initLogEquipmentHoursPage() {
+        const filterLevelSelect = document.getElementById('filterLevel');
+        const groupFilterDiv = document.getElementById('groupFilterDiv');
+        const ptFilterDiv = document.getElementById('ptFilterDiv');
+        const nhomPtSelect = document.getElementById('nhomPtSelectHours');
+        const ptSelect = document.getElementById('ptSelectHours');
+        const ngayGhiNhanInput = document.getElementById('ngayGhiNhanHours');
+        const loaiGhiNhanSelect = document.getElementById('loaiGhiNhan');
+        const loadPtBtn = document.getElementById('loadPtForHoursBtn');
+        const messageDiv = document.getElementById('logHoursMessage');
+        const actionMessageDiv = document.getElementById('logHoursActionMessage');
+        const tableAreaDiv = document.getElementById('hoursInputTableArea');
+
+        let allNhomPt = [];
+        let allEquipment = [];
+        let hasBuiltIndividualPtOptions = false;
+
+        const now = new Date();
+        // SỬA ĐỔI 1: Đặt giá trị mặc định là ngày hiện tại
+        ngayGhiNhanInput.value = now.toISOString().split('T')[0]; 
+        // THÊM: Đặt thuộc tính max là ngày hiện tại
+        ngayGhiNhanInput.setAttribute('max', now.toISOString().split('T')[0])
+        //ngayGhiNhanInput.value = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
+
+        const loadInitialData = async () => { // SỬA LỖI: Chuyển sang async + fallback khi cache trống
+            try {
+                let cache = window.PROJECT_CACHE || {};
+                let equipment = Array.isArray(cache.equipment) ? cache.equipment : [];
+                let nhomPtList = Array.isArray(cache.nhomPtList) ? cache.nhomPtList : [];
+
+                // FALLBACK: Nếu cache trống, gọi server để nạp dữ liệu
+                if (equipment.length === 0 || nhomPtList.length === 0) {
+                    window.setLoadingState(loadPtBtn.id, messageDiv.id, true, '<i class="fas fa-spinner fa-spin me-2"></i> Đang tải danh mục phương tiện...');
+                    try {
+                        const serverData = await window.googleScriptRunPromise('getGlobalInitData', 'lite');
+                        if (serverData) {
+                            // Cập nhật PROJECT_CACHE để các view khác cũng được hưởng lợi
+                            window.PROJECT_CACHE = window.PROJECT_CACHE || {};
+                            window.PROJECT_CACHE.equipment = serverData.equipment || [];
+                            window.PROJECT_CACHE.nhomPtList = serverData.nhomPtList || [];
+                            window.PROJECT_CACHE.assignedPhuongTien = serverData.assignedPhuongTien || window.PROJECT_CACHE.assignedPhuongTien || [];
+                            window.PROJECT_CACHE.prefixMap = serverData.prefixMap || window.PROJECT_CACHE.prefixMap || {};
+                            window.PROJECT_CACHE.lastUpdated = new Date();
+                            window.PROJECT_CACHE.cacheLevel = serverData.cacheLevel || 'lite';
+                            try {
+                                sessionStorage.setItem('PROJECT_CACHE', JSON.stringify(window.PROJECT_CACHE));
+                            } catch (storageErr) {}
+                            cache = window.PROJECT_CACHE;
+                            equipment = cache.equipment;
+                            nhomPtList = cache.nhomPtList;
+                        }
+                    } catch (fallbackError) {
+                        window.setLoadingState(loadPtBtn.id, messageDiv.id, false);
+                        showMessage(messageDiv.id, 'Lỗi tải danh mục: ' + fallbackError.message, 'error');
+                        return;
+                    }
+                    window.setLoadingState(loadPtBtn.id, messageDiv.id, false);
+                    messageDiv.innerHTML = '';
+                    messageDiv.className = 'message';
+                }
+
+                allNhomPt = nhomPtList;
+                allEquipment = equipment;
+                hasBuiltIndividualPtOptions = false; // Reset để rebuild khi chuyển sang INDIVIDUAL
+                
+                const nhomPtOptions = [{ value: '', text: '-- Chọn Nhóm PT --' }, ...allNhomPt.map(np => ({ value: np, text: np }))];
+                
+                populateDropdown(nhomPtSelect, nhomPtOptions, 'value', 'text');
+                
+                toggleFilterVisibility();
+            } catch (e) {
+                debugLog('LogEquipmentHours.html: Lỗi tải dữ liệu ban đầu: ' + e.message, 'error');
+                showMessage(messageDiv.id, 'Lỗi tải dữ liệu ban đầu: ' + e.message, 'error');
+            }
+        };
+
+        const ensureIndividualPtOptions = () => {
+            if (hasBuiltIndividualPtOptions) return;
+            const ptOptions = [{ value: '', text: '-- Chọn Mã PT --' }, ...allEquipment.map(pt => ({ value: pt.Ma_PT, text: `${pt.Ma_PT} - ${pt.Ten_PT}` }))];
+            populateDropdown(ptSelect, ptOptions, 'value', 'text');
+            hasBuiltIndividualPtOptions = true;
+        };
+        
+        const toggleFilterVisibility = () => {
+            const level = filterLevelSelect.value;
+            groupFilterDiv.classList.toggle('hidden', level !== 'GROUP');
+            ptFilterDiv.classList.toggle('hidden', level !== 'INDIVIDUAL');
+            if (level === 'INDIVIDUAL') {
+                ensureIndividualPtOptions();
+            }
+            tableAreaDiv.innerHTML = '';
+            actionMessageDiv.innerHTML = '';
+        };
+
+        const loadPtTable = async () => { 
+            const level = filterLevelSelect.value;
+            const nhomPt = nhomPtSelect.value;
+            const maPt = ptSelect.value;
+            
+            let filteredPtList = [];
+
+            if (level === 'GROUP') {
+                if (!nhomPt) { showMessage(actionMessageDiv.id, 'Vui lòng chọn Nhóm Phương tiện.', 'error'); return; }
+                filteredPtList = allEquipment.filter(pt => pt.Nhom_PT === nhomPt);
+            } else if (level === 'INDIVIDUAL') {
+                if (!maPt) { showMessage(actionMessageDiv.id, 'Vui lòng chọn Mã Phương tiện.', 'error'); return; }
+                filteredPtList = allEquipment.filter(pt => pt.Ma_PT === maPt);
+            } else {
+                showMessage(actionMessageDiv.id, 'Vui lòng chọn Cấp độ lọc.', 'error'); return;
+            }
+            
+            window.setLoadingState(loadPtBtn.id, messageDiv.id, true, '<i class="fas fa-spinner fa-spin me-2"></i> Đang tải PT...');
+            actionMessageDiv.innerHTML = '';
+            
+            const maPtList = filteredPtList.map(pt => pt.Ma_PT);
+
+            try {
+                const lastLogs = await window.googleScriptRunPromise('getLastHourLog', maPtList); // SỬ DỤNG AWAIT
+                
+                window.setLoadingState(loadPtBtn.id, messageDiv.id, false);
+                messageDiv.innerHTML = '';
+                messageDiv.className = 'message'; // Reset class để xóa vệt nền xanh
+                
+                if (filteredPtList.length === 0) {
+                    tableAreaDiv.innerHTML = '<div class="alert alert-info">Không tìm thấy phương tiện nào trong danh sách đã chọn.</div>';
+                    return;
+                }
+                
+                const loaiGhiNhan = loaiGhiNhanSelect.value;
+                let tableHtml = '<h3><i class="fas fa-list-alt"></i> Danh sách Phương tiện</h3>';
+                
+                let headerHtml = '<th>Mã PT</th><th>Tên PT</th>';
+                
+                if (loaiGhiNhan === 'Cập nhật giờ HD định kỳ') {
+                    headerHtml += '<th>Chỉ số cũ</th><th>Chỉ số mới</th>'; 
+                } else { 
+                    headerHtml += '<th>Chỉ số đồng hồ cũ</th><th>Chỉ số đồng hồ mới</th><th>Chỉ số cuối đồng hồ giờ cũ</th>'; 
+                }
+                
+                tableHtml += `<table class="table table-striped table-bordered table-hover align-middle"><thead><tr>${headerHtml}</tr></thead><tbody>`;
+                
+                filteredPtList.forEach(pt => {
+                    const lastLog = lastLogs[pt.Ma_PT] || { chiSo: 0, ngay: 'Chưa có' };
+                    
+                    let formattedDate = 'Chưa có';
+                if (lastLog.ngay && lastLog.ngay !== 'Chưa có') {
+                    try {
+                        // lastLog.ngay có dạng "YYYY-MM-DD HH:mm:ss"
+                        // SỬA: Thay thế khoảng trắng bằng 'T' để đảm bảo new Date() hiểu đúng múi giờ
+                        const dateObj = new Date(lastLog.ngay.replace(' ', 'T')); 
+                        const day = String(dateObj.getDate()).padStart(2, '0');
+                        const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+                        const year = dateObj.getFullYear();
+                        formattedDate = `${day}-${month}-${year}`;
+                    } catch (e) {
+                        formattedDate = 'Lỗi ngày';
+                    }
+                }
+                
+                // THAY ĐỔI CỐT LÕI 2: SỬ DỤNG ĐỊNH DẠNG MỚI
+                const displayValue = `${lastLog.chiSo} (${formattedDate})`
+                const minChiSoCu = lastLog.chiSo; // THAY ĐỔI CỐT LÕI: Đặt giá trị min cho Chỉ số CŨ là lastLog.chiSo (cho phép bằng)
+                    tableHtml += `<tr data-mapt="${pt.Ma_PT}">
+                        <td><strong>${pt.Ma_PT}</strong></td>
+                        <td>${pt.Ten_PT}</td>`;
+                    
+                    if (loaiGhiNhan === 'Cập nhật giờ HD định kỳ') {
+                        const warnId = 'warn_' + pt.Ma_PT.replace(/[^a-zA-Z0-9]/g, '_');
+                        tableHtml += `
+                            <td><input type="text" class="form-control-plaintext" value="${displayValue}" readonly></td>
+                            <td>
+                                <input type="number" class="form-control hour-log-input" data-mapt="${pt.Ma_PT}" data-last="${lastLog.chiSo}" min="${lastLog.chiSo}" required
+                                    oninput="(function(el){
+                                        var v = parseFloat(el.value) || 0;
+                                        var last = parseFloat(el.dataset.last) || 0;
+                                        var diff = v - last;
+                                        var w = document.getElementById('${warnId}');
+                                        if (diff > 500) {
+                                            el.classList.add('border-warning');
+                                            if(w){ w.style.display=''; w.textContent='\u26a0\ufe0f Tăng ' + diff.toFixed(0) + ' giờ - kiểm tra lại!'; }
+                                        } else {
+                                            el.classList.remove('border-warning');
+                                            if(w) w.style.display='none';
+                                        }
+                                    })(this)">
+                                <small id="${warnId}" class="text-warning fw-bold" style="display:none;"></small>
+                            </td>`;
+                    } else { 
+                        tableHtml += `
+                            <td><input type="text" class="form-control-plaintext" value="${displayValue}" readonly></td>
+                            <td><input type="number" class="form-control hour-log-input" data-mapt="${pt.Ma_PT}" min="0" required></td>
+                            <td><input type="number" class="form-control hour-log-input-old" data-mapt="${pt.Ma_PT}" min="${minChiSoCu}" required></td>`;
+                    }
+                    tableHtml += '</tr>';
+                });
+                tableHtml += '</tbody></table>';
+                tableHtml += '<button class="btn btn-success mt-3" id="submitHourLogBtn"><i class="fas fa-save me-2"></i> Ghi nhận Chỉ số</button>';
+                
+                tableAreaDiv.innerHTML = tableHtml;
+                
+                document.getElementById('submitHourLogBtn').onclick = handleSubmitHourLog;
+                showMessage(actionMessageDiv.id, `Đã tải ${filteredPtList.length} phương tiện. Vui lòng nhập Chỉ số Đồng hồ Giờ.`, 'info');
+            } catch (e) {
+                window.setLoadingState(loadPtBtn.id, messageDiv.id, false);
+                messageDiv.innerHTML = '';
+                messageDiv.className = 'message'; // Reset class để xóa vệt nền xanh
+                showMessage(actionMessageDiv.id, 'Lỗi khi tải danh sách PT: ' + e.message, 'error');
+            }
+        };
+
+        const handleSubmitHourLog = async () => {
+            const ngayGhiNhan = ngayGhiNhanInput.value;
+            const loaiGhiNhan = loaiGhiNhanSelect.value;
+            if (!ngayGhiNhan) { showMessage(messageDiv.id, 'Vui lòng chọn Ngày Ghi nhận Chỉ số.', 'error'); return; }
+            
+             // THÊM RÀNG BUỘC 1: Ngày ghi nhận không được sau ngày hiện tại (Client-side)
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const inputDate = new Date(ngayGhiNhan);
+            inputDate.setHours(0, 0, 0, 0);
+
+            if (inputDate > today) {
+                showMessage(messageDiv.id, 'Lỗi: Ngày ghi nhận chỉ số không thể là ngày trong tương lai.', 'error');
+                return;
+            }
+
+            const logData = [];
+            let hasError = false;
+            
+            tableAreaDiv.querySelectorAll('tr[data-mapt]').forEach(row => {
+                const maPt = row.dataset.mapt;
+                const chiSoGioInput = row.querySelector('.hour-log-input');
+                const chiSoCuInput = row.querySelector('.hour-log-input-old');
+                const chiSoOldDisplay = row.querySelector('.form-control-plaintext'); // Lấy từ form-control-plaintext
+                
+                const chiSoGio = chiSoGioInput.value;
+                const chiSoCu = chiSoCuInput ? chiSoCuInput.value : '';
+                const lastRecordedChiSo = parseFloat(chiSoOldDisplay.value.split(' ')[0]) || 0; 
+
+                if (!chiSoGio || parseFloat(chiSoGio) < 0) {
+                    showMessage(messageDiv.id, `Lỗi: Chỉ số MỚI cho PT ${maPt} không hợp lệ (phải >= 0).`, 'error');
+                    hasError = true;
+                    return;
+                }
+                
+                if (loaiGhiNhan === 'Cập nhật giờ HD định kỳ' && parseFloat(chiSoGio) < lastRecordedChiSo) {
+                    showMessage(messageDiv.id, `Lỗi: Chỉ số MỚI (${chiSoGio}) cho PT ${maPt} phải lớn hơn hoặc bằng chỉ số cuối cùng (${lastRecordedChiSo}).`, 'error');
+                    hasError = true;
+                    return;
+                }
+                
+                if (loaiGhiNhan === 'Thay mới đồng hồ giờ HD' && (!chiSoCu || parseFloat(chiSoCu) < lastRecordedChiSo)) {
+                    showMessage(messageDiv.id, `Lỗi: Chỉ số CŨ (${chiSoCu}) cho PT ${maPt} phải lớn hơn chỉ số cuối cùng (${lastRecordedChiSo}).`, 'error');
+                    hasError = true;
+                    return;
+                }
+                
+                logData.push({
+                    maPt: maPt,
+                    ngayGhiNhan: ngayGhiNhan,
+                    chiSoGio: parseFloat(chiSoGio),
+                    loaiGhiNhan: loaiGhiNhan,
+                    chiSoCu: chiSoCu ? parseFloat(chiSoCu) : null
+                });
+            });
+
+            if (hasError) { return; }
+            if (logData.length === 0) { showMessage(messageDiv.id, 'Không có chỉ số nào được nhập.', 'error'); return; }
+
+            const submitBtn = document.getElementById('submitHourLogBtn');
+            window.setLoadingState(submitBtn.id, messageDiv.id, true, '<i class="fas fa-spinner fa-spin me-2"></i> Đang ghi nhận chỉ số...');
+
+            try {
+                const response = await window.googleScriptRunPromise('submitHourLog', logData); // SỬ DỤNG AWAIT
+                
+                window.setLoadingState(submitBtn.id, messageDiv.id, false);
+                messageDiv.innerHTML = ''; 
+                showMessage(messageDiv.id, response.message, response.success ? 'success' : 'error');
+                if (response.success) {
+                    tableAreaDiv.innerHTML = ''; 
+                    loadPtTable(); 
+                }
+            } catch (e) {
+                window.setLoadingState(submitBtn.id, messageDiv.id, false);
+                messageDiv.innerHTML = ''; 
+                showMessage(messageDiv.id, 'Lỗi khi ghi nhận: ' + e.message, 'error');
+            }
+        };
+
+        filterLevelSelect.onchange = toggleFilterVisibility;
+        loadPtBtn.onclick = loadPtTable;
+        loaiGhiNhanSelect.onchange = loadPtTable; 
+        loadInitialData();
+    }
+    registerViewInit('LogEquipmentHours', initLogEquipmentHoursPage);
+</script>

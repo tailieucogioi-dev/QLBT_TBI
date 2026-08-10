@@ -1,0 +1,926 @@
+<style>
+    .operator-report-page .operator-shortcut-strip {
+       margin-bottom: 16px;
+       padding: 12px 14px;
+       border-radius: 18px;
+       background: linear-gradient(145deg, #f3f7ff 0%, #ffffff 62%, #f8fbff 100%);
+       border: 1px solid #d6e3fb;
+       box-shadow: 0 8px 20px rgba(24, 90, 188, 0.08);
+    }
+    .operator-report-page .operator-shortcut-grid {
+       display: grid;
+       grid-template-columns: repeat(3, minmax(0, 1fr));
+       gap: 10px;
+       align-items: stretch;
+    }
+    .operator-report-page .operator-shortcut-grid > * {
+       min-width: 0;
+    }
+    .operator-report-page .operator-shortcut-btn {
+       border: none;
+       border-radius: 14px;
+       padding: 12px 10px;
+       width: 100%;
+       min-width: 0;
+       min-height: 80px;
+       display: flex;
+       flex-direction: column;
+       align-items: center;
+       justify-content: center;
+       text-align: center;
+       color: #ffffff;
+       font-weight: 800;
+       box-shadow: 0 10px 18px rgba(20, 50, 90, 0.14);
+       cursor: pointer;
+    }
+    .operator-report-page .operator-shortcut-btn i {
+       display: block;
+       font-size: 1.12rem;
+       margin-bottom: 6px;
+    }
+    .operator-report-page .operator-shortcut-btn .label {
+       display: block;
+       font-size: 0.92rem;
+       line-height: 1.16;
+       white-space: normal;
+       overflow-wrap: anywhere;
+    }
+    .operator-report-page .operator-shortcut-btn.status { background: linear-gradient(180deg, #1976d2 0%, #0d5ab7 100%); }
+    .operator-report-page .operator-shortcut-btn.start { background: linear-gradient(180deg, #13a974 0%, #0f855b 100%); }
+    .operator-report-page .operator-shortcut-btn.end { background: linear-gradient(180deg, #ff8f00 0%, #d66f00 100%); }
+    .operator-report-page .operator-filter-grid {
+       display: grid;
+       grid-template-columns: 1fr 1fr auto;
+       gap: 12px;
+       align-items: end;
+    }
+    .operator-report-page .operator-filter-grid .btn {
+       height: 44px;
+       min-width: 180px;
+       margin: 0;
+    }
+    .dashboard-header-wrapper {
+       display: flex;
+       justify-content: space-between;
+       align-items: center;
+       margin-bottom: 20px;
+      }
+    .dashboard-header-wrapper .section-header {
+       margin-bottom: 0 !important; 
+       padding-bottom: 0 !important; 
+       border-bottom: none !important; 
+      }
+    .dashboard-header-wrapper .message-inline {
+       margin-top: 0 !important; 
+       padding: 0;
+       font-size: 12px;
+       min-height: 24px;
+       display: flex;
+       align-items: center;
+       justify-content: flex-end;
+      }
+    #operatorReportMessage.message.info,
+    #operatorReportMessage.message.success,
+    #operatorReportMessage.message.error,
+    #operatorReportMessage.message.warn {
+       font-size: 12px;
+       font-style: italic;
+       display: flex;
+       align-items: center;
+       gap: 5px;
+       padding: 0;
+       border-radius: 0;
+       background: none;
+       border: none;
+       width: auto;
+       max-width: 320px;
+       margin: 0;
+    }
+    #operatorReportMessage.message.info    { color: #0d6efd; }
+    #operatorReportMessage.message.success { color: #198754; }
+    #operatorReportMessage.message.error   { color: #dc3545; }
+    #operatorReportMessage.message.warn    { color: #e67e00; }
+    #operatorReportMessage.message:empty   { display: none;  }
+    #operatorReportMessage.message.info .fas,
+    #operatorReportMessage.message.success .fas,
+    #operatorReportMessage.message.error .fas,
+    #operatorReportMessage.message.warn .fas {
+       font-size: 12px;
+       font-style: normal;
+      }
+    /* quickEditInstruction đã chuyển thành inline span trong header, không cần CSS riêng */
+    .operator-quick-edit-modal .modal-content {
+        max-width: 860px !important;
+        margin-top: 24px;
+        padding: 14px 18px 18px;
+    }
+    .operator-quick-edit-modal .close-button {
+        top: 6px;
+        right: 12px;
+    }
+    .operator-quick-edit-title {
+        margin: 0 36px 10px 0;
+        padding-bottom: 8px;
+        border-bottom: 2px solid #2d82ff;
+        line-height: 1.25;
+    }
+    .operator-quick-edit-modal .message {
+        min-height: 0;
+        margin-bottom: 10px;
+        padding: 0;
+    }
+    .operator-quick-edit-modal .message.info,
+    .operator-quick-edit-modal .message.success,
+    .operator-quick-edit-modal .message.error,
+    .operator-quick-edit-modal .message.warn {
+        padding: 8px 10px;
+        border-radius: 8px;
+    }
+    .operator-quick-edit-grid .form-label {
+        font-weight: 700;
+    }
+    .operator-mobile-result-list {
+        display: grid;
+        gap: 12px;
+    }
+    .operator-mobile-report-card {
+        border-radius: 16px;
+        border: 1px solid #dbe4ef;
+        padding: 14px;
+        background: #ffffff;
+        box-shadow: 0 10px 22px rgba(26, 51, 84, 0.08);
+    }
+    .operator-mobile-report-card .report-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+    .operator-mobile-report-card .report-code {
+        font-size: 1rem;
+        font-weight: 800;
+        color: #174c92;
+        word-break: break-word;
+    }
+    .operator-mobile-report-card .report-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px 10px;
+    }
+    .operator-mobile-report-card .report-field {
+        background: #f6f9ff;
+        border-radius: 12px;
+        padding: 9px 10px;
+    }
+    .operator-mobile-report-card .report-label {
+        font-size: 0.76rem;
+        font-weight: 800;
+        color: #69829f;
+        margin-bottom: 4px;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+    }
+    .operator-mobile-report-card .report-value {
+        color: #1f3954;
+        font-weight: 600;
+        word-break: break-word;
+    }
+    @media (max-width: 768px) {
+        .operator-report-page .operator-shortcut-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 6px;
+        }
+        .operator-report-page .operator-shortcut-btn {
+            min-width: 0;
+            padding: 10px 4px;
+            min-height: 72px;
+        }
+        .operator-report-page .operator-shortcut-btn i {
+            font-size: 0.95rem;
+            margin-bottom: 4px;
+        }
+        .operator-report-page .operator-shortcut-btn .label {
+            font-size: 0.74rem;
+            line-height: 1.14;
+        }
+        .operator-report-page .operator-filter-grid {
+            grid-template-columns: 1fr 1fr auto;
+            gap: 8px;
+        }
+        .operator-report-page .operator-filter-grid .btn {
+            min-width: 108px;
+            height: 42px;
+            padding: 8px 10px;
+            font-size: 0.92rem;
+        }
+        .dashboard-header-wrapper .message-inline {
+            justify-content: flex-start;
+            min-height: 20px;
+        }
+        .dashboard-header-wrapper .message-inline.info,
+        .dashboard-header-wrapper .message-inline.success,
+        .dashboard-header-wrapper .message-inline.error,
+        .dashboard-header-wrapper .message-inline.warn,
+        #operatorReportMessage.message.info,
+        #operatorReportMessage.message.success,
+        #operatorReportMessage.message.error,
+        #operatorReportMessage.message.warn {
+            max-width: 100%;
+        }
+        /* quickEditInstruction mobile override removed - now inline span in header */
+            max-width: 100%;
+            min-height: 0;
+        }
+        .operator-quick-edit-modal .modal-content {
+            max-width: 96vw !important;
+            margin-top: 10px;
+            padding: 12px 12px 16px;
+        }
+        .operator-quick-edit-title {
+            font-size: 1.1rem;
+            margin-right: 28px;
+        }
+        .operator-mobile-report-card .report-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+    @media (max-width: 992px) and (orientation: landscape) {
+        .operator-report-page .operator-filter-grid {
+            grid-template-columns: 1fr 1fr auto;
+        }
+        .operator-mobile-report-card .report-grid {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+</style>      
+<div class="container operator-report-page">
+    <div class="dashboard-header-wrapper d-flex justify-content-between align-items-center">  
+         <h2 class="section-header mb-0">Báo cáo hư hỏng của Phương tiện được phân công</h2>
+        <div style="display:flex; align-items:center; gap:8px;">
+            <span id="quickEditInstruction" class="hidden" style="font-size:12px; color:#0d6efd; font-style:italic;">
+                <i class="fas fa-info-circle me-1"></i>Click Mã NK (màu xanh) để Sửa/Xóa
+            </span>
+            <div id="operatorReportMessage" class="message-inline"></div>
+        </div>
+    </div>
+
+    <div class="operator-shortcut-strip">
+        <div class="operator-shortcut-grid">
+            <button type="button" class="operator-shortcut-btn status" data-target-view="OperatorStatus">
+                <i class="fas fa-car-side"></i>
+                <span class="label">Trạng thái PT</span>
+            </button>
+            <button type="button" class="operator-shortcut-btn start" data-target-view="StartRepair">
+                <i class="fas fa-play-circle"></i>
+                <span class="label">Bắt đầu sửa chữa</span>
+            </button>
+            <button type="button" class="operator-shortcut-btn end" data-target-view="EndRepair">
+                <i class="fas fa-flag-checkered"></i>
+                <span class="label">Kết thúc sửa chữa</span>
+            </button>
+        </div>
+    </div>
+      
+    <div class="report-filter-area row g-3 align-items-end mb-4">
+        <div class="col-12">
+            <div class="operator-filter-grid">
+                <div>
+                    <label for="startDateOp" class="form-label fw-bold">Từ ngày:</label>
+                    <input type="date" id="startDateOp" class="form-control">
+                </div>
+                <div>
+                    <label for="endDateOp" class="form-label fw-bold">Đến ngày:</label>
+                    <input type="date" id="endDateOp" class="form-control">
+                </div>
+                <div>
+                    <button class="btn btn-primary w-100" id="generateOperatorReportBtn">
+                        <i class="fas fa-search me-2"></i> Tạo báo cáo
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="operatorReportResults" class="mt-4"></div>
+</div>
+
+<!-- Modal Sửa nhanh -->
+<div id="quickEditModal" class="modal hidden operator-quick-edit-modal">
+    <div class="modal-content">
+        <span class="close-button" id="closeQuickEditModalBtn">&times;</span>
+        <h3 class="operator-quick-edit-title">Sửa/Xóa Phiếu Sửa chữa (ĐX/CĐ): <span id="quickEditMaNk"></span></h3>
+        <div id="quickEditModalMessage" class="message"></div>
+        <div class="modal-details-section mb-3">
+            <p class="mb-1"><strong>Phương tiện:</strong> <span id="quickEditPtMaTen"></span></p>
+            <p class="mb-1"><strong>Loại Sửa chữa:</strong> <span id="quickEditLoaiSC"></span></p>
+            <p class="mb-0"><strong>Trạng thái:</strong> <span id="quickEditTrangThai"></span></p>
+        </div>
+        <div class="row g-3 mb-3 operator-quick-edit-grid">
+            <div class="col-md-6">
+                <label for="quickEditNgayGioBD" class="form-label">Ngày Bắt đầu:</label>
+                <input type="datetime-local" id="quickEditNgayGioBD" class="form-control" required>
+            </div>
+            <div class="col-md-6">
+                <label for="quickEditNgayGioHT" class="form-label">Ngày Kết thúc:</label>
+                <input type="datetime-local" id="quickEditNgayGioHT" class="form-control">
+            </div>
+            <div class="col-md-5">
+                <label for="quickEditMaHHRef" class="form-label">Mã Hư hỏng:</label>
+                <select id="quickEditMaHHRef" class="form-select" required></select>
+            </div>
+            <div class="col-md-7">
+                <label for="quickEditMoTaHH" class="form-label">Mô tả Hư hỏng:</label>
+                <textarea id="quickEditMoTaHH" rows="3" class="form-control" required></textarea>
+            </div>
+            <div class="col-md-6" id="quickEditKetQuaSCGroup">
+                <label for="quickEditKetQuaSC" class="form-label">Kết quả Sửa chữa:</label>
+                <textarea id="quickEditKetQuaSC" rows="3" class="form-control"></textarea>
+            </div>
+            <div class="col-md-6 hidden" id="quickDeleteReasonGroup">
+                <label for="quickDeleteReason" class="form-label text-danger">Lý do xóa:</label>
+                <textarea id="quickDeleteReason" rows="3" class="form-control" placeholder="Nhập lý do xóa phiếu..." maxlength="300"></textarea>
+            </div>
+        </div>
+        <div class="modal-buttons d-flex justify-content-end gap-2">
+            <button class="btn btn-outline-danger hidden" id="deleteQuickEditBtn"><i class="fas fa-trash-alt me-2"></i> Xóa phiếu</button>
+            <button class="btn btn-primary" id="submitQuickEditBtn"><i class="fas fa-sync-alt me-2"></i> Cập nhật</button>
+            <button class="btn btn-secondary" id="cancelQuickEditBtn"><i class="fas fa-times-circle me-2"></i> Hủy</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function initOperatorBreakdownReportPage() { 
+        debugLog("initOperatorBreakdownReportPage: Khởi tạo trang.");
+        
+        const startDateOpInput         = document.getElementById('startDateOp');
+        const endDateOpInput           = document.getElementById('endDateOp');
+
+        // Giới hạn "Đến ngày" không được chọn ngày tương lai
+        const todayStr = new Date().toISOString().split('T')[0];
+        endDateOpInput.max = todayStr;
+        startDateOpInput.max = todayStr;
+        const operatorReportMessageDiv = document.getElementById('operatorReportMessage');
+        const operatorReportResultsDiv = document.getElementById('operatorReportResults');
+        const generateOperatorReportBtn= document.getElementById('generateOperatorReportBtn');
+        const quickEditInstructionDiv  = document.getElementById('quickEditInstruction');
+        const quickEditModal           = document.getElementById('quickEditModal');
+        const quickEditMaNkSpan        = document.getElementById('quickEditMaNk');
+        const quickEditPtMaTenSpan     = document.getElementById('quickEditPtMaTen');
+        const quickEditLoaiSCSpan      = document.getElementById('quickEditLoaiSC');
+        const quickEditTrangThaiSpan   = document.getElementById('quickEditTrangThai');
+        const quickEditNgayGioBDInput  = document.getElementById('quickEditNgayGioBD');
+        const quickEditNgayGioHTInput  = document.getElementById('quickEditNgayGioHT');
+        const quickEditMaHHRefSelect   = document.getElementById('quickEditMaHHRef');
+        const quickEditMoTaHHTextarea  = document.getElementById('quickEditMoTaHH');
+        const quickEditKetQuaSCTextarea= document.getElementById('quickEditKetQuaSC');
+        const quickEditModalMessageDiv = document.getElementById('quickEditModalMessage');
+        const submitQuickEditBtn       = document.getElementById('submitQuickEditBtn');
+        const deleteQuickEditBtn       = document.getElementById('deleteQuickEditBtn');
+        const quickDeleteReasonGroup   = document.getElementById('quickDeleteReasonGroup');
+        const quickDeleteReasonTextarea= document.getElementById('quickDeleteReason');
+        
+        let allHuHong = []; 
+        let allPhuongTien = []; 
+        let phuongTienPrefixMap = {}; 
+        let currentSheetRowNumber = -1;
+        let currentQuickEditDeleteAllowed = false;
+        let initDataPromise = null;
+        let lastRenderedReportLayout = null;
+
+        const clearInlineMessage = (element) => {
+            if (!element) return;
+            element.innerHTML = '';
+            element.className = element.id === 'operatorReportMessage' ? 'message-inline' : 'message';
+        };
+
+        window.initializeReportFilters(startDateOpInput, endDateOpInput);
+
+        // ====================================================================
+        // [FIX BUG 1 - NGUYÊN NHÂN GỐC RỄ]
+        // Server trả về ngayGioBD là NUMBER (Unix timestamp ms) khi gọi
+        // getBreakdownReportData không truyền returnFormattedDates=true.
+        // Cụ thể: row.Ngay_Gio_BD.getTime() → số như 1773561600000
+        //
+        // Fix cũ BỊ LỖI vì:
+        //   String(1773561600000) → "1773561600000"
+        //   new Date("1773561600000") → INVALID DATE  ← đây là nguyên nhân!
+        //
+        // Fix đúng: phát hiện typeof === 'number' → gọi new Date(number) trực tiếp
+        // ====================================================================
+        const safeParseDateFromReport = (val) => {
+            if (val === null || val === undefined) return null;
+
+            // CASE 1: NUMBER (Unix timestamp ms) — trường hợp phổ biến nhất từ server
+            // PHẢI kiểm tra trước khi String(val) vì String(number) → "1773561600000"
+            // và new Date("1773561600000") = Invalid Date!
+            if (typeof val === 'number') {
+                if (!isFinite(val) || val <= 0) return null;
+                const d = new Date(val);
+                return isNaN(d.getTime()) ? null : d;
+            }
+
+            // CASE 2: Date object
+            if (val instanceof Date) {
+                return isNaN(val.getTime()) ? null : val;
+            }
+
+            const s = String(val).trim();
+            if (!s || s === 'Đang sửa chữa') return null;
+
+            // CASE 3: ISO string "yyyy-MM-ddTHH:mm:ss" hoặc standard JS date string
+            let d = new Date(s);
+            if (!isNaN(d.getTime())) return d;
+
+            // CASE 4: "dd/MM/yyyy HH:mm:ss" (format Việt Nam từ returnFormattedDates=true)
+            const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[\s,]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+            if (m) {
+                const iso = `${m[3]}-${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}` +
+                            `T${String(m[4]||'0').padStart(2,'0')}:${String(m[5]||'0').padStart(2,'0')}` +
+                            `:${String(m[6]||'0').padStart(2,'0')}`;
+                d = new Date(iso);
+                if (!isNaN(d.getTime())) return d;
+            }
+            debugLog(`[safeParse] WARN: không parse được: "${s}"`);
+            return null;
+        };
+
+        // normToken: so sánh không phân biệt hoa/thường/dấu tiếng Việt
+        const normToken = (val) => String(val || '')
+            .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+            .replace(/[đĐ]/g, 'd')
+            .toLowerCase().replace(/[^a-z0-9]/g, '');
+
+        const isDxOrCdQuickEditType = (loaiSc) => {
+            const token = normToken(loaiSc);
+            const isPlanned = token.includes('kehoach');
+            const isDx = token.includes('dotxuat');
+            const isCd = token.includes('chudong');
+            return !isPlanned && (isDx || isCd);
+        };
+        const monitorLog = (...args) => {
+            debugLog('[MONITOR_OPERATOR_REPORT] ' + args.map(arg => {
+                try {
+                    return typeof arg === 'string' ? arg : JSON.stringify(arg);
+                } catch (e) {
+                    return String(arg);
+                }
+            }).join(' | '));
+        };
+        const isMobileViewport = () => typeof window.isAppMobileViewport === 'function'
+            ? window.isAppMobileViewport(false)
+            : (window.innerWidth <= 767.98 && !window.matchMedia('(orientation: landscape)').matches);
+        const canonicalMaNk = (val) => String(val || '')
+            .replace(/[\u00A0\s]/g, '')
+            .replace(/[\u2010\u2011\u2012\u2013\u2014\u2212]/g, '-')
+            .trim()
+            .toUpperCase();
+        const escapeHtml = (value) => String(value || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+
+        // ====================================================================
+        // Tải dữ liệu ban đầu
+        // ====================================================================
+        const loadInitialData = async () => {
+            try {
+                const filterData = await window.googleScriptRunPromise('getDamageTypeFilterData');
+                allHuHong = filterData.allHuHong;
+                phuongTienPrefixMap = filterData.phuongTienPrefixMap;
+                const ptData = await window.googleScriptRunPromise('getInitialStartRepairData');
+                const sourcePhuongTien = Array.isArray(ptData.allPhuongTien) && ptData.allPhuongTien.length > 0
+                    ? ptData.allPhuongTien
+                    : ptData.phuongTienList;
+                allPhuongTien = sourcePhuongTien.map(pt => ({
+                    maPt: String(pt.maPt).trim(),
+                    tenPt: String(pt.tenPt || pt.Ten_PT || pt.maPt).trim(),
+                    nhomPt: String(pt.nhomPt).trim()
+                }));
+                debugLog(`[loadInitialData] allPhuongTien.length=${allPhuongTien.length}`);
+            } catch (e) {
+                debugLog('OperatorBreakdownReport - Lỗi loadInitialData: ' + e.message, 'error');
+            }
+        };
+
+        // ====================================================================
+        // Lọc Mã HH theo PT cho modal
+        // ====================================================================
+        const filterDamageTypesForQuickEdit = (maPt, maHhRef) => {
+            const selectedPt = allPhuongTien.find(pt => pt.maPt === maPt);
+            const nhomPt = selectedPt ? selectedPt.nhomPt : '';
+            const prefix = phuongTienPrefixMap[nhomPt];
+            quickEditMaHHRefSelect.innerHTML = '';
+            const defaultOpt = document.createElement('option');
+            defaultOpt.value = maHhRef; 
+            defaultOpt.textContent = maHhRef; 
+            quickEditMaHHRefSelect.appendChild(defaultOpt);
+            if (prefix) {
+                allHuHong
+                    .filter(hh => String(hh.maHh).startsWith(prefix + '-') && hh.maHh !== maHhRef)
+                    .forEach(item => {
+                        const opt = document.createElement('option');
+                        opt.value = item.maHh;
+                        opt.textContent = item.tenHh;
+                        quickEditMaHHRefSelect.appendChild(opt);
+                    });
+            }
+            quickEditMaHHRefSelect.value = maHhRef;
+
+            // Khi chọn mã HH mới → tự động cập nhật Mô tả HH theo mã mới
+            quickEditMaHHRefSelect.onchange = () => {
+                const selectedMaHh = quickEditMaHHRefSelect.value;
+                const matched = allHuHong.find(hh => String(hh.maHh) === selectedMaHh);
+                if (matched) {
+                    const dashIdx = matched.tenHh.indexOf(' - ');
+                    quickEditMoTaHHTextarea.value = dashIdx >= 0
+                        ? matched.tenHh.substring(dashIdx + 3).trim()
+                        : matched.tenHh;
+                }
+            };
+        };
+
+        // ====================================================================
+        // Mở Modal (server kiểm tra quyền lần cuối)
+        // ====================================================================
+        window.openQuickEditModal = async (maNk, maPt) => {
+            const maNkSafe = canonicalMaNk(maNk);
+            const maPtSafe = String(maPt || '').replace(/\u00A0/g, ' ').trim();
+            debugLog(`[openQuickEditModal] maNk=${maNkSafe} maPt=${maPtSafe}`);
+            if (!maNkSafe) {
+                showMessage(operatorReportMessageDiv.id, 'Lỗi: Mã NK không hợp lệ.', 'error');
+                return;
+            }
+            window.setLoadingState(null, operatorReportMessageDiv.id, true, '<i class="fas fa-spinner fa-spin me-2"></i> Đang tải...');
+            await Promise.resolve();
+            await (initDataPromise || Promise.resolve());
+            clearInlineMessage(quickEditModalMessageDiv);
+            try {
+                let details = await window.googleScriptRunPromise('getRepairDetailsForQuickEditByMaNk', maNkSafe, maPtSafe);
+                monitorLog('quickEditDetails', { maNkSafe, detailsType: typeof details, hasDetails: !!details });
+                if (!details || typeof details !== 'object') {
+                    monitorLog('quickEditRetry', { maNkSafe, reason: 'empty-details-first-call' });
+                    details = await window.googleScriptRunPromise('getRepairDetailsForQuickEditByMaNk', maNkSafe, maPtSafe);
+                    monitorLog('quickEditDetailsRetry', { maNkSafe, detailsType: typeof details, hasDetails: !!details });
+                }
+                if (!details || typeof details !== 'object') {
+                    throw new Error(`Không tải được chi tiết phiếu ${maNkSafe}. Vui lòng tạo lại báo cáo.`);
+                }
+                if (!details.trangThai) {
+                    throw new Error(`Thiếu trạng thái phiếu ${maNkSafe}.`);
+                }
+                debugLog(`[openQuickEditModal] OK: trangThai=${details.trangThai}, loaiSc=${details.loaiSc}, rowNum=${details.sheetRowNumber}`);
+                window.setLoadingState(null, operatorReportMessageDiv.id, false);
+                clearInlineMessage(operatorReportMessageDiv);
+                currentSheetRowNumber = details.sheetRowNumber;
+                quickEditMaNkSpan.textContent     = details.maNk;
+                quickEditPtMaTenSpan.textContent   = `${details.tenPt} (${details.maPt})`;
+                quickEditLoaiSCSpan.textContent    = details.loaiSc;
+                quickEditTrangThaiSpan.textContent = details.trangThai;
+                quickEditNgayGioBDInput.value      = details.ngayGioBD ? formatDateTimeLocal(new Date(details.ngayGioBD)) : '';
+                quickEditNgayGioHTInput.value      = details.ngayGioHT ? formatDateTimeLocal(new Date(details.ngayGioHT)) : '';
+                quickEditMoTaHHTextarea.value      = details.moTaHh;
+                quickEditKetQuaSCTextarea.value    = details.ketQuaSc;
+                quickDeleteReasonTextarea.value    = '';
+                filterDamageTypesForQuickEdit(details.maPt, details.maHhRef);
+                const isRepairing = normToken(details.trangThai) === 'dangsuachua';
+                currentQuickEditDeleteAllowed      = !!details.isDeletableByOperator;
+                quickEditNgayGioBDInput.disabled   = false;
+                quickEditMaHHRefSelect.disabled    = false;
+                quickEditMoTaHHTextarea.disabled   = false;
+                quickEditNgayGioHTInput.disabled   = isRepairing;
+                quickEditKetQuaSCTextarea.disabled = isRepairing;
+                quickDeleteReasonGroup.classList.toggle('hidden', !currentQuickEditDeleteAllowed);
+                deleteQuickEditBtn.classList.toggle('hidden', !currentQuickEditDeleteAllowed);
+                quickEditModal.classList.remove('hidden');
+            } catch (error) {
+                window.setLoadingState(null, operatorReportMessageDiv.id, false);
+                clearInlineMessage(quickEditModalMessageDiv);
+                debugLog(`[openQuickEditModal] LỖI server: ${error.message}`);
+                showMessage(operatorReportMessageDiv.id, 'Lỗi: ' + error.message, 'error');
+            }
+        };
+
+        const handleDeleteQuickEdit = async () => {
+            const maNk = quickEditMaNkSpan.textContent;
+            const deleteReason = String(quickDeleteReasonTextarea.value || '').trim();
+
+            if (!currentQuickEditDeleteAllowed) {
+                showMessage(quickEditModalMessageDiv.id, 'Phiếu này hiện không được phép xóa.', 'error');
+                return;
+            }
+            if (!deleteReason) {
+                showMessage(quickEditModalMessageDiv.id, 'Vui lòng nhập lý do xóa.', 'error');
+                return;
+            }
+            if (!confirm(`Bạn có chắc chắn muốn xóa phiếu ${maNk} không? Hành động này không thể hoàn tác.`)) {
+                return;
+            }
+
+            window.setLoadingState(deleteQuickEditBtn.id, quickEditModalMessageDiv.id, true, '<i class="fas fa-spinner fa-spin me-2"></i> Đang xóa phiếu...');
+            try {
+                const response = await window.googleScriptRunPromise('deleteRepairRecord', maNk, deleteReason);
+                window.setLoadingState(deleteQuickEditBtn.id, quickEditModalMessageDiv.id, false);
+                if (response.success) {
+                    showMessage(operatorReportMessageDiv.id, response.message, 'success');
+                    clearInlineMessage(quickEditModalMessageDiv);
+                    closeQuickEditModal();
+                    generateOperatorReport();
+                } else {
+                    showMessage(quickEditModalMessageDiv.id, response.message, 'error');
+                }
+            } catch (error) {
+                window.setLoadingState(deleteQuickEditBtn.id, quickEditModalMessageDiv.id, false);
+                showMessage(quickEditModalMessageDiv.id, 'Lỗi khi xóa: ' + error.message, 'error');
+            }
+        };
+
+        const closeQuickEditModal = () => {
+            clearInlineMessage(quickEditModalMessageDiv);
+            quickDeleteReasonTextarea.value = '';
+            quickEditModal.classList.add('hidden');
+        };
+
+        // ====================================================================
+        // Submit sửa nhanh
+        // ====================================================================
+        const handleSubmitQuickEdit = async () => {
+            const maNk            = quickEditMaNkSpan.textContent;
+            const maPtMatch       = quickEditPtMaTenSpan.textContent.match(/\(([^)]+)\)/);
+            const maPt            = maPtMatch ? maPtMatch[1] : '';
+            const ngayGioBD       = quickEditNgayGioBDInput.value;
+            const ngayGioHT       = quickEditNgayGioHTInput.value;
+            const maHHRef         = quickEditMaHHRefSelect.value;
+            const moTaHH          = quickEditMoTaHHTextarea.value;
+            const ketQuaSC        = quickEditKetQuaSCTextarea.value;
+            const trangThaiHienTai= quickEditTrangThaiSpan.textContent;
+            
+            if (!maNk || !ngayGioBD || !maHHRef || !moTaHH.trim()) {
+                showMessage(quickEditModalMessageDiv.id, 'Vui lòng điền đầy đủ các trường bắt buộc.', 'error');
+                return;
+            }
+            if (ngayGioHT && new Date(ngayGioHT) < new Date(ngayGioBD)) {
+                showMessage(quickEditModalMessageDiv.id, 'Ngày Kết thúc không thể trước Ngày Bắt đầu.', 'error');
+                return;
+            }
+            let newTrangThai = trangThaiHienTai;
+            if (normToken(trangThaiHienTai) === 'dangsuachua' && ngayGioHT && ketQuaSC.trim()) {
+                newTrangThai = 'Hoàn Thành';
+            } else if (normToken(trangThaiHienTai) === 'hoanthanh' && (!ngayGioHT || !ketQuaSC.trim())) {
+                showMessage(quickEditModalMessageDiv.id, 'Không thể xóa Ngày Kết thúc hoặc Kết quả của phiếu đã Hoàn Thành.', 'error');
+                return;
+            }
+            const isHoanThanh = normToken(newTrangThai) === 'hoanthanh';
+            const updateData = {
+                maNk, maPt, ngayGioBD,
+                ngayGioHT: isHoanThanh ? ngayGioHT : '',
+                maHHRef, moTaHH: moTaHH.trim(),
+                ketQuaSC: isHoanThanh ? ketQuaSC.trim() : '',
+                trangThai: newTrangThai,
+                sheetRowNumber: currentSheetRowNumber
+            };
+            window.setLoadingState(submitQuickEditBtn.id, quickEditModalMessageDiv.id, true, '<i class="fas fa-spinner fa-spin me-2"></i> Đang cập nhật...');
+            try {
+                const response = await window.googleScriptRunPromise('submitQuickEdit', updateData);
+                window.setLoadingState(submitQuickEditBtn.id, quickEditModalMessageDiv.id, false);
+                if (response.success) {
+                    showMessage(operatorReportMessageDiv.id, response.message, 'success');
+                    clearInlineMessage(quickEditModalMessageDiv);
+                    closeQuickEditModal();
+                    generateOperatorReport();
+                } else {
+                    showMessage(quickEditModalMessageDiv.id, response.message, 'error');
+                }
+            } catch (error) {
+                window.setLoadingState(submitQuickEditBtn.id, quickEditModalMessageDiv.id, false);
+                showMessage(quickEditModalMessageDiv.id, 'Lỗi khi cập nhật: ' + error.message, 'error');
+            }
+        };
+
+        // ====================================================================
+        // Tạo báo cáo
+        // ====================================================================
+        const generateOperatorReport = async () => {
+            const startDate = startDateOpInput.value;
+            const endDate   = endDateOpInput.value;
+            const now       = new Date();
+            const H24_MS    = 24 * 60 * 60 * 1000;
+
+            if (!startDate || !endDate) {
+                showMessage(operatorReportMessageDiv.id, 'Vui lòng chọn đầy đủ ngày bắt đầu và kết thúc.', 'error');
+                return;
+            }
+
+            window.setLoadingState(generateOperatorReportBtn.id, operatorReportMessageDiv.id, true,
+                '<i class="fas fa-spinner fa-spin me-2"></i> Đang tạo báo cáo...');
+            await Promise.resolve();
+            await (initDataPromise || Promise.resolve());
+            operatorReportResultsDiv.innerHTML = '';
+            quickEditInstructionDiv.classList.add('hidden'); // Ẩn khi bắt đầu tạo báo cáo
+
+            try {
+                const tempMaPt = typeof window.getTempAssignedMaPt === 'function'
+                    ? window.getTempAssignedMaPt()
+                    : null;
+                const serverData = await window.googleScriptRunPromise('getOperatorBreakdownReportData', startDate, endDate, tempMaPt);
+                const reportData = Array.isArray(serverData)
+                    ? serverData
+                    : (serverData && Array.isArray(serverData.details) ? serverData.details : []);
+                monitorLog('loaded', { total: reportData.length, startDate, endDate });
+
+                // GIÁM SÁT: log mẫu để xác nhận kiểu dữ liệu ngayGioBD từ server
+                if (reportData.length > 0) {
+                    const s = reportData[0];
+                    debugLog(`[MONITOR_SERVER_DATA] maNk=${s.maNk} | ngayGioBD type="${typeof s.ngayGioBD}" value=${s.ngayGioBD} | trangThai="${s.trangThai}" | loaiSC="${s.loaiSC}"`);
+                }
+
+                window.setLoadingState(generateOperatorReportBtn.id, operatorReportMessageDiv.id, false);
+                clearInlineMessage(operatorReportMessageDiv);
+
+                if (reportData.length === 0) {
+                    operatorReportResultsDiv.innerHTML = '<p style="font-size:12px; font-style:italic; color:#64748b; margin:8px 0;">Không tìm thấy dữ liệu trong khoảng thời gian đã chọn cho các phương tiện của bạn.</p>';
+                    quickEditInstructionDiv.classList.add('hidden');
+                    lastRenderedReportLayout = isMobileViewport() ? 'mobile' : 'desktop';
+                    return;
+                }
+
+                quickEditInstructionDiv.classList.add('hidden'); // Reset, sẽ hiện sau nếu có row thỏa điều kiện
+                let hasEditableRow = false;
+                const reportLayout = isMobileViewport() ? 'mobile' : 'desktop';
+                let tableHtml = reportLayout === 'mobile'
+                    ? '<div class="operator-mobile-result-list">'
+                    : `<div class="table-responsive">
+                        <table class="table table-striped table-bordered table-hover align-middle" id="operatorReportTable">
+                            <thead class="table-primary">
+                                <tr>
+                                    <th>Mã NK</th><th>Mã PT</th><th>Loại SC</th>
+                                    <th>Bắt đầu</th><th>Hoàn thành</th>
+                                    <th>TG DK HT</th><th>TG đã sửa</th>
+                                    <th>Mô tả HH</th><th>Trạng thái</th>
+                                </tr>
+                            </thead><tbody>`;
+
+                reportData.forEach(row => {
+                    let statusClass     = '';
+                    let maNkCellContent = row.maNk;
+
+                    // [FIX BUG 1] safeParseDateFromReport xử lý đúng khi val là number (timestamp)
+                    const bdDate         = safeParseDateFromReport(row.ngayGioBD);
+                    const trangThaiToken = normToken(row.trangThai);
+                    const isRepairing    = trangThaiToken === 'dangsuachua';
+                    const isCompleted    = trangThaiToken === 'hoanthanh';
+
+                    // Chỉ ĐX và CĐ gốc được sửa nhanh (không phải "Kế hoạch từ ĐX/CĐ")
+                    const isDxOrCd   = isDxOrCdQuickEditType(row.loaiSC);
+
+                    // 24h kể từ NGÀY BẮT ĐẦU (áp dụng cho cả Đang SC lẫn Hoàn thành)
+                    const bdAgeMs          = bdDate ? (now.getTime() - bdDate.getTime()) : Infinity;
+                    const isWithin24h      = bdDate !== null && bdAgeMs >= 0 && bdAgeMs <= H24_MS;
+                    const computedEditable = isDxOrCd && (isRepairing || isCompleted) && isWithin24h;
+                    const isEditable       = (typeof row.isQuickEditable === 'boolean') ? row.isQuickEditable : computedEditable;
+                    const nonEditableReason = !isEditable
+                        ? [
+                            !isDxOrCd ? 'Không phải loại ĐX/CĐ' : '',
+                            !(isRepairing || isCompleted) ? `Trạng thái không hợp lệ (${row.trangThai})` : '',
+                            !isWithin24h ? 'Ngoài cửa sổ 24h tính từ Bắt đầu' : ''
+                          ].filter(Boolean).join(' | ')
+                        : '';
+
+                    // GIÁM SÁT: log chi tiết từng row
+                    debugLog(
+                        `[ROW] ${row.maNk} | bdRaw=${row.ngayGioBD}(${typeof row.ngayGioBD}) | ` +
+                        `bdParsed=${bdDate ? bdDate.toISOString() : 'NULL'} | ` +
+                        `bdAgeH=${isFinite(bdAgeMs) ? (bdAgeMs/3600000).toFixed(1) : '∞'}h | ` +
+                        `trangThai="${row.trangThai}"→${trangThaiToken} | ` +
+                        `loaiSC="${row.loaiSC}"→isDxOrCd=${isDxOrCd} | ` +
+                        `isRepairing=${isRepairing} isCompleted=${isCompleted} ` +
+                        `isWithin24h=${isWithin24h} → isEditable=${isEditable}`
+                    );
+                    monitorLog('row', {
+                        maNk: row.maNk,
+                        loaiSC: row.loaiSC,
+                        loaiToken: normToken(row.loaiSC),
+                        trangThai: row.trangThai,
+                        trangThaiToken: trangThaiToken,
+                        serverEditable: row.isQuickEditable,
+                        clientEditable: computedEditable,
+                        finalEditable: isEditable,
+                        bdRaw: row.ngayGioBD
+                    });
+
+                    if (isCompleted) statusClass = 'text-success fw-bold';
+                    else if (isRepairing) statusClass = 'text-primary fw-bold';
+
+                    if (isEditable) {
+                        hasEditableRow = true;
+                        maNkCellContent = `<a href="#" onclick="event.preventDefault(); openQuickEditModal('${canonicalMaNk(row.maNk)}', '${String(row.maPt || '').trim()}')" style="color:#198754; text-decoration:underline; cursor:pointer;"><strong>${row.maNk}</strong></a>`;
+                    } else if (nonEditableReason) {
+                        maNkCellContent = `<span title="${nonEditableReason}">${row.maNk}</span>`;
+                    }
+
+                    if (reportLayout === 'mobile') {
+                        tableHtml += `
+                            <div class="operator-mobile-report-card">
+                                <div class="report-top">
+                                    <div class="report-code">${maNkCellContent}</div>
+                                    <div class="${statusClass}">${escapeHtml(row.trangThai)}</div>
+                                </div>
+                                <div class="report-grid">
+                                    <div class="report-field">
+                                        <div class="report-label">Mã PT</div>
+                                        <div class="report-value"><strong>${escapeHtml(row.maPt)}</strong></div>
+                                    </div>
+                                    <div class="report-field">
+                                        <div class="report-label">Loại SC</div>
+                                        <div class="report-value">${escapeHtml(row.loaiSC)}</div>
+                                    </div>
+                                    <div class="report-field">
+                                        <div class="report-label">Bắt đầu</div>
+                                        <div class="report-value">${row.ngayGioBD ? escapeHtml(formatDisplayDateTime(row.ngayGioBD)) : ''}</div>
+                                    </div>
+                                    <div class="report-field">
+                                        <div class="report-label">Hoàn thành</div>
+                                        <div class="report-value">${row.ngayGioHT && row.ngayGioHT !== 'Đang sửa chữa' ? escapeHtml(formatDisplayDateTime(row.ngayGioHT)) : '<span class="badge bg-warning text-dark">Đang sửa chữa</span>'}</div>
+                                    </div>
+                                    <div class="report-field">
+                                        <div class="report-label">TG dự kiến HT</div>
+                                        <div class="report-value">${row.thoiGianDKHT ? escapeHtml(formatDisplayDateTime(row.thoiGianDKHT)) : ''}</div>
+                                    </div>
+                                    <div class="report-field">
+                                        <div class="report-label">TG đã sửa</div>
+                                        <div class="report-value">${escapeHtml(row.thoiGianDaSua)}</div>
+                                    </div>
+                                    <div class="report-field">
+                                        <div class="report-label">Mô tả hư hỏng</div>
+                                        <div class="report-value">${escapeHtml(row.moTaHh)}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        tableHtml += `<tr>
+                            <td>${maNkCellContent}</td>
+                            <td><strong>${row.maPt}</strong></td>
+                            <td>${row.loaiSC}</td>
+                            <td>${row.ngayGioBD ? formatDisplayDateTime(row.ngayGioBD) : ''}</td>
+                            <td>${row.ngayGioHT && row.ngayGioHT !== 'Đang sửa chữa' ? formatDisplayDateTime(row.ngayGioHT) : '<span class="badge bg-warning text-dark">Đang sửa chữa</span>'}</td>
+                            <td>${row.thoiGianDKHT ? formatDisplayDateTime(row.thoiGianDKHT) : ''}</td>
+                            <td>${row.thoiGianDaSua}</td>
+                            <td>${row.moTaHh}</td>
+                            <td class="${statusClass}">${row.trangThai}</td>
+                        </tr>`;
+                    }
+                });
+
+                tableHtml += reportLayout === 'mobile' ? '</div>' : '</tbody></table></div>';
+                operatorReportResultsDiv.innerHTML = tableHtml;
+                lastRenderedReportLayout = reportLayout;
+
+                // Chỉ hiện thông báo khi có ít nhất 1 Mã NK thỏa điều kiện (màu xanh)
+                if (hasEditableRow) {
+                    quickEditInstructionDiv.classList.remove('hidden');
+                } else {
+                    quickEditInstructionDiv.classList.add('hidden');
+                }
+
+            } catch (error) {
+                window.setLoadingState(generateOperatorReportBtn.id, operatorReportMessageDiv.id, false);
+                clearInlineMessage(operatorReportMessageDiv);
+                showMessage(operatorReportMessageDiv.id, 'Lỗi khi tạo báo cáo: ' + error.message, 'error');
+                quickEditInstructionDiv.classList.add('hidden');
+            }
+        };
+
+        document.getElementById('closeQuickEditModalBtn').onclick = closeQuickEditModal;
+        document.getElementById('cancelQuickEditBtn').onclick     = closeQuickEditModal;
+        submitQuickEditBtn.onclick       = handleSubmitQuickEdit;
+        deleteQuickEditBtn.onclick       = handleDeleteQuickEdit;
+        generateOperatorReportBtn.onclick= generateOperatorReport;
+        document.querySelectorAll('.operator-shortcut-btn[data-target-view]').forEach(button => {
+            button.addEventListener('click', () => {
+                const targetView = button.getAttribute('data-target-view');
+                if (!targetView) return;
+                if (typeof window.requestNavigate === 'function') {
+                    window.requestNavigate(targetView);
+                } else if (typeof window.navigateTo === 'function') {
+                    window.navigateTo(targetView);
+                }
+            });
+        });
+
+        window.addEventListener('app:viewportchange', () => {
+            if (!operatorReportResultsDiv.innerHTML.trim()) return;
+            if (!startDateOpInput.value || !endDateOpInput.value) return;
+            if (generateOperatorReportBtn.disabled) return;
+            const currentLayout = isMobileViewport() ? 'mobile' : 'desktop';
+            if (lastRenderedReportLayout === currentLayout) return;
+            generateOperatorReport();
+        }, { passive: true });
+
+        initDataPromise = loadInitialData();
+    }
+    registerViewInit('OperatorBreakdownReport', initOperatorBreakdownReportPage);
+</script>

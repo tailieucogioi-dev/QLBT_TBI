@@ -1,0 +1,568 @@
+<!-- GeneralStatistics.html -->
+<style>
+    .header-wrapper #gsMessage {
+        margin-top: 0 !important;
+        padding: 5px 10px;
+        font-size: 12px;
+        min-height: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+</style>
+<div class="container">
+    <div class="header-wrapper">
+        <h2 class="section-header top-header mb-0">Tổng quan & Phân tích hư hỏng</h2>
+        <div id="gsMessage" class="message-inline header-alert-wrapper"></div>
+    </div>
+    
+    <div class="report-filter-area row g-3 align-items-end mb-4">
+        <div class="col-md-4 col-sm-6">
+            <label for="startDateGS" class="form-label fw-bold">Từ ngày:</label>
+            <input type="date" id="startDateGS" class="form-control">
+        </div>
+        <div class="col-md-4 col-sm-6">
+            <label for="endDateGS" class="form-label fw-bold">Đến ngày:</label>
+            <input type="date" id="endDateGS" class="form-control">
+        </div>
+        <div class="col-md-4 col-sm-12">
+            <button class="btn btn-primary w-100 mt-auto" id="genGSReportBtn">
+                <i class="fas fa-chart-bar me-2"></i> Tạo thống kê
+            </button>
+        </div>
+    </div>
+    <!-- MODAL CHÍNH: Chứa Tổng quan và Biểu đồ -->
+    <div id="gsResultsModal" class="modal hidden">
+        <div class="modal-content" style="max-width: 1200px; width: 95%;">
+            <span class="close-button" id="closeGsResultsModalBtn">&times;</span>
+            <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+                <h3 class="mb-0" id="gsResultsTitle">Kết quả Phân tích hư hỏng</h3>
+                <button class="btn btn-success btn-sm" id="gsExportBtn" style="display:none;margin-right:40px;">
+                    <i class="fas fa-file-export me-1"></i> Xuất file
+                </button>
+            </div>
+            
+            <!-- PHẦN TỔNG QUAN -->
+            <div id="gsSummary" class="mb-4 p-3 bg-light border rounded"></div>
+            
+            <!-- PHẦN BIỂU ĐỒ -->
+            <div class="row">
+                <div class="col-lg-6 mb-4">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-header bg-primary text-white" id="gsBreakdownChartHeader">Top 5 Phương tiện hư hỏng</div>
+                        <div class="card-body d-flex justify-content-center align-items-center">
+                            <div id="gsBreakdownChart" style="width: 100%; height: 350px;"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6 mb-4">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-header bg-primary text-white" id="gsDamageChartHeader">Phân tích theo Nhóm hư hỏng</div>
+                        <div class="card-body">
+                            <div id="gsDamageChart" style="width: 100%; height: 300px;"></div>
+                            <!-- NÚT XEM CHI TIẾT BẢNG -->
+                            <div class="d-flex justify-content-center mt-3">
+                                <button class="btn btn-info btn-sm" id="showDamageTableBtn">
+                                    <i class="fas fa-table me-2"></i> Chi tiết Phân tích Nhóm HH
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PHỤ: Chứa Bảng Chi tiết Phân tích Nhóm -->
+    <div id="gsDetailTableModal" class="modal hidden">
+    <div class="modal-content" style="max-width: 1000px; width: 95%;">
+        <span class="close-button" id="closeGsDetailTableModalBtn">&times;</span>
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <h3 class="mb-0" id="gsDetailModalTitle">Chi tiết Phân tích hư hỏng theo Nhóm</h3>
+            <span id="gsDetailModalHint" class="text-muted small ms-3"><i class="fas fa-hand-pointer me-1"></i>Click vào tên nhóm để xem chi tiết.</span>
+        </div>
+        <!-- NỘI DUNG 1: Bảng Nhóm HH (Mặc định) -->
+        <div id="gsDamageTableArea" class="table-responsive">
+            <!-- Bảng chi tiết Nhóm HH sẽ được điền vào đây -->
+        </div>
+        
+        <!-- NỘI DUNG 2: Chi tiết PT (Ẩn mặc định) -->
+        <div id="gsPtDetailArea" class="table-responsive hidden">
+            <!-- Chi tiết PT sẽ được điền vào đây -->
+        </div>
+        
+    </div>
+</div>
+
+<div id="gsExportModal" class="modal hidden">
+    <div class="modal-content" style="max-width: 520px;">
+        <span class="close-button" id="closeGsExportModalBtn">&times;</span>
+        <h3 class="mb-3">Xuất File Tổng quan & Phân tích hư hỏng</h3>
+        <div class="mb-3">
+            <label for="gsFileNameInput" class="form-label">Tên file:</label>
+            <input type="text" id="gsFileNameInput" class="form-control">
+        </div>
+        <div class="mb-3">
+            <label for="gsFolderDisplay" class="form-label">Nơi lưu:</label>
+            <input type="text" id="gsFolderDisplay" class="form-control-plaintext" value="Thư mục Downloads của trình duyệt" readonly>
+        </div>
+        <div class="mb-3">
+            <label for="gsExportFormatSelect" class="form-label">Định dạng xuất:</label>
+            <select id="gsExportFormatSelect" class="form-select">
+                <option value="csv">CSV (.csv) - Nhanh</option>
+                <option value="xlsx">Excel (.xlsx) - Tùy chọn</option>
+            </select>
+        </div>
+        <div class="modal-buttons d-flex justify-content-end gap-2">
+            <button class="btn btn-success" id="confirmGsExportBtn"><i class="fas fa-file-export me-2"></i> Xác nhận Xuất</button>
+        </div>
+        <div id="gsExportModalMessage" class="message mt-3"></div>
+    </div>
+</div>
+
+<script>
+    function initGeneralStatisticsPage() {
+        // Khai báo DOM
+        const start = document.getElementById('startDateGS'), end = document.getElementById('endDateGS');
+        const btn = document.getElementById('genGSReportBtn'), msg = document.getElementById('gsMessage');
+        
+        // DOM cho Modal
+        const gsResultsModal = document.getElementById('gsResultsModal');
+        const gsDetailTableModal = document.getElementById('gsDetailTableModal');
+        const gsSummaryDiv = document.getElementById('gsSummary');
+        //const gsDamageTableDiv = document.getElementById('gsDamageTable');
+        
+        const gsDamageTableDiv = document.getElementById('gsDamageTableArea');
+        const gsPtDetailAreaDiv = document.getElementById('gsPtDetailArea'); // THÊM ID MỚI
+        const gsDetailModalTitle = document.getElementById('gsDetailModalTitle'); // THÊM ID MỚI
+
+        const gsBreakdownChartDiv = document.getElementById('gsBreakdownChart');
+        const gsDamageChartDiv = document.getElementById('gsDamageChart');
+        const showDamageTableBtn = document.getElementById('showDamageTableBtn');
+        const gsExportModal = document.getElementById('gsExportModal');
+        const gsFileNameInput = document.getElementById('gsFileNameInput');
+        const gsExportFormatSelect = document.getElementById('gsExportFormatSelect');
+        const gsExportModalMessage = document.getElementById('gsExportModalMessage');
+        const confirmGsExportBtn = document.getElementById('confirmGsExportBtn');
+        const closeGsExportModalBtn = document.getElementById('closeGsExportModalBtn');
+        
+        // Biến cache
+        let detailByPtCache = Object.create(null);
+        let exportSuccessTimer = null;
+        let chartsReadyPromise = null;
+        
+        // Gán sự kiện đóng Modal
+        document.getElementById('closeGsResultsModalBtn').onclick = () => gsResultsModal.classList.add('hidden');
+        document.getElementById('closeGsDetailTableModalBtn').onclick = () => gsDetailTableModal.classList.add('hidden');
+       
+        showDamageTableBtn.onclick = () => {
+            
+            gsDetailModalTitle.textContent = 'Chi tiết Phân tích hư hỏng theo Nhóm';
+            gsPtDetailAreaDiv.classList.add('hidden'); // Ẩn bảng Chi tiết PT
+            gsDamageTableDiv.classList.remove('hidden'); // Hiện bảng Nhóm HH
+        
+        gsDetailTableModal.classList.remove('hidden');
+          };
+
+        window.initializeReportFilters(start, end);
+        const todayISO = new Date().toISOString().split('T')[0];
+        start.setAttribute('max', todayISO);
+        end.setAttribute('max', todayISO);
+        // ====================================================================
+        // THÊM: ĐỊNH NGHĨA HÀM TIỆN ÍCH CSS (updateCardHeaderStyles)
+        // ====================================================================
+        const updateCardHeaderStyles = () => {
+            const style = document.createElement('style');
+            style.textContent = `
+               /* YÊU CẦU 1: Tiêu đề Card (IN HOA, CĂN GIỮA, IN ĐẬM) */
+              .card-header.bg-primary.text-white {
+                  font-size: 18px !important;
+                  text-transform: uppercase !important;
+                  text-align: center !important; 
+                  font-weight: bold !important; 
+               }
+           `;
+             document.head.appendChild(style);
+          };
+        // ====================================================================
+        // HÀM MỞ MODAL CHI TIẾT HƯ HỎNG (openDetailListModal)
+        // ====================================================================
+        const openDetailListModal = async (maPt) => {
+            const detailModal = document.getElementById('gsDetailTableModal'); 
+            const gsDetailModalTitle = document.getElementById('gsDetailModalTitle');
+            const gsDamageTableDiv = document.getElementById('gsDamageTableArea'); // Div chứa Bảng Nhóm HH
+            const gsPtDetailAreaDiv = document.getElementById('gsPtDetailArea'); // Div chứa Chi tiết PT 
+            // Lấy ngày từ input
+            const start = document.getElementById('startDateGS');
+            const end = document.getElementById('endDateGS');
+            const startDate = start.value;
+            const endDate = end.value;
+            const formattedStartDate = formatDate(startDate);
+            const formattedEndDate = formatDate(endDate);
+            // Lấy danh sách chi tiết theo PT (tải lười để giảm thời gian bấm Tạo thống kê)
+            let detailList = detailByPtCache[maPt];
+            if (!detailList) {
+                gsPtDetailAreaDiv.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Đang tải chi tiết...';
+                detailModal.classList.remove('hidden');
+                try {
+                    detailList = await window.googleScriptRunPromise('getGeneralStatisticsPtDetails', startDate, endDate, maPt);
+                    detailByPtCache[maPt] = Array.isArray(detailList) ? detailList : [];
+                } catch (err) {
+                    gsPtDetailAreaDiv.innerHTML = '<div class="alert alert-danger">Lỗi tải chi tiết: ' + err.message + '</div>';
+                    return;
+                }
+            }
+    
+            // Lấy Tên PT
+            const ptName = detailList.length > 0 ? detailList[0].tenPt : 'N/A';
+    
+            // THAY ĐỔI CỐT LÕI 1: Cập nhật tiêu đề Modal
+            gsDetailModalTitle.textContent = `Chi tiết hư hỏng của ${maPt} từ ${formattedStartDate} đến ${formattedEndDate}`;
+    
+            // THAY ĐỔI CỐT LÕI 2: Quản lý hiển thị/ẩn các div nội dung
+            gsDamageTableDiv.classList.add('hidden'); // Ẩn bảng Nhóm HH
+            gsPtDetailAreaDiv.classList.remove('hidden'); // Hiện bảng Chi tiết PT
+    
+            detailModal.classList.remove('hidden');
+    
+            if (detailList.length > 0) {
+               let tableHtml = `
+                  <table class="table table-striped table-bordered table-hover align-middle">
+                      <thead><tr><th>Mã NK</th><th>Mã PT</th><th>Loại SC</th><th>Bắt đầu</th><th>Hoàn thành</th><th>Thời gian đã sửa</th><th>Mô tả HH</th></tr></thead><tbody>`;
+              detailList.forEach(item => {
+                 tableHtml += `<tr>
+                    <td>${item.maNk}</td>
+                    <td>${item.maPt}</td>
+                    <td>${item.loaiSC}</td>
+                    <td>${formatDisplayDateTime(item.ngayGioBD)}</td>
+                    <td>${item.ngayGioHT && item.ngayGioHT !== 'Đang sửa chữa' ? formatDisplayDateTime(item.ngayGioHT) : '<span class="badge bg-warning text-dark">Đang sửa chữa</span>'}</td>
+                    <td>${item.thoiGianDaSua}</td>
+                    <td>${item.moTaHh}</td>
+                 </tr>`;
+                });
+                tableHtml += '</tbody></table>';
+                  gsPtDetailAreaDiv.innerHTML = tableHtml;
+             } else {
+                  gsPtDetailAreaDiv.innerHTML = '<div class="alert alert-info">Không tìm thấy dữ liệu chi tiết hư hỏng trong khoảng thời gian đã chọn cho phương tiện này.</div>';
+             }
+         };
+        
+        // ====================================================================
+        // HÀM VẼ BIỂU ĐỒ (ĐỒNG BỘ HÓA VỚI DASHBOARD)
+        // ====================================================================
+        const ensureGoogleChartsLoaded = () => {
+            if (!chartsReadyPromise) {
+                chartsReadyPromise = new Promise((resolve) => {
+                    google.charts.load('current', {'packages':['corechart']});
+                    google.charts.setOnLoadCallback(resolve);
+                });
+            }
+            return chartsReadyPromise;
+        };
+
+        const drawCharts = async (data) => {
+            await ensureGoogleChartsLoaded();
+                
+                // 1. Biểu đồ Top 5 PT
+                if (data.breakdownChart.length > 1) {
+                    const dataArray = data.breakdownChart.map((row, index) => {
+                        if (index === 0) {
+                            return [...row, { role: 'style' }]; 
+                        }
+                        const colors = ['#dc3545', '#ffc107', '#17a2b8', '#28a745', '#007bff']; 
+                        return [...row, colors[index - 1]]; 
+                    });
+                    
+                    const dataTable = google.visualization.arrayToDataTable(dataArray);
+                    const options = {
+                        titleTextStyle: { color: '#0056b3', fontSize: 18, bold: true },
+                        hAxis: {
+                            title: 'Phương tiện',
+                            titleTextStyle: { color: '#0056b3', fontSize: 14, bold: true }, 
+                            textStyle: { color: '#333' }
+                        },
+                        vAxis: {
+                            title: 'Số lần hư hỏng',
+                            minValue: 0,
+                            titleTextStyle: { color: '#0056b3', fontSize: 14, bold: true }, 
+                            textStyle: { color: '#333' }
+                        },
+                        legend: { position: 'none' },
+                    };
+                    const chart = new google.visualization.ColumnChart(gsBreakdownChartDiv);
+                    chart.draw(dataTable, options);
+                    
+                    // THÊM CLICK HANDLER CHO BIỂU ĐỒ CỘT
+                    google.visualization.events.addListener(chart, 'select', function() {
+                        const selection = chart.getSelection();
+                        if (selection.length > 0 && selection[0].column === 1) {
+                            const rowIndex = selection[0].row;
+                            if (rowIndex !== null) {
+                                const maPt = dataTable.getValue(rowIndex, 0); 
+                                openDetailListModal(maPt);   
+                            }
+                         }
+                     });
+                  } else {
+                    gsBreakdownChartDiv.innerHTML = '<div class="alert alert-info text-center">Không có dữ liệu hư hỏng để hiển thị biểu đồ.</div>';
+                  }
+                
+                // 2. Biểu đồ Phân tích theo Nhóm HH (Pie Chart)
+                if (data.damageChart.length > 1) {
+                    new google.visualization.PieChart(gsDamageChartDiv).draw(google.visualization.arrayToDataTable(data.damageChart), {
+                    //  title: 'Phân tích theo Nhóm Hư hỏng'
+                    });
+                } else {
+                    gsDamageChartDiv.innerHTML = '<div class="alert alert-info text-center">Không có dữ liệu nhóm hư hỏng để hiển thị biểu đồ.</div>';
+                }
+        };
+        
+        // ====================================================================
+        // HÀM HIỂN THỊ KẾT QUẢ TRONG MODAL (CẬP NHẬT TIÊU ĐỀ)
+        // ====================================================================
+        const displayResultsInModal = (data, startDate, endDate) => {
+            
+            // Cập nhật tiêu đề Modal
+            const formattedStartDate = formatDate(startDate);
+            const formattedEndDate = formatDate(endDate);
+            gsResultsModal.querySelector('h3').textContent = `Kết quả Phân tích Hư hỏng từ ${formattedStartDate} đến ${formattedEndDate}`;
+            
+            // Cập nhật tiêu đề Sửa chữa lâu nhất
+            gsSummaryDiv.innerHTML = `
+                <h4 class="mb-3 text-primary">Tổng quan:</h4>
+                <p class="mb-1"><strong>- Phương tiện hư hỏng nhiều nhất:</strong> ${data.mostFrequent}</p>
+                <p class="mb-0"><strong>- Phương tiện sửa chữa lâu nhất:</strong> ${data.longestRepair}</p>
+            `;
+            
+            // Bảng Chi tiết Nhóm HH (Cho Modal Phụ) — click vào dòng để xem chi tiết theo nhóm PT
+            const damageTypeByPrefix = data.damageTypeByPrefix || {};
+            let tableHtml = `
+                <table class="table table-striped table-bordered table-hover align-middle" id="gsDamageDetailTable">
+                    <thead class="table-primary"><tr><th>Nhóm Hư hỏng</th><th style="width:100px">Số lần</th></tr></thead>
+                    <tbody>`;
+            if (data.damageChart.length > 1) {
+                data.damageChart.slice(1).forEach(row => {
+                    const nhomHh = row[0];
+                    const soLan = row[1];
+                    const hasDetail = damageTypeByPrefix[nhomHh] && Object.keys(damageTypeByPrefix[nhomHh]).length > 0;
+                    tableHtml += `<tr class="${hasDetail ? 'nhom-hh-clickable' : ''}"
+                        data-nhom="${nhomHh.replace(/"/g, '&quot;')}"
+                        style="${hasDetail ? 'cursor:pointer;' : ''}">
+                        <td>
+                            ${hasDetail ? '<i class="fas fa-chevron-right me-2 text-primary" style="font-size:11px"></i>' : '<span style="display:inline-block;width:18px"></span>'}
+                            ${nhomHh}
+                        </td>
+                        <td><strong>${soLan}</strong></td>
+                    </tr>`;
+                });
+            } else {
+                tableHtml += `<tr><td colspan="2" class="text-center">Không có dữ liệu nhóm hư hỏng.</td></tr>`;
+            }
+            tableHtml += '</tbody></table>';
+            gsDamageTableDiv.innerHTML = tableHtml;
+
+            // Gán sự kiện click vào từng dòng nhóm HH
+            gsDamageTableDiv.querySelectorAll('tr.nhom-hh-clickable').forEach(tr => {
+                tr.addEventListener('click', () => {
+                    const nhomHh = tr.dataset.nhom;
+                    const prefixData = damageTypeByPrefix[nhomHh] || {};
+                    // Sắp xếp prefix theo số lần giảm dần
+                    const sorted = Object.entries(prefixData).sort((a, b) => b[1] - a[1]);
+                    let detailHtml = `
+                        <div class="d-flex align-items-center mb-3">
+                            <button class="btn btn-sm btn-outline-secondary me-3" id="backToNhomHhBtn">
+                                <i class="fas fa-arrow-left me-1"></i>Quay lại danh sách nhóm
+                            </button>
+                            <h5 class="mb-0"><i class="fas fa-layer-group me-2 text-primary"></i>Chi tiết nhóm hư hỏng <strong>${nhomHh}</strong></h5>
+                        </div>
+
+                        <table class="table table-bordered table-hover align-middle">
+                            <thead class="table-info">
+                                <tr>
+                                    <th>Nhóm Phương tiện</th>
+                                    <th style="width:100px">Số lần</th>
+                                    <th style="width:80px">Tỷ lệ</th>
+                                </tr>
+                            </thead>
+                            <tbody>`;
+                    const total = sorted.reduce((s, [, v]) => s + v, 0);
+                    sorted.forEach(([prefix, count]) => {
+                        const pct = total > 0 ? ((count / total) * 100).toFixed(1) : 0;
+                        detailHtml += `
+                            <tr>
+                                <td><span class="badge bg-primary me-2">${prefix}</span></td>
+                                <td><strong>${count}</strong></td>
+                                <td><strong>${pct}%</strong></td>
+                            </tr>`;
+                    });
+                    detailHtml += `
+                            <tr class="table-light fw-bold">
+                                <td>Tổng cộng</td>
+                                <td>${total}</td>
+                                <td>100%</td>
+                            </tr>
+                            </tbody>
+                        </table>`;
+                    gsPtDetailAreaDiv.innerHTML = detailHtml;
+                    gsDamageTableDiv.classList.add('hidden');
+                    gsPtDetailAreaDiv.classList.remove('hidden');
+                    gsDetailModalTitle.textContent = `Chi tiết nhóm hư hỏng ${nhomHh}`;
+                    document.getElementById('gsDetailModalHint').style.display = 'none';
+                    // Nút quay lại
+                    document.getElementById('backToNhomHhBtn').onclick = () => {
+                        gsPtDetailAreaDiv.classList.add('hidden');
+                        gsDamageTableDiv.classList.remove('hidden');
+                        gsDetailModalTitle.textContent = 'Chi tiết Phân tích hư hỏng theo Nhóm';
+                        document.getElementById('gsDetailModalHint').style.display = '';
+                    };
+                });
+            });
+            
+            // Biểu đồ
+            drawCharts(data);
+            
+            // Luu data export
+            gsCurrentData = data;
+            gsExportStartDate = startDate;
+            gsExportEndDate = endDate;
+            if (gsExportBtn) gsExportBtn.style.display = '';
+
+            // Hien thi Modal Chinh
+            gsResultsModal.classList.remove('hidden');
+        };
+
+        // ====================================================================
+        // HÀM XỬ LÝ NÚT TẠO THỐNG KÊ (CẬP NHẬT CACHE)
+        // ====================================================================
+        // --- Export CSV/XLSX ---
+        var gsCurrentData = null;
+        var gsExportStartDate = '';
+        var gsExportEndDate = '';
+        var gsExportBtn = document.getElementById('gsExportBtn');
+        const formatDateOnlyVN = (value) => {
+            if (!value) return '';
+            const parts = String(value).split('-');
+            if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
+            const d = new Date(value);
+            if (!isNaN(d.getTime())) {
+                const dd = String(d.getDate()).padStart(2, '0');
+                const mm = String(d.getMonth() + 1).padStart(2, '0');
+                const yyyy = d.getFullYear();
+                return `${dd}/${mm}/${yyyy}`;
+            }
+            return String(value);
+        };
+        const buildGsExportCsv = () => {
+            if (!gsCurrentData) return '';
+            var BOM = '\uFEFF';
+            var rows = [BOM + '"BÁO CÁO TỔNG QUAN & PHÂN TÍCH HƯ HỎNG"'];
+            rows.push('"Từ ngày","' + formatDateOnlyVN(gsExportStartDate) + '"');
+            rows.push('"Đến ngày","' + formatDateOnlyVN(gsExportEndDate) + '"');
+            rows.push('');
+            rows.push('"Phương tiện hư hỏng nhiều nhất",' + '"' + String(gsCurrentData.mostFrequent || '').replace(/"/g, '') + '"');
+            rows.push('"Phương tiện sửa chữa lâu nhất",' + '"' + String(gsCurrentData.longestRepair || '').replace(/"/g, '') + '"');
+            rows.push('');
+            rows.push('"Top 5 phương tiện hư hỏng"');
+            rows.push('"Mã PT","Số lần hư hỏng"');
+            if (gsCurrentData.breakdownChart && gsCurrentData.breakdownChart.length > 1) {
+                gsCurrentData.breakdownChart.slice(1).forEach(function(r) {
+                    rows.push('"' + String(r[0]).replace(/"/g, '') + '",' + r[1]);
+                });
+            }
+            rows.push('');
+            rows.push('"Phân tích theo Nhóm hư hỏng"');
+            rows.push('"Nhóm hư hỏng","Số lần"');
+            if (gsCurrentData.damageChart && gsCurrentData.damageChart.length > 1) {
+                gsCurrentData.damageChart.slice(1).forEach(function(r) {
+                    rows.push('"' + String(r[0]).replace(/"/g, '') + '",' + r[1]);
+                });
+            }
+            return rows.join('\n');
+        };
+
+        const closeGsExportModal = () => {
+            gsExportModal.classList.add('hidden');
+            window.setLoadingState(confirmGsExportBtn.id, gsExportModalMessage.id, false);
+            showMessage(gsExportModalMessage.id, '', '');
+        };
+
+        const openGsExportModal = () => {
+            if (!gsCurrentData) return;
+            gsFileNameInput.value = `Tong-quan-Phan-tich-hu-hong_${gsExportStartDate}_to_${gsExportEndDate}`;
+            gsExportFormatSelect.value = 'csv';
+            showMessage(gsExportModalMessage.id, '', '');
+            gsExportModal.classList.remove('hidden');
+        };
+
+        const confirmGsExport = async () => {
+            if (!gsCurrentData) return;
+            const fileName = (gsFileNameInput.value || '').trim() || `Tong-quan-Phan-tich-hu-hong_${gsExportStartDate}_to_${gsExportEndDate}`;
+            const exportFormat = (gsExportFormatSelect.value || 'csv').toLowerCase();
+            const csvContent = buildGsExportCsv();
+            const loadingText = exportFormat === 'csv' ? 'Đang xuất file CSV...' : 'Đang xuất file Excel...';
+
+            window.setLoadingState(confirmGsExportBtn.id, gsExportModalMessage.id, true, loadingText);
+            try {
+                window.setLoadingState(confirmGsExportBtn.id, gsExportModalMessage.id, false);
+                closeGsExportModal();
+                const downloadResult = await window.downloadReportFileFromCsv(csvContent, fileName, exportFormat);
+                showMessage(msg.id, window.getExportSuccessMessage(fileName, downloadResult), 'success');
+                if (exportSuccessTimer) clearTimeout(exportSuccessTimer);
+                exportSuccessTimer = setTimeout(() => showMessage(msg.id, '', ''), 20000);
+            } catch (e) {
+                window.setLoadingState(confirmGsExportBtn.id, gsExportModalMessage.id, false);
+                window.showExportError(gsExportModalMessage.id, e, 'GeneralStatistics client CSV');
+            }
+        };
+
+        if (gsExportBtn) gsExportBtn.onclick = openGsExportModal;
+        if (confirmGsExportBtn) confirmGsExportBtn.onclick = confirmGsExport;
+        if (closeGsExportModalBtn) closeGsExportModalBtn.onclick = closeGsExportModal;
+        if (gsExportModal) {
+            gsExportModal.addEventListener('click', function(event) {
+                if (event.target === gsExportModal) closeGsExportModal();
+            });
+        }
+
+        btn.onclick = async () => { 
+            const buttonId = btn.id;
+            const messageId = msg.id;
+            const startDate = start.value;
+            const endDate = end.value;
+            
+            if (!startDate || !endDate) {
+                showMessage(messageId, 'Vui lòng chọn ngày.', 'error');
+                return;
+            }
+            
+            window.setLoadingState(buttonId, messageId, true, 'Đang tạo thống kê...');
+            
+            try {
+                const bundle = await window.googleScriptRunPromise('getGeneralStatisticsBundle', startDate, endDate, false);
+                const data = bundle && bundle.statsData ? bundle.statsData : {};
+                detailByPtCache = Object.create(null);
+                
+                window.setLoadingState(buttonId, messageId, false);
+                msg.innerHTML = ''; 
+                if (data.message) {
+                    showMessage(messageId, data.message, 'info');
+                    return;
+                }
+                displayResultsInModal(data, startDate, endDate); 
+            } catch (e) { 
+                window.setLoadingState(buttonId, messageId, false); 
+                msg.innerHTML = ''; 
+                showMessage(messageId, 'Lỗi: ' + e.message, 'error'); 
+            }
+        };
+        
+        // ====================================================================
+        // KHỞI TẠO CUỐI CÙNG
+        // ====================================================================
+        updateCardHeaderStyles(); 
+        ensureGoogleChartsLoaded();
+        window.initializeReportFilters(start, end);
+    }
+    registerViewInit('GeneralStatistics', initGeneralStatisticsPage);
+</script>

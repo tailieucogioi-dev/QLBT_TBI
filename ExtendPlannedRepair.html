@@ -1,0 +1,554 @@
+<div class="container extend-modern-page">
+    <style>
+        .extend-modern-page .page-head { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:14px; }
+        .extend-modern-page .page-head .message { margin:0; flex:0 0 auto; margin-left:auto; font-size:12px; padding:5px 10px; }
+        .extend-modern-page .modern-extend-form { background:linear-gradient(145deg,#f8fffc 0%,#eefaf4 100%); border:1px solid #d4ecdf; border-top:4px solid #198754; border-radius:14px; box-shadow:0 8px 22px rgba(25,135,84,.08); padding:14px; margin-bottom:14px; }
+        .extend-modern-page #extensionHistory { background:#fff; border:1px solid #dbe6f4; border-radius:14px; padding:12px; box-shadow:0 6px 18px rgba(15,23,42,.06); }
+    </style>
+    <div class="page-head">
+        <h2 class="section-header mb-0">Gia hạn sửa chữa có kế hoạch</h2>
+        <div id="extendRepairMessage" class="message"></div>
+    </div>
+       
+    <!-- THAY ĐỔI CỐT LÕI 3: Bố cục 3 cột cho Form -->
+    <div class="row g-3 mb-4 modern-extend-form">
+        <div class="col-md-4">
+            <label for="maNkExtend" class="form-label">Mã Nhật ký Sửa chữa:</label>
+            <select id="maNkExtend" class="form-select"></select>
+        </div>
+        <div class="col-md-4">
+            <label for="ngayKTMoi" class="form-label">Ngày KH kết thúc mới:</label>
+            <input type="date" id="ngayKTMoi" class="form-control">
+        </div>
+        <div class="col-md-4">
+            <label for="thoiGianGH" class="form-label">Thời gian gia hạn thêm (ngày):</label>
+            <input type="number" id="thoiGianGH" min="0" readonly class="form-control">
+        </div>
+    </div>
+
+    <!-- THAY ĐỔI CỐT LÕI 3: Bố cục 2 cột cho Khối Thông tin -->
+    <div id="repairDetails" class="alert alert-secondary mb-3" style="display: none;">
+        <div class="row">
+            <div class="col-md-6">
+                <p class="mb-1"><strong>Phương tiện:</strong> <span id="ptMaTen"></span></p>
+                <p class="mb-0"><strong>Ngày KH Bắt đầu ban đầu:</strong> <span id="ngayKHBD"></span></p>
+            </div>
+            <div class="col-md-6">
+                <p class="mb-1"><strong>Mô tả hư hỏng:</strong> <span id="moTaHh"></span></p>
+                <p class="mb-0"><strong>Ngày KH Kết thúc hiện tại:</strong> <span id="ngayKTHienTai"></span></p>
+            </div>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label for="lyDoGH" class="form-label">Lý do gia hạn:</label>
+        <textarea id="lyDoGH" rows="3" class="form-control"></textarea>
+    </div>
+
+    <button class="btn btn-primary" id="submitExtendRepairBtn"><i class="fas fa-calendar-plus me-2"></i> Ghi nhận Gia hạn</button>
+    
+    
+    <!-- THAY ĐỔI CỐT LÕI 4: Bảng Lịch sử Gia hạn -->
+    <h3 class="mt-5">Lịch sử Gia hạn đã ghi nhận</h3>
+    <div id="extensionHistory" class="table-responsive">
+        <!-- Bảng lịch sử sẽ được tải ở đây -->
+    </div>
+</div>
+
+<!-- HTML cho Modal Chỉnh sửa Gia hạn -->
+<div id="editExtensionModal" class="modal hidden">
+    <div class="modal-content" style="max-width: 500px;">
+        <span class="close-button" id="closeEditExtModalBtn">&times;</span>
+        <h3 class="mb-3">Chỉnh sửa Gia hạn: <span id="editExtMaLsGh"></span></h3>
+        
+        <div id="editExtMessage" class="message"></div>
+
+        <div class="mb-3">
+            <label for="editExtNgayKTCu" class="form-label">Ngày KH Kết thúc CŨ:</label>
+            <input type="date" id="editExtNgayKTCu" class="form-control" required>
+            <small class="form-text text-muted">Chỉ có thể sửa nếu đây là lần gia hạn đầu tiên.</small>
+        </div>
+        <div class="mb-3">
+            <label for="editExtNgayKTMoi" class="form-label">Ngày KH Kết thúc MỚI:</label>
+            <input type="date" id="editExtNgayKTMoi" class="form-control" required>
+        </div>
+        <div class="mb-3">
+            <label for="editExtThoiGianGH" class="form-label">Thời gian GH (ngày):</label>
+            <input type="number" id="editExtThoiGianGH" class="form-control" readonly>
+        </div>
+        <div class="mb-3">
+            <label for="editExtLyDo" class="form-label">Lý do gia hạn:</label>
+            <textarea id="editExtLyDo" rows="3" class="form-control" required></textarea>
+        </div>
+
+        <div class="modal-buttons d-flex justify-content-end gap-2">
+            <button class="btn btn-primary" id="submitEditExtBtn"><i class="fas fa-sync-alt me-2"></i> Cập nhật</button>
+        </div>
+    </div>
+</div>
+<script>
+    function initExtendPlannedRepairPage() { 
+        debugLog("initExtendPlannedRepairPage: Initializing Extend Planned Repair form.");
+        
+        let currentPlannedRepairs = []; 
+        let currentExtensionHistory = []; // Lưu trữ lịch sử gia hạn
+        let originalExtensionData = {}; //Biến lưu trữ dữ liệu gốc của Modal
+        let originalEditExtData = {};
+
+        const maNkExtendSelect = document.getElementById('maNkExtend');
+        const ptMaTenSpan = document.getElementById('ptMaTen');
+        const ngayKHBDSpan = document.getElementById('ngayKHBD');
+        const ngayKTHienTaiSpan = document.getElementById('ngayKTHienTai');
+        const moTaHhSpan = document.getElementById('moTaHh');
+        const ngayKTMoiInput = document.getElementById('ngayKTMoi');
+        const thoiGianGHInput = document.getElementById('thoiGianGH');
+        const lyDoGHTextarea = document.getElementById('lyDoGH');
+        const extendRepairMessageDiv = document.getElementById('extendRepairMessage');
+        const submitExtendRepairBtn = document.getElementById('submitExtendRepairBtn');
+        const repairDetailsDiv = document.getElementById('repairDetails'); // Lấy element này
+        // THAY ĐỔI CỐT LÕI 5: Khai báo DOM mới
+        const extensionHistoryDiv = document.getElementById('extensionHistory');
+        
+        // THAY ĐỔI CỐT LÕI 3: Khai báo DOM Modal Phụ
+        const editExtensionModal = document.getElementById('editExtensionModal');
+        const editExtMaLsGhSpan = document.getElementById('editExtMaLsGh');
+        const editExtNgayKTMoiInput = document.getElementById('editExtNgayKTMoi');
+        const editExtLyDoTextarea = document.getElementById('editExtLyDo');
+        const editExtMessageDiv = document.getElementById('editExtMessage');
+        const submitEditExtBtn = document.getElementById('submitEditExtBtn');
+        const closeEditExtModalBtn = document.getElementById('closeEditExtModalBtn'); // ID mới
+        const editExtNgayKTCuInput = document.getElementById('editExtNgayKTCu');
+        const editExtThoiGianGHInput = document.getElementById('editExtThoiGianGH');
+        
+        debugLog(`ExtendPlannedRepair.html: moTaHhSpan element found: ${moTaHhSpan ? 'true' : 'false'}`);
+
+
+        const parseDisplayDateToDate = (displayStr) => {
+            const parts = displayStr.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+            if (parts) {
+                return new Date(`${parts[3]}-${parts[2]}-${parts[1]}`);
+            }
+            return new Date(displayStr); 
+        };
+
+        const calculateExtensionDuration = () => {
+            const ngayKTHienTaiDisplayStr = ngayKTHienTaiSpan.textContent;
+            const ngayKTMoiInputStr = ngayKTMoiInput.value;
+
+            if (!ngayKTHienTaiDisplayStr || !ngayKTMoiInputStr) {
+                thoiGianGHInput.value = '';
+                showMessage(extendRepairMessageDiv.id, '', '');
+                return;
+            }
+
+            const ngayKTHienTai = parseDisplayDateToDate(ngayKTHienTaiDisplayStr);
+            const ngayKTMoi = new Date(ngayKTMoiInputStr);
+
+            ngayKTHienTai.setHours(0, 0, 0, 0);
+            ngayKTMoi.setHours(0, 0, 0, 0);
+
+            if (isNaN(ngayKTHienTai.getTime()) || isNaN(ngayKTMoi.getTime())) {
+                debugLog(`ExtendPlannedRepair.html: Lỗi phân tích ngày trong calculateExtensionDuration. NgayKTHienTaiDisplayStr: '${ngayKTHienTaiDisplayStr}', NgayKTMoiInputStr: '${ngayKTMoiInputStr}'`, 'error', extendRepairMessageDiv.id);
+                showMessage(extendRepairMessageDiv.id, 'Lỗi: Không thể phân tích ngày. Vui lòng kiểm tra định dạng.', 'error');
+                thoiGianGHInput.value = '';
+                return;
+            }
+
+            if (ngayKTMoi <= ngayKTHienTai) {
+                thoiGianGHInput.value = '0';
+                showMessage(extendRepairMessageDiv.id, 'Ngày KH Kết thúc MỚI phải sau Ngày KH Kết thúc hiện tại.', 'error'); 
+                return;
+            } else {
+                showMessage(extendRepairMessageDiv.id, '', '');
+            }
+
+            const diffTime = Math.abs(ngayKTMoi.getTime() - ngayKTHienTai.getTime());
+            const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24)); 
+
+            thoiGianGHInput.value = diffDays;
+        };
+        // ====================================================================
+        // HÀM XỬ LÝ XÓA GIA HẠN (MỚI)
+        // ====================================================================
+        const deleteExtensionLog = async (maLsGh) => {
+           // if (!confirm(`Bạn có chắc chắn muốn xóa Gia hạn ${maLsGh} không?`)) return;
+    
+            showMessage(extendRepairMessageDiv.id, `<i class="fas fa-spinner fa-spin me-2"></i> Đang xóa Gia hạn ${maLsGh}...`, 'info');
+    
+            try {
+              const response = await window.googleScriptRunPromise('deleteExtension', maLsGh);
+        
+              showMessage(extendRepairMessageDiv.id, response.message, response.success ? 'success' : 'error');
+              if (response.success) {
+                loadExtensionHistory(maNkExtendSelect.value); // Tải lại lịch sử
+               loadPlannedRepairDetails(); // Tải lại chi tiết để cập nhật Ngày KT hiện tại
+              }
+            } catch (e) {
+               showMessage(extendRepairMessageDiv.id, 'Lỗi xóa: ' + e.message, 'error');
+           }
+          };
+        // ====================================================================
+        // HÀM XỬ LÝ CẬP NHẬT GIA HẠN (MỚI)
+        // ====================================================================
+        const handleSubmitEditExtension = async () => {
+          // Khai báo DOM Modal Phụ (Giả định đã có)
+          const editExtMaLsGhSpan = document.getElementById('editExtMaLsGh');
+          const editExtNgayKTCuInput = document.getElementById('editExtNgayKTCu');
+          const editExtNgayKTMoiInput = document.getElementById('editExtNgayKTMoi');
+          const editExtThoiGianGHInput = document.getElementById('editExtThoiGianGH');
+          const editExtLyDoTextarea = document.getElementById('editExtLyDo');
+          const editExtMessageDiv = document.getElementById('editExtMessage');
+          const submitEditExtBtn = document.getElementById('submitEditExtBtn');
+    
+          // THAY ĐỔI CỐT LÕI 1: Lấy giá trị từ DOM (KHÔNG CẦN KHAI BÁO LẠI)
+          const maLsGh = editExtMaLsGhSpan.textContent;
+          const ngayKTCuStr = editExtNgayKTCuInput.value;
+          const ngayKTMoiStr = editExtNgayKTMoiInput.value;
+          const thoiGianGH = editExtThoiGianGHInput.value;
+          const lyDo = editExtLyDoTextarea.value;
+          const maNk = maNkExtendSelect.value; 
+
+          //const editExtMessageDiv = document.getElementById('editExtMessage');
+          //const submitEditExtBtn = document.getElementById('submitEditExtBtn');
+    
+          if (!ngayKTCuStr || !ngayKTMoiStr || !lyDo.trim()){
+            showMessage(editExtMessageDiv.id, 'Vui lòng điền đầy đủ Ngày và Lý do.', 'error');
+            return;
+          }
+          const ngayKTCuDate = new Date(ngayKTCuStr);
+          const ngayKTMoiDate = new Date(ngayKTMoiStr);
+
+          // Ràng buộc Client (R1): Ngay KT Mới > Ngay KT Cũ
+          if (ngayKTMoiDate <= ngayKTCuDate) {
+              showMessage(editExtMessageDiv.id, 'Lỗi: Ngày KH Kết thúc MỚI phải sau Ngày KT CŨ.', 'error');
+              return;
+          }
+          // THAY ĐỔI CỐT LÕI 2: Ràng buộc Client (R4): Kiểm tra tính toán Thời gian GH
+          if (parseInt(thoiGianGH) <= 0) {
+             showMessage(editExtMessageDiv.id, 'Lỗi: Thời gian gia hạn phải là số dương.', 'error');
+             return;
+         }
+
+         window.setLoadingState(submitEditExtBtn.id, editExtMessageDiv.id, true, 'Đang cập nhật chuỗi gia hạn...');
+    
+         try {
+            const response = await window.googleScriptRunPromise(
+                'updateExtensionChain', 
+                maNk, maLsGh, ngayKTCuStr, ngayKTMoiStr, parseInt(thoiGianGH), lyDo.trim()
+            );
+        
+            window.setLoadingState(submitEditExtBtn.id, editExtMessageDiv.id, false);
+            showMessage(editExtMessageDiv.id, response.message, response.success ? 'success' : 'error');
+        
+            if (response.success) {
+               document.getElementById('editExtensionModal').classList.add('hidden');
+               loadExtensionHistory(maNk); // Tải lại lịch sử
+               loadPlannedRepairDetails(); // Tải lại chi tiết để cập nhật Ngày KT hiện tại
+              } else {
+                // THAY ĐỔI CỐT LÕI 2: KHÔI PHỤC DỮ LIỆU MODAL KHI LỖI
+                restoreEditExtModalData(originalEditExtData); // KHÔI PHỤC DỮ LIỆU MODAL KHI LỖI
+              }
+          } catch (e) {
+              window.setLoadingState(submitEditExtBtn.id, editExtMessageDiv.id, false);
+              showMessage(editExtMessageDiv.id, 'Lỗi cập nhật: ' + e.message, 'error');
+              restoreEditExtModalData(originalEditExtData); // KHÔI PHỤC DỮ LIỆU MODAL KHI LỖI
+            }
+        };
+        // ====================================================================
+    // HÀM TÍNH TOÁN THỜI GIAN GH (MỚI)
+    // ====================================================================
+    const calculateEditExtensionDuration = () => {
+        const ngayKTCuStr = editExtNgayKTCuInput.value;
+        const ngayKTMoiStr = editExtNgayKTMoiInput.value;
+        
+        if (!ngayKTCuStr || !ngayKTMoiStr) {
+            editExtThoiGianGHInput.value = '';
+            return;
+        }
+        
+        const ngayKTCu = new Date(ngayKTCuStr);
+        const ngayKTMoi = new Date(ngayKTMoiStr);
+        
+        // Ràng buộc R1: Ngay KT Mới > Ngay KT Cũ
+        if (ngayKTMoi <= ngayKTCu) {
+            showMessage(editExtMessageDiv.id, 'Lỗi: Ngày KT MỚI phải sau Ngày KT CŨ.', 'error');
+            editExtThoiGianGHInput.value = '';
+            return;
+        } else {
+            showMessage(editExtMessageDiv.id, '', '');
+        }
+        
+        // Tính toán R4: Thời gian GH (ngày)
+        const diffTime = Math.abs(ngayKTMoi.getTime() - ngayKTCu.getTime());
+        const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24)); 
+        
+        editExtThoiGianGHInput.value = diffDays;
+    };
+// ====================================================================
+// HÀM MỞ MODAL CHỈNH SỬA GIA HẠN (MỚI)
+// ====================================================================
+const openEditExtensionModal = (maLsGh) => {
+    const log = currentExtensionHistory.find(r => String(r.Ma_LSGH).trim() === maLsGh);
+    if (!log) return;
+
+    // THAY ĐỔI CỐT LÕI 4: LƯU DỮ LIỆU GỐC
+    originalEditExtData = {
+        ngayKTCu: log.Ngay_KT_Cu,
+        ngayKTMoi: log.Ngay_KT_Moi,
+        lyDo: log.Ly_Do_GH
+    };
+    
+    // Khai báo DOM Modal Phụ (Giả định đã có HTML cho Modal này)
+    const editExtensionModal = document.getElementById('editExtensionModal');
+    if (!editExtensionModal) {
+        console.error("Lỗi: Không tìm thấy Modal Chỉnh sửa Gia hạn (editExtensionModal).");
+        return;
+    }
+    const editExtMaLsGhSpan = document.getElementById('editExtMaLsGh');
+    const editExtNgayKTMoiInput = document.getElementById('editExtNgayKTMoi');
+    const editExtLyDoTextarea = document.getElementById('editExtLyDo');
+    const editExtMessageDiv = document.getElementById('editExtMessage');
+    const editExtNgayKTCuInput = document.getElementById('editExtNgayKTCu'); // Cần khai báo
+    const editExtThoiGianGHInput = document.getElementById('editExtThoiGianGH'); // Cần khai báo
+    if (!editExtMaLsGhSpan) {
+        console.error("Lỗi: Không tìm thấy span Mã LSGH.");
+        return;
+    }
+    
+    editExtMaLsGhSpan.textContent = maLsGh;
+    
+    // THAY ĐỔI CỐT LÕI 1: Điền Ngày KT CŨ và Ngày KT MỚI
+    if (editExtNgayKTCuInput) {
+        editExtNgayKTCuInput.value = new Date(log.Ngay_KT_Cu).toISOString().split('T')[0];
+    }
+    if (editExtNgayKTMoiInput) {
+        editExtNgayKTMoiInput.value = new Date(log.Ngay_KT_Moi).toISOString().split('T')[0];
+    }
+    
+    // THAY ĐỔI CỐT LÕI 2: Điền Thời gian GH và Lý do
+    if (editExtThoiGianGHInput) {
+        editExtThoiGianGHInput.value = log.Thoi_Gian_GH || 0;
+    }
+    if (editExtLyDoTextarea) {
+        editExtLyDoTextarea.value = log.Ly_Do_GH;
+    }
+    
+    editExtMessageDiv.innerHTML = '';
+    
+    // THAY ĐỔI CỐT LÕI 3: Ràng buộc: Chỉ cho phép sửa Ngày KT Cũ nếu là lần gia hạn đầu tiên (Lan_Gia_Han_Thu === 1)
+    const isFirstExtension = log.Lan_Gia_Han_Thu === 1;
+    if (editExtNgayKTCuInput) {
+        editExtNgayKTCuInput.readOnly = !isFirstExtension;
+        // Nếu không phải lần đầu, thêm class để hiển thị rõ ràng là không thể sửa
+        if (!isFirstExtension) {
+            editExtNgayKTCuInput.classList.add('form-control-plaintext');
+        } else {
+            editExtNgayKTCuInput.classList.remove('form-control-plaintext');
+        }
+    }
+    
+    editExtensionModal.classList.remove('hidden');
+};
+        // THAY ĐỔI CỐT LÕI 5: HÀM KHÔI PHỤC DỮ LIỆU MODAL SỬA GIA HẠN
+        const restoreEditExtModalData = (data) => {
+          editExtNgayKTCuInput.value = data.ngayKTCu ? new Date(data.ngayKTCu).toISOString().split('T')[0] : '';
+          editExtNgayKTMoiInput.value = data.ngayKTMoi ? new Date(data.ngayKTMoi).toISOString().split('T')[0] : '';
+          editExtLyDoTextarea.value = data.lyDo || '';
+          calculateEditExtensionDuration(); // Tính lại thời gian GH
+        };
+
+        const loadPlannedRepairDetails = () => {
+            const maNk = maNkExtendSelect.value;
+            ptMaTenSpan.textContent = '';
+            ngayKHBDSpan.textContent = '';
+            ngayKTHienTaiSpan.textContent = '';
+            moTaHhSpan.textContent = ''; 
+            ngayKTMoiInput.value = ''; 
+            thoiGianGHInput.value = ''; 
+            lyDoGHTextarea.value = ''; 
+            showMessage(extendRepairMessageDiv.id, '', ''); 
+
+            if (maNk) {
+                //const repair = plannedRepairsCache.find(r => String(r.maNk).trim() === String(maNk).trim());
+                 const repair = currentPlannedRepairs.find(r => String(r.maNk).trim() === String(maNk).trim());
+                if (repair) {
+                    repairDetailsDiv.style.display = 'block'; // Hiển thị khung chi tiết
+                    ptMaTenSpan.textContent = repair.maPt;
+                    ngayKHBDSpan.textContent = formatDisplayDate(repair.ngayKHBD);
+                    ngayKTHienTaiSpan.textContent = formatDisplayDate(repair.ngayKTHienTai);
+                    
+                    // THAY ĐỔI CỐT LÕI 7: Fix Mô tả HH
+                    moTaHhSpan.textContent = repair.moTaHH; 
+                    // Tải lịch sử gia hạn
+                    loadExtensionHistory(maNk);
+                    
+                }
+            } else {
+                repairDetailsDiv.style.display = 'none'; // Ẩn nếu không chọn gì
+                extensionHistoryDiv.innerHTML = ''; // Ẩn lịch sử
+            }
+        };
+            // THAY ĐỔI CỐT LÕI 8: Hàm tải Lịch sử Gia hạn
+    const loadExtensionHistory = async (maNk) => {
+        extensionHistoryDiv.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Đang tải lịch sử gia hạn...';
+        try {
+            // GỌI HÀM SERVER MỚI
+            const history = await window.googleScriptRunPromise('getExtensionsForEdit', maNk);
+            currentExtensionHistory = history;
+            
+            if (history.length > 0) {
+                let tableHtml = '<table class="table table-striped table-bordered table-hover align-middle"><thead><tr>' +
+                    '<th>Lần GH</th><th>Ngày KT Cũ</th><th>Ngày KT Mới</th><th>Thời gian GH (ngày)</th><th>Lý do</th><th>Hành động</th>' +
+                    '</tr></thead><tbody>';
+                history.forEach(row => {
+                    tableHtml += `<tr data-mals-gh="${row.Ma_LSGH}">
+                        <td>${row.Lan_Gia_Han_Thu || '-'}</td>
+                        <td>${formatDisplayDate(row.Ngay_KT_Cu)}</td>
+                        <td>${formatDisplayDate(row.Ngay_KT_Moi)}</td>
+                        <td>${row.Thoi_Gian_GH}</td>
+                        <td>${row.Ly_Do_GH}</td>
+                        <td>
+                            <button class="btn btn-sm btn-primary edit-ext-btn" data-mals-gh="${row.Ma_LSGH}">Sửa</button>
+                            <button class="btn btn-sm btn-danger delete-ext-btn" data-mals-gh="${row.Ma_LSGH}">Xóa</button>
+                        </td>
+                    </tr>`;
+                });
+                tableHtml += '</tbody></table>';
+                extensionHistoryDiv.innerHTML = tableHtml;
+                
+                // GÁN SỰ KIỆN SỬA/XÓA
+                document.querySelectorAll('.edit-ext-btn').forEach(btn => {
+                    btn.onclick = () => openEditExtensionModal(btn.dataset.malsGh);
+                  });
+                document.querySelectorAll('.delete-ext-btn').forEach(btn => {
+                    btn.onclick = () => deleteExtensionLog(btn.dataset.malsGh);
+                  });
+            } else {
+                extensionHistoryDiv.innerHTML = '<div class="alert alert-info">Chưa có lịch sử gia hạn nào.</div>';
+            }
+        } catch (e) {
+            extensionHistoryDiv.innerHTML = `<div class="alert alert-danger">Lỗi tải lịch sử: ${e.message}</div>`;
+        }
+    };
+        const loadExtendRepairInitialData = async () => { // CHUYỂN THÀNH ASYNC
+            debugLog("Loading initial data for Extend Planned Repair form...");
+            try {
+                const data = await window.googleScriptRunPromise('getPlannedRepairsForExtension'); // SỬ DỤNG AWAIT
+                
+                debugLog("Data received for Extend Planned Repair:", data);
+                currentPlannedRepairs = data; 
+                populateDropdown(maNkExtendSelect, currentPlannedRepairs, 'maNk', 'displayText');
+                
+                loadPlannedRepairDetails();
+            } catch (error) {
+                console.error('Lỗi khi tải dữ liệu gia hạn sửa chữa:', error.message);
+                showMessage(extendRepairMessageDiv.id, 'Lỗi khi tải dữ liệu: ' + error.message, 'error');
+            }
+        };
+
+        const handleSubmitExtendRepair = async () => { 
+            const maNk = maNkExtendSelect.value;
+            const ngayKTMoi = ngayKTMoiInput.value; 
+            const thoiGianGH = thoiGianGHInput.value; 
+            const lyDoGH = lyDoGHTextarea.value;
+            // THAY ĐỔI CỐT LÕI 6: LƯU DỮ LIỆU GỐC CHO MODAL THÊM MỚI
+            originalExtensionData = {
+                ngayKTMoi: ngayKTMoi,
+                lyDoGH: lyDoGH
+            };
+
+            if (!maNk) { showMessage(extendRepairMessageDiv.id, 'Vui lòng chọn Mã Nhật ký Sửa chữa.', 'error'); return; }
+            if (!ngayKTMoi) { showMessage(extendRepairMessageDiv.id, 'Vui lòng chọn Ngày KH Kết thúc MỚI.', 'error'); return; }
+            
+            if (!lyDoGH || !lyDoGH.trim()) { showMessage(extendRepairMessageDiv.id, 'Vui lòng điền Lý do gia hạn.', 'error'); return; }
+
+            const ngayKTHienTai = parseDisplayDateToDate(ngayKTHienTaiSpan.textContent); 
+            const ngayKTMoiDate = new Date(ngayKTMoi); 
+
+            ngayKTHienTai.setHours(0, 0, 0, 0);
+            ngayKTMoiDate.setHours(0, 0, 0, 0);
+
+            if (isNaN(ngayKTMoiDate.getTime())) { 
+                showMessage(extendRepairMessageDiv.id, 'Ngày KH Kết thúc MỚI không hợp lệ.', 'error');
+                return;
+            }
+            if (isNaN(ngayKTHienTai.getTime())) { 
+                showMessage(extendRepairMessageDiv.id, 'Lỗi: Ngày KH Kết thúc hiện tại không hợp lệ.', 'error');
+                return;
+            }
+
+            if (ngayKTMoiDate <= ngayKTHienTai) {
+                showMessage(extendRepairMessageDiv.id, 'Ngày kế hoạch kết thúc mới phải lớn hơn Ngày kế hoạch kết thúc hiện tại.', 'error');
+                return;
+            }
+
+            if (parseFloat(thoiGianGH) <= 0) { 
+                showMessage(extendRepairMessageDiv.id, 'Thời gian gia hạn phải là một số dương.', 'error'); 
+                return; 
+            }
+
+            const selectedRepair = currentPlannedRepairs.find(r => String(r.maNk).trim() === String(maNk).trim());
+            if (!selectedRepair) {
+                showMessage(extendRepairMessageDiv.id, 'Mã Nhật ký không hợp lệ.', 'error');
+                return;
+            }
+
+            const extensionData = {
+                maNk: maNk,
+                ngayKT_Cu: selectedRepair.ngayKTHienTai, 
+                ngayKT_Moi: ngayKTMoi, 
+                thoiGianGH: parseFloat(thoiGianGH),
+                lyDoGH: lyDoGH.trim()
+            };
+            window.setLoadingState(submitExtendRepairBtn.id, extendRepairMessageDiv.id, true, '<i class="fas fa-spinner fa-spin me-2"></i> Đang ghi nhận gia hạn sửa chữa...');
+
+            try {
+                const response = await window.googleScriptRunPromise('submitExtendRepair', extensionData); // SỬ DỤNG AWAIT
+                
+                window.setLoadingState(submitExtendRepairBtn.id, extendRepairMessageDiv.id, false);
+                extendRepairMessageDiv.innerHTML = ''; 
+
+                if (response.success) {
+                    showMessage(extendRepairMessageDiv.id, response.message, 'success');
+                    ngayKTMoiInput.value = '';
+                    thoiGianGHInput.value = '';
+                    lyDoGHTextarea.value = '';
+
+                    // THAY ĐỔI CỐT LÕI 5: Tải lại cả Chi tiết và Lịch sử
+                    loadExtensionHistory(maNk); 
+                    loadPlannedRepairDetails(); 
+                } else {
+                    showMessage(extendRepairMessageDiv.id, response.message, 'error');
+                    // THAY ĐỔI CỐT LÕI 7: KHÔI PHỤC DỮ LIỆU MODAL KHI LỖI
+                    ngayKTMoiInput.value = originalExtensionData.ngayKTMoi;
+                    lyDoGHTextarea.value = originalExtensionData.lyDoGH;
+                    calculateExtensionDuration(); // Tính lại thời gian GH
+                }
+            } catch (error) {
+                window.setLoadingState(submitExtendRepairBtn.id, extendRepairMessageDiv.id, false);
+                extendRepairMessageDiv.innerHTML = ''; 
+                
+                console.error('Lỗi khi ghi nhận gia hạn:', error.message);
+                showMessage(extendRepairMessageDiv.id, 'Lỗi khi ghi nhận gia hạn: ' + error.message, 'error');
+                // THAY ĐỔI CỐT LÕI 8: KHÔI PHỤC DỮ LIỆU MODAL KHI LỖI
+                ngayKTMoiInput.value = originalExtensionData.ngayKTMoi;
+                lyDoGHTextarea.value = originalExtensionData.lyDoGH;
+                calculateExtensionDuration(); // Tính lại thời gian GH
+            }
+        };
+
+        maNkExtendSelect.onchange = loadPlannedRepairDetails;
+        ngayKTMoiInput.onchange = calculateExtensionDuration;
+        submitExtendRepairBtn.onclick = handleSubmitExtendRepair;
+
+        // ... (Logic gán sự kiện) ...
+        if (editExtNgayKTCuInput) editExtNgayKTCuInput.onchange = calculateEditExtensionDuration;
+        if (editExtNgayKTMoiInput) editExtNgayKTMoiInput.onchange = calculateEditExtensionDuration;
+        // GÁN SỰ KIỆN CHO MODAL PHỤ
+        
+        closeEditExtModalBtn.onclick = () => editExtensionModal.classList.add('hidden');
+        submitEditExtBtn.onclick = handleSubmitEditExtension;
+        loadExtendRepairInitialData();
+    }
+    registerViewInit('ExtendPlannedRepair', initExtendPlannedRepairPage);
+</script>

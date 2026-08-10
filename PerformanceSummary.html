@@ -1,0 +1,706 @@
+<!-- PerformanceSummary.html -->
+<style>
+    .header-wrapper #psMessage {
+        margin-top: 0 !important;
+        padding: 5px 10px;
+        font-size: 12px;
+        min-height: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+</style>
+<div class="container">
+  <div class="header-wrapper">
+    <h2 class="section-header">Báo cáo Hiệu suất Tổng hợp (MTTR/MTBF/Availability)</h2>
+    <div id="psMessage" class="message-inline header-alert-wrapper"></div>
+  </div>    
+  <!-- KHỐI BỘ LỌC (CHỈ CÓ INPUT VÀ NÚT TẠO BÁO CÁO) -->
+    <div class="report-filter-area row g-3 align-items-end mb-4">
+        <!-- Cột 1: Từ ngày (col-md-3, col-sm-6) -->
+        <div class="col-md-3 col-sm-6">
+            <label for="startDatePS" class="form-label fw-bold">Từ ngày:</label>
+            <input type="date" id="startDatePS" class="form-control">
+        </div>
+        <!-- Cột 2: Đến ngày (col-md-3, col-sm-6) -->
+        <div class="col-md-3 col-sm-6">
+            <label for="endDatePS" class="form-label fw-bold">Đến ngày:</label>
+            <input type="date" id="endDatePS" class="form-control">
+        </div>
+        <!-- Cột 3: Chọn Nhóm PT (col-md-3, col-sm-6) -->
+        <div class="col-md-3 col-sm-6" id="groupFilterPS">
+            <label for="groupSelectPS" class="form-label fw-bold">Chọn Nhóm PT:</label>
+            <select id="groupSelectPS" class="form-select"></select>
+        </div>
+        
+        <!-- THAY ĐỔI CỐT LÕI 1: Cột Nút Tạo Báo cáo (col-md-3, col-sm-6) -->
+        <div class="col-md-12 col-sm-12">
+            <div class="row g-3">
+                <div class="col-md-4 col-sm-4">
+                     <button class="btn btn-primary w-100" id="genPSReportBtn">
+                        <i class="fas fa-chart-line me-2"></i> Tạo Báo cáo
+                    </button>
+                </div>
+             <div id="psActionRow" class="col-md-8 col-sm-8 d-flex gap-2 hidden"> 
+                    
+                    <button class="btn btn-secondary flex-grow-1" id="openAnalysisModalBtn">
+                         <i class="fas fa-chart-area me-2"></i> Phân tích Tuổi thọ
+                    </button>
+                    
+                    <button class="btn btn-info flex-grow-1" id="exportPSReportBtn">
+                         <i class="fas fa-file-excel me-2"></i> Xuất File
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>    
+        
+    <div id="psResults" class="mt-4">
+        <!-- Báo cáo sẽ được hiển thị ở đây -->
+    </div>
+    
+    <!-- THAY ĐỔI CỐT LÕI 2: MODAL PHÂN TÍCH TUỔI THỌ -->
+    <div id="ageAnalysisModal" class="modal hidden">
+        <div class="modal-content" style="max-width: 1200px; width: 95%; height: 98vh; overflow-y: auto;">
+            <span class="close-button">&times;</span>
+            <!-- THAY ĐỔI CỐT LÕI 2: GIẢM MARGIN-BOTTOM CỦA H3 -->
+            <h3 class="mb-0" style="border-bottom: 1px solid #ccc;">Phân tích Tuổi thọ Thiết bị (Tuổi vs Hiệu suất)</h3>
+            
+            <!-- KHỐI CHỨA BIỂU ĐỒ -->
+            <div id="analysisCharts">
+                <!-- HÀNG 1: MTTR và MTBF -->
+                <div class="row mb-2">
+                    <div class="col-md-6">
+                        <div class="card shadow-sm h-100 p-3">
+                            <h5 class="card-title text-primary mb-1">1. Tuổi (năm) vs MTTR (giờ)</h5>
+                            <div id="chartMTTR" style="height: 250px;"></div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card shadow-sm h-100 p-3">
+                            <h5 class="card-title text-primary mb-1">2. Tuổi (năm) vs MTBF (giờ)</h5>
+                            <div id="chartMTBF" style="height: 250px;"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- HÀNG 2: MBI và Op Avail -->
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card shadow-sm h-100 p-3">
+                            <h5 class="card-title text-primary mb-1">3. Tuổi (năm) vs MBI (%)</h5>
+                            <div id="chartMBI" style="height: 250px;"></div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card shadow-sm h-100 p-3">
+                            <h5 class="card-title text-primary mb-1">4. Tuổi (năm) vs Op Avail (%)</h5>
+                            <div id="chartOpAvail" style="height: 250px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- KẾT THÚC MODAL PHÂN TÍCH TUỔI THỌ -->
+
+</div>
+<!-- HTML cho Modal Phân tích Chênh lệch Hiệu suất -->
+<div id="analysisModal" class="modal hidden">
+    <div class="modal-content" style="max-width: 1000px; width: 95%;">
+        <span class="close-button">&times;</span>
+        <h3 class="mb-3">Phân tích Hiệu suất so với thông số chuẩn (đã điều chỉnh): <span id="modalPtTitle"></span></h3>
+        
+        <!-- PHẦN 1: BẢNG ĐÁNH GIÁ TỔNG QUAN -->
+        <div class="modal-section mb-4">
+            <div id="comparisonTable" class="table-responsive">
+                <!-- Bảng đánh giá sẽ được điền vào đây -->
+            </div>
+        </div>
+
+        <!-- PHẦN 2: BIỂU ĐỒ SO SÁNH THỰC TẾ vs CHUẨN -->
+        <div class="modal-section">
+            <h4 class="text-primary">Biểu đồ so sánh (Thực tế vs Chuẩn)</h4>
+            <div id="comparisonChart" style="width: 100%; height: 400px;"></div>
+        </div>
+    </div>
+</div>
+<!-- THÊM: HTML cho Modal Xuất File -->
+<div id="exportModal" class="modal hidden">
+    <div class="modal-content" style="max-width: 500px;">
+        <span class="close-button" id="closeExportModalBtn">&times;</span>
+        <h3 class="mb-3">Xuất Báo cáo Hiệu suất</h3>
+        
+        <div class="mb-3">
+            <label for="fileNameInput" class="form-label">Tên File:</label>
+            <input type="text" id="fileNameInput" class="form-control" required>
+        </div>
+        <div class="mb-3" id="downloadLocationDisplay"> 
+            <label for="folderIdDisplay" class="form-label">Vị trí Lưu:</label>
+            <input type="text" id="folderIdDisplay" class="form-control-plaintext" value="Thư mục Downloads của trình duyệt" readonly>
+        </div>
+        <div class="mb-3">
+            <label for="exportFormatSelect" class="form-label">Định dạng xuất:</label>
+            <select id="exportFormatSelect" class="form-select">
+                <option value="csv">CSV (.csv) - Nhanh</option>
+                <option value="xlsx">Excel (.xlsx) - Tùy chọn</option>
+            </select>
+        </div>
+        
+        <div class="modal-buttons d-flex justify-content-end gap-2">
+            <button class="btn btn-success" id="confirmExportBtn"><i class="fas fa-file-export me-2"></i> Xác nhận Xuất</button>
+        </div>
+        <div id="exportModalMessage" class="message mt-3"></div>
+    </div>
+</div>
+<script>
+  // THÊM: Biến lưu trữ dữ liệu báo cáo để mở Modal
+    window.currentReportData = window.currentReportData || []; // Khai báo an toàn
+    var ageAnalysisData = []; // THAY ĐỔI CỐT LÕI 4: Biến lưu trữ dữ liệu phân tích tuổi thọ
+    var chartsDrawn = false; // THAY ĐỔI CỐT LÕI 3: Cờ kiểm tra đã vẽ biểu đồ chưa
+    var EXPORT_SUCCESS_AUTO_HIDE_MS = 20000; // Giu link tai file lau hon neu trinh duyet chan mo tab tu dong
+    var exportSuccessTimer = null;
+
+    function initPerformanceSummaryPage() {
+        const start = document.getElementById('startDatePS'), end = document.getElementById('endDatePS');
+        const groupSelect = document.getElementById('groupSelectPS'); 
+        const btn = document.getElementById('genPSReportBtn'), msg = document.getElementById('psMessage'), res = document.getElementById('psResults');
+        
+        // THÊM: DOM Modal
+        const analysisModal = document.getElementById('analysisModal');// Modal phân tích chi tiết (cũ)
+        const modalPtTitle = document.getElementById('modalPtTitle');
+        const comparisonTableDiv = document.getElementById('comparisonTable');
+        const comparisonChartDiv = document.getElementById('comparisonChart');
+        analysisModal.querySelector('.close-button').onclick = () => analysisModal.classList.add('hidden');
+        // THAY ĐỔI CỐT LÕI 4: Khai báo DOM Modal phân tích tuổi thọ
+        const ageAnalysisModal = document.getElementById('ageAnalysisModal'); // Modal phân tích tuổi thọ (mới)
+        const openAnalysisModalBtn = document.getElementById('openAnalysisModalBtn'); // Nút mở Modal tuổi thọ
+        const psActionRowDiv = document.getElementById('psActionRow'); // KHỐI CHỨA 2 NÚT PHỤ
+        const exportPSReportBtn = document.getElementById('exportPSReportBtn'); // NÚT XUẤT FILE
+        
+        window.initializeReportFilters(start, end);
+
+        const getTodayLocalIso = () => {
+            const d = new Date();
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        };
+        const applyNoFutureDateLimit = () => {
+            const todayIso = getTodayLocalIso();
+            start.max = todayIso;
+            end.max = todayIso;
+            if (start.value && start.value > todayIso) start.value = todayIso;
+            if (end.value && end.value > todayIso) end.value = todayIso;
+        };
+        const validateNoFutureDate = (inputEl) => {
+            const todayIso = getTodayLocalIso();
+            if (inputEl.value && inputEl.value > todayIso) {
+                inputEl.value = todayIso;
+                showMessage(msg.id, 'Không được chọn ngày tương lai.', 'error');
+            }
+        };
+        
+        var FILTER_KEY_PS = 'filter_PerformanceSummary';
+        var saveFilters = function() {
+            try {
+                sessionStorage.setItem(FILTER_KEY_PS, JSON.stringify({
+                    s:  start.value,
+                    e:  end.value,
+                    np: groupSelect ? groupSelect.value : ''
+                }));
+            } catch(err) {}
+        };
+        try {
+            var _saved_ps = JSON.parse(sessionStorage.getItem(FILTER_KEY_PS));
+            if (_saved_ps) {
+                if (_saved_ps.s) start.value = _saved_ps.s;
+                if (_saved_ps.e) end.value   = _saved_ps.e;
+            }
+        } catch(err) {}
+        applyNoFutureDateLimit();
+        start.addEventListener('change', () => { validateNoFutureDate(start); saveFilters(); });
+        end.addEventListener('change', () => { validateNoFutureDate(end); saveFilters(); });
+        const hasFutureDate = () => {
+            const todayIso = getTodayLocalIso();
+            return (start.value && start.value > todayIso) || (end.value && end.value > todayIso);
+        };
+        
+        // THAY ĐỔI CỐT LÕI 1: ĐỊNH NGHĨA CÁC HÀM MỚI Ở ĐÂY
+        window.openAgeAnalysisModal = function() {
+            const ageAnalysisModal = document.getElementById('ageAnalysisModal');
+            ageAnalysisModal.classList.remove('hidden');
+            
+            if (!chartsDrawn) {
+                drawAgeAnalysisCharts(ageAnalysisData);
+                chartsDrawn = true;
+            }
+        };
+        
+        const drawAgeAnalysisCharts = (data) => {
+            google.charts.load('current', {'packages':['corechart']});
+            google.charts.setOnLoadCallback(() => {
+
+                //const escapeString = (str) => String(str).replace(/'/g, "\\'").replace(/"/g, '\\"');
+                // THAY ĐỔI CỐT LÕI 1: TẠO 4 MẢNG DỮ LIỆU RIÊNG BIỆT
+                const dataMTTR = [['Tuổi (năm)', 'MTTR (giờ)', { role: 'tooltip', type: 'string' }]];
+                const dataMTBF = [['Tuổi (năm)', 'MTBF (giờ)', { role: 'tooltip', type: 'string' }]];
+                const dataMBI = [['Tuổi (năm)', 'MBI (%)', { role: 'tooltip', type: 'string' }]];
+                const dataOpAvail = [['Tuổi (năm)', 'Op Avail (%)', { role: 'tooltip', type: 'string' }]];
+
+                let maxAge = 0; // Biến để tìm tuổi lớn nhất
+                
+                data.forEach(pt => {
+                    const ptAge = parseInt(pt.ptAge) || 0;
+                    //const escapedTenPt = escapeString(pt.tenPt);
+                   // const escapedMaPt = escapeString(pt.maPt);
+                    const tooltipBase = `${pt.tenPt} (${pt.maPt}) - Tuổi: ${pt.ptAge} năm`;
+                    maxAge = Math.max(maxAge, pt.ptAge); // Cập nhật tuổi lớn nhất
+                    
+                    // 1. MTTR
+                    dataMTTR.push([
+                      pt.ptAge, 
+                        parseFloat(pt.MTTR_Hours), 
+                        `${tooltipBase} - MTTR: ${pt.MTTR_Hours} giờ`,
+                      
+                    ]);
+                    // 2. MTBF
+                    const mtbf = pt.MTBF_Hours !== 'N/A' ? parseFloat(pt.MTBF_Hours) : null;
+                    if (mtbf !== null) {
+                       dataMTBF.push([
+                          pt.ptAge, 
+                          mtbf, 
+                          `${tooltipBase} - MTBF: ${pt.MTBF_Hours} giờ`
+                        ]);
+                      }
+                    // 3. MBI
+                    const mbi = parseFloat(pt.MBI_Ratio) * 100;
+                    dataMBI.push([
+                      pt.ptAge, 
+                      mbi, 
+                      `${tooltipBase} - MBI: ${mbi.toFixed(2)}%`
+                    ]);
+                    // 4. Op Avail
+                    const opAvail = parseFloat(pt.Op_Avail) * 100;
+                    dataOpAvail.push([
+                      pt.ptAge, 
+                      opAvail, 
+                      `${tooltipBase} - Avail: ${opAvail.toFixed(2)}%`
+                    ]);
+                  });
+                                                
+                // Cấu hình chung cho Scatter Chart
+                const options = (title, vAxisTitle) => ({
+                    title: title,
+                    hAxis: { 
+                        title: 'Tuổi Phương tiện (năm)', 
+                        minValue: 0,
+                        // THAY ĐỔI CỐT LÕI 7: CẤU HÌNH TRỤC X
+                        viewWindow: { min: 0, max: maxAge + 1 }, // Đảm bảo trục X hiển thị từ 0 đến maxAge
+                        ticks: Array.from({ length: maxAge + 1 }, (_, i) => i) // Hiển thị các mốc tuổi
+                    },
+                    vAxis: { title: vAxisTitle, minValue: 0 },
+                    legend: 'none',
+                    chartArea: { width: '80%', height: '70%' },
+                    series: { 
+                        0: { type: 'scatter', pointSize: 8, color: '#007bff' } 
+                    },
+                    series: { 0: { type: 'scatter', pointSize: 8, color: '#007bff' } } 
+                });
+                
+                // Vẽ 4 biểu đồ
+                new google.visualization.ScatterChart(document.getElementById('chartMTTR')).draw(google.visualization.arrayToDataTable(dataMTTR), options('Tuổi vs MTTR', 'MTTR (giờ)'));
+                new google.visualization.ScatterChart(document.getElementById('chartMTBF')).draw(google.visualization.arrayToDataTable(dataMTBF), options('Tuổi vs MTBF', 'MTBF (giờ)'));
+                new google.visualization.ScatterChart(document.getElementById('chartMBI')).draw(google.visualization.arrayToDataTable(dataMBI), options('Tuổi vs MBI', 'MBI (%)'));
+                new google.visualization.ScatterChart(document.getElementById('chartOpAvail')).draw(google.visualization.arrayToDataTable(dataOpAvail), options('Tuổi vs Op Avail', 'Op Avail (%)'));
+            });
+        };
+
+        const loadFilters = async () => {
+            try {
+                const data = await window.googleScriptRunPromise('getFilterDataForAnalysis'); // SỬ DỤNG AWAIT
+                
+                const nhomPtList = data.nhomPtList.map(np => ({ value: np, text: np }));
+                const groupOptions = [{ value: '', text: '-- Chọn Nhóm PT --' }, ...nhomPtList];
+                populateDropdown(groupSelect, groupOptions, 'value', 'text');
+                
+                try {
+                    var _sv = JSON.parse(sessionStorage.getItem(FILTER_KEY_PS));
+                    if (_sv && _sv.np && groupSelect) {
+                        groupSelect.value = _sv.np;
+                    }
+                } catch(err) {}
+            } catch (e) {
+                showMessage(msg.id, 'Lỗi tải dữ liệu bộ lọc: ' + e.message, 'error');
+            }
+        };
+        
+        // THÊM: Hàm mở Modal
+        const openAnalysisModal = (ptData) => {
+            modalPtTitle.textContent = `${ptData.Ten_PT} (${ptData.Ma_PT})`;
+            
+            // 1. Bảng Đánh giá
+            const modalData = ptData.Modal_Data;
+            const isZeroUptime   = parseFloat(ptData.Gio_hoat_dong) === 0;
+            // isNoBreakdown: không có DX/CD → MTBF/MBI/Avail N/A, Giờ HĐ vẫn đúng
+            const isNoBreakdown = (parseInt(ptData.Lan_sua_DX) || 0) === 0
+                               && (parseInt(ptData.Lan_sua_CD) || 0) === 0;
+            
+            const comparisonData = [
+                { label: 'MTTR (giờ)', actual: modalData.MTTR_Thuc_Te, factor: modalData.MTTR_He_So, adj: modalData.MTTR_Chuan, diff: modalData.MTTR_Phan_Tram, isGoodLow: true },
+                { label: 'MTBF (giờ)', actual: (isZeroUptime||isNoBreakdown) ? 'N/A' : modalData.MTBF_Thuc_Te, factor: modalData.MTBF_He_So, adj: (isZeroUptime||isNoBreakdown) ? 'N/A' : modalData.MTBF_Chuan, diff: (isZeroUptime||isNoBreakdown) ? 'N/A' : modalData.MTBF_Phan_Tram, isGoodLow: false },
+                { label: 'MBI (%)', actual: (isZeroUptime||isNoBreakdown) ? 'N/A' : modalData.MBI_Thuc_Te, factor: modalData.MBI_He_So, adj: (isZeroUptime||isNoBreakdown) ? 'N/A' : modalData.MBI_Chuan, diff: (isZeroUptime||isNoBreakdown) ? 'N/A' : modalData.MBI_Phan_Tram, isGoodLow: true },
+                { label: 'Op Avail (%)', actual: (isZeroUptime||isNoBreakdown) ? '0.00' : modalData.Op_Avail_Thuc_Te, factor: modalData.AVAIL_He_So, adj: (isZeroUptime||isNoBreakdown) ? '0.00' : modalData.Op_Avail_Chuan, diff: (isZeroUptime||isNoBreakdown) ? 'N/A' : modalData.Op_Avail_Phan_Tram, isGoodLow: false },
+                { label: 'Tech Avail (%)', actual: (isZeroUptime||isNoBreakdown) ? '0.00' : modalData.Tech_Avail_Thuc_Te, factor: modalData.AVAIL_He_So, adj: (isZeroUptime||isNoBreakdown) ? '0.00' : modalData.Tech_Avail_Chuan, diff: (isZeroUptime||isNoBreakdown) ? 'N/A' : modalData.Tech_Avail_Phan_Tram, isGoodLow: false }
+            ];
+            
+            let tableHtml = `
+                <table class="table table-striped table-bordered align-middle">
+                    <thead class="table-primary">
+                        <tr><th>Chỉ số</th><th>Thực tế</th><th>Hệ số Điều chỉnh</th><th>Chuẩn Điều chỉnh</th><th>Chênh lệch (%)</th><th>Đánh giá</th></tr>
+                    </thead>
+                    <tbody>`;
+            
+            comparisonData.forEach(item => {
+                const diff = item.diff === 'N/A' ? 'N/A' : parseFloat(item.diff);
+                let statusClass = 'text-success';
+                let statusText = '🟢 Tốt';
+
+                if (item.actual === 'N/A' || item.actual === '0.00') { // Xử lý trường hợp N/A
+                    statusClass = 'text-danger'; 
+                    statusText = '⚠️ Thiếu Giờ HĐ';
+                } else if (item.isGoodLow) { // MTTR: Càng thấp càng tốt (Âm là tốt)
+                    if (diff > 10) { statusClass = 'text-danger'; statusText = '🔴 Cần cải thiện'; }
+                    else if (diff > 0) { statusClass = 'text-warning'; statusText = '🟡 Theo dõi'; }
+                } else { // MTBF/Avail: Càng cao càng tốt (Dương là tốt)
+                    if (diff < -10) { statusClass = 'text-danger'; statusText = '🔴 Cần cải thiện'; }
+                    else if (diff < 0) { statusClass = 'text-warning'; statusText = '🟡 Theo dõi'; }
+                }
+                
+                tableHtml += `
+                    <tr>
+                        <td><strong>${item.label}</strong></td>
+                        <td>${item.actual}</td>
+                        <td>${item.factor}</td>
+                        <td>${item.adj}</td>
+                        <td class="${statusClass}">${diff > 0 ? '+' : ''}${item.diff}%</td>
+                        <td class="${statusClass} fw-bold">${statusText}</td>
+                    </tr>`;
+            });
+            tableHtml += '</tbody></table>';
+            comparisonTableDiv.innerHTML = tableHtml;
+            
+            // 2. Biểu đồ
+            drawComparisonChart(comparisonData);
+            
+            analysisModal.classList.remove('hidden');
+        };
+        
+        // THAY ĐỔI CỐT LÕI 3: Sửa Hàm vẽ biểu đồ so sánh
+        const drawComparisonChart = (comparisonData) => {
+            google.charts.load('current', {'packages':['corechart']});
+            google.charts.setOnLoadCallback(() => {
+                const chartData = [['Chỉ số', 'Thực tế', 'Chuẩn Điều chỉnh']];
+                
+                comparisonData.forEach(item => {
+                    const actual = parseFloat(item.actual.replace('%', '').replace(' giờ', ''));
+                    const adj = parseFloat(item.adj.replace('%', '').replace(' giờ', ''));
+                    chartData.push([item.label.split('(')[0].trim(), actual, adj]);
+                });
+                
+                const dataTable = google.visualization.arrayToDataTable(chartData);
+                const options = {
+                    title: 'So sánh Hiệu suất Thực tế và Chuẩn Điều chỉnh',
+                    vAxis: {title: 'Giá trị'},
+                    hAxis: {title: 'Chỉ số'},
+                    legend: {position: 'top'},
+                    series: {
+                        0: { color: '#007bff' }, // Thực tế
+                        1: { color: '#adb5bd' }  // Chuẩn
+                    }
+                };
+                new google.visualization.ColumnChart(comparisonChartDiv).draw(dataTable, options)
+            });
+        };
+         // THÊM: Hàm mở Modal Xuất File
+        const openExportModal = (startDate, endDate) => {
+            const fileNameInput = document.getElementById('fileNameInput');
+            const exportModal = document.getElementById('exportModal');
+            
+            // Lấy Nhóm PT được chọn
+            const selectedGroup = groupSelect.value;
+            const groupText = groupSelect.options[groupSelect.selectedIndex].text;
+            
+            // THAY ĐỔI CỐT LÕI 3: XÁC ĐỊNH TIỀN TỐ NHÓM PT
+            const groupPrefix = (selectedGroup && selectedGroup !== '') ? groupText.split(' - ')[0].replace(/\s/g, '_') : 'ALL';
+            
+            // THAY ĐỔI CỐT LÕI 4: LẤY NGÀY HIỆN TẠI (ddmmyy)
+            const today = new Date();
+            const dd = String(today.getDate()).padStart(2, '0');
+            const mm = String(today.getMonth() + 1).padStart(2, '0'); 
+            const yy = today.getFullYear().toString().substring(2);
+            const formattedDate = `${dd}${mm}${yy}`;
+            
+            // THAY ĐỔI CỐT LÕI 5: GÁN TÊN FILE MẶC ĐỊNH ĐÚNG
+            fileNameInput.value = `HS-${groupPrefix}-${formattedDate}`;
+            document.getElementById('exportFormatSelect').value = 'csv';
+            
+            document.getElementById('exportModalMessage').innerHTML = '';
+            exportModal.classList.remove('hidden');
+        };
+        // THAY ĐỔI CỐT LÕI 4: KHAI BÁO HÀM XỬ LÝ XUẤT FILE
+        const handleConfirmExport = async () => {
+            const fileName = document.getElementById('fileNameInput').value;
+            const exportModalMessageDiv = document.getElementById('exportModalMessage');
+            const exportFormat = document.getElementById('exportFormatSelect').value;
+            const startDate = start.value, endDate = end.value;
+            const nhomPtFilter = groupSelect.value; // Lấy bộ lọc nhóm PT hiện tại
+
+            if (!fileName) {
+                showMessage(exportModalMessageDiv.id, 'Vui lòng nhập tên file.', 'error');
+                return;
+            }
+
+            if (!startDate || !endDate) {
+                showMessage(exportModalMessageDiv.id, 'Không tìm thấy khoảng ngày. Vui lòng tạo báo cáo trước.', 'error');
+                return;
+            }
+
+            // GỌI HÀM SERVER ĐỂ XUẤT FILE (server tự tính lại từ tham số, không truyền reportData)
+            window.setLoadingState('confirmExportBtn', exportModalMessageDiv.id, true, 'Đang xuất file...');
+
+            try {
+                const downloadResult = await window.exportReportFileFromServer(
+                    'exportPerformanceSummary',
+                    [startDate, endDate, nhomPtFilter],
+                    fileName,
+                    exportFormat
+                );
+
+                window.setLoadingState('confirmExportBtn', exportModalMessageDiv.id, false);
+                showMessage(exportModalMessageDiv.id, '', '');
+
+                document.getElementById('exportModal').classList.add('hidden');
+                showMessage(document.getElementById('psMessage').id, window.getExportSuccessMessage(fileName, downloadResult), 'success');
+                if (exportSuccessTimer) clearTimeout(exportSuccessTimer);
+                exportSuccessTimer = setTimeout(() => showMessage(document.getElementById('psMessage').id, '', ''), EXPORT_SUCCESS_AUTO_HIDE_MS);
+            } catch (e) {
+                window.setLoadingState('confirmExportBtn', exportModalMessageDiv.id, false);
+                window.showExportError(exportModalMessageDiv.id, e, 'exportPerformanceSummary');
+            }
+        };
+        
+        // THAY ĐỔI CỐT LÕI 5: KHAI BÁO HÀM MỞ MODAL XUẤT FILE
+        const handleOpenExportModal = () => {
+            const startDate = start.value, endDate = end.value;
+            if (!startDate || !endDate) { showMessage(msg.id, 'Vui lòng chọn ngày.', 'error'); return; }
+            if (hasFutureDate()) { showMessage(msg.id, 'Không được chọn ngày tương lai.', 'error'); return; }
+            openExportModal(startDate, endDate);
+        };
+        
+        // THAY ĐỔI CỐT LÕI 6: KHAI BÁO HÀM ĐÓNG MODAL
+        const handleCloseExportModal = () => {
+            document.getElementById('exportModal').classList.add('hidden');
+        };
+        const generateReport = async () => {
+            const startDate = start.value, endDate = end.value;
+            const nhomPtFilter = groupSelect.value;
+
+            if (!startDate || !endDate) { showMessage(msg.id, 'Vui lòng chọn ngày.', 'error'); return; }
+            if (hasFutureDate()) { showMessage(msg.id, 'Không được chọn ngày tương lai.', 'error'); return; }
+            
+            // BẬT TRẠNG THÁI LOADING
+            if (exportSuccessTimer) clearTimeout(exportSuccessTimer);
+           // window.setLoadingState(btn.id, msg.id, true, '<i class="fas fa-spinner fa-spin me-2"></i> Đang tính toán báo cáo...');
+            window.setLoadingState(btn.id, msg.id, true, '<i class="fas fa-spinner fa-spin me-2"></i> Đang tính toán báo cáo...');
+
+                // KHAI BÁO CÁC BIẾN DOM CỤC BỘ TRONG HÀM
+                const exportPSReportBtn = document.getElementById('exportPSReportBtn'); 
+                const openAnalysisModalBtn = document.getElementById('openAnalysisModalBtn'); 
+                const ageAnalysisModal = document.getElementById('ageAnalysisModal'); 
+                const psActionRowDiv = document.getElementById('psActionRow');
+                try {
+                    const result = await window.googleScriptRunPromise('generatePerformanceSummary', startDate, endDate, nhomPtFilter); // SỬ DỤNG AWAIT
+                    
+                    window.setLoadingState(btn.id, msg.id, false);
+                    msg.innerHTML = ''; 
+                    //showMessage(msg.id, '', '');
+
+                    const data = result.reportData; 
+                    const warnings = result.warnings; 
+                    
+                    window.currentReportData = data
+                    const nhomPtName = result.nhomPtName;  // THAY ĐỔI CỐT LÕI 1: LƯU TÊN NHÓM PT
+                    // THAY ĐỔI CỐT LÕI 2: LƯU DỮ LIỆU PHÂN TÍCH TUỔI THỌ
+                    ageAnalysisData = data.map(pt => ({
+                      maPt: pt.Ma_PT,
+                      tenPt: pt.Ten_PT,
+                      // THAY ĐỔI CỐT LÕI 2: KIỂM TRA AN TOÀN VÀ ÉP KIỂU SỐ
+                      ptAge: parseInt(pt.Modal_Data.ptAge) || 0, 
+                      MTTR_Hours: pt.MTTR,
+                      MTBF_Hours: pt.MTBF,
+                      MBI_Ratio: pt.MBI.replace('%', '') / 100, // Chuyển về dạng thập phân
+                      Op_Avail: pt.Op_Avail.replace('%', '') / 100, // Chuyển về dạng thập phân
+                    }));
+            debugLog("Age Analysis Data (First 5): " + JSON.stringify(ageAnalysisData.slice(0, 5)));
+            let warningBlockHtml = '';
+            if (warnings && warnings.length > 0) {
+                const warningHtml = warnings.map(w => `<li>${w}</li>`).join('');
+                warningBlockHtml = `<div class="alert alert-danger mb-3"><strong>CẢNH BÁO (${warnings.length} mục):</strong> Giờ hoạt động của một số PT không thể tính toán chính xác. Vui lòng kiểm tra LS_GIO_HD.<ul class="mb-0">${warningHtml}</ul></div>`;
+            } else {
+                showMessage(msg.id, '', '');
+            }
+                 // THAY ĐỔI CỐT LÕI 3: CẬP NHẬT TIÊU ĐỀ MODAL TUỔI THỌ
+                if (ageAnalysisModal) {
+                        ageAnalysisModal.querySelector('h3').textContent = `Phân tích Tuổi thọ Thiết bị nhóm ${nhomPtName} (Tuổi vs Hiệu suất)`;
+                }
+
+                if (data.length === 0) { 
+                    res.innerHTML = '<div class="alert alert-info">Không tìm thấy dữ liệu trong khoảng thời gian đã chọn.</div>'; 
+                    // THAY ĐỔI CỐT LÕI 3: KIỂM TRA NULL TRƯỚC KHI THAO TÁC
+                    if (psActionRowDiv) psActionRowDiv.classList.add('hidden'); 
+                    
+                    chartsDrawn = false; // Reset cờ
+                    
+                    return; 
+                }
+                // THAY ĐỔI CỐT LÕI 4: HIỂN THỊ HÀNG NÚT PHỤ VÀ GÁN SỰ KIỆN
+                if (psActionRowDiv) psActionRowDiv.classList.remove('hidden');  // "Phân tích Tuổi thọ"
+                
+                let tableHtml = `
+                    ${warningBlockHtml}
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h3 class="mb-0">BÁO CÁO TỔNG HỢP VỀ HIỆU SUẤT PHƯƠNG TIỆN</h3>
+                    </div>
+                    <p class="fw-bold">Thời gian báo cáo từ: <span class="text-primary">${formatDate(startDate)}</span> đến: <span class="text-primary">${formatDate(endDate)}</span></p>
+                    <div class="table-responsive">
+                        <table class="table table-striped table-bordered table-hover align-middle" id="performanceTable">
+                            <thead class="table-primary">
+                                <tr>
+                                    <th>Mã PT</th>
+                                    <th>Tên PT</th>
+                                    <th>Giờ sửa DX</th>
+                                    <th>Lần sửa DX</th>
+                                    <th>Giờ sửa CD</th>
+                                    <th>Lần sửa CD</th>
+                                    <th>Giờ sửa KH</th>
+                                    <th>Lần sửa KH</th>
+                                    <th>Giờ hoạt động</th>
+                                    <th>MTTR</th>
+                                    <th>MTBF</th>
+                                    <th>MBI</th>
+                                    <th>Tech Avail</th>
+                                    <th>Op Avail</th>
+                                </tr>
+                            </thead>
+                            <tbody>`;
+                
+                data.forEach((row, index) => {
+                    // Lấy dữ liệu thô từ Modal_Data (đã được tính toán)
+                        const modalData = row.Modal_Data;
+                        
+                        // isZeroUptime: Giờ HĐ thực sự = 0 → tất cả chỉ số đỏ
+                        const isZeroUptime = parseFloat(row.Gio_hoat_dong) === 0;
+                        // isNoBreakdown: không có DX/CD → MTBF/MBI/Avail = N/A
+                        // nhưng Giờ HĐ vẫn hiển thị đúng (VD: KM05 chỉ có sửa KH)
+                        const isNoBreakdown = (parseInt(row.Lan_sua_DX) || 0) === 0
+                                           && (parseInt(row.Lan_sua_CD) || 0) === 0;
+                        
+                        // Giờ HĐ: đỏ nếu = 0, xanh nếu > 0 (độc lập với MTBF)
+                        const gioHoatDongDisplay = isZeroUptime
+                            ? '<span class="text-danger fw-bold">0.00</span>'
+                            : `<span class="text-success fw-bold">${row.Gio_hoat_dong}</span>`;
+                        // MTBF/MBI/Avail: N/A khi không có DX/CD hoặc Giờ HĐ = 0
+                        const mtbfDisplay      = (isZeroUptime || isNoBreakdown) ? '<span class="text-danger fw-bold">N/A</span>'   : row.MTBF;
+                        const mbiDisplay       = (isZeroUptime || isNoBreakdown) ? '<span class="text-danger fw-bold">0.00%</span>' : row.MBI;
+                        const techAvailDisplay = (isZeroUptime || isNoBreakdown) ? '<span class="text-danger fw-bold">0.00%</span>' : row.Tech_Avail;
+                        const opAvailDisplay   = (isZeroUptime || isNoBreakdown) ? '<span class="text-danger fw-bold">0.00%</span>' : row.Op_Avail;
+                        // Tô màu xanh lá cho Giờ Sửa DX, CD, KH
+                        const gioSuaDXDisplay = `<span class="text-success fw-bold">${row.Gio_sua_DX}</span>`;
+                        const gioSuaCDDisplay = `<span class="text-success fw-bold">${row.Gio_sua_CD}</span>`;
+                        const gioSuaKHDisplay = `<span class="text-success fw-bold">${row.Gio_sua_KH}</span>`;
+                    tableHtml += `<tr data-index="${index}" class="pt-row-trigger"> 
+                        <td><strong>${row.Ma_PT}</strong></td>
+                        <td>${row.Ten_PT}</td>
+                        <td>${gioSuaDXDisplay}</td>
+                        <td>${row.Lan_sua_DX}</td>
+                        <td>${gioSuaCDDisplay}</td>
+                        <td>${row.Lan_sua_CD}</td>
+                        <td>${gioSuaKHDisplay}</td>
+                        <td>${row.Lan_sua_KH}</td>
+                        <td>${gioHoatDongDisplay}</td>
+                        <td>${row.MTTR}</td>
+                        <td>${mtbfDisplay}</td>
+                        <td>${mbiDisplay}</td>
+                        <td>${techAvailDisplay}</td>
+                        <td>${opAvailDisplay}</td>
+                    </tr>`;
+                });
+                res.innerHTML = tableHtml + '</tbody></table></div>';
+                               
+                // THAY ĐỔI CỐT LÕI 4: GÁN SỰ KIỆN AN TOÀN
+                if (document.querySelectorAll('.pt-row-trigger').length > 0) {
+                   document.querySelectorAll('.pt-row-trigger').forEach(row => {
+                      row.style.cursor = 'pointer';
+                      row.onclick = function() {
+                          const index = parseInt(this.dataset.index);
+                          const ptData = window.currentReportData[index];
+                          openAnalysisModal(window.currentReportData[index]); // Gọi hàm Modal phân tích chi tiết (cũ)
+                        };
+                    });
+                }
+            
+                // THAY ĐỔI CỐT LÕI 8: GÁN SỰ KIỆN CHO NÚT MỞ MODAL TUỔI THỌ (Tính năng mới)
+                    if (openAnalysisModalBtn && ageAnalysisModal) {
+                      openAnalysisModalBtn.onclick = openAgeAnalysisModal;
+                      ageAnalysisModal.querySelector('.close-button').onclick = () => {
+                        ageAnalysisModal.classList.add('hidden');
+                      };
+                    }
+                    
+                    // Đảm bảo chế độ Bảng là mặc định sau khi tạo báo cáo
+                    if (ageAnalysisModal) ageAnalysisModal.classList.add('hidden'); 
+                    chartsDrawn = false;  
+                
+            } catch (e) { 
+                    window.setLoadingState(btn.id, msg.id, false); 
+                    msg.innerHTML = ''; 
+                    //showMessage(msg.id, '', '');
+                    showMessage(msg.id, 'Lỗi khi tạo báo cáo: ' + e.message, 'error'); 
+                }
+        };
+        //const escapeString = (str) => String(str).replace(/'/g, "\\'").replace(/"/g, '\\"');        
+        // THAY ĐỔI CỐT LÕI 14: GÁN SỰ KIỆN AN TOÀN (SỬA LỖI NULL)
+        if (groupSelect) {
+            groupSelect.onchange = function() { res.innerHTML = ''; saveFilters(); };
+        } else {
+            debugLog("Lỗi: Không tìm thấy phần tử groupSelectPS.", 'error');
+        }
+        
+        if (btn) {
+            btn.onclick = generateReport;
+        } else {
+            debugLog("Lỗi: Không tìm thấy phần tử genPSReportBtn.", 'error');
+        }
+
+        // GÁN SỰ KIỆN NÚT XUẤT FILE (thiếu trước đây → nút không hoạt động)
+        if (exportPSReportBtn) {
+            exportPSReportBtn.onclick = handleOpenExportModal;
+        } else {
+            debugLog("Lỗi: Không tìm thấy phần tử exportPSReportBtn.", 'error');
+        }
+
+        // THAY ĐỔI CỐT LÕI 15: GÁN SỰ KIỆN CHO MODAL (VỊ TRÍ CUỐI CÙNG)
+        const confirmBtn = document.getElementById('confirmExportBtn');
+        const closeBtn = document.getElementById('closeExportModalBtn');
+        
+        if (confirmBtn) confirmBtn.onclick = handleConfirmExport;
+        if (closeBtn) closeBtn.onclick = handleCloseExportModal;
+
+        loadFilters();
+    }
+    
+    registerViewInit('PerformanceSummary', initPerformanceSummaryPage);
+</script>

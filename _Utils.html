@@ -1,0 +1,594 @@
+// --- Utility functions (Dùng chung cho tất cả các HTML template con) ---
+    const DEBUG_MODE = false; // Đặt thành false để tắt tất cả các debug log
+    // const DEBUG_MODE = true; // Đặt thành true để bật tất cả các debug log
+    debugLog("--- _Utils.html loaded. DEBUG_MODE is OFF. ---");
+
+    function debugLog(message, level, elementId) {
+        if (typeof level === 'undefined') level = 'log';
+        if (typeof elementId === 'undefined') elementId = null;
+        if (!DEBUG_MODE) return;
+
+        const prefix = "CLIENT_DEBUG: ";
+        if (level === 'error') {
+            console.error(prefix + message);
+            if (elementId) showMessage(elementId, message, 'error');
+        } else if (level === 'warn') {
+            console.warn(prefix + message);
+        } else {
+            console.log(prefix + message);
+        }
+    }
+
+    window.isAppMobileViewport = function(includeLandscape) {
+        if (typeof includeLandscape === 'undefined') includeLandscape = true;
+        const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
+        const isLandscape = window.matchMedia('(orientation: landscape)').matches;
+        if (coarsePointer) {
+            return Math.min(window.innerWidth, window.innerHeight) <= 820 && (includeLandscape || !isLandscape);
+        }
+        return window.innerWidth <= 767.98 && (includeLandscape || !isLandscape);
+    };
+
+    function showMessage(elementId, text, type) {
+        const messageElement = document.getElementById(elementId);
+        if (messageElement) {
+            messageElement.innerHTML = text; // THAY ĐỔI: Sử dụng innerHTML để render HTML
+            messageElement.className = 'message ' + type;
+        } else {
+            debugLog(`showMessage: Không tìm thấy phần tử với ID: ${elementId}`, 'warn');
+        }
+    }
+    window.showMessage = showMessage;
+    function formatDateTimeLocal(date) {
+        const year = date.getFullYear();
+        const month = (date.getMonth() + 1).toString().padStart(2, '0');
+        const day = date.getDate().toString().padStart(2, '0');
+        const hours = date.getHours().toString().padStart(2, '0');
+        const minutes = date.getMinutes().toString().padStart(2, '0');
+        return `${year}-${month}-${day}T${hours}:${minutes}`;
+    }
+    window.formatDateTimeLocal = formatDateTimeLocal;
+    function formatDate(dateString) {
+        if (!dateString || dateString === 'N/A') return ''; 
+        const date = (dateString instanceof Date) ? dateString : new Date(dateString);
+        if (isNaN(date.getTime())) return dateString;
+        
+        // TỐI ƯU: Dùng String building thay vì toLocaleDateString
+        const d = date.getDate().toString().padStart(2, '0');
+        const m = (date.getMonth() + 1).toString().padStart(2, '0');
+        const y = date.getFullYear();
+        return `${d}/${m}/${y}`;
+    }
+    window.formatDate = formatDate;
+    function formatDisplayDateTime(dateString) {
+        if (!dateString || dateString === 'N/A') return '';
+
+        let date;
+        if (dateString instanceof Date) {
+            date = dateString;
+        } else if (typeof dateString === 'number') {
+             date = new Date(dateString);
+        } else {
+             const str = String(dateString).trim();
+            if (/^\d{10,13}$/.test(str)) {
+                date = new Date(parseInt(str, 10));
+            } else {
+                const ddmmyyyyRegex = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})(?:\s+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?$/;
+                const match = str.match(ddmmyyyyRegex);
+                if (match) {
+                    const day = parseInt(match[1], 10);
+                    const month = parseInt(match[2], 10) - 1;
+                    const year = parseInt(match[3], 10);
+                    const hours = parseInt(match[4] || 0, 10);
+                    const minutes = parseInt(match[5] || 0, 10);
+                    const seconds = parseInt(match[6] || 0, 10);
+                    date = new Date(year, month, day, hours, minutes, seconds);
+                } else {
+                    date = new Date(str.replace(' ', 'T'));
+                }
+            }
+        }
+          
+        if (isNaN(date.getTime())) return dateString;
+        
+        // TỐI ƯU: Tránh toLocaleDateString trong vòng lặp lớn
+        const d = date.getDate().toString().padStart(2, '0');
+        const m = (date.getMonth() + 1).toString().padStart(2, '0');
+        const y = date.getFullYear();
+        const hh = date.getHours().toString().padStart(2, '0');
+        const mm = date.getMinutes().toString().padStart(2, '0');
+        const ss = date.getSeconds().toString().padStart(2, '0');
+        
+        return `${d}/${m}/${y} ${hh}:${mm}:${ss}`;
+    }
+    window.formatDisplayDateTime = formatDisplayDateTime;
+    function formatDisplayDate(dateString) {
+        if (!dateString || dateString === 'N/A') return '';
+
+        let date;
+        if (dateString instanceof Date) {
+            date = dateString;
+        } else if (typeof dateString === 'number') {
+             date = new Date(dateString);
+        } else {
+             const str = String(dateString).trim();
+            if (/^\d{10,13}$/.test(str)) {
+                date = new Date(parseInt(str, 10));
+            } else {
+                const ddmmyyyyRegex = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/;
+                const match = str.match(ddmmyyyyRegex);
+                if (match) {
+                    const day = parseInt(match[1], 10);
+                    const month = parseInt(match[2], 10) - 1;
+                    const year = parseInt(match[3], 10);
+                    date = new Date(year, month, day);
+                } else {
+                    date = new Date(str.replace(' ', 'T'));
+                }
+            }
+        }
+        
+        if (isNaN(date.getTime())) return dateString;
+
+        // TỐI ƯU: Tránh toLocaleDateString
+        const d = date.getDate().toString().padStart(2, '0');
+        const m = (date.getMonth() + 1).toString().padStart(2, '0');
+        const y = date.getFullYear();
+        return `${d}/${m}/${y}`;
+      }
+    window.formatDisplayDate = formatDisplayDate;
+    function populateDropdown(selectElement, dataList, valueKey, textKey) {
+        
+        if (!selectElement) {
+            debugLog("populateDropdown: Lỗi: selectElement là null hoặc undefined. Không thể populate dropdown.", 'error');
+            return;
+        }
+        debugLog(`populateDropdown: Bắt đầu populate dropdown ID: ${selectElement.id}`);
+        debugLog(`populateDropdown: dataList nhận được cho ${selectElement.id}: ${JSON.stringify(dataList)}`);
+
+        selectElement.innerHTML = '<option value="">-- Chọn --</option>'; 
+        
+        if (!dataList || !Array.isArray(dataList) || dataList.length === 0) {
+            debugLog(`populateDropdown: dataList rỗng hoặc không hợp lệ cho element ID: ${selectElement.id}. Không có mục nào để thêm.`, 'warn');
+            return;
+        }
+
+        dataList.forEach(item => {
+            if (item && item[valueKey] !== undefined && item[textKey] !== undefined) {
+                const option = document.createElement('option');
+                option.value = item[valueKey];
+                option.textContent = item[textKey];
+                selectElement.appendChild(option);
+            } else {
+                debugLog(`populateDropdown: Cảnh báo: Mục dữ liệu không hợp lệ hoặc thiếu key (${valueKey}, ${textKey}) cho dropdown ID: ${selectElement.id}. Mục: ${JSON.stringify(item)}`, 'warn');
+            }
+        });
+        debugLog(`populateDropdown: Đã populate dropdown ID: ${selectElement.id} với ${dataList.length} mục.`);
+    
+    }
+    window.populateDropdown = populateDropdown;
+
+    // Hàm hỗ trợ khởi tạo giá trị bộ lọc ngày (Đã gắn vào window)
+    window.initializeReportFilters = function(startDateInput, endDateInput) {
+        if (!startDateInput || !endDateInput) {
+            debugLog("initializeReportFilters: Input ngày không hợp lệ.", 'warn');
+            return;
+        }
+        startDateInput.value = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0];
+        endDateInput.value = new Date().toISOString().split('T')[0];
+    };
+
+     // ====================================================================
+    // THÊM: HÀM HỖ TRỢ TRẠNG THÁI TẢI (LOADING STATE)
+    // ====================================================================
+    /**
+     * Quản lý trạng thái tải (loading) của một nút bấm và hiển thị thông báo.
+     * @param {string} buttonId ID của nút bấm cần vô hiệu hóa.
+     * @param {string} messageId ID của phần tử thông báo.
+     * @param {boolean} isLoading True để đặt trạng thái tải, False để kết thúc.
+     * @param {string} [loadingText='Đang xử lý...'] Văn bản hiển thị khi tải.
+     */
+    window.setLoadingState = function(buttonId, messageId, isLoading, loadingText) {
+        if (typeof loadingText === 'undefined') loadingText = 'Đang xử lý...';
+        const button = document.getElementById(buttonId);
+        const messageElement = document.getElementById(messageId);
+
+        if (button) {
+            button.disabled = isLoading;
+            
+        }
+
+        if (messageElement) {
+            if (isLoading) {
+                messageElement.innerHTML = loadingText; // THAY ĐỔI: Sử dụng innerHTML để render HTML
+                messageElement.className = 'message info';
+            } else {
+                // Giữ nguyên thông báo cuối cùng (thành công/lỗi) hoặc xóa nếu cần
+                // showMessage sẽ xử lý việc hiển thị thông báo cuối cùng
+            }
+        }
+    };
+
+     // ====================================================================
+    // THÊM: HÀM HỖ TRỢ MENU NGỮ CẢNH (CONTEXT MENU UTILS)
+    // ====================================================================
+    
+    // Biến global để lưu Mã mục tiêu cho Context Menu
+    window.contextTargetMa = null;
+
+    // Gán sớm để các view vẫn gọi được dù phần helper phía dưới chưa chạy hết.
+    window.hideContextMenu = function() {
+        document.querySelectorAll('.context-menu').forEach(function(menu) {
+            menu.classList.add('hidden');
+        });
+    };
+    
+    /**
+     * Hiển thị Context Menu và lưu Mã mục tiêu.
+     * @param {Event} event Sự kiện chuột phải.
+     * @param {string} maTarget Mã khóa chính của dòng được chọn.
+     * @param {string} menuId ID của menu ngữ cảnh (ví dụ: 'contextMenu').
+     * @param {HTMLElement} tableWrapperElement Phần tử chứa bảng (để highlight dòng).
+     */
+    window.showContextMenu = function(event, maTarget, menuId, tableWrapperElement) {
+        event.preventDefault(); 
+        window.contextTargetMa = maTarget;
+        
+        const contextMenu = document.getElementById(menuId);
+        if (!contextMenu) {
+            debugLog(`showContextMenu: Không tìm thấy menu với ID: ${menuId}`, 'error');
+            return;
+        }
+
+        // Ẩn menu hiện tại (nếu có)
+        window.hideContextMenu();
+
+        // Căn chỉnh vị trí menu
+        contextMenu.style.top = `${event.clientY + window.scrollY}px`;
+        contextMenu.style.left = `${event.clientX + window.scrollX}px`;
+        contextMenu.classList.remove('hidden');
+
+        // Highlight dòng được chọn
+        if (tableWrapperElement) {
+            tableWrapperElement.querySelectorAll('tr').forEach(r => r.classList.remove('active'));
+            const clickedRow = event.target.closest('tr');
+            if (clickedRow) {
+                clickedRow.classList.add('active');
+            }
+        }
+    };
+
+    /**
+     * Ẩn tất cả Context Menu khi click bất kỳ đâu.
+     */
+    document.addEventListener('click', function(event) {
+        if (event.target && event.target.closest && event.target.closest('.context-menu')) {
+            return;
+        }
+        window.hideContextMenu();
+    });
+    
+    // THÊM: Biến global để sử dụng chung cho các file quản lý
+    window.contextMenuActions = {
+        ADD: 'add',
+        EDIT: 'edit',
+        DELETE: 'delete'
+    };
+
+    // ====================================================================
+    // THÊM: HÀM HỖ TRỢ TẢI XUỐNG CSV (ĐỂ TƯƠNG THÍCH EXCEL)
+    // ====================================================================
+    window.downloadCsvFile = function(csvContent, fileName) {
+        if (!csvContent) {
+            console.warn("downloadCsvFile: Không có nội dung để tải xuống.");
+            return { extension: 'csv', downloaded: false };
+        }
+        // THAY ĐỔI CỐT LÕI: Đảm bảo type là CSV và có charset UTF-8
+        const safeFileName = String(fileName || 'report').replace(/[\\/:*?"<>|]+/g, '_').trim() || 'report';
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' }); 
+        const link = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+        link.setAttribute("href", url);
+        link.setAttribute("download", `${safeFileName}.csv`);
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return { extension: 'csv', downloaded: true, fallback: false };
+    };
+
+    window.ensureSheetJsReady = function() {
+        return new Promise((resolve, reject) => {
+            if (window.XLSX && typeof window.XLSX.read === 'function' && typeof window.XLSX.writeFile === 'function') {
+                resolve(window.XLSX);
+                return;
+            }
+            let settled = false;
+            const finish = (callback, value) => {
+                if (settled) return;
+                settled = true;
+                callback(value);
+            };
+            const checkReady = () => {
+                if (window.XLSX && typeof window.XLSX.read === 'function' && typeof window.XLSX.writeFile === 'function') {
+                    finish(resolve, window.XLSX);
+                    return true;
+                }
+                return false;
+            };
+            const existing = document.querySelector('script[data-lib="sheetjs-xlsx"]');
+            if (existing) {
+                if (checkReady()) return;
+                existing.addEventListener('load', () => {
+                    if (!checkReady()) finish(reject, new Error('Thư viện XLSX không sẵn sàng sau khi tải.'));
+                }, { once: true });
+                existing.addEventListener('error', () => finish(reject, new Error('Không thể tải thư viện XLSX.')), { once: true });
+                setTimeout(() => {
+                    if (!checkReady()) finish(reject, new Error('Quá thời gian chờ tải thư viện XLSX.'));
+                }, 8000);
+                return;
+            }
+            const script = document.createElement('script');
+            script.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+            script.async = true;
+            script.setAttribute('data-lib', 'sheetjs-xlsx');
+            script.onload = () => {
+                if (!checkReady()) finish(reject, new Error('Thư viện XLSX không sẵn sàng sau khi tải.'));
+            };
+            script.onerror = () => finish(reject, new Error('Không thể tải thư viện XLSX.'));
+            setTimeout(() => {
+                if (!checkReady()) finish(reject, new Error('Quá thời gian chờ tải thư viện XLSX.'));
+            }, 8000);
+            document.head.appendChild(script);
+        });
+    };
+
+    window.downloadXlsxFileFromCsv = async function(csvContent, fileName) {
+        if (!csvContent) {
+            console.warn("downloadXlsxFileFromCsv: Không có nội dung để tải xuống.");
+            return { extension: 'xlsx', downloaded: false };
+        }
+        const safeFileName = String(fileName || 'report').replace(/[\\/:*?"<>|]+/g, '_').trim() || 'report';
+        try {
+            const XLSX = await window.ensureSheetJsReady();
+            const workbook = XLSX.read(csvContent, { type: 'string', raw: true });
+            XLSX.writeFile(workbook, `${safeFileName}.xlsx`);
+            return { extension: 'xlsx', downloaded: true, fallback: false };
+        } catch (error) {
+            console.warn('downloadXlsxFileFromCsv: XLSX failed, fallback to CSV.', error);
+            const csvResult = window.downloadCsvFile(csvContent, safeFileName);
+            return { extension: 'csv', downloaded: csvResult && csvResult.downloaded !== false, fallback: true, error };
+        }
+    };
+
+    window.downloadReportFileFromCsv = async function(csvContent, fileName, exportFormat) {
+        if (!csvContent) {
+            throw new Error('Không có dữ liệu để xuất.');
+        }
+        const requestedFormat = String(exportFormat || 'csv').toLowerCase();
+        if (requestedFormat === 'csv') {
+            return window.downloadCsvFile(csvContent, fileName);
+        }
+        return window.downloadXlsxFileFromCsv(csvContent, fileName);
+    };
+
+    window.openExportFileLink = function(result) {
+        const fileUrl = result && (result.downloadUrl || result.url);
+        if (!fileUrl) return;
+        try {
+            const link = document.createElement('a');
+            link.href = fileUrl;
+            link.target = '_blank';
+            link.rel = 'noopener';
+            link.style.display = 'none';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        } catch (e) {
+            console.warn('openExportFileLink: Khong the tu dong mo file.', e);
+        }
+    };
+
+    window.exportReportFileFromServer = async function(exportFunctionName, exportArgs, fileName, exportFormat) {
+        if (!exportFunctionName) {
+            throw new Error('Thiếu tên hàm xuất file.');
+        }
+        const isGoogleAppsScript = typeof google !== 'undefined' && google.script && google.script.run;
+        if (!isGoogleAppsScript || typeof window.googleScriptRunPromise !== 'function') {
+            throw new Error('Chỉ có thể xuất file qua server trong môi trường Google Apps Script.');
+        }
+
+        console.log('[EXPORT_CLIENT_START_DIRECT]', exportFunctionName, exportArgs, fileName, exportFormat);
+        const args = Array.isArray(exportArgs) ? exportArgs : [];
+        const csvContent = await window.googleScriptRunPromise(exportFunctionName, ...args);
+        const result = await window.downloadReportFileFromCsv(csvContent, fileName, exportFormat || 'csv');
+        result.exportFunctionName = exportFunctionName;
+        result.csvLength = csvContent ? String(csvContent).length : 0;
+        console.log('[EXPORT_CLIENT_SUCCESS]', result);
+        return result;
+    };
+
+    window.showExportError = function(messageElementId, error, context) {
+        const errMessage = error && error.message ? error.message : String(error || 'Không rõ lỗi');
+        console.error('[EXPORT_CLIENT_ERROR]', context || '', error);
+        showMessage(
+            messageElementId,
+            'Lỗi khi xuất file: ' + errMessage + '<br><small>Đã ghi log chẩn đoán. Nếu lỗi lặp lại, kiểm tra Executions/Logs trong Apps Script với từ khóa EXPORT_ERROR.</small>',
+            'error'
+        );
+    };
+
+    window.showExportError = function(messageElementId, error, context) {
+        const errMessage = error && error.message ? error.message : String(error || 'Khong ro loi');
+        console.error('[EXPORT_CLIENT_ERROR]', context || '', error);
+        if (typeof window.showMessage === 'function') {
+            window.showMessage(
+                messageElementId,
+                'Loi khi xuat file: ' + errMessage + '<br><small>Da ghi log chan doan. Kiem tra Apps Script Executions/Logs voi tu khoa EXPORT_ERROR, EXPORT_CLIENT_ERROR.</small>',
+                'error'
+            );
+        } else {
+            alert('Loi khi xuat file: ' + errMessage);
+        }
+    };
+    window.reportExportError = window.showExportError;
+
+    window.runExportDiagnostics = async function(messageElementId) {
+        const targetId = messageElementId || 'reportMessage';
+        try {
+            if (document.getElementById(targetId)) {
+                showMessage(targetId, 'Đang chạy chẩn đoán xuất file...', 'info');
+            }
+            const result = await window.googleScriptRunPromise('diagnoseExportToLog');
+            console.log('[EXPORT_DIAG_CLIENT_SUCCESS]', result);
+            if (document.getElementById(targetId)) {
+                showMessage(targetId, 'Chẩn đoán xuất file thành công. Luồng hiện tại tải file trực tiếp trên trình duyệt, không tạo file Drive.', 'success');
+            }
+            return result;
+        } catch (error) {
+            console.error('[EXPORT_DIAG_CLIENT_ERROR]', error);
+            if (document.getElementById(targetId)) {
+                showMessage(targetId, 'Chẩn đoán xuất file lỗi: ' + (error && error.message ? error.message : error), 'error');
+            }
+            throw error;
+        }
+    };
+
+    window.getExportSuccessMessage = function(fileName, result) {
+        const displayName = (result && result.name) || `${fileName}.${(result && result.extension) || 'csv'}`;
+        const fallbackNote = result && result.fallback ? ' (đã xuất CSV thay thế)' : '';
+        return `Đã tải file "${displayName}" thành công.${fallbackNote}`;
+    };
+
+    // ====================================================================
+    // THÊM: HÀM HỖ TRỢ TẠO OPTION CHO SELECT2 (MỚI)
+    // ====================================================================
+    /**
+     * Tạo một Option Element, bao gồm thuộc tính data-search cho Select2.
+     * @param {string} value Giá trị của option.
+     * @param {string} text Nội dung hiển thị (Mã HH - Tên HH).
+     * @returns {HTMLElement} Option element.
+     */
+    function createOptionElement(value, text) {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = text;
+        // THÊM: Thuộc tính data-search để Select2 có thể tìm kiếm
+        option.setAttribute('data-select2-search', text.toLowerCase()); 
+        return option;
+    }
+    window.createOptionElement = createOptionElement;
+    // ====================================================================
+    // THÊM: BIẾN GLOBAL VÀ HÀM HỖ TRỢ CHO PT TẠM THỜI (OPERATOR ROLE)
+    // ====================================================================
+     /**
+     * Lấy Mã PT tạm thời được gán cho người dùng hiện tại (dựa trên MaNV).
+     * @returns {string|null} Mã PT tạm thời hoặc null.
+     */
+    window.getTempAssignedMaPt = function() {
+        const maNv = sessionStorage.getItem('current_user_ma_nv');
+        const tempPt = sessionStorage.getItem(`tempPt_${maNv}`) || null;
+        debugLog(`UTIL_GET_TEMP: MaNV=${maNv}, TempPT=${tempPt}`); // LỆNH GIÁM SÁT
+        if (!maNv) return null; 
+        return tempPt;
+    };
+
+    /**
+     * Lưu Mã PT tạm thời cho người dùng hiện tại.
+     * @param {string} maPt Mã PT cần lưu.
+     */
+    window.setTempAssignedMaPt = function(maPt) {
+        const maNv = sessionStorage.getItem('current_user_ma_nv');
+        debugLog(`UTIL_SET_TEMP: MaNV=${maNv}, Setting PT=${maPt}`); // LỆNH GIÁM SÁT
+        if (!maNv) return;
+        sessionStorage.setItem(`tempPt_${maNv}`, maPt);
+        debugLog(`UTIL_SET_TEMP: Saved to sessionStorage key: tempPt_${maNv}`); // LỆNH GIÁM SÁT
+    };
+
+    /**
+     * Xóa Mã PT tạm thời của người dùng hiện tại.
+     */
+    window.clearTempAssignedMaPt = function() {
+        const maNv = sessionStorage.getItem('current_user_ma_nv');
+        debugLog(`UTIL_CLEAR_TEMP: MaNV=${maNv}`); // LỆNH GIÁM SÁT
+        if (!maNv) return;
+        sessionStorage.removeItem(`tempPt_${maNv}`);
+    };
+    
+    /**
+     * Tổng hợp danh sách PT cố định và PT tạm thời.
+     * @param {Array<object>} fixedList Danh sách PT cố định từ Server.
+     * @returns {Array<object>} Danh sách PT đã tổng hợp.
+     */
+    window.getCombinedAssignedPts = function(fixedList) {
+        const tempMaPt = window.getTempAssignedMaPt();
+        if (!tempMaPt) {
+            return fixedList;
+        }
+        
+        const isAlreadyInList = fixedList.some(pt => pt.maPt === tempMaPt);
+        if (isAlreadyInList) {
+            return fixedList;
+        }
+        
+        // Tìm chi tiết PT tạm thời trong allEquipment (nếu có)
+        const allEquipment = window.allEquipment || []; 
+        const tempPtDetail = allEquipment.find(pt => pt.Ma_PT === tempMaPt);
+        
+        if (tempPtDetail) {
+            // Tạo đối tượng PT theo cấu trúc chuẩn của Client
+            const newPt = {
+                maPt: tempMaPt,
+                tenPt: `${tempPtDetail.Ma_PT} - ${tempPtDetail.Ten_PT}`,
+                nhomPt: tempPtDetail.Nhom_PT
+            };
+            // Thêm PT tạm thời vào danh sách cố định
+            return [...fixedList, newPt];
+        }
+        
+        // Nếu không tìm thấy chi tiết, chỉ thêm Mã PT thô
+        return [...fixedList, { maPt: tempMaPt, tenPt: tempMaPt, nhomPt: 'N/A' }];
+    };
+    // --- End Utility functions ---
+    // ====================================================================
+    // THÊM: CƠ CHẾ THROTTLE CHO CẬP NHẬT HOẠT ĐỘNG
+    // ====================================================================
+    window.lastActivityUpdateTime = 0;
+    const ACTIVITY_UPDATE_THROTTLE_MS = 120000; // 2 phút
+
+    /**
+     * Gửi yêu cầu cập nhật hoạt động về Server nếu đã qua thời gian throttle.
+     * @param {string} maNv 
+     */
+    window.throttledUpdateActivity = function(maNv) {
+        if (!maNv) return;
+        const now = Date.now();
+        if (now - window.lastActivityUpdateTime > ACTIVITY_UPDATE_THROTTLE_MS) {
+            window.lastActivityUpdateTime = now;
+            google.script.run.withFailureHandler(console.error).updateLastActivity(maNv);
+            debugLog("UTIL: Đã gửi yêu cầu updateLastActivity (Throttled).");
+        }
+    };
+
+    // Global function to register and potentially call view initialization functions
+    window.currentActiveView = null; // To keep track of the view currently being loaded/displayed
+
+    function registerViewInit(viewName, initFunction) { // Đã khôi phục hàm này
+        // Store the function globally
+        window[`init${viewName}Page`] = initFunction;
+        debugLog(`registerViewInit: Registered init function for ${viewName}.`);
+
+        // If this view is the one currently requested, call its init function immediately
+        // This handles cases where the script loads after navigateTo has already tried to call it.
+        if (window.currentActiveView === viewName) {
+            debugLog(`registerViewInit: Calling registered init function for active view ${viewName} with a slight delay.`);
+            // THAY ĐỔI QUAN TRỌNG: Thêm một setTimeout 0ms để đảm bảo DOM đã sẵn sàng
+            setTimeout(() => {
+                initFunction(); 
+                debugLog(`registerViewInit: Init function for ${viewName} executed after delay.`);
+            }, 0); // Một timeout 0ms vẫn hoãn việc thực thi đến cuối vòng lặp sự kiện hiện tại
+            window.currentActiveView = null; // Reset after calling
+        }
+    }
+    window.registerViewInit = registerViewInit;

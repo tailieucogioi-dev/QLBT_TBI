@@ -1,0 +1,148 @@
+<!--- START OF FILE ClearCache.html --->
+
+<div class="container clearcache-modern-page">
+    <style>
+        .clearcache-modern-page .page-head { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:14px; }
+        .clearcache-modern-page .page-head .message { margin:0; flex:0 0 auto; margin-left:auto; font-size:12px; padding:5px 10px; }
+    </style>
+    </style>
+    <div class="page-head">
+        <h2 class="section-header mb-0">Xóa Cache Dữ liệu Danh mục & Cấu hình Phiên</h2>
+        <div id="cacheMessage" class="message"></div>
+    </div>
+
+    <!-- PHẦN 1: XÓA CACHE -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-warning fw-bold">1. Xóa Cache Dữ liệu Danh mục</div>
+        <div class="card-body">
+            <div class="alert alert-warning mb-3">
+                <i class="fas fa-exclamation-triangle me-2"></i> Chức năng này sẽ xóa bộ nhớ đệm (cache) của các danh mục. Chỉ sử dụng khi bạn đã sửa trực tiếp dữ liệu trong Google Sheet và muốn cập nhật ngay lập tức.
+            </div>
+            <button class="btn btn-danger" id="clearCacheBtn">
+                <i class="fas fa-trash-alt me-2"></i> Xóa Cache Ngay
+            </button>
+        </div>
+    </div>
+
+    <!-- PHẦN 2: CẤU HÌNH PHIÊN -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-primary text-white fw-bold">2. Cấu hình Thời gian Phiên Hoạt động (Idle Timeout)</div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label for="opTimeout" class="form-label">NV Điều khiển (phút):</label>
+                    <input type="number" id="opTimeout" class="form-control" min="1" required>
+                    <small class="form-text text-muted">Mặc định: 10 phút.</small>
+                </div>
+                <div class="col-md-4">
+                    <label for="managerTimeout" class="form-label">Quản lý (phút):</label>
+                    <input type="number" id="managerTimeout" class="form-control" min="1" required>
+                    <small class="form-text text-muted">Mặc định: 30 phút.</small>
+                </div>
+                <div class="col-md-4">
+                    <label for="cacheExpiration" class="form-label">Cache Hết hạn (giây):</label>
+                    <input type="number" id="cacheExpiration" class="form-control" min="1800" required>
+                    <small class="form-text text-muted">Mặc định: 3600 giây (1 giờ). Phải lớn hơn thời gian Quản lý.</small>
+                </div>
+            </div>
+            <button class="btn btn-success mt-3" id="saveConfigBtn">
+                <i class="fas fa-save me-2"></i> Lưu Cấu hình Phiên
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function initClearCachePage() {
+        const clearCacheBtn = document.getElementById('clearCacheBtn');
+        const saveConfigBtn = document.getElementById('saveConfigBtn');
+        const messageDiv = document.getElementById('cacheMessage');
+        
+        const opTimeoutInput = document.getElementById('opTimeout');
+        const managerTimeoutInput = document.getElementById('managerTimeout');
+        const cacheExpirationInput = document.getElementById('cacheExpiration');
+
+        // --- HÀM TẢI CẤU HÌNH HIỆN TẠI ---
+        const loadConfig = async () => {
+            try {
+                const config = await window.googleScriptRunPromise('getSessionConfig');
+                opTimeoutInput.value = config.OPERATOR_IDLE_TIMEOUT;
+                managerTimeoutInput.value = config.MANAGER_IDLE_TIMEOUT;
+                cacheExpirationInput.value = config.CACHE_EXPIRATION_SECONDS;
+            } catch (e) {
+                showMessage(messageDiv.id, 'Lỗi tải cấu hình phiên: ' + e.message, 'error');
+            }
+        };
+
+        // --- HÀM LƯU CẤU HÌNH ---
+        const handleSaveConfig = async () => {
+            const opTimeout = parseInt(opTimeoutInput.value);
+            const managerTimeout = parseInt(managerTimeoutInput.value);
+            const cacheExpiration = parseInt(cacheExpirationInput.value);
+            
+            if (isNaN(opTimeout) || opTimeout < 1 || isNaN(managerTimeout) || managerTimeout < 1 || isNaN(cacheExpiration) || cacheExpiration < 1) {
+                showMessage(messageDiv.id, 'Vui lòng nhập các giá trị thời gian hợp lệ (phải là số nguyên dương).', 'error');
+                return;
+            }
+            
+            const maxIdleSeconds = Math.max(opTimeout, managerTimeout) * 60;
+            if (cacheExpiration < maxIdleSeconds) {
+                showMessage(messageDiv.id, `Lỗi: Cache Hết hạn (${cacheExpiration}s) phải lớn hơn thời gian Idle Timeout lớn nhất (${maxIdleSeconds}s).`, 'error');
+                return;
+            }
+
+            window.setLoadingState(saveConfigBtn.id, messageDiv.id, true, 'Đang lưu cấu hình...');
+            
+            try {
+                const configData = {
+                    OPERATOR_IDLE_TIMEOUT: opTimeout,
+                    MANAGER_IDLE_TIMEOUT: managerTimeout,
+                    CACHE_EXPIRATION_SECONDS: cacheExpiration
+                };
+                const response = await window.googleScriptRunPromise('saveSessionConfig', configData); 
+                
+                window.setLoadingState(saveConfigBtn.id, messageDiv.id, false);
+                showMessage(messageDiv.id, response.message, response.success ? 'success' : 'error');
+                if (response.success) setTimeout(() => showMessage(messageDiv.id, '', ''), 3500);
+                
+            } catch (error) {
+                window.setLoadingState(saveConfigBtn.id, messageDiv.id, false);
+                showMessage(messageDiv.id, 'Lỗi khi lưu cấu hình: ' + error.message, 'error');
+            }
+        };
+
+        // --- HÀM XÓA CACHE (Giữ nguyên) ---
+        const handleClearCache = async () => {
+            if (!confirm("Bạn có chắc chắn muốn xóa Cache Dữ liệu Tĩnh không?")) {
+                return;
+            }
+
+            window.setLoadingState(clearCacheBtn.id, messageDiv.id, true, 'Đang xóa cache...');
+            
+            try {
+                const response = await window.googleScriptRunPromise('clearStaticCache'); 
+                
+                window.setLoadingState(clearCacheBtn.id, messageDiv.id, false);
+                if (response.success) {
+                    showMessage(messageDiv.id, response.message + " Đang tải lại màn hình...", 'success');
+                    setTimeout(() => initClearCachePage(), 1000);
+                    setTimeout(() => showMessage(messageDiv.id, '', ''), 3500);
+                    
+                } else {
+                    showMessage(messageDiv.id, response.message, 'error');
+                }
+                
+            } catch (error) {
+                window.setLoadingState(clearCacheBtn.id, messageDiv.id, false);
+                showMessage(messageDiv.id, 'Lỗi khi xóa cache: ' + error.message, 'error');
+            }
+        };
+
+        clearCacheBtn.onclick = handleClearCache;
+        saveConfigBtn.onclick = handleSaveConfig;
+        loadConfig();
+    }
+
+    registerViewInit('ClearCache', initClearCachePage);
+</script>
+<!--- END OF FILE ClearCache.htlm --->

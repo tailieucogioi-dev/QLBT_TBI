@@ -1,0 +1,600 @@
+<style>
+    .header-wrapper #rfaMessage {
+        margin-top: 0 !important;
+        padding: 5px 10px;
+        font-size: 12px;
+        min-height: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    /* Tăng bề rộng cột cho bảng chi tiết trong Modal Top 5 */
+    #topTable table th:nth-child(1) { width: 5%; } /* Hạng */
+    #topTable table th:nth-child(2) { width: 8%; } /* Mã PT */
+    #topTable table th:nth-child(3) { width: 12%; } /* Mã HH */
+    #topTable table th:nth-child(4) { width: 7%; } /* Số lần */
+    #topTable table th:nth-child(5) { width: 15%; } /* Ngày BĐ */
+    #topTable table th:nth-child(6) { width: 15%; } /* Ngày KT */
+    #topTable table th:nth-child(7) { width: 20%; } /* Mô tả HH */
+    #topTable table th:nth-child(8) { width: 18%; } /* Kết quả SC */
+    /* Căn chỉnh Modal Chi tiết lên Top */
+    .modal-content {
+        margin-top: 50px; /* Đẩy Modal lên trên */
+    }
+    /* THAY ĐỔI CỐT LÕI: Buộc các cột không co lại và chiếm đúng tỷ lệ */
+    #topFailureModal .row.d-flex.flex-nowrap > div {
+        flex-shrink: 0; /* Không co lại */
+        flex-grow: 1;   /* Cho phép mở rộng */
+    }
+    #topFailureModal .modal-content {
+        padding-top: 20px; /* Giữ padding-top nhỏ */
+    }
+    
+    /* Giảm khoảng trống phía trên tiêu đề chính */
+    #topFailureModal h3.mb-3 {
+        margin-top: 0 !important; /* Xóa margin-top của h3 */
+        padding-top: 0 !important;
+    }
+
+    /* Đảm bảo tiêu đề Bảng không có margin-top lớn */
+    #topTableCol h4 {
+        margin-top: 0 !important;
+        padding-top: 0 !important;
+    }
+    /* Đảm bảo tiêu đề bảng con không có margin-top lớn */
+    #topTableCol h4.mt-0 {
+        margin-top: 0 !important;
+    }
+     /* THAY ĐỔI CỐT LÕI 2: Giới hạn chiều rộng cột trong bảng chi tiết */
+    #topTable table th:nth-child(7), 
+    #topTable table td:nth-child(7) {
+        max-width: 200px; /* Giới hạn Mô tả HH */
+        white-space: normal; /* Cho phép xuống dòng */
+    }
+    #topTable table th:nth-child(8), 
+    #topTable table td:nth-child(8) {
+        max-width: 150px; /* Giới hạn Kết quả SC */
+        white-space: normal; /* Cho phép xuống dòng */
+    }
+    
+    /* Đảm bảo tiêu đề Bảng không có margin-top lớn */
+    #topTableCol h4 {
+        margin-top: 0 !important;
+        padding-top: 0 !important;
+        border-bottom: 1px solid #eee; /* Thêm đường kẻ dưới tiêu đề */
+    }
+
+    /* Giảm padding của Alert (Thông báo UX) */
+    .alert-compact {
+        padding: 5px 10px !important; /* Giảm padding từ 10px xuống 5px */
+        font-size: 0.85rem; /* Giữ font size nhỏ */
+    }
+    
+</style>
+<div class="container">
+    <div class="header-wrapper">
+        <h2 class="section-header top-header mb-0">Phân tích Lỗi Lặp lại (Top 5)</h2>
+        <div id="rfaMessage" class="message-inline header-alert-wrapper"></div>
+    </div>
+    
+    <div class="report-filter-area row g-3 align-items-end mb-4">
+        <div class="col-md-3 col-sm-6">
+            <label for="startDateRFA" class="form-label fw-bold">Từ ngày:</label>
+            <input type="date" id="startDateRFA" class="form-control">
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <label for="endDateRFA" class="form-label fw-bold">Đến ngày:</label>
+            <input type="date" id="endDateRFA" class="form-control">
+        </div>
+        
+        <!-- CẤP ĐỘ LỌC -->
+        <div class="col-md-3 col-sm-6">
+            <label for="filterLevelRFA" class="form-label fw-bold">Cấp độ Lọc PT:</label>
+            <select id="filterLevelRFA" class="form-select">
+                <option value="ALL">-- Tất cả Phương tiện --</option>
+                <option value="GROUP">Theo Nhóm Phương tiện</option>
+                <option value="INDIVIDUAL">Từng Phương tiện</option>
+            </select>
+        </div>
+        
+        <!-- LỌC THEO NHÓM (Ẩn mặc định) -->
+        <div class="col-md-2 col-sm-6 hidden" id="groupFilterDivRFA">
+            <label for="nhomPtSelectRFA" class="form-label fw-bold">Chọn Nhóm PT:</label>
+            <select id="nhomPtSelectRFA" class="form-select"></select>
+        </div>
+        
+        <!-- LỌC THEO PT (Ẩn mặc định) -->
+        <div class="col-md-2 col-sm-6 hidden" id="ptFilterDivRFA">
+            <label for="ptSelectRFA" class="form-label fw-bold">Chọn Mã PT:</label>
+            <select id="ptSelectRFA" class="form-select"></select>
+        </div>
+        
+        <div class="col-md-3 col-sm-6">
+            <button class="btn btn-primary w-100 mt-auto" id="genRFAReportBtn">
+                <i class="fas fa-search me-2"></i> Tạo Phân tích
+            </button>
+        </div>
+    </div>
+    <!-- HTML cho Modal Xếp hạng TOP 5 (Chế độ "Tất cả Phương tiện") -->
+<div id="topFailureModal" class="modal hidden">
+    <div class="modal-content" style="max-width: 1600px; width: 98%;">
+        <span class="close-button" id="closeTopModalBtn">&times;</span>
+        <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+            <h3 class="mb-0"><span id="topModalTitle">Bảng xếp hạng Lỗi Lặp lại (Top 5)</span></h3>
+            <button class="btn btn-success btn-sm" id="rfaExportBtn" style="display:none;margin-right:40px;">
+                <i class="fas fa-file-export me-1"></i> Xuất file
+            </button>
+        </div>
+        
+        <div class="row g-3 d-flex flex-nowrap">
+            <div class="col-md-4 mb-4" id="topChartCard">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header bg-primary text-white">Top 5 Những Phương tiện có Mã hư hỏng lặp lại</div>
+                    <div class="card-body d-flex justify-content-center align-items-center">
+                        <div id="topChart" style="width: 100%; height: 350px;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-7 mb-4" id="topTableCol">
+              <div class="card shadow-sm h-100">
+                 <div class="d-flex justify-content-between align-items-end mb-2">
+                    <h4 class="mt-0 mb-0">Chi tiết Bảng xếp hạng</h4>
+                    <div class="alert alert-info small mb-0 alert-compact">Click trái vào Mã HH, xem chi tiết.</div>
+                 </div>
+                 <div id="topTable" class="table-responsive shadow">
+                     <!-- Bảng chi tiết sẽ được điền vào đây -->
+                </div>
+               </div> 
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- HTML cho Modal Chi tiết Lỗi Lặp lại (ĐÃ TỐI ƯU GỘP NÚT) -->
+<div id="failureDetailModal" class="modal hidden">
+    <div class="modal-content" style="max-width: 1200px;">
+        
+        <!-- NÚT ĐÓNG VÀ QUAY LẠI GỘP LẠI -->
+        <button class="btn btn-info btn-sm" id="backToTopModalBtn" title="Quay lại Danh sách Lỗi Lặp lại" style="position: absolute; top: 10px; right: 15px; z-index: 1002;">
+            <i class="fas fa-arrow-left"></i> 
+        </button>
+        
+        <!-- KHỐI TIÊU ĐỀ -->
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 class="mb-0">Chi tiết Lỗi Lặp lại: <span id="modalPtHhTitle"></span></h3>
+            <!-- XÓA NÚT QUAY LẠI TRONG KHỐI NÀY -->
+        </div>
+        
+        <div id="modalFailureDetails" class="table-responsive">
+            <!-- Bảng chi tiết sẽ được điền vào đây -->
+        </div>
+    </div>
+</div>
+
+<div id="rfaExportModal" class="modal hidden">
+    <div class="modal-content" style="max-width: 520px;">
+        <span class="close-button" id="closeRfaExportModalBtn">&times;</span>
+        <h3 class="mb-3">Xuất File Phân tích Lỗi Lặp lại</h3>
+        <div class="mb-3">
+            <label for="rfaFileNameInput" class="form-label">Tên file:</label>
+            <input type="text" id="rfaFileNameInput" class="form-control">
+        </div>
+        <div class="mb-3">
+            <label for="rfaFolderDisplay" class="form-label">Nơi lưu:</label>
+            <input type="text" id="rfaFolderDisplay" class="form-control-plaintext" value="Thư mục Downloads của trình duyệt" readonly>
+        </div>
+        <div class="mb-3">
+            <label for="rfaExportFormatSelect" class="form-label">Định dạng xuất:</label>
+            <select id="rfaExportFormatSelect" class="form-select">
+                <option value="csv">CSV (.csv) - Nhanh</option>
+                <option value="xlsx">Excel (.xlsx) - Tùy chọn</option>
+            </select>
+        </div>
+        <div class="modal-buttons d-flex justify-content-end gap-2">
+            <button class="btn btn-success" id="confirmRfaExportBtn"><i class="fas fa-file-export me-2"></i> Xác nhận Xuất</button>
+        </div>
+        <div id="rfaExportModalMessage" class="message mt-3"></div>
+    </div>
+</div>
+
+<script>
+    function initRecurrentFailureAnalysisPage() {
+        const start = document.getElementById('startDateRFA'), end = document.getElementById('endDateRFA');
+        
+        // THAY ĐỔI CỐT LÕI 2: KHAI BÁO DOM CHO BỘ LỌC MỚI
+        const filterLevelSelect = document.getElementById('filterLevelRFA');
+        const groupFilterDiv = document.getElementById('groupFilterDivRFA');
+        const ptFilterDiv = document.getElementById('ptFilterDivRFA');
+        const nhomPtSelect = document.getElementById('nhomPtSelectRFA');
+        const ptSelect = document.getElementById('ptSelectRFA');
+
+        const btn = document.getElementById('genRFAReportBtn'), msg = document.getElementById('rfaMessage');
+        // THÊM: DOM Modal TOP 5
+        const topFailureModal = document.getElementById('topFailureModal');
+        const topChartDiv = document.getElementById('topChart');
+        const topTableDiv = document.getElementById('topTable');
+        const topChartCard = document.getElementById('topChartCard'); 
+        const topTableCol = document.getElementById('topTableCol'); 
+        const topModalTitle = document.getElementById('topModalTitle');
+        document.getElementById('closeTopModalBtn').onclick = () => topFailureModal.classList.add('hidden');
+        const rfaExportModal = document.getElementById('rfaExportModal');
+        const rfaFileNameInput = document.getElementById('rfaFileNameInput');
+        const rfaExportFormatSelect = document.getElementById('rfaExportFormatSelect');
+        const rfaExportModalMessage = document.getElementById('rfaExportModalMessage');
+        const confirmRfaExportBtn = document.getElementById('confirmRfaExportBtn');
+        const closeRfaExportModalBtn = document.getElementById('closeRfaExportModalBtn');
+        
+        // THÊM: DOM Modal
+        const failureDetailModal = document.getElementById('failureDetailModal');
+        const modalPtHhTitle = document.getElementById('modalPtHhTitle');
+        const modalFailureDetailsDiv = document.getElementById('modalFailureDetails');
+                
+        // THÊM: KHAI BÁO DOM CHO NÚT QUAY LẠI
+        const backToTopModalBtn = document.getElementById('backToTopModalBtn');
+        let exportSuccessTimer = null;
+       
+        window.initializeReportFilters(start, end);
+        const todayISO = new Date().toISOString().split('T')[0];
+        start.setAttribute('max', todayISO);
+        end.setAttribute('max', todayISO);
+        // sessionStorage: nhớ bộ lọc khi chuyển view
+        var FILTER_KEY_RF = 'filter_RecurrentFailure';
+        var saveFilters = function() {
+            try {
+                sessionStorage.setItem(FILTER_KEY_RF, JSON.stringify({
+                    s:  start.value,
+                    e:  end.value,
+                    fl: filterLevelSelect ? filterLevelSelect.value : 'ALL',
+                    np: nhomPtSelect      ? nhomPtSelect.value      : ''
+                }));
+            } catch(err) {}
+        };
+        try {
+            var _saved_rf = JSON.parse(sessionStorage.getItem(FILTER_KEY_RF));
+            if (_saved_rf) {
+                if (_saved_rf.s) start.value = _saved_rf.s;
+                if (_saved_rf.e) end.value   = _saved_rf.e;
+            }
+        } catch(err) {}
+        start.addEventListener('change', saveFilters);
+        end.addEventListener('change', saveFilters);
+
+        let allEquipment = []; // Lưu trữ danh sách PT từ Server
+        // THÊM: Hàm tải danh sách PT
+        const loadInitialData = async () => {
+            try {
+                const data = await window.googleScriptRunPromise('getFilterDataForAnalysis');
+                allEquipment = data.equipmentList;
+                
+                const nhomPtOptions = [{ value: '', text: '-- Chọn Nhóm PT --' }, ...data.nhomPtList.map(np => ({ value: np, text: np }))];
+                const ptOptions = [{ value: '', text: '-- Chọn Mã PT --' }, ...allEquipment.map(pt => ({ value: pt.Ma_PT, text: `${pt.Ma_PT} - ${pt.Ten_PT}` }))];
+                
+                populateDropdown(nhomPtSelect, nhomPtOptions, 'value', 'text');
+                populateDropdown(ptSelect, ptOptions, 'value', 'text');
+                
+                toggleFilterVisibility();
+                // Khôi phục dropdown sau khi đã populate xong
+                try {
+                    var _sv = JSON.parse(sessionStorage.getItem(FILTER_KEY_RF));
+                    if (_sv) {
+                        if (_sv.fl && filterLevelSelect) {
+                            filterLevelSelect.value = _sv.fl;
+                            toggleFilterVisibility();
+                        }
+                        setTimeout(function() {
+                            if (_sv.np && nhomPtSelect) nhomPtSelect.value = _sv.np;
+                        }, 50);
+                    }
+                } catch(err) {}
+            } catch (e) {
+                showMessage(msg.id, 'Lỗi tải danh sách Phương tiện: ' + e.message, 'error');
+            }
+        };
+        // THAY ĐỔI CỐT LÕI 4: HÀM ẨN/HIỆN BỘ LỌC
+        const toggleFilterVisibility = () => {
+          const level = filterLevelSelect.value;
+          groupFilterDiv.classList.add('hidden');
+          ptFilterDiv.classList.add('hidden');
+        
+          if (level === 'GROUP') {
+            groupFilterDiv.classList.remove('hidden');
+            ptSelect.value = ''; 
+          } else if (level === 'INDIVIDUAL') {
+              ptFilterDiv.classList.remove('hidden');
+              nhomPtSelect.value = ''; 
+            } else {
+              nhomPtSelect.value = ''; 
+              ptSelect.value = '';
+            }
+        };
+
+        const drawChart = (data, chartDiv) => { 
+            google.charts.load('current', {'packages':['corechart']});
+            google.charts.setOnLoadCallback(() => {
+                const chartData = [['Cặp PT - HH', 'Số lần lặp lại', { role: 'style' }]];
+                const colors = ['#dc3545', '#ffc107', '#17a2b8', '#28a745', '#007bff']; // Màu sắc đa dạng
+                data.forEach((row, index) => {
+                    const label = `${row.maPt}-${row.maHh}`; 
+                    chartData.push([label, row.count, colors[index % colors.length]]);
+                });
+                
+                if (chartData.length > 1) {
+                    const dataTable = google.visualization.arrayToDataTable(chartData);
+                    const options = {
+                        title: 'Top 5 Lỗi Lặp lại (>= 2 lần)',
+                        vAxis: {title: 'Số lần lặp lại', minValue: 0},
+                        hAxis: {
+                         title: 'Cặp PT - HH',
+                         slantedText: true, // Nghiêng chữ để tránh chồng chéo
+                         slantedTextAngle: 45
+                        },
+                        legend: {position: 'none'},
+                        bar: { groupWidth: 42 },
+                        chartArea: { left: 58, right: 20, top: 48, bottom: 92, width: '74%', height: '68%' }
+                    };
+                    new google.visualization.ColumnChart(chartDiv).draw(dataTable, options); 
+                } else {
+                    chartDiv.innerHTML = '<div class="alert alert-info text-center">Không có dữ liệu lỗi lặp lại để hiển thị biểu đồ.</div>';
+                }
+            });
+        };
+        
+        const loadFailureDetailsModal = async (maPt, maHh) => {
+            modalPtHhTitle.textContent = `${maPt} - ${maHh}`;
+            modalFailureDetailsDiv.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Đang tải chi tiết...';
+            failureDetailModal.classList.remove('hidden');
+            
+            
+            try {
+                const details = await window.googleScriptRunPromise('getFailureDetailsByPtAndHh', maPt, maHh, start.value, end.value);
+                let tableHtml = `
+                    <table class="table table-striped table-bordered table-hover align-middle">
+                        <thead class="table-primary">
+                            <tr>
+                                <th>Mã NK</th>
+                                <th>Ngày BĐ</th>
+                                <th>Ngày KT</th>
+                                <th>Mô tả HH</th>
+                                <th>Kết quả SC</th>
+                            </tr>
+                        </thead>
+                        <tbody>`;
+                details.forEach(d => {
+                    tableHtml += `<tr>
+                        <td>${d.maNk}</td>
+                        <td>${formatDisplayDateTime(d.ngayGioBD)}</td>
+                        <td>${d.ngayGioHT && d.ngayGioHT !== 'Đang sửa chữa' ? formatDisplayDateTime(d.ngayGioHT) : '<span class="badge bg-warning text-dark">Đang sửa chữa</span>'}</td>
+                        <td>${d.moTaHh}</td>
+                        <td>${d.ketQuaSc}</td>
+                    </tr>`;
+                });
+                tableHtml += '</tbody></table>';
+                modalFailureDetailsDiv.innerHTML = tableHtml;
+            } catch (e) {
+                modalFailureDetailsDiv.innerHTML = `<div class="alert alert-danger">Lỗi tải chi tiết: ${e.message}</div>`;
+            }
+        };
+        
+        const displayTopFailureModal = (data, filterLevel) => {
+            if (data.length === 0) {
+                topTableDiv.innerHTML = '<div class="alert alert-info">Không tìm thấy lỗi lặp lại (>= 2 lần) nào trong khoảng thời gian đã chọn.</div>';
+                topChartDiv.innerHTML = '';
+                topFailureModal.classList.remove('hidden');
+                return;
+            }
+            // Lấy ngày từ input
+            const startDate = document.getElementById('startDateRFA').value;
+            const endDate = document.getElementById('endDateRFA').value;
+            const formattedStartDate = formatDate(startDate);
+            const formattedEndDate = formatDate(endDate);
+
+            const isSinglePtMode = filterLevel === 'INDIVIDUAL';
+            // THAY ĐỔI CỐT LÕI 1: ĐIỀU CHỈNH TIÊU ĐỀ VÀ CỘT
+            if (isSinglePtMode) {
+                topModalTitle.textContent = `Danh sách Lỗi Lặp lại (>= 2 lần) của PT: ${data[0].maPt} từ ${formattedStartDate} đến ${formattedEndDate}`;
+                topChartCard.classList.add('hidden');
+                topTableCol.classList.remove('col-md-7');
+                topTableCol.classList.add('col-md-12');
+            } else {
+                topModalTitle.textContent = `Bảng xếp hạng Lỗi Lặp lại (Top 5) từ ${formattedStartDate} đến ${formattedEndDate}`;
+                topChartCard.classList.remove('hidden');
+                topTableCol.classList.remove('col-md-12');
+                topTableCol.classList.add('col-md-7');
+                drawChart(data.slice(0, 5), topChartDiv); 
+            }
+
+            // THAY ĐỔI CỐT LÕI 2: TẠO BẢNG HTML
+            let tableHtml = '<table class="table table-striped table-bordered table-hover align-middle" id="rfaDataTable"><thead><tr><th>Hạng</th><th>Mã PT</th><th>Mã HH</th><th>Số lần Lặp lại</th><th>Ngày BĐ (lần 1)</th><th>Ngày BĐ (lần cuối)</th><th>Mô tả HH</th><th>Kết quả SC</th></tr></thead><tbody>';
+            data.forEach((row, index) => {
+                tableHtml += `<tr>
+                    <td>${index + 1}</td>
+                    <td><strong>${row.maPt}</strong></td>
+                    <td class="failure-detail-trigger" data-mapt="${row.maPt}" data-mahh="${row.maHh}"><u>${row.maHh}</u></td>
+                    <td>${row.count}</td>
+                    <td>${row.ngayGioBD ? formatDisplayDateTime(row.ngayGioBD) : ''}</td>
+                    <td>${row.ngayGioHT && row.ngayGioHT !== 'Đang sửa chữa' ? formatDisplayDateTime(row.ngayGioHT) : 'Đang sửa chữa'}</td>
+                    <td>${row.moTaHh}</td>
+                    <td>${row.ketQuaSc}</td>
+                </tr>`;
+            });
+            tableHtml += '</tbody></table>';
+            topTableDiv.innerHTML = tableHtml;
+            
+            // THAY ĐỔI CỐT LÕI 3: HIỂN THỊ MODAL
+            // Luu data export
+            rfaCurrentData = data;
+            rfaCurrentFilterLevel = filterLevel;
+            if (rfaExportBtn) rfaExportBtn.style.display = data.length > 0 ? '' : 'none';
+            topFailureModal.classList.remove('hidden');
+            
+            // THAY ĐỔI CỐT LÕI 4: GÁN SỰ KIỆN CLICK CHO BẢNG TRONG MODAL TOP 5
+            document.querySelectorAll('#rfaDataTable .failure-detail-trigger').forEach(cell => {
+                cell.style.cursor = 'pointer';
+                cell.style.color = '#007bff';
+                cell.onclick = function() {
+                    topFailureModal.classList.add('hidden'); 
+                    loadFailureDetailsModal(this.dataset.mapt, this.dataset.mahh); 
+                };
+            });
+        };
+        // ====================================================================
+        // THÊM LOGIC XỬ LÝ NÚT QUAY LẠI (backToTopModalBtn.onclick)
+        // ====================================================================
+        // --- Export CSV ---
+        var rfaCurrentData = [];
+        var rfaCurrentFilterLevel = 'ALL';
+        var rfaExportBtn = document.getElementById('rfaExportBtn');
+        const formatDateOnlyVN = (value) => {
+            if (!value) return '';
+            const parts = String(value).split('-');
+            if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
+            const d = new Date(value);
+            if (!isNaN(d.getTime())) {
+                const dd = String(d.getDate()).padStart(2, '0');
+                const mm = String(d.getMonth() + 1).padStart(2, '0');
+                const yyyy = d.getFullYear();
+                return `${dd}/${mm}/${yyyy}`;
+            }
+            return String(value);
+        };
+        const buildRfaExportCsv = () => {
+            if (!rfaCurrentData || rfaCurrentData.length === 0) return '';
+            var sDate = document.getElementById('startDateRFA').value;
+            var eDate = document.getElementById('endDateRFA').value;
+            var BOM = '\uFEFF';
+            var rows = [BOM + '"BÁO CÁO PHÂN TÍCH LỖI LẶP LẠI"'];
+            rows.push('"Từ","' + formatDateOnlyVN(sDate) + '"');
+            rows.push('"Đến","' + formatDateOnlyVN(eDate) + '"');
+            rows.push('"Hạng","Mã PT","Mã HH","Số lần lặp lại","Mô tả hư hỏng","Kết quả sửa chữa"');
+            rfaCurrentData.forEach(function(row, idx) {
+                rows.push([
+                    idx + 1,
+                    '"' + String(row.maPt || '').replace(/"/g, '') + '"',
+                    '"' + String(row.maHh || '').replace(/"/g, '') + '"',
+                    row.count,
+                    '"' + String(row.moTaHh || '').replace(/"/g, '') + '"',
+                    '"' + String(row.ketQuaSc || '').replace(/"/g, '') + '"'
+                ].join(','));
+            });
+            return rows.join('\n');
+        };
+
+        const closeRfaExportModal = () => {
+            rfaExportModal.classList.add('hidden');
+            window.setLoadingState(confirmRfaExportBtn.id, rfaExportModalMessage.id, false);
+            showMessage(rfaExportModalMessage.id, '', '');
+        };
+
+        const openRfaExportModal = () => {
+            if (!rfaCurrentData || rfaCurrentData.length === 0) return;
+            const sDate = document.getElementById('startDateRFA').value;
+            const eDate = document.getElementById('endDateRFA').value;
+            rfaFileNameInput.value = `Phan-tich-Loi-lap-lai_${sDate}_to_${eDate}`;
+            rfaExportFormatSelect.value = 'csv';
+            showMessage(rfaExportModalMessage.id, '', '');
+            rfaExportModal.classList.remove('hidden');
+        };
+
+        const confirmRfaExport = async () => {
+            if (!rfaCurrentData || rfaCurrentData.length === 0) return;
+            const exportFormat = (rfaExportFormatSelect.value || 'csv').toLowerCase();
+            const sDate = document.getElementById('startDateRFA').value;
+            const eDate = document.getElementById('endDateRFA').value;
+            const fileName = (rfaFileNameInput.value || '').trim() || `Phan-tich-Loi-lap-lai_${sDate}_to_${eDate}`;
+            const csvContent = buildRfaExportCsv();
+            const loadingText = exportFormat === 'csv' ? 'Đang xuất file CSV...' : 'Đang xuất file Excel...';
+
+            window.setLoadingState(confirmRfaExportBtn.id, rfaExportModalMessage.id, true, loadingText);
+            try {
+                window.setLoadingState(confirmRfaExportBtn.id, rfaExportModalMessage.id, false);
+                closeRfaExportModal();
+                const downloadResult = await window.downloadReportFileFromCsv(csvContent, fileName, exportFormat);
+                showMessage(msg.id, window.getExportSuccessMessage(fileName, downloadResult), 'success');
+                if (exportSuccessTimer) clearTimeout(exportSuccessTimer);
+                exportSuccessTimer = setTimeout(() => showMessage(msg.id, '', ''), 20000);
+            } catch (e) {
+                window.setLoadingState(confirmRfaExportBtn.id, rfaExportModalMessage.id, false);
+                window.showExportError(rfaExportModalMessage.id, e, 'RecurrentFailureAnalysis client CSV');
+            }
+        };
+
+        if (rfaExportBtn) rfaExportBtn.onclick = openRfaExportModal;
+        if (confirmRfaExportBtn) confirmRfaExportBtn.onclick = confirmRfaExport;
+        if (closeRfaExportModalBtn) closeRfaExportModalBtn.onclick = closeRfaExportModal;
+        if (rfaExportModal) {
+            rfaExportModal.addEventListener('click', function(event) {
+                if (event.target === rfaExportModal) closeRfaExportModal();
+            });
+        }
+
+        backToTopModalBtn.onclick = () => {
+            // 1. Đóng Modal chi tiết
+            failureDetailModal.classList.add('hidden');
+            
+            // 2. LUÔN LUÔN hiển thị lại Modal chính (topFailureModal)      
+            topFailureModal.classList.remove('hidden');
+            
+            // 3. Xóa thông báo trên màn hình chính (tùy chọn)
+            showMessage(msg.id, '', '');
+        };
+        // THAY ĐỔI CỐT LÕI 8: LOGIC XỬ LÝ NÚT TẠO PHÂN TÍCH
+        btn.onclick = async () => { 
+            const filterLevel = filterLevelSelect.value;
+            const nhomPtFilter = nhomPtSelect.value;
+            const maPtFilter = ptSelect.value;
+            
+            let filterValue = null;
+            if (filterLevel === 'GROUP') filterValue = nhomPtFilter;
+            else if (filterLevel === 'INDIVIDUAL') filterValue = maPtFilter;
+            // THAY ĐỔI CỐT LÕI 2: ĐẢM BẢO filterValue LÀ NULL HOẶC CHUỖI RỖNG KHI ALL
+            if (filterLevel === 'ALL') {
+                filterValue = ''; // Truyền chuỗi rỗng cho Server xử lý an toàn
+            } else if (filterLevel === 'GROUP' && !nhomPtFilter) {
+                showMessage(msg.id, `Vui lòng chọn Nhóm PT.`, 'error');
+                return;
+            } else if (filterLevel === 'INDIVIDUAL' && !maPtFilter) {
+                showMessage(msg.id, `Vui lòng chọn Mã PT.`, 'error');
+                return;
+            }
+
+            if (!start.value || !end.value) {
+                showMessage(msg.id, 'Vui lòng chọn ngày.', 'error');
+                return;
+            }
+            if (filterLevel !== 'ALL' && !filterValue) {
+                showMessage(msg.id, `Vui lòng chọn ${filterLevel === 'GROUP' ? 'Nhóm PT' : 'Mã PT'}.`, 'error');
+                return;
+            }
+            
+            window.setLoadingState(btn.id, msg.id, true, 'Đang tạo thống kê...');
+            
+            try {
+                const data = await window.googleScriptRunPromise('getRecurrentFailureAnalysis', start.value, end.value, filterLevel, filterValue); 
+                
+                window.setLoadingState(btn.id, msg.id, false);
+                msg.innerHTML = ''; 
+                                
+                if (!data || !Array.isArray(data) || data.length === 0) {
+                    showMessage(msg.id, `Không tìm thấy lỗi lặp lại (>= 2 lần) nào trong khoảng thời gian đã chọn.`, 'info');
+                    return;
+                }
+                
+                displayTopFailureModal(data, filterLevel);
+                
+            } catch (e) { 
+                window.setLoadingState(btn.id, msg.id, false); 
+                msg.innerHTML = ''; 
+                showMessage(msg.id, 'Lỗi: ' + e.message, 'error'); 
+            }
+        };
+
+        // THAY ĐỔI CỐT LÕI 9: GÁN SỰ KIỆN CHO BỘ LỌC
+        filterLevelSelect.onchange = function() { toggleFilterVisibility(); saveFilters(); };
+        nhomPtSelect.onchange      = function() { toggleFilterVisibility(); saveFilters(); };
+        ptSelect.onchange          = function() { toggleFilterVisibility(); saveFilters(); };
+              
+        loadInitialData(); 
+    }
+    registerViewInit('RecurrentFailureAnalysis', initRecurrentFailureAnalysisPage);
+</script>

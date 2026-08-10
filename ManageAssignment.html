@@ -1,0 +1,696 @@
+<!--- START OF FILE ManageAssignment.html --->
+<style>
+    .asset-summary {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+        gap: 10px;
+        margin: 2px 0 16px;
+    }
+    .asset-summary-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 54px;
+        padding: 10px 13px;
+        border: 1px solid #C0DD97;
+        border-radius: 12px;
+        background: linear-gradient(145deg, #ffffff 0%, #EAF3DE 100%);
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 4px rgba(15, 23, 42, 0.04);
+        transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .asset-summary-item.total {
+        background: linear-gradient(145deg, #f8fafc 0%, #EAF3DE 100%);
+        border-color: #97C459;
+    }
+    .asset-summary-icon {
+        width: 34px;
+        height: 34px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        color: #ffffff;
+        background: linear-gradient(135deg, #97C459 0%, #639922 100%) !important;
+        box-shadow: 0 2px 6px rgba(99, 153, 34, 0.35);
+        flex: 0 0 auto;
+        font-size: 14px;
+    }
+    .asset-summary-label {
+        display: block;
+        font-size: 11px;
+        line-height: 1.15;
+        color: #64748b;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .asset-summary-value {
+        display: block;
+        font-size: 19px;
+        line-height: 1.15;
+        font-weight: 800;
+        color: #173404;
+        letter-spacing: -0.01em;
+    }
+    .asset-summary-item.clickable {
+        cursor: pointer;
+    }
+    .asset-summary-item.clickable:hover {
+        border-color: #639922;
+        box-shadow: 0 4px 12px rgba(99, 153, 34, 0.18);
+        transform: translateY(-2px);
+    }
+    .asset-summary-item.clickable:active {
+        transform: translateY(0) scale(0.98);
+    }
+    .asset-summary-item.active {
+        border-color: #3B6D11;
+        background: linear-gradient(145deg, #EAF3DE 0%, #C0DD97 100%);
+        box-shadow: 0 0 0 2px rgba(59, 109, 17, 0.25), 0 4px 12px rgba(59, 109, 17, 0.15);
+    }
+    .asset-summary-item.active .asset-summary-icon {
+        background: linear-gradient(135deg, #639922 0%, #3B6D11 100%);
+    }
+    #manageAssignmentMessage:empty {
+        margin: 0 !important;
+        padding: 0 !important;
+        min-height: 0 !important;
+        display: none;
+    }
+
+    /* ===== Bảng dữ liệu hiện đại hóa (chỉ áp dụng cho #assignmentList) ===== */
+    #assignmentList table {
+        border-collapse: separate;
+        border-spacing: 0;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+        border: 1px solid #97C459;
+        --bs-table-striped-bg: #EAF3DE;
+        --bs-table-hover-bg: #C0DD97;
+        --bs-table-bg: #ffffff;
+    }
+    #assignmentList table thead th {
+        background: linear-gradient(135deg, #639922 0%, #3B6D11 100%) !important;
+        background-color: #639922 !important;
+        color: #ffffff !important;
+        border-color: #3B6D11 !important;
+        font-weight: 700;
+        font-size: 13px;
+        letter-spacing: 0.02em;
+        border-top: none;
+        border-bottom: none;
+        padding: 12px 14px;
+        vertical-align: middle;
+    }
+    #assignmentList table thead th.sorting_asc,
+    #assignmentList table thead th.sorting_desc,
+    #assignmentList table thead th.sorting {
+        background: linear-gradient(135deg, #639922 0%, #3B6D11 100%) !important;
+        background-color: #639922 !important;
+    }
+    #assignmentList table tbody td {
+        padding: 10px 14px;
+        font-size: 13.5px;
+        color: #334155;
+        border-color: #eef2f6;
+        vertical-align: middle;
+    }
+    #assignmentList table tbody tr {
+        transition: background-color 0.12s ease;
+    }
+    #assignmentList table.table-striped > tbody > tr:nth-of-type(odd) > * {
+        background-color: #EAF3DE !important;
+        box-shadow: none !important;
+    }
+    #assignmentList table.table-striped > tbody > tr:nth-of-type(even) > * {
+        background-color: #ffffff !important;
+        box-shadow: none !important;
+    }
+    #assignmentList table tbody tr:hover > * {
+        background-color: #C0DD97 !important;
+        box-shadow: none !important;
+    }
+    #assignmentList table tbody td.context-trigger-cell {
+        font-weight: 700;
+        color: #3B6D11;
+    }
+    .header-alert-wrapper.alert-info {
+        background-color: transparent !important;
+        border-color: transparent !important;
+        color: #64748b !important;
+    }
+</style>
+<div class="container">
+    <!-- THAY ĐỔI CỐT LÕI 6: WRAPPER CHO TIÊU ĐỀ VÀ THÔNG BÁO -->
+    <div class="header-wrapper">
+        <h3 class="top-header">Danh sách Phân công hiện tại</h3> 
+        <div class="alert alert-info small mb-0 header-alert-wrapper">
+            Click chuột phải vào Mã PC để thao tác.
+        </div>
+    </div>  
+    <!-- KHỐI CHỨA Ô SEARCH (HÀNG ĐỘC LẬP) -->
+    <div id="topControls">
+        <!-- DataTables search box sẽ được chèn vào đây -->
+    </div>
+
+    <div id="manageAssignmentMessage" class="message mt-3"></div>
+    <div id="assignmentSummary" class="asset-summary"></div>
+
+    <div id="assignmentList" class="table-responsive mb-4">
+        <!-- Dữ liệu bảng sẽ được tải ở đây -->
+    </div>
+    
+    <!-- MODAL VÀ CONTEXT MENU VẪN ĐỂ CUỐI CÙNG -->
+</div>
+
+<!-- HTML cho Context Menu (Ẩn mặc định) -->
+<ul id="assignmentContextMenu" class="context-menu hidden">
+    <li data-action="add">➕ Thêm mới</li>
+    <li class="separator"></li>
+    <li data-action="edit">✏️ Cập nhật/Sửa</li>
+    <li data-action="delete">🗑️ Xóa</li>
+</ul>
+
+<!-- Modal Thêm/Sửa Phân công -->
+<div id="assignmentEditModal" class="modal hidden">
+    <div class="modal-content">
+        <span class="close-button" id="closeAssignmentModalBtn">&times;</span>
+        <h3 class="mb-3"><span id="assignmentModalTitle">Thêm Phân công mới</span></h3>
+        
+        <div id="modalMessage" class="message"></div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <label for="modalMaNvAssignment" class="form-label">Mã Nhân viên:</label>
+                <select id="modalMaNvAssignment" class="form-select" required></select>
+            </div>
+            <div class="col-md-6">
+                <label for="modalTenNvAssignment" class="form-label">Tên Nhân viên:</label>
+                <select id="modalTenNvAssignment" class="form-select" required></select>
+            </div>
+            <div class="col-md-12">
+                <label for="modalMaPtAssignment" class="form-label">Mã Phương tiện:</label>
+                <select id="modalMaPtAssignment" class="form-select" required multiple></select>
+                <small class="form-text text-muted" id="ptSelectInstruction">Chọn nhiều PT bằng cách giữ phím Ctrl/Cmd.</small>
+            </div>
+        </div>
+
+        <div class="modal-buttons d-flex justify-content-end gap-2">
+            <button class="btn btn-success" id="saveAssignmentModalBtn"><i class="fas fa-save me-2"></i> Lưu</button>
+            <button class="btn btn-secondary" id="cancelAssignmentModalBtn"><i class="fas fa-times-circle me-2"></i> Hủy</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function initManageAssignmentPage() {
+        debugLog("initManageAssignmentPage: Initializing Manage Assignment page.");
+
+        let allStaff = [];
+        let allEquipment = [];
+        let activeStaff = [];
+        let assignableEquipment = [];
+        let currentAssignments = [];
+        let isEditing = false;
+        let dataTableInstance = null; // THÊM: Biến lưu trữ DataTables instance
+        
+        // DOM Modal
+        const assignmentEditModal = document.getElementById('assignmentEditModal');
+        const assignmentModalTitle = document.getElementById('assignmentModalTitle');
+        const modalMaNvAssignmentSelect = document.getElementById('modalMaNvAssignment');
+        const modalTenNvAssignmentSelect = document.getElementById('modalTenNvAssignment'); 
+        const modalMaPtAssignmentSelect = document.getElementById('modalMaPtAssignment');
+        const modalMessageDiv = document.getElementById('modalMessage');
+        const saveAssignmentModalBtn = document.getElementById('saveAssignmentModalBtn');
+        const assignmentContextMenu = document.getElementById('assignmentContextMenu');
+        const ptSelectInstruction = document.getElementById('ptSelectInstruction'); // THÊM: Hướng dẫn Multi-select
+        // DOM Chính
+        const manageAssignmentMessageDiv = document.getElementById('manageAssignmentMessage');
+        const assignmentSummaryDiv = document.getElementById('assignmentSummary');
+        const assignmentListDiv = document.getElementById('assignmentList');
+        const topControlsDiv = document.getElementById('topControls');
+        const DATA_TABLE_VI_LANGUAGE = {
+            emptyTable: 'Không có dữ liệu trong bảng',
+            info: 'Hiển thị _START_ đến _END_ của _TOTAL_ mục',
+            infoEmpty: 'Hiển thị 0 đến 0 của 0 mục',
+            infoFiltered: '(lọc từ _MAX_ mục)',
+            lengthMenu: 'Hiển thị _MENU_ mục',
+            loadingRecords: 'Đang tải...',
+            processing: 'Đang xử lý...',
+            search: 'Tìm kiếm:',
+            zeroRecords: 'Không tìm thấy kết quả phù hợp',
+            paginate: { first: 'Đầu', last: 'Cuối', next: 'Sau', previous: 'Trước' }
+        };
+
+        // Hàm showContextMenu TÙY BIẾN CHO FILE NÀY để xử lý vị trí
+        const showContextMenuCustom = (event, maTarget) => {
+            event.preventDefault(); 
+            event.stopPropagation();
+            window.contextTargetMa = maTarget;
+            
+            const contextMenu = document.getElementById(assignmentContextMenu.id);
+            if (typeof window.hideContextMenu !== 'function') {
+                window.hideContextMenu = function() {
+                    document.querySelectorAll('.context-menu').forEach(menu => menu.classList.add('hidden'));
+                };
+            }
+            window.hideContextMenu();
+
+            const menuHeight = 150; 
+            
+            let finalTop = event.clientY;
+            let finalLeft = event.clientX;
+
+            if (event.clientY + menuHeight > window.innerHeight) {
+                finalTop = event.clientY - menuHeight;
+                if (finalTop < 0) finalTop = 0; 
+            }
+            
+            if (event.clientX + 200 > window.innerWidth) {
+                 finalLeft = event.clientX - 200; 
+            }
+            
+            contextMenu.style.top = `${finalTop}px`;
+            contextMenu.style.left = `${finalLeft}px`;
+            contextMenu.classList.remove('hidden');
+
+            // Sử dụng DataTables API để tìm dòng và highlight
+            if (dataTableInstance) {
+                dataTableInstance.rows().nodes().to$().removeClass('active');
+                const clickedRow = event.target.closest('tr');
+                if (clickedRow) {
+                    $(clickedRow).addClass('active');
+                }
+            }
+        };
+        
+        const resetForm = () => {
+            window.contextTargetMa = null;
+            isEditing = false;
+            showMessage(manageAssignmentMessageDiv.id, '', '');
+            showMessage(modalMessageDiv.id, '', ''); 
+            // THAY ĐỔI CỐT LÕI: Reset DataTables highlight
+            if (dataTableInstance) {
+                dataTableInstance.rows().nodes().to$().removeClass('active');
+            }
+        };
+
+        const assignmentGroupDefs = [
+            { key: 'xn', label: 'Xe nâng', icon: 'fas fa-dolly-flatbed', prefix: 'XN' },
+            { key: 'nc', label: 'Nâng cont', icon: 'fas fa-boxes', prefix: 'NC' },
+            { key: 'gc', label: 'Gantry', icon: 'fas fa-industry', prefix: 'GC' },
+            { key: 'rg', label: 'RTG', icon: 'fas fa-warehouse', prefix: 'RG' },
+            { key: 'mb', label: 'Cẩu bờ', icon: 'fas fa-anchor', prefix: 'MB' },
+            { key: 'dk', label: 'Đầu kéo', icon: 'fas fa-truck-moving', prefix: 'DK' }
+        ];
+
+        const getAssignmentGroupKey = (row) => {
+            const maPc = String(row.Ma_PC || '').trim().toUpperCase();
+            const matched = assignmentGroupDefs.find(def => maPc.startsWith(def.prefix));
+            return matched ? matched.key : '';
+        };
+
+        // Bộ lọc đang được áp dụng cho bảng (null = hiển thị tất cả)
+        let activeSummaryFilter = null; // { type: 'total' } | { type: 'group', value: groupKey }
+
+        const renderAssignmentSummary = (rows) => {
+            if (!assignmentSummaryDiv) return;
+            const allRows = rows || [];
+            const counts = assignmentGroupDefs.reduce((acc, def) => {
+                acc[def.key] = 0;
+                return acc;
+            }, {});
+            allRows.forEach(row => {
+                const key = getAssignmentGroupKey(row);
+                if (key && Object.prototype.hasOwnProperty.call(counts, key)) {
+                    counts[key] += 1;
+                }
+            });
+
+            const isActive = (filter) => {
+                if (!activeSummaryFilter) return false;
+                if (activeSummaryFilter.type !== filter.type) return false;
+                return activeSummaryFilter.value === filter.value;
+            };
+
+            const totalActiveClass = isActive({ type: 'total' }) ? ' active' : '';
+            const totalHtml = `<div class="asset-summary-item total clickable${totalActiveClass}" title="Tổng số phân công" data-filter-type="total">
+                <span class="asset-summary-icon"><i class="fas fa-clipboard-list"></i></span>
+                <span><span class="asset-summary-label">Tổng số PC</span><span class="asset-summary-value">${allRows.length}</span></span>
+            </div>`;
+
+            const groupHtml = assignmentGroupDefs.map(def => {
+                const activeClass = isActive({ type: 'group', value: def.key }) ? ' active' : '';
+                return `<div class="asset-summary-item clickable${activeClass}" title="${def.label}" data-filter-type="group" data-filter-value="${def.key}">
+                <span class="asset-summary-icon"><i class="${def.icon}"></i></span>
+                <span><span class="asset-summary-label">${def.label}</span><span class="asset-summary-value">${counts[def.key]}</span></span>
+            </div>`;
+            }).join('');
+
+            assignmentSummaryDiv.innerHTML = totalHtml + groupHtml;
+
+            // Gán sự kiện click cho từng thẻ
+            assignmentSummaryDiv.querySelectorAll('.asset-summary-item.clickable').forEach(el => {
+                el.addEventListener('click', () => {
+                    const filterType = el.dataset.filterType;
+                    const filterValue = el.dataset.filterValue;
+                    let newFilter = (filterType === 'total') ? { type: 'total' } : { type: filterType, value: filterValue };
+
+                    // Toggle off nếu click lại thẻ đang active
+                    if (activeSummaryFilter &&
+                        activeSummaryFilter.type === newFilter.type &&
+                        activeSummaryFilter.value === newFilter.value) {
+                        activeSummaryFilter = null;
+                    } else {
+                        activeSummaryFilter = newFilter;
+                    }
+                    applySummaryFilter();
+                    renderAssignmentSummary(currentAssignments);
+                });
+            });
+        };
+
+        // Áp dụng bộ lọc hiện tại lên DataTables thông qua custom search
+        const applySummaryFilter = () => {
+            if (!dataTableInstance) return;
+            dataTableInstance.draw();
+        };
+
+        // Đăng ký custom search filter (chỉ 1 lần) - lọc theo activeSummaryFilter
+        $.fn.dataTable.ext.search.push(function (settings, searchData, dataIndex, rowData, counter) {
+            if (settings.nTable.id !== 'assignmentTable') return true;
+            if (!activeSummaryFilter) return true;
+
+            const maPc = String(rowData[0] || '').trim();
+            const row = { Ma_PC: maPc };
+
+            if (activeSummaryFilter.type === 'total') {
+                return true;
+            }
+            if (activeSummaryFilter.type === 'group') {
+                return getAssignmentGroupKey(row) === activeSummaryFilter.value;
+            }
+            return true;
+        });
+
+        const displayAssignmentList = (data) => {
+            if (topControlsDiv) {
+                topControlsDiv.innerHTML = '';
+            }
+            if (dataTableInstance) {
+                dataTableInstance.destroy();
+                dataTableInstance = null;
+                assignmentListDiv.innerHTML = '';
+            }
+            if (data.length === 0) {
+                activeSummaryFilter = null;
+                renderAssignmentSummary([]);
+                assignmentListDiv.innerHTML = '<div class="alert alert-info">Chưa có phân công nào.</div>';
+                return;
+            }
+
+            currentAssignments = data;
+            
+            let tableHtml = '<table class="table table-striped table-bordered table-hover align-middle" id="assignmentTable"><thead><tr>' +
+                '<th>Mã PC</th><th>Mã NV</th><th>Tên NV</th><th>Mã PT</th><th>Tên PT</th>' + // ĐÃ BỎ 2 CỘT NGÀY
+                '</tr></thead><tbody>';
+            data.forEach(row => {
+                const tenNv = allStaff.find(nv => String(nv.Ma_NV).trim() === String(row.Ma_NV_Ref).trim())?.Ten_NV || row.Ma_NV_Ref;
+                const tenPt = allEquipment.find(pt => String(pt.Ma_PT).trim() === String(row.Ma_PT_Ref).trim())?.Ten_PT || row.Ma_PT_Ref;
+                tableHtml += `<tr data-mapc="${row.Ma_PC}">
+                    <td class="context-trigger-cell" data-mapc="${row.Ma_PC}">${row.Ma_PC}</td>
+                    <td>${row.Ma_NV_Ref}</td>
+                    <td>${tenNv}</td>
+                    <td>${row.Ma_PT_Ref}</td>
+                    <td>${tenPt}</td>
+                </tr>`;
+            });
+            assignmentListDiv.innerHTML = tableHtml + '</tbody></table>';
+           
+            // THAY ĐỔI CỐT LÕI 9: KHỞI TẠO DATATABLES VÀ ĐỊNH VỊ LẠI SEARCH
+            dataTableInstance = $('#assignmentTable').DataTable({
+                paging: true, // <--- True : bật ,false: VÔ HIỆU HÓA PHÂN TRANG
+                searching: true,
+                ordering: true,
+                info: true, // BẬT THÔNG TIN hiển thị ở bottom
+                responsive: true,
+                pageLength: 9, // Mặc định 10 dòng
+                // THAY ĐỔI CỐT LÕI 5: Cấu hình DOM: Filter (f) ở trên cùng, Length (l), Info (i), Paginate (p) ở dưới cùng
+                dom: '<"top"f>rt<"bottom"lip>', 
+                language: DATA_TABLE_VI_LANGUAGE
+            });
+            // DI CHUYỂN Ô SEARCH VÀO CONTAINER MỚI
+            // Chỉ di chuyển ô Search (f) vào #topControls
+            $('#assignmentTable_filter').appendTo(topControlsDiv);
+
+            // GÁN SỰ KIỆN CONTEXT MENU BẰNG JAVASCRIPT (Sử dụng delegation trên body/document)
+            $('#assignmentTable').on('contextmenu', '.context-trigger-cell', function(event) {
+                  const maPc = String($(this).attr('data-mapc') || '').trim();
+                  showContextMenuCustom(event, maPc); 
+              });
+
+            // Render thẻ tổng hợp sau khi DataTables đã sẵn sàng (cần cho việc filter)
+            renderAssignmentSummary(data);
+            if (activeSummaryFilter) {
+                applySummaryFilter();
+            }
+        };
+
+        const isStaffAvailable = (staff) => {
+            const status = String((staff && staff.Trang_Thai) || 'Đang làm việc').trim();
+            return status !== 'Nghỉ việc' && status !== 'Chuyển công tác';
+        };
+
+        const isEquipmentAssignable = (pt) => {
+            return String((pt && pt.Trang_thai) || '').trim() !== 'Thanh lý';
+        };
+
+        const refreshAssignmentDropdowns = () => {
+            populateDropdown(modalMaNvAssignmentSelect, activeStaff.map(nv => ({ Ma_NV: nv.Ma_NV, Ten_NV: nv.Ma_NV })), 'Ma_NV', 'Ten_NV');
+            populateDropdown(modalTenNvAssignmentSelect, activeStaff.map(nv => ({ Ma_NV: nv.Ma_NV, Ten_NV: nv.Ten_NV })), 'Ma_NV', 'Ten_NV');
+            populateDropdown(modalMaPtAssignmentSelect, assignableEquipment.map(pt => ({ Ma_PT: pt.Ma_PT, Ten_PT: `${pt.Ma_PT} - ${pt.Ten_PT}` })), 'Ma_PT', 'Ten_PT');
+        };
+
+        const loadAssignmentData = async () => { 
+            debugLog("Loading assignment related data...");
+            try {
+                const cachedStaff = window.PROJECT_CACHE && Array.isArray(window.PROJECT_CACHE.staff) ? window.PROJECT_CACHE.staff : [];
+                const cachedEquipment = window.PROJECT_CACHE && Array.isArray(window.PROJECT_CACHE.equipment) ? window.PROJECT_CACHE.equipment : [];
+                const cachedAssignments = window.PROJECT_CACHE && Array.isArray(window.PROJECT_CACHE.assignmentList) ? window.PROJECT_CACHE.assignmentList : [];
+                if (cachedStaff.length > 0 && cachedEquipment.length > 0 && cachedAssignments.length > 0) {
+                    allStaff = cachedStaff;
+                    allEquipment = cachedEquipment;
+                    activeStaff = allStaff.filter(isStaffAvailable);
+                    assignableEquipment = allEquipment.filter(isEquipmentAssignable);
+                    refreshAssignmentDropdowns();
+                    displayAssignmentList(cachedAssignments);
+                    resetForm();
+                    return;
+                }
+                const data = await window.googleScriptRunPromise('getAssignmentRelatedData'); // SỬ DỤNG AWAIT
+                
+                debugLog("Assignment data received:", data);
+                allStaff = data.staffList;
+                allEquipment = data.equipmentList;
+                activeStaff = data.activeStaffList || allStaff.filter(isStaffAvailable);
+                assignableEquipment = data.assignableEquipmentList || allEquipment.filter(isEquipmentAssignable);
+                
+                // Populate dropdowns in Modal (2 chiều) (Giữ nguyên)
+                refreshAssignmentDropdowns();
+                
+                displayAssignmentList(data.assignmentList);
+                resetForm();
+            } catch (error) {
+                console.error('Lỗi khi tải dữ liệu phân công:', error.message);
+                showMessage(manageAssignmentMessageDiv.id, 'Lỗi khi tải dữ liệu phân công: ' + error.message, 'error');
+            }
+        };
+
+        const saveAssignment = async () => {
+            const maNv = modalMaNvAssignmentSelect.value || modalTenNvAssignmentSelect.value;
+            // THAY ĐỔI CỐT LÕI: Lấy giá trị từ Multi-select
+            const maPtRefs = isEditing ? [modalMaPtAssignmentSelect.value] : Array.from(modalMaPtAssignmentSelect.selectedOptions).map(option => option.value);
+            
+            if (!maNv || maPtRefs.length === 0) {
+                showMessage(modalMessageDiv.id, 'Vui lòng điền đầy đủ Mã NV và Mã PT.', 'error');
+                return;
+            }
+            const selectedStaff = allStaff.find(nv => String(nv.Ma_NV).trim() === String(maNv).trim());
+            if (!selectedStaff || !isStaffAvailable(selectedStaff)) {
+                showMessage(modalMessageDiv.id, 'Không thể phân công cho nhân viên đã nghỉ việc hoặc chuyển công tác.', 'error');
+                return;
+            }
+            const invalidPt = maPtRefs.find(maPt => {
+                const pt = allEquipment.find(item => String(item.Ma_PT).trim() === String(maPt).trim());
+                return !pt || !isEquipmentAssignable(pt);
+            });
+            if (invalidPt) {
+                showMessage(modalMessageDiv.id, 'Không thể phân công phương tiện đã thanh lý.', 'error');
+                return;
+            }
+
+            const assignmentData = {
+                Ma_NV_Ref: maNv,
+                Ma_PT_Ref: isEditing ? maPtRefs[0] : maPtRefs,
+            };
+
+            const buttonToSetLoading = saveAssignmentModalBtn;
+            window.setLoadingState(buttonToSetLoading.id, modalMessageDiv.id, true, '<i class="fas fa-spinner fa-spin me-2"></i> Đang lưu...');
+            
+             try {
+                let response;
+                if (isEditing) {   // Sửa chỉ cho phép 1 PT
+                    response = await window.googleScriptRunPromise('updateAssignment', window.contextTargetMa, assignmentData);
+                } else {    // Thêm cho phép nhiều PT
+                    response = await window.googleScriptRunPromise('addAssignment', assignmentData);
+                }
+                
+                window.setLoadingState(buttonToSetLoading.id, modalMessageDiv.id, false);
+                showMessage(modalMessageDiv.id, response.message, response.success ? 'success' : 'error');
+                if (response.success) { 
+                    await window.refreshProjectCache('full');
+                    assignmentEditModal.classList.add('hidden');
+                    loadAssignmentData(); 
+                }
+            } catch (error) {
+                window.setLoadingState(buttonToSetLoading.id, modalMessageDiv.id, false);
+                console.error('Lỗi khi lưu phân công:', error.message);
+                showMessage(modalMessageDiv.id, 'Lỗi khi lưu phân công: ' + error.message, 'error');
+            }
+        };
+
+        const deleteAssignment = async (maPc) => { // CHUYỂN THÀNH ASYNC
+            showMessage(manageAssignmentMessageDiv.id, `<i class="fas fa-spinner fa-spin me-2"></i> Đang xóa phân công ${maPc}...`, 'info');
+
+            try {
+                const response = await window.googleScriptRunPromise('deleteAssignment', maPc); // SỬ DỤNG AWAIT
+                
+                showMessage(manageAssignmentMessageDiv.id, response.message, response.success ? 'success' : 'error');
+                if (response.success) {
+                    await window.refreshProjectCache('full');
+                    loadAssignmentData();
+                }
+            } catch (error) {
+                console.error('Lỗi khi xóa phân công:', error.message);
+                showMessage(manageAssignmentMessageDiv.id, 'Lỗi khi xóa phân công: ' + error.message, 'error');
+            }
+        };
+        
+        // ====================================================================
+        // LOGIC MODAL & CONTEXT MENU
+        // ====================================================================
+        
+        // HÀM LOOKUP 2 CHIỀU
+        const syncStaffSelection = (sourceSelect) => {
+            const maNv = sourceSelect.value;
+            // Đảm bảo Mã NV và Tên NV cùng chọn Mã NV làm value để đồng bộ
+            modalTenNvAssignmentSelect.value = maNv;
+            modalMaNvAssignmentSelect.value = maNv;
+        };
+
+        const openEditModal = (maPc) => {
+            const targetMaPc = String(maPc || '').trim();
+            const selected = currentAssignments.find(pc => String(pc.Ma_PC).trim() === targetMaPc);
+            if (!selected) return;
+
+            resetForm(); 
+            isEditing = true;
+            window.contextTargetMa = targetMaPc;
+            assignmentModalTitle.textContent = `Cập nhật Phân công: ${targetMaPc}`;
+            
+            const maNv = String(selected.Ma_NV_Ref).trim();
+            const maPt = String(selected.Ma_PT_Ref).trim();
+            if (!Array.from(modalMaNvAssignmentSelect.options).some(opt => opt.value === maNv)) {
+                const opt = new Option(maNv, maNv);
+                modalMaNvAssignmentSelect.add(opt);
+            }
+            if (!Array.from(modalTenNvAssignmentSelect.options).some(opt => opt.value === maNv)) {
+                const staff = allStaff.find(nv => String(nv.Ma_NV).trim() === maNv);
+                const opt = new Option(staff ? staff.Ten_NV : maNv, maNv);
+                modalTenNvAssignmentSelect.add(opt);
+            }
+            if (!Array.from(modalMaPtAssignmentSelect.options).some(opt => opt.value === maPt)) {
+                const pt = allEquipment.find(item => String(item.Ma_PT).trim() === maPt);
+                const opt = new Option(pt ? `${maPt} - ${pt.Ten_PT}` : maPt, maPt);
+                modalMaPtAssignmentSelect.add(opt);
+            }
+
+            // Cấu hình cho chế độ Sửa
+            modalMaPtAssignmentSelect.removeAttribute('multiple');
+            modalMaPtAssignmentSelect.size = 1;
+            ptSelectInstruction.classList.add('hidden');
+
+            // Điền dữ liệu (cùng dùng Mã NV làm value)
+            modalMaNvAssignmentSelect.value = maNv;
+            modalTenNvAssignmentSelect.value = maNv; 
+            modalMaPtAssignmentSelect.value = maPt;
+
+            assignmentEditModal.classList.remove('hidden');
+        };
+
+        const openAddModal = () => {
+            resetForm();
+            // Cấu hình cho chế độ Thêm mới
+            modalMaPtAssignmentSelect.setAttribute('multiple', 'multiple');
+            modalMaPtAssignmentSelect.size = 5; // Hiển thị 5 dòng
+            ptSelectInstruction.classList.remove('hidden');
+
+            // Đặt về giá trị "-- Chọn --"
+            modalMaNvAssignmentSelect.value = ''; 
+            modalTenNvAssignmentSelect.value = '';
+            // Reset Multi-select
+            Array.from(modalMaPtAssignmentSelect.options).forEach(option => option.selected = false);
+
+            assignmentModalTitle.textContent = `Thêm Phân công mới`;
+            assignmentEditModal.classList.remove('hidden');
+        };
+
+        // GÁN SỰ KIỆN CONTEXT MENU SỬ DỤNG DELEGATION CHO PHẦN TỬ CHA
+        assignmentListDiv.addEventListener('contextmenu', function(event) {
+            const targetCell = event.target.closest('.context-trigger-cell');
+            if (targetCell) {
+                const maPc = targetCell.dataset.mapc;
+                showContextMenuCustom(event, maPc);
+            }
+        });
+
+        // Gán sự kiện cho Context Menu (Logic xử lý)
+        assignmentContextMenu.addEventListener('click', function(e) {
+            const action = e.target.dataset.action;
+            window.hideContextMenu();
+
+            if (action === window.contextMenuActions.ADD) {
+                openAddModal();
+            } else if (action === window.contextMenuActions.EDIT && window.contextTargetMa) {
+                openEditModal(window.contextTargetMa);
+            } else if (action === window.contextMenuActions.DELETE && window.contextTargetMa) {
+                deleteAssignment(window.contextTargetMa);
+            }
+        });
+
+        // Gán sự kiện cho các nút Modal
+        saveAssignmentModalBtn.onclick = saveAssignment;
+        document.getElementById('closeAssignmentModalBtn').onclick = () => assignmentEditModal.classList.add('hidden');
+        document.getElementById('cancelAssignmentModalBtn').onclick = () => assignmentEditModal.classList.add('hidden');
+        
+        // GÁN SỰ KIỆN LOOKUP 2 CHIỀU
+        modalMaNvAssignmentSelect.onchange = (e) => syncStaffSelection(e.target);
+        modalTenNvAssignmentSelect.onchange = (e) => syncStaffSelection(e.target);
+        
+        // THÊM: ẨN MENU KHI CUỘN
+        window.addEventListener('scroll', window.hideContextMenu);
+        document.addEventListener('scroll', window.hideContextMenu);
+        document.body.addEventListener('scroll', window.hideContextMenu);
+        
+        const mainContainer = document.querySelector('.main-container'); 
+        if (mainContainer) {
+            mainContainer.addEventListener('scroll', window.hideContextMenu);
+        }
+        
+        loadAssignmentData();
+    }
+   registerViewInit('ManageAssignment', initManageAssignmentPage);
+</script>

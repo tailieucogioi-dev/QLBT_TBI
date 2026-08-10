@@ -1,0 +1,541 @@
+<style>
+    /* === Header ngang với message === */
+    .page-header-wrapper {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 0;
+        margin-bottom: 12px;
+    }
+    .page-header-wrapper .section-header {
+        margin-bottom: 0 !important;
+        padding-bottom: 0 !important;
+        border-bottom: none !important;
+    }
+    .page-header-wrapper .message {
+        font-size: 12px;
+        font-style: italic;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        max-width: 320px;
+        margin: 0;
+        min-height: 0;
+        background: none !important;
+        border: none !important;
+        padding: 0 !important;
+    }
+    .page-header-wrapper .message.error   { color: #dc3545; }
+    .page-header-wrapper .message.success { color: #198754; }
+    .page-header-wrapper .message.warn    { color: #e67e00; }
+    .page-header-wrapper .message.info    { color: #0d6efd; }
+    .page-header-wrapper .message:empty   { display: none; }
+
+    /* === Khung bộ lọc: tông tím để phân biệt với các báo cáo khác === */
+    #statusFilterArea {
+        background-color: #f3effc;
+        border: 1px solid #d3c2f5;
+        border-radius: 10px;
+        padding: 12px 14px;
+        margin-bottom: 14px;
+    }
+    #statusFilterArea .form-label {
+        font-size: 12px;
+        font-weight: 700;
+        color: #6b3fa0;
+        margin-bottom: 4px;
+    }
+    #statusFilterArea .form-control,
+    #statusFilterArea .form-select {
+        height: 34px;
+        font-size: 13px;
+        background-color: #ffffff;
+        border: 1px solid #c1a3ec;
+    }
+    #statusFilterArea .filter-actions-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 10px;
+    }
+    #statusFilterArea .filter-actions-row .btn {
+        height: 34px;
+        font-size: 13px;
+        padding: 0 14px;
+        white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        width: auto;
+    }
+    #statusFilterArea #generateStatusReportBtn {
+        background-color: #6b3fa0;
+        border-color: #6b3fa0;
+        color: #fff;
+    }
+    #statusFilterArea #exportStatusReportBtn {
+        background-color: #ffffff;
+        border: 1px solid #6b3fa0;
+        color: #6b3fa0;
+    }
+
+    /* === Thẻ tóm tắt: 1 hàng, viền trái màu theo ý nghĩa === */
+    .status-summary-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        margin-bottom: 14px;
+    }
+    .status-summary-card {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 6px 12px;
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+        height: 32px;
+        box-sizing: border-box;
+    }
+    .status-summary-card .label {
+        font-size: 11px;
+        font-weight: 700;
+        color: #1e293b;
+        margin: 0;
+    }
+    .status-summary-card .value {
+        font-size: 13.5px;
+        font-weight: 800;
+        margin: 0;
+    }
+    .status-summary-card.total      { border-left: 4px solid #334155; }
+    .status-summary-card.total .value    { color: #0f172a; }
+    .status-summary-card.active     { border-left: 4px solid #198754; }
+    .status-summary-card.active .value   { color: #198754; }
+    .status-summary-card.repairing  { border-left: 4px solid #ff8c00; }
+    .status-summary-card.repairing .value { color: #ff8c00; }
+    .status-summary-search-slot {
+        flex: 1;
+        min-width: 140px;
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        height: 32px;
+    }
+    .status-summary-search-slot .dataTables_filter {
+        margin: 0 !important;
+        float: none !important;
+        width: auto !important;
+        text-align: left !important;
+        display: flex !important;
+        align-items: center;
+        height: 32px;
+    }
+    .status-summary-search-slot .dataTables_filter label {
+        display: flex !important;
+        align-items: center;
+        gap: 6px;
+        margin: 0 !important;
+        font-size: 13px;
+        white-space: nowrap;
+        height: 32px;
+        float: none !important;
+    }
+    .status-summary-search-slot .dataTables_filter input {
+        height: 32px;
+        font-size: 13px;
+        box-sizing: border-box;
+        margin: 0 !important;
+        width: auto !important;
+        display: inline-block !important;
+    }
+
+    /* === Bảng kết quả: header tím đậm === */
+    #statusReportResults table {
+        border-collapse: separate;
+        border-spacing: 0;
+        border-radius: 10px;
+        overflow: hidden;
+        border: 1px solid #d3c2f5;
+    }
+    #statusReportResults table thead th {
+        background-color: #6b3fa0 !important;
+        background: #6b3fa0 !important;
+        color: #ffffff !important;
+        font-weight: 700;
+        font-size: 12.5px;
+        border: none;
+        padding: 9px 12px;
+        white-space: nowrap;
+    }
+    #statusReportResults table tbody td {
+        padding: 8px 12px;
+        font-size: 13px;
+        vertical-align: middle;
+    }
+</style>
+<div class="container">
+    <div class="page-header-wrapper">
+        <h2 class="section-header mb-0">Báo cáo các trạng thái PT tại thời điểm báo cáo</h2>
+        <div id="statusReportMessage" class="message"></div>
+    </div>
+
+    <div id="statusFilterArea">
+        <div class="row g-2">
+            <div class="col-md-4 col-sm-6">
+                <label for="reportTypeSelect" class="form-label">Chọn loại báo cáo:</label>
+                <select id="reportTypeSelect" class="form-select">
+                    <option value="">-- Chọn loại báo cáo --</option>
+                    <option value="active_reserve">Đang hoạt động / Dự phòng</option>
+                    <option value="repairing">Đang sửa chữa</option>
+                    <option value="damaged">Hư hỏng</option>
+                </select>
+            </div>
+            <div class="col-md-4 col-sm-6 hidden" id="nhomPtFilterGroup">
+                <label for="nhomPtFilter" class="form-label">Nhóm Phương tiện:</label>
+                <select id="nhomPtFilter" class="form-select">
+                    <option value="">-- Tất cả --</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="filter-actions-row">
+            <button class="btn hidden" id="generateStatusReportBtn">
+                <i class="fas fa-file-alt"></i> Tạo báo cáo
+            </button>
+            <button class="btn" id="exportStatusReportBtn" style="display: none;">
+                <i class="fas fa-file-excel"></i> Xuất File
+            </button>
+        </div>
+    </div>
+    
+    <div id="statusReportSummary" class="status-summary-row" style="display: none;">
+        <!-- Tóm tắt tổng quan sẽ hiển thị ở đây -->
+    </div>
+
+    <div id="statusReportResults">
+        <!-- Các bảng báo cáo sẽ hiển thị ở đây -->
+    </div>
+</div>
+
+<div id="statusExportModal" class="modal hidden">
+    <div class="modal-content" style="max-width: 520px;">
+        <span class="close-button" id="closeStatusExportModalBtn">&times;</span>
+        <h3 class="mb-3">Xuất File Báo Cáo Trạng thái PT</h3>
+        <div class="mb-3">
+            <label for="statusFileNameInput" class="form-label">Tên file:</label>
+            <input type="text" id="statusFileNameInput" class="form-control">
+        </div>
+        <div class="mb-3">
+            <label for="statusFolderDisplay" class="form-label">Nơi lưu:</label>
+            <input type="text" id="statusFolderDisplay" class="form-control-plaintext" value="Thư mục Downloads của trình duyệt" readonly>
+        </div>
+        <div class="mb-3">
+            <label for="statusExportFormatSelect" class="form-label">Định dạng xuất:</label>
+            <select id="statusExportFormatSelect" class="form-select">
+                <option value="csv">CSV (.csv) - Nhanh</option>
+                <option value="xlsx">Excel (.xlsx) - Tùy chọn</option>
+            </select>
+        </div>
+        <div class="modal-buttons d-flex justify-content-end gap-2">
+            <button class="btn btn-success" id="confirmStatusExportBtn"><i class="fas fa-file-export me-2"></i> Xác nhận Xuất</button>
+        </div>
+        <div id="statusExportModalMessage" class="message mt-3"></div>
+    </div>
+</div>
+
+<script>
+    function initEquipmentStatusReportPage() {
+        debugLog("initEquipmentStatusReportPage: Initializing Equipment Status Report page.");
+
+        const reportTypeSelect = document.getElementById('reportTypeSelect');
+        const nhomPtFilterGroup = document.getElementById('nhomPtFilterGroup');
+        const nhomPtFilterSelect = document.getElementById('nhomPtFilter');
+        const generateStatusReportBtn = document.getElementById('generateStatusReportBtn');
+        // THÊM: DOM cho nút Xuất File
+        const exportStatusReportBtn = document.getElementById('exportStatusReportBtn');
+        const statusExportModal = document.getElementById('statusExportModal');
+        const statusFileNameInput = document.getElementById('statusFileNameInput');
+        const statusExportFormatSelect = document.getElementById('statusExportFormatSelect');
+        const statusExportModalMessage = document.getElementById('statusExportModalMessage');
+        const confirmStatusExportBtn = document.getElementById('confirmStatusExportBtn');
+        const closeStatusExportModalBtn = document.getElementById('closeStatusExportModalBtn');
+        // THAY ĐỔI CỐT LÕI 1: Biến lưu trữ dữ liệu báo cáo
+        let currentReportData = null;
+        let exportSuccessTimer = null;
+
+        const statusReportMessageDiv = document.getElementById('statusReportMessage');
+        const statusReportSummaryDiv = document.getElementById('statusReportSummary');
+        const statusReportResultsDiv = document.getElementById('statusReportResults');
+
+        let allNhomPt = []; 
+
+        const loadInitialData = async () => {
+            try {
+                const nhomPtList = await window.googleScriptRunPromise('getUniqueNhomPtList'); // SỬ DỤNG AWAIT
+                
+                debugLog("EquipmentStatusReport.html: Initial data for filters (nhomPtList): " + JSON.stringify(nhomPtList));
+                allNhomPt = nhomPtList; 
+                populateDropdown(nhomPtFilterSelect, allNhomPt.map(np => ({ value: np, text: np })), 'value', 'text');
+            } catch (error) {
+                if (document.getElementById(statusReportMessageDiv.id)) {
+                    debugLog('EquipmentStatusReport.html: Lỗi khi tải dữ liệu ban đầu cho bộ lọc: ' + error.message, 'error', statusReportMessageDiv.id);
+                    showMessage(statusReportMessageDiv.id, 'Lỗi khi tải dữ liệu bộ lọc: ' + error.message, 'error');
+                }
+            }
+        };
+
+        const toggleFiltersAndButton = () => {
+            if (reportTypeSelect.value) {
+                nhomPtFilterGroup.classList.remove('hidden');
+                generateStatusReportBtn.classList.remove('hidden');
+                //exportStatusReportBtn.classList.remove('hidden');
+
+            } else {
+                nhomPtFilterGroup.classList.add('hidden');
+                generateStatusReportBtn.classList.add('hidden');
+                //exportStatusReportBtn.classList.add('hidden');
+                statusReportSummaryDiv.innerHTML = '';
+                statusReportSummaryDiv.style.display = 'none'; // Ẩn khung tóm tắt
+                statusReportResultsDiv.innerHTML = '';
+                showMessage(statusReportMessageDiv.id, '', '');
+            }
+            exportStatusReportBtn.style.display = 'none'; // Đảm bảo nút ẩn khi thay đổi bộ lọc
+        };
+
+        const generateStatusReport = async () => {
+            const reportType = reportTypeSelect.value;
+            const nhomPtFilter = nhomPtFilterSelect.value;
+
+            if (!reportType) {
+                showMessage(statusReportMessageDiv.id, 'Vui lòng chọn loại báo cáo.', 'error');
+                return;
+            }
+
+            window.setLoadingState(generateStatusReportBtn.id, statusReportMessageDiv.id, true, '<i class="fas fa-spinner fa-spin me-2"></i> Đang tạo báo cáo...');
+            statusReportSummaryDiv.innerHTML = '';
+            statusReportSummaryDiv.style.display = 'none'; // Ẩn khung tóm tắt
+            statusReportResultsDiv.innerHTML = '';
+            // Reset dữ liệu cũ
+            currentReportData = null;
+
+            if (window.statusDataTableInstance) {
+                window.statusDataTableInstance.destroy();
+                window.statusDataTableInstance = null;
+            }
+            try {
+                const reportData = await window.googleScriptRunPromise('getEquipmentStatusReportData', reportType, nhomPtFilter); // SỬ DỤNG AWAIT
+                
+                window.setLoadingState(generateStatusReportBtn.id, statusReportMessageDiv.id, false);
+                // statusReportMessageDiv.innerHTML = '';
+                showMessage(statusReportMessageDiv.id, '', ''); // Xóa thông báo tải
+                // THAY ĐỔI CỐT LÕI 2: Lưu dữ liệu vào biến cục bộ
+                currentReportData = reportData;
+                    statusReportSummaryDiv.style.display = 'flex'; // Hiển thị khung tóm tắt (flex row)
+                    statusReportSummaryDiv.innerHTML = `
+                        <div class="status-summary-card total">
+                            <span class="label">Tổng số PT:</span>
+                            <span class="value">${reportData.summary.total}</span>
+                        </div>
+                        <div class="status-summary-card active">
+                            <span class="label">Đang hoạt động:</span>
+                            <span class="value">${reportData.summary.active}</span>
+                        </div>
+                        <div class="status-summary-card repairing">
+                            <span class="label">Đang sửa chữa:</span>
+                            <span class="value">${reportData.summary.repairing}</span>
+                        </div>
+                        <div class="status-summary-search-slot" id="statusSearchSlot"></div>
+                    `;
+
+                    let tablesHtml = '';
+                    const tableId = 'statusReportDataTable';
+
+                    if (reportType === 'active_reserve' && reportData.activeReserve.length > 0) {
+                        tablesHtml += `
+                            <div class="table-responsive">
+                                <table class="table table-striped table-bordered table-hover align-middle">
+                                    <thead>
+                                        <tr>
+                                            <th>STT</th>
+                                            <th>Mã PT</th>
+                                            <th>Tên PT</th>
+                                            <th>Nhóm PT</th>
+                                            <th>Trạng thái</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>`;
+                        reportData.activeReserve.forEach((row, index) => {
+                            tablesHtml += `<tr>
+                                <td>${index + 1}</td>
+                                <td><strong>${row.maPt}</strong></td>
+                                <td>${row.tenPt}</td>
+                                <td>${row.nhomPt}</td>
+                                <td><span class="badge bg-success">${row.trangThai}</span></td>
+                            </tr>`;
+                        });
+                        tablesHtml += '</tbody></table></div>';
+                        tablesHtml = tablesHtml.replace('<table class="table', `<table id="${tableId}" class="table`);
+                    } else if (reportType === 'repairing' && reportData.repairing.length > 0) {
+                        tablesHtml += `
+                            <div class="table-responsive">
+                                <table class="table table-striped table-bordered table-hover align-middle">
+                                    <thead>
+                                        <tr>
+                                            <th>STT</th>
+                                            <th>Mã PT</th>
+                                            <th>Loại sửa chữa</th>
+                                            <th>Mô tả hư hỏng</th>
+                                            <th>TG BĐ SC</th>
+                                            <th>Trạng thái</th>
+                                            <th>Người báo cáo</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>`;
+                        reportData.repairing.forEach((row, index) => {
+                            tablesHtml += `<tr>
+                                <td>${index + 1}</td>
+                                <td><strong>${row.maPt}</strong></td>
+                                <td>${row.loaiSC}</td>
+                                <td>${row.moTaHh}</td>
+                                <td>${row.tgBdSc ? formatDisplayDateTime(row.tgBdSc) : ''}</td>
+                                <td><span class="badge bg-primary">${row.trangThai}</span></td>
+                                <td>${row.nguoiBc || ''}</td>
+                            </tr>`;
+                        });
+                        tablesHtml += '</tbody></table></div>';
+                        tablesHtml = tablesHtml.replace('<table class="table', `<table id="${tableId}" class="table`);
+                    } else if (reportType === 'damaged' && reportData.damaged.length > 0) {
+                        tablesHtml += `
+                            <div class="table-responsive">
+                                <table class="table table-striped table-bordered table-hover align-middle">
+                                    <thead>
+                                        <tr>
+                                            <th>STT</th>
+                                            <th>Mã PT</th>
+                                            <th>Tên PT</th>
+                                            <th>Nhóm PT</th>
+                                            <th>Trạng thái</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>`;
+                        reportData.damaged.forEach((row, index) => {
+                            tablesHtml += `<tr>
+                                <td>${index + 1}</td>
+                                <td><strong>${row.maPt}</strong></td>
+                                <td>${row.tenPt}</td>
+                                <td>${row.nhomPt}</td>
+                                <td><span class="badge bg-danger">${row.trangThai}</span></td>
+                            </tr>`;
+                        });
+                        tablesHtml += '</tbody></table></div>';
+                        tablesHtml = tablesHtml.replace('<table class="table', `<table id="${tableId}" class="table`);
+                    } else {
+                        tablesHtml = '<p style="font-size:12px; font-style:italic; color:#64748b; margin:8px 0;">Không tìm thấy dữ liệu cho loại báo cáo và bộ lọc đã chọn.</p>';
+                        const searchSlot = document.getElementById('statusSearchSlot');
+                        if (searchSlot) searchSlot.innerHTML = '';
+                    }
+                    statusReportResultsDiv.innerHTML = tablesHtml;
+
+                    // THAY ĐỔI CỐT LÕI: Vị trí và Logic kiểm tra hiển thị nút
+                    if (tablesHtml.includes('<table')) { 
+                    exportStatusReportBtn.style.display = 'block'; 
+                    
+                    window.statusDataTableInstance = $(`#${tableId}`).DataTable({
+                        paging: true, 
+                        searching: true,
+                        ordering: true,
+                        order: [], // Giữ nguyên thứ tự từ server (đã sort theo Mã PT tăng dần)
+                        info: true, 
+                        responsive: true,
+                        pageLength: 10, 
+                        dom: '<"top"f>rt<"bottom"ip>', 
+                        language: {
+                            url: 'https://cdn.datatables.net/plug-ins/1.10.25/i18n/Vietnamese.json'
+                        },
+                        initComplete: function() {
+                            // Di chuyển ô tìm kiếm vào hàng thẻ tóm tắt (cùng hàng)
+                            // Đặt trong initComplete để chắc chắn chạy SAU khi file ngôn ngữ
+                            // Vietnamese.json (tải bất đồng bộ) đã load xong và DataTables
+                            // đã render lại label/input filter lần cuối.
+                            const searchSlot = document.getElementById('statusSearchSlot');
+                            if (searchSlot) {
+                                searchSlot.innerHTML = '';
+                                $(`#${tableId}_filter`).appendTo(searchSlot);
+                            }
+                        }
+                    });
+                    } else {
+                      exportStatusReportBtn.style.display = 'none'; // ẨN NÚT XUẤT FILE
+                    }
+                }catch (error) {
+                window.setLoadingState(generateStatusReportBtn.id, statusReportMessageDiv.id, false);
+                //statusReportMessageDiv.innerHTML = ''; 
+                showMessage(statusReportMessageDiv.id, '', ''); // Xóa thông báo tải
+                console.error('Lỗi khi tạo báo cáo trạng thái phương tiện:', error.message);
+                showMessage(statusReportMessageDiv.id, 'Lỗi khi tạo báo cáo: ' + error.message, 'error');
+                exportStatusReportBtn.style.display = 'none'; // ẨN NÚT XUẤT FILE
+            }
+        };
+        const closeStatusExportModal = () => {
+            statusExportModal.classList.add('hidden');
+            window.setLoadingState(confirmStatusExportBtn.id, statusExportModalMessage.id, false);
+            showMessage(statusExportModalMessage.id, '', '');
+        };
+
+        const openStatusExportModal = () => {
+            const reportType = reportTypeSelect.value;
+            statusFileNameInput.value = `StatusReport_${reportType}_${new Date().toISOString().split('T')[0]}`;
+            statusExportFormatSelect.value = 'csv';
+            showMessage(statusExportModalMessage.id, '', '');
+            statusExportModal.classList.remove('hidden');
+        };
+
+        const confirmStatusExport = async () => {
+            const reportType = reportTypeSelect.value;
+            const nhomPtFilter = nhomPtFilterSelect.value;
+            const exportFormat = (statusExportFormatSelect.value || 'csv').toLowerCase();
+            const fileName = (statusFileNameInput.value || '').trim() || `StatusReport_${reportType}_${new Date().toISOString().split('T')[0]}`;
+            const loadingText = exportFormat === 'csv' ? 'Đang xuất file CSV...' : 'Đang xuất file Excel...';
+
+            window.setLoadingState(confirmStatusExportBtn.id, statusExportModalMessage.id, true, loadingText);
+            try {
+                const downloadResult = await window.exportReportFileFromServer(
+                    'exportEquipmentStatusReport',
+                    [reportType, nhomPtFilter],
+                    fileName,
+                    exportFormat
+                );
+                window.setLoadingState(confirmStatusExportBtn.id, statusExportModalMessage.id, false);
+                closeStatusExportModal();
+                showMessage(statusReportMessageDiv.id, window.getExportSuccessMessage(fileName, downloadResult), 'success');
+                if (exportSuccessTimer) clearTimeout(exportSuccessTimer);
+                exportSuccessTimer = setTimeout(() => showMessage(statusReportMessageDiv.id, '', ''), 20000);
+            } catch (e) {
+                window.setLoadingState(confirmStatusExportBtn.id, statusExportModalMessage.id, false);
+                window.showExportError(statusExportModalMessage.id, e, 'exportEquipmentStatusReport');
+            }
+        };
+
+        reportTypeSelect.onchange = toggleFiltersAndButton;
+        generateStatusReportBtn.onclick = generateStatusReport;
+        exportStatusReportBtn.onclick = openStatusExportModal;
+        if (confirmStatusExportBtn) confirmStatusExportBtn.onclick = confirmStatusExport;
+        if (closeStatusExportModalBtn) closeStatusExportModalBtn.onclick = closeStatusExportModal;
+        if (statusExportModal) {
+            statusExportModal.addEventListener('click', function(event) {
+                if (event.target === statusExportModal) closeStatusExportModal();
+            });
+        }
+
+        loadInitialData();
+        toggleFiltersAndButton(); 
+    }
+
+    registerViewInit('EquipmentStatusReport', initEquipmentStatusReportPage);
+</script>

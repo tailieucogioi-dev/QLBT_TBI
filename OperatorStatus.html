@@ -1,0 +1,507 @@
+<style>
+    .operator-status-page .operator-shell {
+        display: grid;
+        gap: 18px;
+    }
+    .operator-status-page .header-wrapper {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+    .operator-status-page .section-header {
+        margin-bottom: 0;
+    }
+    .operator-status-page .header-alert-wrapper {
+        min-width: min(360px, 100%);
+        margin-left: auto;
+    }
+    .operator-status-page .header-alert-wrapper.message-inline.info,
+    .operator-status-page .header-alert-wrapper.message-inline.success,
+    .operator-status-page .header-alert-wrapper.message-inline.error,
+    .operator-status-page .header-alert-wrapper.message-inline.warn,
+    #operatorStatusMessage.message.info,
+    #operatorStatusMessage.message.success,
+    #operatorStatusMessage.message.error,
+    #operatorStatusMessage.message.warn,
+    .operator-status-page .header-alert-wrapper .message.info,
+    .operator-status-page .header-alert-wrapper .message.success,
+    .operator-status-page .header-alert-wrapper .message.error,
+    .operator-status-page .header-alert-wrapper .message.warn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: auto;
+        max-width: 280px;
+        min-height: 0;
+        margin: 0;
+        padding: 3px 8px;
+        border-radius: 999px;
+        font-size: 10px;
+        line-height: 1.2;
+    }
+    .operator-status-page .operator-hero {
+        background: linear-gradient(145deg, #eff6ff 0%, #ffffff 55%, #eef9ff 100%);
+        border: 1px solid #c9ddfb;
+        border-radius: 18px;
+        padding: 14px 16px;
+        box-shadow: 0 10px 28px rgba(14, 83, 170, 0.1);
+    }
+    .operator-status-page .quick-action-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        align-items: stretch;
+    }
+    .operator-status-page .quick-action-grid > * {
+        min-width: 0;
+    }
+    .operator-status-page .quick-action-btn {
+        border: none;
+        border-radius: 14px;
+        padding: 13px 12px;
+        width: 100%;
+        min-width: 0;
+        min-height: 84px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        color: #ffffff;
+        font-weight: 700;
+        box-shadow: 0 10px 20px rgba(20, 50, 90, 0.16);
+        cursor: pointer;
+        transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .operator-status-page .quick-action-btn:hover {
+        transform: translateY(-1px);
+    }
+    .operator-status-page .quick-action-btn i {
+        display: block;
+        font-size: 1.18rem;
+        margin-bottom: 6px;
+    }
+    .operator-status-page .quick-action-btn .label {
+        display: block;
+        font-size: 0.94rem;
+        font-weight: 800;
+        line-height: 1.18;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .operator-status-page .quick-action-btn.start { background: linear-gradient(180deg, #13a974 0%, #0f855b 100%); }
+    .operator-status-page .quick-action-btn.end { background: linear-gradient(180deg, #ff8f00 0%, #d66f00 100%); }
+    .operator-status-page .quick-action-btn.report { background: linear-gradient(180deg, #7b1fa2 0%, #5d1480 100%); }
+    .operator-status-page .status-grid {
+        display: grid;
+        gap: 14px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .operator-status-page .status-card {
+        background: #ffffff;
+        border: 1px solid #dbe4ef;
+        border-left: 6px solid #0d6efd;
+        border-radius: 18px;
+        padding: 16px 16px 14px;
+        box-shadow: 0 12px 26px rgba(26, 51, 84, 0.08);
+    }
+    .operator-status-page .status-card.warning { border-left-color: #f59e0b; background: linear-gradient(180deg, #fffaf0 0%, #ffffff 100%); }
+    .operator-status-page .status-card.info { border-left-color: #0ea5e9; background: linear-gradient(180deg, #f1f9ff 0%, #ffffff 100%); }
+    .operator-status-page .status-card.danger { border-left-color: #ef4444; background: linear-gradient(180deg, #fff4f4 0%, #ffffff 100%); }
+    .operator-status-page .status-card.success { border-left-color: #16a34a; background: linear-gradient(180deg, #f3fff7 0%, #ffffff 100%); }
+    .operator-status-page .status-card-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 10px;
+        margin-bottom: 12px;
+    }
+    .operator-status-page .status-card-code {
+        font-size: 1.15rem;
+        font-weight: 800;
+        color: #13365c;
+        margin-bottom: 4px;
+    }
+    .operator-status-page .status-card-name {
+        color: #4e667f;
+        font-weight: 600;
+        line-height: 1.45;
+    }
+    .operator-status-page .status-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 6px 12px;
+        border-radius: 999px;
+        font-size: 0.84rem;
+        font-weight: 800;
+        white-space: nowrap;
+        box-shadow: inset 0 0 0 1px rgba(255,255,255,0.35);
+    }
+    .operator-status-page .status-pill.warning { background: #fff3cf; color: #8a5300; }
+    .operator-status-page .status-pill.info { background: #dff4ff; color: #0b72c7; }
+    .operator-status-page .status-pill.danger { background: #ffe0e0; color: #b42318; }
+    .operator-status-page .status-pill.success { background: #ddf9e5; color: #117a39; }
+    .operator-status-page .status-detail {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px 14px;
+    }
+    .operator-status-page .detail-box {
+        background: rgba(241, 245, 249, 0.9);
+        border-radius: 12px;
+        padding: 10px 12px;
+        min-height: 76px;
+    }
+    .operator-status-page .detail-label {
+        font-size: 0.78rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        color: #66809d;
+        letter-spacing: 0.03em;
+        margin-bottom: 5px;
+    }
+    .operator-status-page .detail-value {
+        color: #1f3954;
+        font-weight: 600;
+        line-height: 1.45;
+        word-break: break-word;
+    }
+    .operator-status-page .assign-card {
+        border: 1px solid #d8e4f6;
+        border-radius: 18px;
+        padding: 14px 16px;
+        background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+        box-shadow: 0 10px 24px rgba(38, 77, 124, 0.08);
+    }
+    .operator-status-page .assign-title {
+        font-size: 0.98rem;
+        font-weight: 800;
+        color: #1f4b80;
+        margin-bottom: 12px;
+    }
+    .operator-status-page .desktop-table-wrap {
+        border-radius: 18px;
+        overflow: hidden;
+        border: 1px solid #dce4ee;
+        box-shadow: 0 10px 22px rgba(26, 51, 84, 0.08);
+        background: #ffffff;
+    }
+    .operator-status-page .desktop-table-wrap .table {
+        margin-bottom: 0;
+    }
+    .operator-status-page .desktop-table-wrap thead th {
+        background: #edf4ff;
+        color: #143f76;
+        font-weight: 800;
+        white-space: nowrap;
+    }
+    @media (max-width: 992px) {
+        .operator-status-page .status-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    @media (max-width: 768px) {
+        .operator-status-page .header-alert-wrapper {
+            width: 100%;
+            min-width: 0;
+        }
+        .operator-status-page .operator-hero,
+        .operator-status-page .assign-card {
+            padding: 14px;
+            border-radius: 16px;
+        }
+        .operator-status-page .quick-action-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 6px;
+        }
+        .operator-status-page .status-grid,
+        .operator-status-page .status-detail {
+            grid-template-columns: 1fr;
+        }
+        .operator-status-page .quick-action-btn {
+            padding: 10px 4px;
+            min-width: 0;
+            min-height: 72px;
+        }
+        .operator-status-page .quick-action-btn i {
+            font-size: 0.95rem;
+            margin-bottom: 4px;
+        }
+        .operator-status-page .quick-action-btn .label {
+            font-size: 0.74rem;
+            line-height: 1.15;
+        }
+        .operator-status-page .status-card {
+            border-radius: 16px;
+        }
+        .operator-status-page .status-card-code {
+            font-size: 1.05rem;
+        }
+    }
+    @media (max-width: 992px) and (orientation: landscape) {
+        .operator-status-page .quick-action-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        .operator-status-page .status-grid,
+        .operator-status-page .status-detail {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .operator-status-page .status-card {
+            padding: 14px;
+        }
+    }
+</style>
+
+<div class="container operator-status-page">
+    <div class="operator-shell">
+        <div class="header-wrapper">
+            <h2 class="section-header top-header mb-0">Trạng thái Phương tiện được phân công</h2>
+            <div id="operatorStatusMessage" class="message-inline header-alert-wrapper"></div>
+        </div>
+
+        <div class="operator-hero">
+            <div class="quick-action-grid">
+                <button type="button" class="quick-action-btn start" data-target-view="StartRepair">
+                    <i class="fas fa-play-circle"></i>
+                    <span class="label">Bắt đầu sửa chữa</span>
+                </button>
+                <button type="button" class="quick-action-btn end" data-target-view="EndRepair">
+                    <i class="fas fa-flag-checkered"></i>
+                    <span class="label">Kết thúc sửa chữa</span>
+                </button>
+                <button type="button" class="quick-action-btn report" data-target-view="OperatorBreakdownReport">
+                    <i class="fas fa-file-alt"></i>
+                    <span class="label">Báo cáo của tôi</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="statusList"></div>
+
+        <div id="otherPtSelectionGroup" class="assign-card hidden">
+            <div class="assign-title">Phân công tạm thời phương tiện khác</div>
+            <div class="row g-3">
+                <div class="col-md-8">
+                    <label for="otherPtSelect" class="form-label fw-bold">Chọn Phương tiện khác</label>
+                    <select id="otherPtSelect" class="form-select"></select>
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <button class="btn btn-success w-100" id="confirmOtherPtBtn">
+                        <i class="fas fa-save me-2"></i> Lưu gán tạm thời
+                    </button>
+                </div>
+                <div class="col-12">
+                    <div id="otherPtMessage" class="message small mt-1"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function initOperatorStatusPage() {
+        debugLog("initOperatorStatusPage: Initializing Operator Status page.");
+
+        const statusListDiv = document.getElementById('statusList');
+        const operatorStatusMessageDiv = document.getElementById('operatorStatusMessage');
+        const otherPtSelectionGroup = document.getElementById('otherPtSelectionGroup');
+        const otherPtSelect = document.getElementById('otherPtSelect');
+        const confirmOtherPtBtn = document.getElementById('confirmOtherPtBtn');
+        const otherPtMessageDiv = document.getElementById('otherPtMessage');
+        let latestRenderedDetails = [];
+        let resizeTimer = null;
+
+        const escapeHtml = (value) => String(value || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+
+        const isMobileViewport = () => typeof window.isAppMobileViewport === 'function'
+            ? window.isAppMobileViewport(false)
+            : (window.innerWidth <= 767.98 && !window.matchMedia('(orientation: landscape)').matches);
+
+        const getStatusTone = (pt) => {
+            const ghiChu = String(pt.ghiChu || '').trim();
+            const trangThai = String(pt.trangThai || '').trim();
+            if (ghiChu.includes('Phân công tạm thời')) return 'warning';
+            if (trangThai === 'Đang sửa chữa') return 'info';
+            if (trangThai === 'Hư hỏng') return 'danger';
+            return 'success';
+        };
+
+        const renderMobileCards = (details) => {
+            statusListDiv.innerHTML = `
+                <div class="status-grid">
+                    ${details.map(pt => {
+                        const tone = getStatusTone(pt);
+                        const ghiChu = pt.ghiChu || '---';
+                        const moTaHh = pt.moTaHh || '---';
+                        return `
+                            <div class="status-card ${tone}">
+                                <div class="status-card-head">
+                                    <div>
+                                        <div class="status-card-code">${escapeHtml(pt.maPt)}</div>
+                                        <div class="status-card-name">${escapeHtml(pt.tenPt)}</div>
+                                    </div>
+                                    <span class="status-pill ${tone}">${escapeHtml(String(pt.trangThai || '').toUpperCase())}</span>
+                                </div>
+                                <div class="status-detail">
+                                    <div class="detail-box">
+                                        <div class="detail-label">Mô tả hư hỏng</div>
+                                        <div class="detail-value">${escapeHtml(moTaHh)}</div>
+                                    </div>
+                                    <div class="detail-box">
+                                        <div class="detail-label">Ghi chú</div>
+                                        <div class="detail-value">${escapeHtml(ghiChu)}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        };
+
+        const renderDesktopTable = (details) => {
+            const rows = details.map(pt => {
+                const tone = getStatusTone(pt);
+                const rowClass = tone === 'warning'
+                    ? 'table-warning'
+                    : tone === 'info'
+                        ? 'table-info'
+                        : tone === 'danger'
+                            ? 'table-danger'
+                            : 'table-success';
+                return `
+                    <tr class="${rowClass}">
+                        <td><strong>${escapeHtml(pt.maPt)}</strong></td>
+                        <td>${escapeHtml(pt.tenPt)}</td>
+                        <td><strong>${escapeHtml(String(pt.trangThai || '').toUpperCase())}</strong></td>
+                        <td>${escapeHtml(pt.moTaHh || '---')}</td>
+                        <td>${escapeHtml(pt.ghiChu || '---')}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            statusListDiv.innerHTML = `
+                <div class="desktop-table-wrap table-responsive">
+                    <table class="table table-striped table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Mã Phương tiện</th>
+                                <th>Tên Phương tiện</th>
+                                <th>Trạng thái</th>
+                                <th>Mô tả hư hỏng</th>
+                                <th>Ghi chú</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                </div>
+            `;
+        };
+
+        const renderStatusData = (details) => {
+            if (isMobileViewport()) {
+                renderMobileCards(details);
+            } else {
+                renderDesktopTable(details);
+            }
+        };
+
+        const loadStatusData = async () => {
+            window.setLoadingState(null, operatorStatusMessageDiv.id, true, '<i class="fas fa-spinner fa-spin me-2"></i> Đang tải trạng thái phương tiện...');
+            statusListDiv.innerHTML = '';
+            otherPtSelectionGroup.classList.add('hidden');
+
+            try {
+                const serverData = await window.googleScriptRunPromise('getOperatorStatusData');
+                window.setLoadingState(null, operatorStatusMessageDiv.id, false);
+                showMessage(operatorStatusMessageDiv.id, '', '');
+
+                const allDetails = serverData.allDetails || [];
+                const availableOtherPhuongTien = serverData.availableOtherPhuongTien || [];
+                const tempMaPt = window.getTempAssignedMaPt();
+                let finalDetails = [...allDetails];
+
+                if (tempMaPt) {
+                    const tempPt = availableOtherPhuongTien.find(pt => pt.Ma_PT === tempMaPt);
+                    if (tempPt) {
+                        finalDetails.push({
+                            maPt: tempPt.Ma_PT,
+                            tenPt: tempPt.Ten_PT,
+                            trangThai: tempPt.Trang_thai,
+                            moTaHh: tempPt.Mo_Ta_HH,
+                            ghiChu: 'Phân công tạm thời'
+                        });
+                    }
+                }
+
+                if (finalDetails.length === 0) {
+                    statusListDiv.innerHTML = '<div class="alert alert-info">Bạn chưa được phân công phương tiện nào.</div>';
+                    return;
+                }
+
+                latestRenderedDetails = finalDetails.slice();
+                renderStatusData(finalDetails);
+
+                if (!tempMaPt && availableOtherPhuongTien.length > 0) {
+                    otherPtSelectionGroup.classList.remove('hidden');
+                    const displayList = availableOtherPhuongTien.map(pt => ({
+                        Ma_PT: pt.Ma_PT,
+                        DisplayText: `${pt.Ma_PT} - ${pt.Ten_PT}`
+                    }));
+                    populateDropdown(otherPtSelect, displayList, 'Ma_PT', 'DisplayText');
+                } else if (tempMaPt) {
+                    showMessage(otherPtMessageDiv.id, `Đã gán tạm thời PT: ${tempMaPt}. Không thể chọn thêm.`, 'success');
+                }
+            } catch (error) {
+                window.setLoadingState(null, operatorStatusMessageDiv.id, false);
+                console.error('Lỗi khi tải trạng thái phương tiện:', error.message);
+                showMessage(operatorStatusMessageDiv.id, 'Lỗi khi tải trạng thái phương tiện: ' + error.message, 'error');
+            }
+        };
+
+        const handleConfirmOtherPt = () => {
+            const selectedMaPt = otherPtSelect.value;
+            if (!selectedMaPt) {
+                showMessage(otherPtMessageDiv.id, 'Vui lòng chọn một phương tiện.', 'error');
+                return;
+            }
+            window.setTempAssignedMaPt(selectedMaPt);
+            otherPtSelectionGroup.classList.add('hidden');
+            loadStatusData();
+        };
+
+        document.querySelectorAll('.quick-action-btn[data-target-view]').forEach(button => {
+            button.addEventListener('click', () => {
+                const targetView = button.getAttribute('data-target-view');
+                if (targetView) {
+                    if (typeof window.requestNavigate === 'function') {
+                        window.requestNavigate(targetView);
+                    } else if (typeof window.navigateTo === 'function') {
+                        window.navigateTo(targetView);
+                    }
+                }
+            });
+        });
+
+        window.addEventListener('resize', () => {
+            if (resizeTimer) clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => {
+                if (latestRenderedDetails.length > 0) {
+                    renderStatusData(latestRenderedDetails);
+                }
+            }, 120);
+        }, { passive: true });
+
+        confirmOtherPtBtn.onclick = handleConfirmOtherPt;
+        loadStatusData();
+    }
+
+    registerViewInit('OperatorStatus', initOperatorStatusPage);
+</script>

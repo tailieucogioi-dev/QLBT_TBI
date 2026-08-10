@@ -1,0 +1,1448 @@
+<div class="container start-repair-page">
+    <style>
+        .start-repair-page .start-shell {
+            display: grid;
+            gap: 14px;
+        }
+        .start-repair-page .start-intro-card {
+            border-radius: 18px;
+            padding: 12px 14px;
+            background: linear-gradient(145deg, #f0fbf7 0%, #ffffff 62%, #f6fdfb 100%);
+            border: 1px solid #c9e6dd;
+            box-shadow: 0 8px 20px rgba(22, 155, 126, 0.09);
+        }
+        .start-repair-page .operator-shortcut-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+            align-items: stretch;
+        }
+        .start-repair-page .operator-shortcut-grid > * {
+            min-width: 0;
+        }
+        .start-repair-page .operator-shortcut-btn {
+            border: none;
+            border-radius: 14px;
+            padding: 12px 10px;
+            width: 100%;
+            min-width: 0;
+            min-height: 80px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: #ffffff;
+            font-weight: 800;
+            box-shadow: 0 10px 18px rgba(20, 50, 90, 0.14);
+            cursor: pointer;
+        }
+        .start-repair-page .operator-shortcut-btn i {
+            display: block;
+            font-size: 1.12rem;
+            margin-bottom: 6px;
+        }
+        .start-repair-page .operator-shortcut-btn .label {
+            display: block;
+            font-size: 0.92rem;
+            line-height: 1.16;
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+        .start-repair-page .operator-shortcut-btn.status { background: linear-gradient(180deg, #1976d2 0%, #0d5ab7 100%); }
+        .start-repair-page .operator-shortcut-btn.end { background: linear-gradient(180deg, #ff8f00 0%, #d66f00 100%); }
+        .start-repair-page .operator-shortcut-btn.report { background: linear-gradient(180deg, #7b1fa2 0%, #5d1480 100%); }
+        .start-repair-page .operator-shortcut-btn:hover {
+            transform: translateY(-1px);
+        }
+        .start-repair-page .start-card {
+            border: 1px solid #cfe7df;
+            border-radius: 12px;
+            background: #ffffff;
+            box-shadow: 0 3px 12px rgba(18, 102, 84, 0.08);
+            padding: 14px 16px;
+            margin-bottom: 14px;
+        }
+        .start-repair-page .start-top-card {
+            background: linear-gradient(180deg, #f2fbf8 0%, #ffffff 100%);
+            border-color: #b8ddd1;
+            box-shadow: 0 6px 18px rgba(18, 102, 84, 0.1);
+        }
+        .start-repair-page .start-entry-card {
+            background: linear-gradient(180deg, #e8faf5 0%, #f4fcf9 55%, #ecfbf6 100%);
+            border: 1px solid #bfe6d9;
+            border-left: 5px solid #169b7e;
+            box-shadow: 0 10px 24px rgba(22, 155, 126, 0.12);
+        }
+        .start-repair-page .start-card .form-label {
+            font-weight: 700;
+            color: #21584d;
+        }
+        .start-repair-page .start-card .form-control,
+        .start-repair-page .start-card .form-select {
+            border-color: #c6ddd5;
+            background: #ffffff;
+        }
+        .start-repair-page .select2-container {
+            width: 100% !important;
+        }
+        .start-repair-page .select2-container--default .select2-selection--single {
+            height: 42px;
+            border-color: #8fc7b6;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            background: #fdfefe;
+        }
+        .start-repair-page .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 40px;
+            padding-left: 12px;
+            padding-right: 34px;
+            color: #21493f;
+        }
+        .start-repair-page .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 40px;
+            right: 6px;
+        }
+        .select2-dropdown.start-repair-ma-pt-dropdown .select2-search__field,
+        .select2-dropdown.start-repair-ma-pt-dropdown .select2-results__option {
+            font-size: 15px;
+        }
+        .start-repair-page .start-top-card .form-control,
+        .start-repair-page .start-top-card .form-select {
+            border-color: #8fc7b6;
+            background: #fdfefe;
+            box-shadow: inset 0 1px 2px rgba(18, 102, 84, 0.05);
+        }
+        .start-repair-page .start-card .form-control:focus,
+        .start-repair-page .start-card .form-select:focus {
+            border-color: #169b7e;
+            box-shadow: 0 0 0 0.18rem rgba(22, 155, 126, 0.14);
+        }
+        .start-repair-page .start-submit-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(22, 155, 126, 0.18);
+        }
+        .start-repair-page .start-submit-btn {
+            min-width: 220px;
+            font-weight: 700;
+            padding: 11px 18px;
+            background: linear-gradient(180deg, #1fb286 0%, #148f6d 100%);
+            border-color: #148f6d;
+            box-shadow: 0 8px 18px rgba(20, 143, 109, 0.2);
+        }
+        .start-repair-page .select2-container--default .select2-selection--multiple {
+            min-height: 62px;
+            border-color: #7ec9b3;
+            border-radius: 8px;
+            padding: 4px 8px;
+            box-shadow: inset 0 1px 2px rgba(18, 102, 84, 0.05);
+        }
+        .start-repair-page .select2-container--default.select2-container--focus .select2-selection--multiple {
+            border-color: #169b7e;
+            box-shadow: 0 0 0 0.18rem rgba(22, 155, 126, 0.14);
+        }
+        .start-repair-page .select2-container .select2-search--inline .select2-search__field {
+            min-width: 180px !important;
+        }
+        .select2-dropdown.start-repair-dropdown .select2-results__options {
+            max-height: 360px;
+        }
+        .select2-dropdown.start-repair-dropdown {
+            margin-top: -94px;
+            border-color: #7ec9b3;
+            box-shadow: 0 12px 28px rgba(18, 102, 84, 0.18);
+        }
+        .select2-dropdown.start-repair-dropdown .select2-results__option--highlighted[aria-selected] {
+            background-color: #179f81;
+        }
+        .start-repair-page #additionalRepairModal .modal-content {
+            max-width: min(720px, 96vw);
+            padding: 14px 14px 16px;
+            border-radius: 18px;
+        }
+        .start-repair-page #additionalRepairModal .modal-details-section {
+            border-radius: 14px;
+            border: 1px solid #d7ece5;
+            background: #fbfefd;
+            padding: 12px;
+        }
+        .start-repair-page #additionalRepairModal .modal-buttons {
+            margin-top: 14px;
+        }
+        @media (max-width: 768px) {
+            .start-repair-page .start-intro-card,
+            .start-repair-page .start-card {
+                padding: 12px;
+            }
+            .start-repair-page .operator-shortcut-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .start-repair-page .operator-shortcut-grid { gap: 6px; }
+            .start-repair-page .operator-shortcut-btn {
+                padding: 10px 4px;
+                min-height: 72px;
+            }
+            .start-repair-page .operator-shortcut-btn i {
+                font-size: 0.95rem;
+                margin-bottom: 4px;
+            }
+            .start-repair-page .operator-shortcut-btn .label {
+                font-size: 0.74rem;
+                line-height: 1.14;
+            }
+            .start-repair-page .start-card .form-control,
+            .start-repair-page .start-card .form-select,
+            .start-repair-page .select2-container--default .select2-selection--single,
+            .start-repair-page .select2-container--default .select2-selection--single .select2-selection__rendered,
+            .start-repair-page .select2-container .select2-search--inline .select2-search__field,
+            .select2-dropdown.start-repair-ma-pt-dropdown .select2-search__field,
+            .select2-dropdown.start-repair-ma-pt-dropdown .select2-results__option,
+            .select2-dropdown.start-repair-dropdown .select2-search__field,
+            .select2-dropdown.start-repair-dropdown .select2-results__option {
+                font-size: 16px !important;
+            }
+            .start-repair-page .select2-container--default .select2-selection--single {
+                min-height: 46px;
+            }
+            .start-repair-page .select2-container--default .select2-selection--single .select2-selection__rendered {
+                line-height: 44px;
+            }
+            .start-repair-page .select2-container--default .select2-selection--single .select2-selection__arrow {
+                height: 44px;
+            }
+            .start-repair-page .row.g-3 > [class*="col-"] {
+                width: 100%;
+            }
+            .start-repair-page .start-submit-row {
+                position: sticky;
+                bottom: 8px;
+                z-index: 4;
+                background: rgba(255, 255, 255, 0.96);
+                margin: 14px -4px 0;
+                padding: 12px 10px 0;
+                backdrop-filter: blur(4px);
+            }
+            .start-repair-page .start-submit-btn {
+                width: 100%;
+                min-width: 0;
+            }
+            .start-repair-page .select2-container--default .select2-selection--multiple {
+                min-height: 84px;
+            }
+            .select2-dropdown.start-repair-dropdown .select2-results__options {
+                max-height: 260px;
+            }
+            .select2-dropdown.start-repair-dropdown {
+                margin-top: -86px;
+            }
+            .start-repair-page #additionalRepairModal .modal-content {
+                width: 96vw;
+                max-width: 96vw;
+                max-height: 92vh;
+                overflow-y: auto;
+                padding: 12px;
+            }
+            .start-repair-page #additionalRepairModal .modal-buttons {
+                position: sticky;
+                bottom: 0;
+                background: #ffffff;
+                padding-top: 10px;
+            }
+            .start-repair-page #additionalRepairModal .modal-buttons .btn {
+                flex: 1 1 0;
+            }
+        }
+        @media (max-width: 992px) and (orientation: landscape) {
+            .start-repair-page .row.g-3 > .col-md-4,
+            .start-repair-page .row.g-3 > .col-md-6,
+            .start-repair-page .row.g-3 > .col-md-8 {
+                flex: 0 0 auto;
+            }
+            .start-repair-page .row.g-3 > .col-md-4 {
+                width: 33.333333%;
+            }
+            .start-repair-page .row.g-3 > .col-md-6 {
+                width: 50%;
+            }
+            .start-repair-page .row.g-3 > .col-md-8 {
+                width: 66.666667%;
+            }
+        }
+
+    /* === Header ngang với message === */
+    .page-header-wrapper {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 16px;
+    }
+    .page-header-wrapper .section-header {
+        margin-bottom: 0 !important;
+        padding-bottom: 0 !important;
+        border-bottom: none !important;
+    }
+    .page-header-wrapper .page-header-msg {
+        font-size: 12px;
+        color: #0d6efd;
+        font-style: italic;
+        min-height: 20px;
+        display: flex;
+        align-items: center;
+        max-width: 320px;
+    }
+    .page-header-wrapper .page-header-msg.error  { color: #dc3545; }
+    .page-header-wrapper .page-header-msg.success { color: #198754; }
+    .page-header-wrapper .page-header-msg.warn    { color: #e67e00; }
+    .page-header-wrapper .page-header-msg.info    { color: #0d6efd; }
+    .page-header-wrapper .page-header-msg:empty   { display: none;  }
+
+    /* showMessage set className='message error/success/warn/info' nên cần alias */
+    .page-header-wrapper .message {
+        font-size: 12px;
+        font-style: italic;
+        display: flex;
+        align-items: center;
+        max-width: 320px;
+    }
+    .page-header-wrapper .message.error   { color: #dc3545; }
+    .page-header-wrapper .message.success { color: #198754; }
+    .page-header-wrapper .message.warn    { color: #e67e00; }
+    .page-header-wrapper .message.info    { color: #0d6efd; }
+    .page-header-wrapper .message:empty   { display: none;  }
+    
+    /* Bỏ màu nền, chỉ giữ chữ màu */
+    .page-header-wrapper .message.error   { background: none !important; border: none !important; padding: 0 !important; }
+    .page-header-wrapper .message.success { background: none !important; border: none !important; padding: 0 !important; }
+    .page-header-wrapper .message.warn    { background: none !important; border: none !important; padding: 0 !important; }
+    .page-header-wrapper .message.info    { background: none !important; border: none !important; padding: 0 !important; }
+</style>
+    <div class="start-shell">
+    <div class="page-header-wrapper">
+    <h2 class="section-header">Bắt đầu sửa chữa</h2>
+    <span id="startMessage" class="message"></span>
+    </div>
+    <div class="start-intro-card hidden" id="startOperatorShortcuts">
+        <div class="operator-shortcut-grid">
+            <button type="button" class="operator-shortcut-btn status" data-target-view="OperatorStatus">
+                <i class="fas fa-car-side"></i>
+                <span class="label">Trạng thái PT</span>
+            </button>
+            <button type="button" class="operator-shortcut-btn end" data-target-view="EndRepair">
+                <i class="fas fa-flag-checkered"></i>
+                <span class="label">Kết thúc sửa chữa</span>
+            </button>
+            <button type="button" class="operator-shortcut-btn report" data-target-view="OperatorBreakdownReport">
+                <i class="fas fa-file-alt"></i>
+                <span class="label">Báo cáo của tôi</span>
+            </button>
+        </div>
+    </div>
+    <div class="start-card start-top-card">
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label for="loaiSC" class="form-label">Loại sửa chữa:</label>
+                <select id="loaiSC" class="form-select">
+                    <option value="">-- Chọn loại sửa chữa --</option>
+                    <option value="Sửa chữa có kế hoạch">Sửa chữa có kế hoạch</option>
+                    <option value="Đột xuất (Đang hoạt động)">Đột xuất (Đang hoạt động)</option>
+                    <option value="Chủ động (Không hoạt động)">Chủ động (Không hoạt động)</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label for="maPt" class="form-label">Mã Phương tiện:</label>
+                <select id="maPt" class="form-select"></select>
+            </div>
+        </div>
+    </div>
+
+    <div class="start-card start-entry-card">
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label for="ngayGioBD" class="form-label">Ngày bắt đầu thực tế:</label>
+                <input type="datetime-local" id="ngayGioBD" class="form-control">
+                <div class="col-mt-3 hidden" id="hdTruocSCGroup">
+                    <label for="hdTruocSC" class="form-label">Hoạt động trước sửa chữa (Đột xuất):</label>
+                    <input type="text" id="hdTruocSC" class="form-control">
+                </div>
+            </div>
+            <div class="col-md-6">
+                <label for="nhomHHStart" class="form-label">Nhóm hư hỏng:</label>
+                <select id="nhomHHStart" class="form-select mb-3" multiple="multiple">
+                </select>
+                <label for="maHHRefStart" class="form-label">Mã hư hỏng ban đầu (Chọn nhiều):</label>
+                <select id="maHHRefStart" class="form-select" multiple="multiple"></select>
+                <div class="col-mt3 hidden" id="moTaHHInputsContainer">
+                    <div class="mt-3 mb-2">
+                        <label class="form-label fw-bold">Mô tả hư hỏng ban đầu:</label>
+                    </div>
+                    <div id="dynamicMoTaHHFields"></div>
+                    <small class="form-text text-muted">Mô tả chi tiết cho từng Mã HH đã chọn.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-3 hidden start-card" id="plannedRepairFields">
+        <div class="col-md-4">
+            <label for="ngayKHBD_SC" class="form-label">Ngày KH bắt đầu (Kế hoạch):</label>
+            <input type="date" id="ngayKHBD_SC" class="form-control">
+        </div>
+        <div class="col-md-4">
+            <label for="ngayKH_KT_SC" class="form-label">Ngày KH kết thúc (Kế hoạch):</label>
+            <input type="date" id="ngayKH_KT_SC" class="form-control">
+        </div>
+        <div class="col-md-4">
+            <label for="tongTGDuKien_SC" class="form-label">Tổng TG Dự kiến (ngày):</label>
+            <input type="number" id="tongTGDuKien_SC" min="0" class="form-control">
+        </div>
+    </div>
+
+    <div class="start-card start-entry-card">
+        <div class="start-submit-row">
+            <button class="btn btn-success start-submit-btn" id="submitStartRepairBtn">Ghi nhận bắt đầu</button>
+        </div>
+    </div>
+    </div>
+</div>
+<!-- MODAL BỔ SUNG HƯ HỎNG -->
+<div id="additionalRepairModal" class="modal hidden">
+    <div class="modal-content" style="max-width: 700px;">
+        <span class="close-button" id="closeAdditionalModalBtn">&times;</span>
+        <h3 class="mb-3">Bổ sung Hư hỏng cho PT: <span id="modalMaPtTitle"></span></h3>
+        
+        <div id="modalAdditionalMessage" class="message"></div>
+
+        <!-- THÔNG TIN HƯ HỎNG TRƯỚC (READ-ONLY) -->
+        <div class="modal-details-section mb-3">
+            <h5 class="text-primary">Thông tin hư hỏng trước</h5>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Ngày BĐ SC:</label>
+                    <input type="text" id="modalNgayBdSc" class="form-control-plaintext" readonly>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Loại SC:</label>
+                    <input type="text" id="modalLoaiSc" class="form-control-plaintext" readonly>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Mã HH Gốc:</label>
+                    <input type="text" id="modalMaHhGoc" class="form-control-plaintext" readonly>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Mô tả HH Gốc:</label>
+                    <textarea id="modalMoTaHhGoc" rows="2" class="form-control-plaintext" readonly></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- THÔNG TIN BỔ SUNG HƯ HỎNG MỚI (INPUT) -->
+        <div class="modal-details-section mb-3">
+            <h5 class="text-primary">Thông tin bổ sung hư hỏng mới</h5>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label for="modalNhomHhMoi" class="form-label">Nhóm HH mới:</label>
+                    <select id="modalNhomHhMoi" class="form-select" required></select>
+                </div>
+                <div class="col-md-6">
+                    <label for="modalMaHhMoi" class="form-label">Mã HH Mới:</label>
+                    <select id="modalMaHhMoi" class="form-select" required></select>
+                </div>
+                <div class="col-md-6">
+                    <label for="modalMoTaHhMoi" class="form-label">Mô tả HH Mới:</label>
+                    <textarea id="modalMoTaHhMoi" rows="2" class="form-control" required></textarea>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-buttons d-flex justify-content-end gap-2">
+            <button class="btn btn-success" id="submitAdditionalRepairBtn"><i class="fas fa-save me-2"></i> Lưu Bổ sung</button>
+            <button class="btn btn-secondary" id="cancelAdditionalRepairBtn"><i class="fas fa-times-circle me-2"></i> Hủy</button>
+        </div>
+    </div>
+</div>
+<script>
+    debugLog("--- StartRepair.html script block loaded. ---");
+
+    function initStartRepairPage() {
+        debugLog("StartRepair.html: initStartRepairPage called.");
+
+        // KHAI BÁO CÁC BIẾN DOM CỤC BỘ BẰNG CONST
+        const maPtSelect = document.getElementById('maPt');
+        const nhomHHStartSelect = document.getElementById('nhomHHStart');
+        const maHHRefStartSelect = document.getElementById('maHHRefStart');
+        const loaiSCSelect = document.getElementById('loaiSC');
+        const hdTruocSCGroup = document.getElementById('hdTruocSCGroup');
+        const plannedRepairFields = document.getElementById('plannedRepairFields');
+        const hdTruocSCInput = document.getElementById('hdTruocSC');
+        const ngayKHBD_SCInput = document.getElementById('ngayKHBD_SC');
+        const ngayKH_KT_SCInput = document.getElementById('ngayKH_KT_SC');
+        const tongTGDuKien_SCInput = document.getElementById('tongTGDuKien_SC');
+        // THAY ĐỔI CỐT LÕI 3: KHAI BÁO CONTAINER MỚI
+        const moTaHHInputsContainer = document.getElementById('moTaHHInputsContainer');
+        const dynamicMoTaHHFieldsDiv = document.getElementById('dynamicMoTaHHFields');
+        
+        const ngayGioBDInput = document.getElementById('ngayGioBD'); 
+        const startMessageDiv = document.getElementById('startMessage');
+        const submitStartRepairBtn = document.getElementById('submitStartRepairBtn');
+        const startQuickMetaDiv = document.getElementById('startQuickMeta');
+        const startSelectionHintDiv = document.getElementById('startSelectionHint');
+        const startOperatorShortcutsDiv = document.getElementById('startOperatorShortcuts');
+
+        // THÊM: Biến DOM Modal
+        const additionalRepairModal = document.getElementById('additionalRepairModal');
+        const modalMaPtTitle = document.getElementById('modalMaPtTitle');
+        const modalNgayBdSc = document.getElementById('modalNgayBdSc');
+        const modalLoaiSc = document.getElementById('modalLoaiSc');
+        const modalMaHhGoc = document.getElementById('modalMaHhGoc');
+        const modalMoTaHhGoc = document.getElementById('modalMoTaHhGoc');
+        const modalNhomHhMoi = document.getElementById('modalNhomHhMoi');
+        const modalMaHhMoi = document.getElementById('modalMaHhMoi');
+        const modalMoTaHhMoi = document.getElementById('modalMoTaHhMoi');
+        const modalAdditionalMessage = document.getElementById('modalAdditionalMessage');
+        const submitAdditionalRepairBtn = document.getElementById('submitAdditionalRepairBtn');
+        const closeAdditionalModalBtn = document.getElementById('closeAdditionalModalBtn');
+        const cancelAdditionalRepairBtn = document.getElementById('cancelAdditionalRepairBtn');
+        
+        // THÊM: Biến lưu trữ dữ liệu từ server
+        let isResettingForm = false;
+        let allPhuongTien = []; 
+        let allHuHong = [];     
+        let phuongTienPrefixMap = {};
+        let activeRepairDetails = null;
+        let modalDamageTypeCache = {};
+        let statusCheckRequestId = 0;
+        let suppressedAdditionalModalMaPt = '';
+        let suppressedAdditionalModalUntil = 0;
+        const START_REPAIR_LAST_PT_KEY = 'start_repair_last_pt_operator';
+        const START_REPAIR_LAST_TYPE_KEY = 'start_repair_last_type_operator';
+        const normalizeToken = (value) => String(value || '')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[đĐ]/g, 'd')
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, '');
+        const normalizeLookupKey = (value) => String(value || '')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[đĐ]/g, 'd')
+          .replace(/[^a-zA-Z0-9. ]/g, '')
+          .toLowerCase()
+          .replace(/\s+/g, ' ')
+          .trim();
+        const fallbackPrefixByNhomPt = {
+          'xe nang': 'FTR',
+          'xe dau keo': 'FTR',
+          'xe nang container': 'FTR',
+          'can cau bo di dong': 'GW.LB',
+          'can cau gantry': 'QC.RTG',
+          'can cau rtg': 'QC.RTG'
+        };
+        const resolvePrefixByNhomPt = (nhomPt) => {
+            const rawNhomPt = String(nhomPt || '').trim();
+            if (!rawNhomPt) return '';
+            let prefix = phuongTienPrefixMap[rawNhomPt];
+            const normalizedNhomPt = normalizeLookupKey(rawNhomPt);
+            if (!prefix) {
+              const matchedKey = Object.keys(phuongTienPrefixMap || {}).find(k => normalizeLookupKey(k) === normalizedNhomPt);
+              if (matchedKey) prefix = phuongTienPrefixMap[matchedKey];
+            }
+            if (!prefix && fallbackPrefixByNhomPt[normalizedNhomPt]) {
+              prefix = fallbackPrefixByNhomPt[normalizedNhomPt];
+            }
+            return String(prefix || '').trim();
+        };
+        const resolvePrefixByMaPt = (maPt) => {
+            const selectedPt = allPhuongTien.find(pt => String(pt.maPt || '').trim() === String(maPt || '').trim());
+            return selectedPt ? resolvePrefixByNhomPt(selectedPt.nhomPt) : '';
+        };
+        const getDamageSystemCode = (maHh) => {
+            const parts = String(maHh || '').trim().split('-');
+            return parts.length >= 3 ? parts[1] : '';
+        };
+        const getDamageGroupsByPrefix = (prefix, excludedMaHh = '') => {
+            const prefixText = String(prefix || '').trim();
+            if (!prefixText) return [];
+            const excluded = String(excludedMaHh || '').trim();
+            const groupMap = new Map();
+            allHuHong.forEach((hh, index) => {
+                const maHh = String(hh.maHh || '').trim();
+                if (!maHh.startsWith(prefixText + '-') || maHh === excluded) return;
+                const systemCode = getDamageSystemCode(maHh);
+                if (!systemCode || groupMap.has(systemCode)) return;
+                const groupName = String(hh.nhomHh || '').trim() || systemCode;
+                groupMap.set(systemCode, {
+                    value: `${prefixText}-${systemCode}`,
+                    label: `${groupName} (${systemCode})`,
+                    order: index
+                });
+            });
+            return Array.from(groupMap.values()).sort((a, b) => a.order - b.order);
+        };
+        const getDamageRowsByGroupValue = (groupValue, excludedMaHh = '') => {
+            const groupPrefix = String(groupValue || '').trim();
+            const excluded = String(excludedMaHh || '').trim();
+            if (!groupPrefix) return [];
+            return allHuHong.filter(hh => {
+                const maHh = String(hh.maHh || '').trim();
+                return maHh.startsWith(groupPrefix + '-') && maHh !== excluded;
+            });
+        };
+        const initMainDamageSelect = (placeholderText) => {
+            if (typeof $.fn.select2 === 'undefined') return;
+            if ($(maHHRefStartSelect).data('select2')) {
+                $(maHHRefStartSelect).select2('destroy');
+            }
+            $('#maHHRefStart').select2({
+                width: '100%',
+                placeholder: placeholderText || "Chọn một hoặc nhiều Mã HH",
+                dropdownCssClass: 'start-repair-dropdown',
+                minimumResultsForSearch: 0,
+                matcher: function(params, data) {
+                    if ($.trim(params.term) === '') return data;
+                    const term = $.trim(params.term).toLowerCase();
+                    const searchData = $(data.element).data('select2-search') || data.text.toLowerCase();
+                    return searchData.indexOf(term) > -1 ? data : null;
+                }
+            });
+        };
+        const resetMainDamageSelect = (placeholderText) => {
+            maHHRefStartSelect.innerHTML = '';
+            if (typeof $.fn.select2 !== 'undefined') {
+                initMainDamageSelect(placeholderText);
+                $(maHHRefStartSelect).val(null).trigger('change');
+            } else {
+                maHHRefStartSelect.value = '';
+                renderMoTaHHInputs();
+            }
+        };
+        const populateDamageSelect = (selectElement, rows) => {
+            selectElement.innerHTML = '';
+            rows.forEach(item => {
+                selectElement.appendChild(createOptionElement(item.maHh, item.tenHh));
+            });
+        };
+        const resolveCurrentRole = () => {
+            const roleFromGlobal = String(window.currentUserRole || '').trim();
+            if (roleFromGlobal) return roleFromGlobal;
+            const topbarText = String(
+                document.querySelector('#navbar-user-info strong')?.textContent ||
+                document.querySelector('.navbar-user-info strong')?.textContent ||
+                ''
+            );
+            const m = topbarText.match(/\(([^)]+)\)/);
+            return m ? String(m[1]).trim() : '';
+        };
+        const isManagerRole = () => normalizeToken(resolveCurrentRole()) === 'quanly';
+        const isOperatorRole = () => normalizeToken(resolveCurrentRole()) === 'dieukhien';
+        const shouldUseNativeMaPtPicker = () => window.matchMedia('(pointer: coarse)').matches
+            && window.matchMedia('(max-width: 992px)').matches;
+        const syncOperatorShortcutsVisibility = () => {
+            if (!startOperatorShortcutsDiv) return;
+            startOperatorShortcutsDiv.classList.toggle('hidden', !isOperatorRole());
+        };
+        const updateQuickMeta = (assignedPhuongTienList = []) => {
+            const assignedCount = assignedPhuongTienList.length;
+            const savedPt = isOperatorRole() ? String(sessionStorage.getItem(START_REPAIR_LAST_PT_KEY) || '').trim() : '';
+            const selectedPt = String(maPtSelect.value || '').trim() || savedPt || 'Chưa chọn';
+            const selectedType = String(loaiSCSelect.value || '').trim() || 'Chưa chọn';
+            if (!startQuickMetaDiv) return;
+            startQuickMetaDiv.innerHTML = `
+                <div class="start-meta-card">
+                    <div class="start-meta-label">PT được phân công</div>
+                    <div class="start-meta-value">${assignedCount}</div>
+                </div>
+                <div class="start-meta-card">
+                    <div class="start-meta-label">PT thao tác gần nhất</div>
+                    <div class="start-meta-value">${selectedPt}</div>
+                </div>
+                <div class="start-meta-card">
+                    <div class="start-meta-label">Loại sửa chữa hiện chọn</div>
+                    <div class="start-meta-value">${selectedType}</div>
+                </div>
+            `;
+        };
+        const updateSelectionHint = (assignedPhuongTienList = []) => {
+            if (!startSelectionHintDiv) return;
+            const count = assignedPhuongTienList.length;
+            if (count === 0) {
+                startSelectionHintDiv.textContent = 'Chưa có phương tiện được phân công trong bộ nhớ tạm. Hệ thống sẽ tải lại danh sách từ dữ liệu hiện tại.';
+                return;
+            }
+            if (count === 1) {
+                startSelectionHintDiv.textContent = 'Bạn đang có 1 phương tiện được phân công. Hệ thống sẽ tự chọn sẵn để thao tác nhanh hơn.';
+                return;
+            }
+            startSelectionHintDiv.textContent = `Bạn đang có ${count} phương tiện được phân công. Hệ thống sẽ ưu tiên phương tiện vừa thao tác gần nhất nếu còn hợp lệ.`;
+        };
+        const persistLastSelections = () => {
+            if (!isOperatorRole()) return;
+            const selectedPt = String(maPtSelect.value || '').trim();
+            const selectedType = String(loaiSCSelect.value || '').trim();
+            if (selectedPt) sessionStorage.setItem(START_REPAIR_LAST_PT_KEY, selectedPt);
+            if (selectedType) sessionStorage.setItem(START_REPAIR_LAST_TYPE_KEY, selectedType);
+        };
+        const applyPreferredSelections = (combinedPtList = [], assignedPhuongTienList = []) => {
+            const availableMaPts = new Set((combinedPtList || []).map(pt => String(pt.maPt || '').trim()));
+            const storedPt = isOperatorRole() ? String(sessionStorage.getItem(START_REPAIR_LAST_PT_KEY) || '').trim() : '';
+            const storedType = isOperatorRole() ? String(sessionStorage.getItem(START_REPAIR_LAST_TYPE_KEY) || '').trim() : '';
+
+            if (storedType && Array.from(loaiSCSelect.options).some(option => option.value === storedType)) {
+                loaiSCSelect.value = storedType;
+            }
+
+            let preferredPt = '';
+            if (isOperatorRole() && assignedPhuongTienList.length === 1) {
+                preferredPt = String(assignedPhuongTienList[0].maPt || '').trim();
+            } else if (storedPt && availableMaPts.has(storedPt)) {
+                preferredPt = storedPt;
+            }
+
+            if (preferredPt) {
+                maPtSelect.value = preferredPt;
+                if (typeof $.fn.select2 !== 'undefined') {
+                    $('#maPt').val(preferredPt).trigger('change');
+                }
+            }
+        };
+        const syncRepairTypeOptionsByRole = () => {
+            const selectedBefore = String(loaiSCSelect.value || '').trim();
+            const roleNow = resolveCurrentRole();
+            const optionsByRole = isOperatorRole()
+                ? [
+                    { value: '', label: '-- Chọn loại sửa chữa --' },
+                    { value: 'Đột xuất (Đang hoạt động)', label: 'Đột xuất (Đang hoạt động)' },
+                    { value: 'Chủ động (Không hoạt động)', label: 'Chủ động (Không hoạt động)' }
+                ]
+                : [
+                    { value: '', label: '-- Chọn loại sửa chữa --' },
+                    { value: 'Sửa chữa có kế hoạch', label: 'Sửa chữa có kế hoạch' },
+                    { value: 'Đột xuất (Đang hoạt động)', label: 'Đột xuất (Đang hoạt động)' },
+                    { value: 'Chủ động (Không hoạt động)', label: 'Chủ động (Không hoạt động)' }
+                ];
+            loaiSCSelect.innerHTML = optionsByRole
+                .map(o => `<option value="${o.value}">${o.label}</option>`)
+                .join('');
+            const selectedStillExists = optionsByRole.some(o => o.value === selectedBefore);
+            loaiSCSelect.value = selectedStillExists ? selectedBefore : '';
+            syncOperatorShortcutsVisibility();
+            updateQuickMeta();
+            const roleToken = normalizeToken(roleNow);
+            debugLog(`[syncRepairTypeOptionsByRole] role="${roleNow}" | roleToken="${roleToken}" | isOperator=${isOperatorRole()} | optionCount=${optionsByRole.length}`);
+            debugLog(`[MONITOR_START_REPAIR_ROLE] role="${roleNow}" | roleToken="${roleToken}" | isOperator=${isOperatorRole()} | optionCount=${optionsByRole.length}`);
+        };
+
+        // Kiểm tra sự tồn tại của các phần tử DOM và hiển thị lỗi nếu thiếu
+        if (!maPtSelect) debugLog("StartRepair.html: Lỗi: Không tìm thấy phần tử #maPt", 'error', 'startMessage'); else debugLog("StartRepair.html: Đã tìm thấy #maPt");
+        if (!nhomHHStartSelect) debugLog("StartRepair.html: Lỗi: Không tìm thấy phần tử #nhomHHStart", 'error', 'startMessage'); else debugLog("StartRepair.html: Đã tìm thấy #nhomHHStart");
+        if (!maHHRefStartSelect) debugLog("StartRepair.html: Lỗi: Không tìm thấy phần tử #maHHRefStart", 'error', 'startMessage'); else debugLog("StartRepair.html: Đã tìm thấy #maHHRefStart");
+        if (!loaiSCSelect) debugLog("StartRepair.html: Lỗi: Không tìm thấy phần tử #loaiSC", 'error', 'startMessage'); else debugLog("StartRepair.html: Đã tìm thấy #loaiSC");
+        if (!hdTruocSCGroup) debugLog("StartRepair.html: Lỗi: Không tìm thấy phần tử #hdTruocSCGroup", 'error', 'startMessage'); else debugLog("StartRepair.html:    t m th?y #hdTruocSCGroup");
+        if (!plannedRepairFields) debugLog("StartRepair.html: Lỗi: Không tìm thấy phần tử #plannedRepairFields", 'error', 'startMessage'); else debugLog("StartRepair.html:    t m th?y #plannedRepairFields");
+        if (!hdTruocSCInput) debugLog("StartRepair.html: Lỗi: Không tìm thấy phần tử #hdTruocSC", 'error', 'startMessage'); else debugLog("StartRepair.html: Đã tìm thấy #hdTruocSC");
+        if (!ngayKHBD_SCInput) debugLog("StartRepair.html: Lỗi: Không tìm thấy phần tử #ngayKHBD_SC", 'error', 'startMessage'); else debugLog("StartRepair.html: Đã tìm thấy #ngayKHBD_SC");
+        if (!ngayKH_KT_SCInput) debugLog("StartRepair.html: Lỗi: Không tìm thấy phần tử #ngayKH_KT_SC", 'error', 'startMessage'); else debugLog("StartRepair.html: Đã tìm thấy #ngayKH_KT_SC");
+        if (!tongTGDuKien_SCInput) debugLog("StartRepair.html: Lỗi: Không tìm thấy phần tử #tongTGDuKien_SC", 'error', 'startMessage'); else debugLog("StartRepair.html: Đã tìm thấy #tongTGDuKien_SC");
+       
+        if (!ngayGioBDInput) debugLog("StartRepair.html: Lỗi: Không tìm thấy phần tử #ngayGioBD", 'error', 'startMessage'); else debugLog("StartRepair.html: Đã tìm thấy #ngayGioBD");
+        if (!startMessageDiv) console.error("StartRepair.html: Lỗi: Không tìm thấy phần tử #startMessage"); else debugLog("StartRepair.html: Đã tìm thấy #startMessage");
+        
+        // ====================================================================
+        // THAY ĐỔI CỐT LÕI 4: HÀM RENDER INPUT MÔ TẢ HH ĐỘNG
+        // ====================================================================
+        const renderMoTaHHInputs = () => {
+          const selectedMaHhArray = ($(maHHRefStartSelect).val() || []).filter(val => val && val.trim() !== "");
+          dynamicMoTaHHFieldsDiv.innerHTML = '';
+        
+          if (selectedMaHhArray.length === 0) {
+            moTaHHInputsContainer.classList.add('hidden');
+            return;
+          }
+        
+          moTaHHInputsContainer.classList.remove('hidden');
+        
+          selectedMaHhArray.forEach(maHh => {
+            const hhDetail = allHuHong.find(hh => hh.maHh === maHh);
+            const hhName = hhDetail ? hhDetail.tenHh.split(' - ')[1] || hhDetail.tenHh : maHh; // Lấy phần tên sau Mã HH
+            
+            const inputGroup = document.createElement('div');
+            inputGroup.className = 'mb-2';
+            inputGroup.innerHTML = `
+                <label for="moTaHH-${maHh}" class="form-label small fw-bold text-primary">${maHh} - ${hhName}:</label>
+                <textarea id="moTaHH-${maHh}" rows="2" class="form-control moTaHH-input" data-mahh="${maHh}" required>${hhName}</textarea>
+            `;
+            dynamicMoTaHHFieldsDiv.appendChild(inputGroup);
+          });
+        };
+         // ====================================================================
+        // THÊM: HÀM RESET MODAL BỔ SUNG
+        // ====================================================================
+        const resetMainForm = () => {
+            isResettingForm = true;
+            loaiSCSelect.value = '';
+            maPtSelect.value = '';
+            nhomHHStartSelect.innerHTML = '<option value="">-- Chọn phương tiện trước --</option>';
+            hdTruocSCInput.value = '';
+            ngayKHBD_SCInput.value = '';
+            ngayKH_KT_SCInput.value = '';
+            tongTGDuKien_SCInput.value = '';
+                     
+            // Reset Select2 Multi-select
+            if (typeof $.fn.select2 !== 'undefined') {
+              $(maHHRefStartSelect).val(null).trigger('change'); 
+              $(maPtSelect).val(null).trigger('change'); // Reset Select2 Mã PT
+            } else {
+              maPtSelect.value = '';
+              maHHRefStartSelect.value = '';
+            }
+            dynamicMoTaHHFieldsDiv.innerHTML = ''; 
+            moTaHHInputsContainer.classList.add('hidden');
+            
+            // Reset trạng thái nút và thông báo
+            submitStartRepairBtn.disabled = false;
+            showMessage(startMessageDiv.id, '', '');
+                        
+            loadInitialData(); // Tải lại dữ liệu ban đầu để reset dropdown PT (nếu cần)
+            updateQuickMeta();
+            setTimeout(() => { isResettingForm = false; }, 50); // TẮT CỜ SAU MỘT KHOẢNH KHẮC (để cho phép onchange chạy sau khi loadInitialData xong)
+        };
+
+        const resetAdditionalModal = () => {
+            const dismissedMaPt = String(maPtSelect.value || modalMaPtTitle.textContent || '').trim();
+            statusCheckRequestId++;
+            activeRepairDetails = null;
+            suppressedAdditionalModalMaPt = dismissedMaPt;
+            suppressedAdditionalModalUntil = Date.now() + 2500;
+            modalMaPtTitle.textContent = '';
+            modalNgayBdSc.value = '';
+            modalLoaiSc.value = '';
+            modalMaHhGoc.value = '';
+            modalMoTaHhGoc.value = '';
+            modalNhomHhMoi.innerHTML = '';
+            modalMaHhMoi.value = '';
+            modalMaHhMoi.innerHTML = '';
+            modalMoTaHhMoi.value = '';
+            modalAdditionalMessage.innerHTML = '';
+            modalAdditionalMessage.className = 'message';
+            
+            // THAY ĐỔI CỐT LÕI: Sử dụng biến DOM và đảm bảo Modal trở lại trạng thái Bổ sung
+            const additionalInputSection = document.getElementById('additionalRepairModal').querySelector('.modal-details-section:nth-child(3)');
+            const additionalTitle = document.getElementById('additionalRepairModal').querySelector('h5:nth-child(2)');
+            if (additionalInputSection) additionalInputSection.classList.remove('hidden');
+            if (additionalTitle) additionalTitle.classList.remove('hidden');
+            submitAdditionalRepairBtn.classList.remove('hidden');
+            
+            additionalRepairModal.classList.add('hidden');     
+    
+            resetMainForm();
+        };
+        // ====================================================================
+        // Lọc Mã Hư hỏng theo 2 cấp: Phương tiện -> Nhóm HH -> Mã HH
+        // ====================================================================
+        const filterDamageTypes = () => {
+            const selectedMaPt = maPtSelect.value;
+
+            nhomHHStartSelect.innerHTML = '';
+            if (typeof $.fn.select2 !== 'undefined' && $(nhomHHStartSelect).data('select2')) {
+                $(nhomHHStartSelect).select2('destroy');
+            }
+            if (!selectedMaPt) {
+                resetMainDamageSelect('Chọn nhóm hư hỏng trước');
+                return;
+            }
+
+            const prefix = resolvePrefixByMaPt(selectedMaPt);
+            const damageGroups = getDamageGroupsByPrefix(prefix);
+            // Thêm option "Tất cả" ở đầu
+            nhomHHStartSelect.appendChild(createOptionElement('__ALL__', '✦ Tất cả nhóm hư hỏng'));
+            damageGroups.forEach(group => {
+                nhomHHStartSelect.appendChild(createOptionElement(group.value, group.label));
+            });
+            // Khởi tạo Select2 cho nhomHHStartSelect sau khi có options
+            if (typeof $.fn.select2 !== 'undefined') {
+                if ($(nhomHHStartSelect).data('select2')) $(nhomHHStartSelect).select2('destroy');
+                $(nhomHHStartSelect).select2({
+                    placeholder: '-- Chọn nhóm hư hỏng --',
+                    allowClear: true,
+                    width: '100%'
+                });
+                // Mặc định chọn "✦ Tất cả nhóm hư hỏng"
+                $(nhomHHStartSelect).val(['__ALL__']).trigger('change');
+                // RÀNG BUỘC: Tất cả vs nhóm cụ thể — dùng select2:selecting để bắt trước khi chọn
+                $(nhomHHStartSelect).off('select2:selecting.nhomHH').on('select2:selecting.nhomHH', function(e) {
+                    const selecting = e.params.args.data.id;
+                    const current = $(nhomHHStartSelect).val() || [];
+                    if (selecting === '__ALL__') {
+                        // Chọn "Tất cả" → xóa hết nhóm khác, chỉ giữ "Tất cả"
+                        setTimeout(() => {
+                            $(nhomHHStartSelect).val(['__ALL__']).trigger('change');
+                        }, 0);
+                    } else if (current.includes('__ALL__')) {
+                        // Đang có "Tất cả", chọn nhóm cụ thể → xóa "Tất cả", giữ nhóm mới
+                        setTimeout(() => {
+                            const withoutAll = ($(nhomHHStartSelect).val() || []).filter(v => v !== '__ALL__');
+                            $(nhomHHStartSelect).val(withoutAll.length ? withoutAll : [selecting]).trigger('change');
+                        }, 0);
+                    }
+                });
+                $(nhomHHStartSelect).off('change.nhomHH').on('change.nhomHH', filterDamageTypesBySelectedGroup);
+                // KHÔNG trigger('change') ở đây — tránh vòng lặp tự hủy danh sách mã HH
+            }
+            resetMainDamageSelect(damageGroups.length ? 'Chọn nhóm hư hỏng trước' : 'Không có mã HH phù hợp');
+        };
+
+        const filterDamageTypesBySelectedGroup = () => {
+            // THAY ĐỔI: lấy nhiều nhóm đã chọn thay vì 1
+            const selectedGroups = typeof $.fn.select2 !== 'undefined'
+                ? $(nhomHHStartSelect).val() || []
+                : Array.from(nhomHHStartSelect.selectedOptions).map(o => o.value).filter(v => v);
+            if (!selectedGroups.length) {
+                resetMainDamageSelect('Chọn nhóm hư hỏng trước');
+                return;
+            }
+            // Nếu chọn "Tất cả" → lấy toàn bộ mã HH của prefix PT hiện tại
+            const seen = new Set();
+            const filteredHuHong = [];
+            const hasAll = selectedGroups.includes('__ALL__');
+            if (hasAll) {
+                // Lấy toàn bộ allHuHong phù hợp với prefix PT đang chọn
+                const prefix = resolvePrefixByMaPt(maPtSelect.value);
+                allHuHong.forEach(hh => {
+                    const maHh = String(hh.maHh || '').trim();
+                    if (maHh.startsWith(prefix + '-')) {
+                        const key = hh.maHh || hh.Ma_HH || hh[0];
+                        if (!seen.has(key)) { seen.add(key); filteredHuHong.push(hh); }
+                    }
+                });
+            } else {
+                // Gộp mã HH từ các nhóm đã chọn, loại trùng
+                selectedGroups.forEach(group => {
+                    getDamageRowsByGroupValue(group).forEach(hh => {
+                        const key = hh.maHh || hh.Ma_HH || hh[0];
+                        if (!seen.has(key)) { seen.add(key); filteredHuHong.push(hh); }
+                    });
+                });
+            }
+            populateDamageSelect(maHHRefStartSelect, filteredHuHong);
+            if (typeof $.fn.select2 !== 'undefined') {
+                initMainDamageSelect("Chọn một hoặc nhiều Mã HH");
+                $(maHHRefStartSelect).val(null).trigger('change');
+            } else {
+                maHHRefStartSelect.value = '';
+                renderMoTaHHInputs();
+            }
+        };
+        const calculatePlannedDuration = () => {
+            const ngayBDStr = ngayKHBD_SCInput.value;
+            const ngayKTStr = ngayKH_KT_SCInput.value;
+
+            if (!ngayBDStr || !ngayKTStr) {
+                tongTGDuKien_SCInput.value = '';
+                return;
+            }
+
+            const ngayBD = new Date(ngayBDStr);
+            const ngayKT = new Date(ngayKTStr);
+
+            // Ràng buộc 1: Ngày KH KT phải SAU (strict >) Ngày KH BD
+            if (ngayKT <= ngayBD) {
+                showMessage(startMessageDiv.id, 'Ngày KH Kết thúc phải sau Ngày KH Bắt đầu.', 'error');
+                tongTGDuKien_SCInput.value = '';
+                return;
+              }
+
+            // Ràng buộc 2: Ngày BD thực tế phải >= Ngày KH BD (chỉ cảnh báo, không block)
+            const ngayBDThucTe = ngayGioBDInput.value ? new Date(ngayGioBDInput.value) : null;
+            if (ngayBDThucTe && ngayBDThucTe < ngayBD) {
+                showMessage(startMessageDiv.id, 'Cảnh báo: Ngày bắt đầu thực tế phải từ Ngày KH Bắt đầu trở đi.', 'warn');
+            } else {
+                showMessage(startMessageDiv.id, '', '');
+            }
+
+            const diffTime = ngayKT.getTime() - ngayBD.getTime(); // Tự động tính số ngày (cho phép người dùng chỉnh sửa sau)
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+            tongTGDuKien_SCInput.value = diffDays;
+        };
+
+        const toggleRepairTypeFields = () => {
+            debugLog("StartRepair.html: toggleRepairTypeFields called.");
+            hdTruocSCGroup.classList.add('hidden');
+            plannedRepairFields.classList.add('hidden');
+            
+            const loaiSC = loaiSCSelect.value;
+            if (loaiSC === "Đột xuất (Đang hoạt động)") {
+                hdTruocSCGroup.classList.remove('hidden');
+            } else if (loaiSC === "Sửa chữa có kế hoạch") {
+                plannedRepairFields.classList.remove('hidden');
+            }
+        };
+        // ====================================================================
+        // THÊM: LOGIC XỬ LÝ CẢNH BÁO VÀ BỔ SUNG HƯ HỎNG
+        // ====================================================================
+        const filterDamageTypesForModal = (maPt, selectElement, maHhGoc) => {
+            const prefix = resolvePrefixByMaPt(maPt);
+            const damageGroups = getDamageGroupsByPrefix(prefix, maHhGoc);
+
+            modalNhomHhMoi.innerHTML = '';
+            modalNhomHhMoi.dataset.maPt = String(maPt || '').trim();
+            modalNhomHhMoi.dataset.maHhGoc = String(maHhGoc || '').trim();
+            modalNhomHhMoi.appendChild(createOptionElement('', damageGroups.length ? '-- Chọn nhóm HH mới --' : '-- Không có nhóm HH phù hợp --'));
+            damageGroups.forEach(group => {
+                modalNhomHhMoi.appendChild(createOptionElement(group.value, group.label));
+            });
+            selectElement.innerHTML = '';
+        };
+
+        const filterDamageTypesForModalGroup = () => {
+            const selectedGroup = modalNhomHhMoi.value;
+            const maHhGoc = modalNhomHhMoi.dataset.maHhGoc || '';
+            const filteredHuHong = getDamageRowsByGroupValue(selectedGroup, maHhGoc);
+            populateDamageSelect(modalMaHhMoi, filteredHuHong);
+        };
+        
+        const checkAndHandleStatus = async () => {
+            const maPt = maPtSelect.value;
+            const requestId = ++statusCheckRequestId;
+                       
+            if (isResettingForm || !maPt) {
+                showMessage(startMessageDiv.id, '', '');
+                return; 
+            }
+
+            try {
+                let response = await window.googleScriptRunPromise('checkEquipmentStatusAndActiveRepair', maPt);
+                    if (requestId !== statusCheckRequestId) {
+                        return;
+                    }
+                    if (String(maPtSelect.value || '').trim() !== String(maPt).trim()) {
+                        return;
+                    }
+                    if (
+                        suppressedAdditionalModalMaPt &&
+                        suppressedAdditionalModalMaPt === String(maPt).trim() &&
+                        Date.now() < suppressedAdditionalModalUntil
+                    ) {
+                        return;
+                    }
+                    activeRepairDetails = response && response.activeRepair ? response.activeRepair : null;
+                    const trangThaiToken = normalizeToken(response ? response.trangThai : '');
+                    const isRepairing = trangThaiToken === 'dangsuachua' || !!activeRepairDetails;
+                    const isDamaged = trangThaiToken === 'huhong';
+
+                    // Đảm bảo nút Ghi nhận Bắt đầu được kích hoạt lại
+                    submitStartRepairBtn.disabled = false;
+                    showMessage(startMessageDiv.id, '', '');
+                    
+                    if (isRepairing) {
+                        // MỞ MODAL BỔ SUNG (Áp dụng cho cả Manager và Operator)
+                        if (activeRepairDetails) {
+                            // Điền dữ liệu Modal
+                            modalMaPtTitle.textContent = maPt;
+                            modalNgayBdSc.value = formatDisplayDateTime(activeRepairDetails.ngayGioBD);
+                            modalLoaiSc.value = activeRepairDetails.loaiSc;
+                            modalMaHhGoc.value = activeRepairDetails.maHhRef;
+                            modalMoTaHhGoc.value = activeRepairDetails.moTaHh;
+                            additionalRepairModal.classList.remove('hidden');
+                             
+                            // Lọc Mã HH cho Modal
+                            filterDamageTypesForModal(maPt, modalMaHhMoi, activeRepairDetails.maHhRef);
+                            submitStartRepairBtn.disabled = true;
+                        } else {
+                            showMessage(startMessageDiv.id,
+                                `CẢNH BÁO: PT ${maPt} đang ở trạng thái Đang sửa chữa nhưng không tìm thấy phiếu NK đang hoạt động để bổ sung.`,
+                                'warn'
+                            );
+                            submitStartRepairBtn.disabled = true;
+                        }
+                    
+                } else if (isDamaged) {
+                    showMessage(startMessageDiv.id, `CẢNH BÁO: PT ${maPt} đang ở trạng thái Hư hỏng. Vui lòng kiểm tra lại.`, 'warn');
+                } else {
+                    // Trạng thái Hoạt động/Dự phòng
+                    showMessage(startMessageDiv.id, '', '');
+                }
+            } catch (error) {
+                debugLog('StartRepair.html: Lỗi khi kiểm tra trạng thái PT: ' + error.message, 'error', 'startMessage');
+                showMessage(startMessageDiv.id, 'Lỗi khi kiểm tra trạng thái PT: ' + error.message, 'error');
+            }
+        };
+
+        const handleSubmitAdditionalRepair = async () => {
+            const maPt = modalMaPtTitle.textContent;
+            const maHhMoi = modalMaHhMoi.value;
+            const moTaHhMoi = modalMoTaHhMoi.value;
+            
+            if (!maHhMoi) { showMessage(modalAdditionalMessage.id, 'Vui lòng chọn Mã HH Bổ sung.', 'error'); return; }
+            if (!moTaHhMoi || !moTaHhMoi.trim()) { showMessage(modalAdditionalMessage.id, 'Vui lòng điền Mô tả HH Bổ sung.', 'error'); return; }
+            
+            // Lấy thông tin từ phiếu gốc (đã được lưu trong activeRepairDetails)
+            const repairData = {
+                loaiSC: activeRepairDetails.loaiSc, // Giữ nguyên Loại SC gốc
+                maPt: maPt,
+                ngayGioBD: formatDateTimeLocal(new Date()), // Ngày giờ BĐ là hiện tại
+                multiRepairData: [{ maHHRef: maHhMoi, moTaHH: moTaHhMoi.trim() }], // THAY ĐỔI CỐT LÕI: SỬ DỤNG MẢNG
+                // THAY ĐỔI CỐT LÕI: Truyền HD_Truoc_SC gốc
+                hdTruocSC: activeRepairDetails.hdTruocSc // Lấy HD_Truoc_SC gốc
+            };
+            
+            window.setLoadingState(submitAdditionalRepairBtn.id, modalAdditionalMessage.id, true, 'Đang ghi nhận bổ sung hư hỏng...');
+
+            try {
+                const response = await window.googleScriptRunPromise('submitStartRepair', repairData);
+                    window.setLoadingState(submitAdditionalRepairBtn.id, modalAdditionalMessage.id, false);
+                    if (response.success) {
+                        await window.refreshProjectCache('full');
+                        showMessage(startMessageDiv.id, `Đã ghi nhận bổ sung hư hỏng. Mã NK mới: ${response.maNk}`, 'success');
+                          
+                        resetAdditionalModal(); 
+                        // loadInitialData();  
+                    } else {
+                        showMessage(modalAdditionalMessage.id, response.message, 'error');
+                    }
+                }catch (error) {
+                    window.setLoadingState(submitAdditionalRepairBtn.id, modalAdditionalMessage.id, false);
+                    showMessage(modalAdditionalMessage.id, 'Lỗi khi ghi nhận bổ sung: ' + error.message, 'error');
+                }        
+        };
+
+        const handleSubmitStartRepair = async () => {
+            debugLog("StartRepair.html: handleSubmitStartRepair called.");
+
+            const loaiSC = loaiSCSelect.value;
+            const maPt = maPtSelect.value;
+            const ngayGioBD = ngayGioBDInput.value; // Đã là yyyy-MM-ddTHH:mm
+
+            // THU THẬP DỮ LIỆU MULTI-HH
+            const multiRepairData = [];
+            const moTaHHInputs = dynamicMoTaHHFieldsDiv.querySelectorAll('.moTaHH-input');
+                      
+            moTaHHInputs.forEach(input => {
+              const maHHRef = input.dataset.mahh;
+              const moTaHH = input.value;
+              if (maHHRef && moTaHH.trim()) {
+                multiRepairData.push({ maHHRef, moTaHH: moTaHH.trim() });
+              }
+            });
+
+            const ngayGioBDDate = new Date(ngayGioBD);
+            const now = new Date();
+            
+            if (ngayGioBDDate.getTime() > now.getTime()) {
+                showMessage(startMessageDiv.id, 'Lỗi: Ngày giờ Bắt đầu không được chọn ngày giờ trong tương lai.', 'error');
+                return;
+            }
+            if (!loaiSC) { showMessage(startMessageDiv.id, 'Vui lòng chọn Loại sửa chữa.', 'error'); return; }
+            if (!maPt) { showMessage(startMessageDiv.id, 'Vui lòng chọn Mã Phương tiện.', 'error'); return; }
+            if (!ngayGioBD) { showMessage(startMessageDiv.id, 'Vui lòng chọn Ngày giờ Bắt đầu thực tế.', 'error'); return; }
+            if (multiRepairData.length === 0) { showMessage(startMessageDiv.id, 'Vui lòng chọn ít nhất một Mã Hư hỏng và điền Mô tả.', 'error'); return; }
+            
+            const baseRepairData = {
+                loaiSC: loaiSC,
+                maPt: maPt,
+                ngayGioBD: ngayGioBD,
+                multiRepairData: multiRepairData // THAY  ?I C?T L I 12: TRUY?N M?NG D? LI?U
+            };
+
+            if (loaiSC === "Đột xuất (Đang hoạt động)") {
+               const hdTruocSCInput = document.getElementById('hdTruocSC');
+                if (!hdTruocSCInput.value || !hdTruocSCInput.value.trim()) {
+                    showMessage(startMessageDiv.id, 'Vui lòng điền Hoạt động trước sửa chữa (cho loại Đột xuất).', 'error');
+                    return;
+                }
+                baseRepairData.hdTruocSC = hdTruocSCInput.value.trim();
+            } else if (loaiSC === "Sửa chữa có kế hoạch") {
+                const ngayBD = ngayKHBD_SCInput.value;
+                const ngayKT = ngayKH_KT_SCInput.value;
+                const tongTG = tongTGDuKien_SCInput.value;
+
+                // Ràng buộc A: đủ dữ liệu và số ngày hợp lệ
+                if (!ngayBD || !ngayKT || !tongTG || parseFloat(tongTG) <= 0) {
+                   showMessage(startMessageDiv.id, 'Vui lòng điền đầy đủ và chính xác các trường Kế hoạch.', 'error'); 
+                   return; 
+                 }
+
+                // Ràng buộc B: Ngày KH KT phải SAU (strict) Ngày KH BD
+                if (new Date(ngayKT) <= new Date(ngayBD)) {      
+                    showMessage(startMessageDiv.id, 'Ngày KH Kết thúc phải sau Ngày KH Bắt đầu.', 'error');
+                    return;
+                }
+
+                // Ràng buộc C: Ngày BD thực tế phải >= Ngày KH BD
+                if (new Date(ngayGioBD) < new Date(ngayBD)) {
+                    showMessage(startMessageDiv.id, 'Ngày bắt đầu thực tế phải từ Ngày KH Bắt đầu trở đi.', 'error');
+                    return;
+                }
+
+                baseRepairData.ngayKHBD_SC = ngayBD;
+                baseRepairData.ngayKH_KT_SC = ngayKT;
+                baseRepairData.tongTGDuKien_SC = parseFloat(tongTG);
+            }
+            // THÊM: Đặt trạng thái tải
+            window.setLoadingState(submitStartRepairBtn.id, startMessageDiv.id, true, 'Đang ghi nhận bắt đầu sửa chữa...');
+
+            try {
+                const response = await window.googleScriptRunPromise('submitStartRepair', baseRepairData); 
+                
+                window.setLoadingState(submitStartRepairBtn.id, startMessageDiv.id, false);
+                
+                if (response.success) {
+                    await window.refreshProjectCache('full');
+                    persistLastSelections();
+                    showMessage(startMessageDiv.id, response.message + ` (M  NK: ${response.maNk})`, 'success');
+                    
+                    resetMainForm(); 
+                } else {
+                    showMessage(startMessageDiv.id, response.message, 'error');
+                }
+            } catch (error) {
+                debugLog('StartRepair.html: Lỗi khi ghi nhận bắt đầu sửa chữa: ' + error.message, 'error', 'startMessage');
+                showMessage(startMessageDiv.id, 'Lỗi khi ghi nhận bắt đầu sửa chữa: ' + error.message, 'error');
+            }
+        };
+
+        const loadInitialData = async () => { // CHUYỂN THÀNH ĐỒNG BỘ
+           debugLog("StartRepair.html: loadInitialData (Cached) called.");
+            if (!resolveCurrentRole()) {
+              const cacheRole = window.PROJECT_CACHE && window.PROJECT_CACHE.userRole ? window.PROJECT_CACHE.userRole : '';
+              window.currentUserRole = window.currentUserRole || cacheRole || 'Quản lý';
+            }
+            syncRepairTypeOptionsByRole();
+    
+            maPtSelect.onchange = null; 
+    
+            try {
+              // SỬ DỤNG Dữ liệu từ PROJECT_CACHE và ánh xạ vào mảng allPhuongTien (đảm bảo đúng key maPt, tenPt, nhomPt)
+              let cache = window.PROJECT_CACHE || {};
+              let equipment = Array.isArray(cache.equipment) ? cache.equipment : [];
+              // Fallback triệt để: nếu cache equipment rỗng thì gọi server nạp full init data
+              if (equipment.length === 0) {
+                debugLog("StartRepair.html: equipment cache empty, fallback getGlobalInitData('full').");
+                try {
+                  const fullInit = await window.googleScriptRunPromise('getGlobalInitData', 'full');
+                  if (fullInit && Array.isArray(fullInit.equipment)) {
+                    equipment = fullInit.equipment;
+                    if (typeof window.mergeProjectCacheData === 'function') {
+                      cache = window.mergeProjectCacheData(fullInit, 'full');
+                    } else {
+                      window.PROJECT_CACHE = window.PROJECT_CACHE || {};
+                      window.PROJECT_CACHE.equipment = fullInit.equipment || [];
+                      window.PROJECT_CACHE.assignedPhuongTien = fullInit.assignedPhuongTien || window.PROJECT_CACHE.assignedPhuongTien || [];
+                      window.PROJECT_CACHE.nhomPtList = fullInit.nhomPtList || window.PROJECT_CACHE.nhomPtList || [];
+                      if (Array.isArray(fullInit.damageTypes) && fullInit.damageTypes.length > 0) {
+                        window.PROJECT_CACHE.damageTypes = fullInit.damageTypes;
+                      }
+                      window.PROJECT_CACHE.prefixMap = fullInit.prefixMap || window.PROJECT_CACHE.prefixMap || {};
+                      sessionStorage.setItem('PROJECT_CACHE', JSON.stringify(window.PROJECT_CACHE));
+                      cache = window.PROJECT_CACHE;
+                    }
+                    debugLog('StartRepair.html: fallback full init loaded equipment=' + equipment.length);
+                  }
+                } catch (fullInitError) {
+                  debugLog('StartRepair.html: fallback getGlobalInitData(full) failed: ' + fullInitError.message, 'warn', 'startMessage');
+                }
+              }
+
+              allPhuongTien.splice(0, allPhuongTien.length, ...equipment.map(pt => ({
+                  maPt: String(pt.Ma_PT).trim(),
+                  tenPt: `${String(pt.Ma_PT).trim()} - ${String(pt.Ten_PT).trim()}`,
+                  nhomPt: String(pt.Nhom_PT).trim()
+              })));
+
+              let damageTypes = Array.isArray(cache.damageTypes) ? cache.damageTypes : [];
+              if (damageTypes.length === 0) {
+                debugLog("StartRepair.html: damageTypes cache empty, fallback getDamageTypeFilterData().");
+                try {
+                  const fallback = await window.googleScriptRunPromise('getDamageTypeFilterData');
+                  if (fallback && Array.isArray(fallback.allHuHong) && fallback.allHuHong.length > 0) {
+                    damageTypes = fallback.allHuHong;
+                    if (typeof window.mergeProjectCacheData === 'function') {
+                      cache = window.mergeProjectCacheData({
+                        damageTypes: damageTypes,
+                        prefixMap: fallback.phuongTienPrefixMap || (window.PROJECT_CACHE && window.PROJECT_CACHE.prefixMap) || {}
+                      }, 'lite');
+                    } else {
+                      window.PROJECT_CACHE.damageTypes = damageTypes;
+                      if (fallback.phuongTienPrefixMap) {
+                        window.PROJECT_CACHE.prefixMap = fallback.phuongTienPrefixMap;
+                      }
+                      sessionStorage.setItem('PROJECT_CACHE', JSON.stringify(window.PROJECT_CACHE));
+                      cache = window.PROJECT_CACHE;
+                    }
+                    debugLog('StartRepair.html: fallback damageTypes loaded: ' + damageTypes.length);
+                  }
+                } catch (fallbackError) {
+                  debugLog('StartRepair.html: fallback getDamageTypeFilterData failed: ' + fallbackError.message, 'warn', 'startMessage');
+                }
+              }
+
+              allHuHong.splice(0, allHuHong.length, ...damageTypes);
+              modalDamageTypeCache = {};
+              phuongTienPrefixMap = cache.prefixMap || {};
+              
+              let assignedPhuongTienList = Array.isArray(cache.assignedPhuongTien) ? cache.assignedPhuongTien : [];
+              if (isOperatorRole() && assignedPhuongTienList.length === 0) {
+                try {
+                  const operatorInitData = await window.googleScriptRunPromise('getInitialStartRepairData');
+                  if (operatorInitData && Array.isArray(operatorInitData.phuongTienList)) {
+                    assignedPhuongTienList = operatorInitData.phuongTienList.map(pt => ({
+                      maPt: String(pt.maPt).trim(),
+                      tenPt: String(pt.tenPt).trim(),
+                      nhomPt: String(pt.nhomPt).trim()
+                    }));
+                  }
+                } catch (operatorInitError) {
+                  debugLog('StartRepair.html: fallback getInitialStartRepairData for operator failed: ' + operatorInitError.message, 'warn', 'startMessage');
+                }
+              } else if (isOperatorRole()) {
+                debugLog(`StartRepair.html: using cached assignedPhuongTien for operator, count=${assignedPhuongTienList.length}`);
+              }
+              // Fallback an toàn: Manager luôn phải thấy toàn bộ PT.
+              // Không đổi nghiệp vụ phân quyền, chỉ xử lý trường hợp cache assignedPhuongTien tạm thời rỗng.
+              if (isManagerRole() && assignedPhuongTienList.length === 0) {
+                assignedPhuongTienList = allPhuongTien.slice();
+                debugLog(`StartRepair.html: fallback assignedPhuongTienList for Manager, count=${assignedPhuongTienList.length}`);
+              }
+
+              // T?NG H?P DANH S CH PT C?  ?NH V  T?M TH?I
+              const combinedPtList = window.getCombinedAssignedPts(assignedPhuongTienList);
+              updateSelectionHint(assignedPhuongTienList);
+              updateQuickMeta(assignedPhuongTienList);
+        
+              // 1. Populate Dropdown
+              populateDropdown(maPtSelect, combinedPtList, 'maPt', 'tenPt');
+              // 2. Trên điện thoại dùng select gốc để tránh auto-zoom của Select2
+              const useSelect2ForMaPt = typeof $.fn.select2 !== 'undefined' && !shouldUseNativeMaPtPicker();
+              if (typeof $.fn.select2 !== 'undefined' && $('#maPt').data('select2')) {
+                $('#maPt').select2('destroy');
+              }
+              if (useSelect2ForMaPt) {
+                $('#maPt').select2({ 
+                  width: '100%',
+                  dropdownCssClass: 'start-repair-ma-pt-dropdown',
+                  minimumInputLength: 0,
+                  matcher: function(params, data) {
+                      if ($.trim(params.term) === '') {
+                          return data;
+                      }
+                      const term = $.trim(params.term).toLowerCase();
+                      const text = data.text.toLowerCase();
+                      
+                      // Tìm kiếm bất kỳ đâu trong chuỗi (Mã PT - Tên PT)
+                      if (text.indexOf(term) > -1) {
+                          return data;
+                      }
+                      return null;
+                  }
+                });
+              }
+
+             // 3. Tự động chọn PT phù hợp cho người điều khiển
+             applyPreferredSelections(combinedPtList, assignedPhuongTienList);
+             if (!maPtSelect.value && isOperatorRole() && assignedPhuongTienList.length === 1) {
+               maPtSelect.value = combinedPtList[0].maPt;
+               if (typeof $.fn.select2 !== 'undefined') {
+                 $('#maPt').val(combinedPtList[0].maPt).trigger('change');
+               }
+               filterDamageTypes();
+             }
+        
+              // 4. Gán lại sự kiện onchange
+	              if (useSelect2ForMaPt) {
+	                $('#maPt').off('change.startRepair').on('change.startRepair', () => {
+	                  persistLastSelections();
+                      updateQuickMeta(assignedPhuongTienList);
+	                  filterDamageTypes();
+	                  checkAndHandleStatus(); 
+	                });
+                    $('#maPt').off('select2:select.startRepair').on('select2:select.startRepair', () => {
+                      persistLastSelections();
+                      updateQuickMeta(assignedPhuongTienList);
+                      filterDamageTypes();
+                      checkAndHandleStatus();
+                    });
+              } else {
+                  maPtSelect.onchange = () => {
+                  persistLastSelections();
+                  updateQuickMeta(assignedPhuongTienList);
+                  filterDamageTypes();
+                  checkAndHandleStatus(); 
+                };
+              }
+              // GÁN SỰ KIỆN CHO MULTI-SELECT MÃ HH
+              // Select2 cho nhomHHStart được khởi tạo trong filterDamageTypes() sau khi có options
+              nhomHHStartSelect.onchange = filterDamageTypesBySelectedGroup;
+	              $('#maHHRefStart').off('change.startRepair').on('change.startRepair', renderMoTaHHInputs);
+
+              // 5. KIỂM TRA TRẠNG THÁI CUỐI CÙNG (Chỉ khi có PT được chọn)
+              if (maPtSelect.value) {
+               filterDamageTypes();
+               checkAndHandleStatus(); 
+              } else {
+                filterDamageTypes(); 
+              } 
+        
+              // 6.Đặt ngày giờ và toggle
+              const now = new Date();
+              ngayGioBDInput.value = formatDateTimeLocal(now);
+              ngayGioBDInput.setAttribute('max', formatDateTimeLocal(now)); // THÊM RÀNG BUỘC CLIENT: Đặt thuộc tính max là ngày giờ hiện tại
+              syncRepairTypeOptionsByRole();
+              toggleRepairTypeFields();
+              updateQuickMeta(assignedPhuongTienList);
+
+            } catch (error) {
+              debugLog('StartRepair.html: Lỗi khi tải dữ liệu ban đầu từ server: ' + error.message, 'error', 'startMessage');
+              showMessage(startMessageDiv.id, 'Lỗi khi tải dữ liệu ban đầu: ' + error.message, 'error');
+            }
+        };  
+              
+        // Gán sự kiện onchange cho loaiSCSelect
+        loaiSCSelect.onchange = () => {
+            persistLastSelections();
+            syncRepairTypeOptionsByRole();
+            toggleRepairTypeFields();
+            updateQuickMeta();
+            checkAndHandleStatus(); 
+        };
+        // Gán event tự động tính số ngày khi thay đổi ngày KH
+        ngayKHBD_SCInput.onchange = calculatePlannedDuration;
+        ngayKH_KT_SCInput.onchange = calculatePlannedDuration;
+        // Khi đổi ngày BD thực tế, tính lại để cập nhật cảnh báo ràng buộc C
+        ngayGioBDInput.onchange = () => {
+            if (loaiSCSelect.value === 'Sửa chữa có kế hoạch') calculatePlannedDuration();
+        };
+        // Gán sự kiện click cho nút "Ghi nhận Bắt đầu"
+        submitStartRepairBtn.onclick = handleSubmitStartRepair;
+                       
+        // PHỤC HỒI: Gán sự kiện cho Modal Bổ sung
+        closeAdditionalModalBtn.onclick = (event) => {
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            resetAdditionalModal();
+        }; 
+        cancelAdditionalRepairBtn.onclick = resetAdditionalModal; 
+        modalNhomHhMoi.onchange = filterDamageTypesForModalGroup;
+        submitAdditionalRepairBtn.onclick = handleSubmitAdditionalRepair;
+        document.querySelectorAll('.operator-shortcut-btn[data-target-view]').forEach(button => {
+            button.addEventListener('click', () => {
+                const targetView = button.getAttribute('data-target-view');
+                if (!targetView) return;
+                if (typeof window.requestNavigate === 'function') {
+                    window.requestNavigate(targetView);
+                } else if (typeof window.navigateTo === 'function') {
+                    window.navigateTo(targetView);
+                }
+            });
+        });
+        // Tải dữ liệu ban đầu
+        syncRepairTypeOptionsByRole();
+        loadInitialData();
+        setTimeout(syncRepairTypeOptionsByRole, 300);
+        setTimeout(syncRepairTypeOptionsByRole, 1200);
+    }
+     registerViewInit('StartRepair', initStartRepairPage);
+</script>

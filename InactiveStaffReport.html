@@ -1,0 +1,263 @@
+<style>
+    /* === Header ngang với message === */
+    .page-header-wrapper {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 0;
+        margin-bottom: 12px;
+    }
+    .page-header-wrapper .section-header {
+        margin-bottom: 0 !important;
+        padding-bottom: 0 !important;
+        border-bottom: none !important;
+    }
+    .page-header-wrapper .message {
+        font-size: 12px;
+        font-style: italic;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        max-width: 320px;
+        margin: 0;
+    }
+    .page-header-wrapper .message.error   { color: #dc3545; background: none !important; border: none !important; padding: 0 !important; }
+    .page-header-wrapper .message.success { color: #198754; background: none !important; border: none !important; padding: 0 !important; }
+    .page-header-wrapper .message.warn    { color: #e67e00; background: none !important; border: none !important; padding: 0 !important; }
+    .page-header-wrapper .message.info    { color: #0d6efd; background: none !important; border: none !important; padding: 0 !important; }
+    .page-header-wrapper .message:empty   { display: none; }
+
+    /* === Khung Tóm tắt: chứa thẻ + ô tìm kiếm cùng hàng === */
+    .inactive-summary-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        margin-bottom: 14px;
+    }
+    .inactive-summary-card {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 6px 12px;
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+        box-sizing: border-box;
+        height: 32px;
+    }
+    .inactive-summary-card .label {
+        font-size: 11px;
+        font-weight: 700;
+        color: #1e293b;
+        margin: 0;
+    }
+    .inactive-summary-card .value {
+        font-size: 13.5px;
+        font-weight: 800;
+        margin: 0;
+    }
+    .inactive-summary-card.total       { border-left: 4px solid #334155; }
+    .inactive-summary-card.total .value     { color: #0f172a; }
+    .inactive-summary-card.resigned    { border-left: 4px solid #dc3545; }
+    .inactive-summary-card.resigned .value  { color: #dc3545; }
+    .inactive-summary-card.transferred { border-left: 4px solid #e67e00; }
+    .inactive-summary-card.transferred .value { color: #e67e00; }
+
+    .inactive-summary-search-slot {
+        flex: 1;
+        min-width: 140px;
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        height: 32px;
+    }
+    .inactive-summary-search-slot .dataTables_filter {
+        margin: 0 !important;
+        float: none !important;
+        width: auto !important;
+        display: flex !important;
+        align-items: center;
+        height: 32px;
+    }
+    .inactive-summary-search-slot .dataTables_filter label {
+        display: flex !important;
+        align-items: center;
+        gap: 6px;
+        margin: 0 !important;
+        font-size: 13px;
+        white-space: nowrap;
+        height: 32px;
+        float: none !important;
+    }
+    .inactive-summary-search-slot .dataTables_filter input {
+        height: 32px;
+        font-size: 13px;
+        box-sizing: border-box;
+        margin: 0 !important;
+        width: auto !important;
+    }
+
+    /* === Bảng kết quả: header teal đậm (đồng bộ Báo cáo SC kế hoạch) === */
+    #inactiveStaffTable {
+        border-collapse: separate;
+        border-spacing: 0;
+        border-radius: 10px;
+        overflow: hidden;
+        border: 1px solid #aee3e6;
+    }
+    #inactiveStaffTable thead th {
+        background-color: #0f7c82 !important;
+        background: #0f7c82 !important;
+        color: #ffffff !important;
+        font-weight: 700;
+        font-size: 12.5px;
+        border: none;
+        padding: 9px 12px;
+        white-space: nowrap;
+    }
+    #inactiveStaffTable tbody td {
+        padding: 8px 12px;
+        font-size: 13px;
+        vertical-align: middle;
+    }
+</style>
+
+<div class="container">
+    <div class="page-header-wrapper">
+        <h2 class="section-header mb-0">Nhân viên nghỉ việc / chuyển công tác</h2>
+        <div id="inactiveStaffMessage" class="message"></div>
+    </div>
+
+    <div id="inactiveStaffSummary"></div>
+    <div id="inactiveStaffList" class="table-responsive"></div>
+</div>
+
+<script>
+    function initInactiveStaffReportPage() {
+        const msg = document.getElementById('inactiveStaffMessage');
+        const summary = document.getElementById('inactiveStaffSummary');
+        const list = document.getElementById('inactiveStaffList');
+        let dataTableInstance = null;
+        const DATA_TABLE_VI_LANGUAGE = {
+            emptyTable: 'Không có dữ liệu trong bảng',
+            info: 'Hiển thị _START_ đến _END_ của _TOTAL_ mục',
+            infoEmpty: 'Hiển thị 0 đến 0 của 0 mục',
+            infoFiltered: '(lọc từ _MAX_ mục)',
+            lengthMenu: 'Hiển thị _MENU_ mục',
+            loadingRecords: 'Đang tải...',
+            processing: 'Đang xử lý...',
+            search: 'Tìm kiếm:',
+            zeroRecords: 'Không tìm thấy kết quả phù hợp',
+            paginate: { first: 'Đầu', last: 'Cuối', next: 'Sau', previous: 'Trước' }
+        };
+
+        const normalizeText = (value) => String(value || '')
+            .trim()
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/đ/g, 'd');
+
+        const escapeHtml = (value) => String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+
+        const renderSummary = (rows) => {
+            const items = rows || [];
+            const resigned = items.filter(row => normalizeText(row.Trang_Thai) === 'nghi viec').length;
+            const transferred = items.filter(row => normalizeText(row.Trang_Thai) === 'chuyen cong tac').length;
+            summary.innerHTML = `
+                <div class="inactive-summary-row">
+                    <div class="inactive-summary-card total">
+                        <span class="label">Tổng số:</span>
+                        <span class="value">${items.length}</span>
+                    </div>
+                    <div class="inactive-summary-card resigned">
+                        <span class="label">Nghỉ việc:</span>
+                        <span class="value">${resigned}</span>
+                    </div>
+                    <div class="inactive-summary-card transferred">
+                        <span class="label">Chuyển công tác:</span>
+                        <span class="value">${transferred}</span>
+                    </div>
+                    <div class="inactive-summary-search-slot" id="inactiveSearchSlot"></div>
+                </div>`;
+        };
+
+        const renderTable = (rows) => {
+            if (dataTableInstance) {
+                dataTableInstance.destroy();
+                dataTableInstance = null;
+            }
+            renderSummary(rows || []);
+            if (!rows || rows.length === 0) {
+                list.innerHTML = '<p style="font-size:12px; font-style:italic; color:#64748b; margin:8px 0;">Chưa có nhân viên nghỉ việc hoặc chuyển công tác.</p>';
+                return;
+            }
+            let html = '<table class="table table-striped table-bordered table-hover align-middle" id="inactiveStaffTable"><thead><tr>' +
+                '<th>STT</th><th>Mã NV</th><th>Tên NV</th><th>Vai trò</th><th>Chức danh</th><th>Trạng thái</th>' +
+                '</tr></thead><tbody>';
+            rows.forEach((row) => {
+                html += `<tr>
+                    <td></td>
+                    <td>${escapeHtml(row.Ma_NV)}</td>
+                    <td>${escapeHtml(row.Ten_NV)}</td>
+                    <td>${escapeHtml(row.Vai_Tro)}</td>
+                    <td>${escapeHtml(row.Chuc_Danh)}</td>
+                    <td><span class="badge bg-secondary">${escapeHtml(row.Trang_Thai)}</span></td>
+                </tr>`;
+            });
+            list.innerHTML = html + '</tbody></table>';
+            dataTableInstance = $('#inactiveStaffTable').DataTable({
+                paging: true,
+                searching: true,
+                ordering: true,
+                order: [],
+                info: true,
+                responsive: true,
+                pageLength: 10,
+                dom: '<"top"f>rt<"bottom"lip>',
+                columnDefs: [{ targets: 0, searchable: false, orderable: false }],
+                drawCallback: function() {
+                    const api = this.api();
+                    const pageInfo = api.page.info();
+                    api.column(0, { page: 'current' }).nodes().each((cell, index) => {
+                        cell.innerHTML = pageInfo.start + index + 1;
+                    });
+                },
+                language: DATA_TABLE_VI_LANGUAGE,
+                initComplete: function() {
+                    // Di chuyển ô tìm kiếm vào hàng Tóm tắt (cùng hàng với các thẻ)
+                    const searchSlot = document.getElementById('inactiveSearchSlot');
+                    if (searchSlot) {
+                        searchSlot.innerHTML = '';
+                        $('#inactiveStaffTable_filter').appendTo(searchSlot);
+                    }
+                }
+            });
+        };
+
+        const loadData = async () => {
+            window.setLoadingState(null, msg.id, true, '<i class="fas fa-spinner fa-spin me-2"></i> Đang tạo báo cáo...');
+            try {
+                const rows = await window.googleScriptRunPromise('getInactiveStaffReportData');
+                window.setLoadingState(null, msg.id, false);
+                showMessage(msg.id, '', '');
+                renderTable(rows);
+            } catch (error) {
+                window.setLoadingState(null, msg.id, false);
+                showMessage(msg.id, 'Lỗi khi tải báo cáo: ' + (error && error.message ? error.message : error), 'error');
+            }
+        };
+
+        loadData();
+    }
+    registerViewInit('InactiveStaffReport', initInactiveStaffReportPage);
+</script>

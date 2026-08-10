@@ -1,0 +1,383 @@
+<div class="container daily-modern-page">
+    <style>
+        .daily-modern-page .page-head { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:14px; }
+        .daily-modern-page .page-head .message { margin:0; flex:0 0 auto; margin-left:auto; font-size:12px; padding:5px 10px; }
+        .daily-modern-page .new-log-form-area { background:linear-gradient(145deg,#f8fffb 0%,#edf8f2 100%); border:1px solid #d4ecdf; border-top:4px solid #1f9d5a; border-radius:14px; padding:16px; box-shadow:0 8px 22px rgba(31,157,90,.08); }
+        .daily-modern-page #dailyWorkHistory { background:#fff; border:1px solid #dbe6f4; border-radius:14px; padding:12px; box-shadow:0 6px 18px rgba(15,23,42,.06); }
+    </style>
+    <div class="page-head">
+        <h2 class="section-header mb-0">Cập nhật các công việc SC-KH hàng ngày</h2>
+        <div id="dailyLogMessage" class="message"></div>
+    </div>
+    
+    <!-- THAY ĐỔI CỐT LÕI 1: Bố cục 2 cột cho Form Thêm mới -->
+    <div class="new-log-form-area mb-5">
+        <h3 class="mb-3">Ghi nhận Công việc mới</h3>
+        
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label for="maNkDailyLog" class="form-label">Mã Nhật ký Sửa chữa (Kế hoạch):</label>
+                <select id="maNkDailyLog" class="form-select"></select>
+            </div>
+            <div class="col-md-6">
+                <label for="ngayGhiNhanDailyLog" class="form-label">Ngày ghi nhận Công việc:</label>
+                <input type="date" id="ngayGhiNhanDailyLog" class="form-control" required>
+            </div>
+        </div>
+        
+        <div id="dailyLogRepairDetails" class="alert alert-secondary mb-3" style="font-style: italic; display: none;">
+            <!-- Chi tiết sửa chữa sẽ được hiển thị ở đây -->
+            <div class="row">
+              <div class="col-md-6">
+                 <p class="mb-1"><strong>Phương tiện:</strong> <span id="detailsPtMa"></span></p>
+              </div>
+             <div class="col-md-6">
+                <p class="mb-1"><strong>Ngày BĐ SC:</strong> <span id="detailsNgayBD"></span></p>
+             </div>
+           </div>
+           <p class="mb-0"><strong>Mô tả HH ban đầu:</strong> <span id="detailsMoTaHH"></span></p>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label for="moTaCongViec" class="form-label">Mô tả Công việc đã làm trong ngày:</label>
+                <textarea id="moTaCongViec" rows="3" class="form-control" required></textarea>
+            </div>
+            <div class="col-md-6">
+                <label for="ghiChuDailyLog" class="form-label">Ghi chú (tùy chọn):</label>
+                <textarea id="ghiChuDailyLog" rows="3" class="form-control"></textarea>
+            </div>
+        </div>
+
+        <button class="btn btn-success" id="submitDailyRepairWorkBtn"><i class="fas fa-save me-2"></i> Ghi nhận Công việc</button>
+        
+    </div>
+
+    <h3 class="mt-5">Lịch sử Công việc đã ghi nhận</h3>
+    <div id="dailyWorkHistory" class="table-responsive">
+        <!-- Lịch sử công việc sẽ được tải ở đây -->
+    </div>
+</div>
+
+<!-- HTML cho Modal Chỉnh sửa Công việc -->
+<div id="editWorkLogModal" class="modal hidden">
+    <div class="modal-content" style="max-width: 500px;">
+        <span class="close-button" id="closeEditWorkLogModalBtn">&times;</span>
+        <h3 class="mb-3">Chỉnh sửa Công việc: <span id="editWorkLogMaLsCv"></span></h3>
+        
+        <div id="editWorkLogMessage" class="message"></div>
+
+        <div class="mb-3">
+            <label for="editWorkLogNgay" class="form-label">Ngày ghi nhận:</label>
+            <input type="date" id="editWorkLogNgay" class="form-control" required>
+        </div>
+        <div class="mb-3">
+            <label for="editWorkLogMoTa" class="form-label">Mô tả Công việc:</label>
+            <textarea id="editWorkLogMoTa" rows="3" class="form-control" required></textarea>
+        </div>
+        <div class="mb-3">
+            <label for="editWorkLogGhiChu" class="form-label">Ghi chú:</label>
+            <textarea id="editWorkLogGhiChu" rows="2" class="form-control"></textarea>
+        </div>
+
+        <div class="modal-buttons d-flex justify-content-end gap-2">
+            <button class="btn btn-primary" id="submitEditWorkLogBtn"><i class="fas fa-sync-alt me-2"></i> Cập nhật</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function initDailyRepairLogPage() {
+        debugLog("initDailyRepairLogPage: Initializing Daily Repair Log page.");
+
+        let currentPlannedActiveRepairs = [];
+        let allPhuongTien = []; 
+
+        const maNkDailyLogSelect = document.getElementById('maNkDailyLog');
+        const ngayGhiNhanDailyLogInput = document.getElementById('ngayGhiNhanDailyLog');
+        const dailyLogRepairDetailsDiv = document.getElementById('dailyLogRepairDetails');
+        const moTaCongViecTextarea = document.getElementById('moTaCongViec');
+        const ghiChuDailyLogTextarea = document.getElementById('ghiChuDailyLog');
+        const dailyLogMessageDiv = document.getElementById('dailyLogMessage');
+        const dailyWorkHistoryDiv = document.getElementById('dailyWorkHistory');
+        const submitDailyRepairWorkBtn = document.getElementById('submitDailyRepairWorkBtn');
+
+        // THAY ĐỔI CỐT LÕI 2: Khai báo DOM Modal Chỉnh sửa
+        const editWorkLogModal = document.getElementById('editWorkLogModal');
+        const editWorkLogMaLsCvSpan = document.getElementById('editWorkLogMaLsCv');
+        const editWorkLogNgayInput = document.getElementById('editWorkLogNgay');
+        const editWorkLogMoTaTextarea = document.getElementById('editWorkLogMoTa');
+        const editWorkLogGhiChuTextarea = document.getElementById('editWorkLogGhiChu');
+        const editWorkLogMessageDiv = document.getElementById('editWorkLogMessage');
+        const submitEditWorkLogBtn = document.getElementById('submitEditWorkLogBtn');
+        const closeEditWorkLogModalBtn = document.getElementById('closeEditWorkLogModalBtn');
+
+        // THAY ĐỔI CỐT LÕI 4: Khai báo DOM mới
+        const detailsPtMaSpan = document.getElementById('detailsPtMa');
+        const detailsNgayBDSpan = document.getElementById('detailsNgayBD');
+        const detailsMoTaHHSpan = document.getElementById('detailsMoTaHH'); // Cần khai báo lại
+    
+        let currentWorkLogData = []; // Biến lưu trữ dữ liệu lịch sử công việc
+        window.currentRepairNgayBD = null;
+
+        ngayGhiNhanDailyLogInput.value = new Date().toISOString().split('T')[0];
+
+        const loadDailyWorkHistory = async (maNk) => { 
+            debugLog(`DailyRepairLog.html: loadDailyWorkHistory called for Ma_NK: ${maNk}`);
+            dailyWorkHistoryDiv.innerHTML = '';
+            if (!maNk) {
+                dailyWorkHistoryDiv.innerHTML = '<div class="alert alert-info">Vui lòng chọn Mã Nhật ký Sửa chữa để xem lịch sử công việc.</div>';
+                return;
+            }
+
+            try {
+                const historyData = await window.googleScriptRunPromise('getDailyRepairWork', maNk);
+                currentWorkLogData = historyData || []; // ĐẢM BẢO LÀ MẢNG
+                debugLog("DailyRepairLog.html: Daily work history received: " + JSON.stringify(currentWorkLogData));
+                if (currentWorkLogData && currentWorkLogData.length > 0) {
+                        let tableHtml = '<table class="table table-striped table-bordered table-hover align-middle"><thead><tr>' +
+                            '<th>Ngày ghi nhận</th><th>Người ghi nhận</th><th>Mô tả Công việc</th><th>Ghi chú</th><th>Hành động</th>' +
+                            '</tr></thead><tbody>';
+                        historyData.forEach(row => {
+                            const maLsCv = String(row.Ma_LS_CV).trim();
+                            tableHtml += `<tr data-mals-cv="${maLsCv}">
+                                <td>${formatDisplayDate(row.Ngay_Ghi_Nhan)}</td>
+                                <td>${row.Nguoi_Ghi_Nhan_Ref}</td>
+                                <td>${row.Mo_Ta_Cong_Viec}</td>
+                                <td>${row.Ghi_Chu || ''}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-primary edit-worklog-btn" data-mals-cv="${maLsCv}">Sửa</button>
+                                    <button class="btn btn-sm btn-danger delete-worklog-btn" data-mals-cv="${maLsCv}">Xóa</button>
+                                 </td>
+                            </tr>`;
+                         });
+                            
+                        tableHtml += '</tbody></table>';
+                        dailyWorkHistoryDiv.innerHTML = tableHtml;
+                        // GÁN SỰ KIỆN CHO NÚT SỬA/XÓA
+                        document.querySelectorAll('.edit-worklog-btn').forEach(btn => {
+                            btn.onclick = () => openEditWorkLogModal(btn.dataset.malsCv);
+                        });
+                        document.querySelectorAll('.delete-worklog-btn').forEach(btn => {
+                            btn.onclick = () => deleteWorkLog(btn.dataset.malsCv);
+                        });
+                    } else {
+                        dailyWorkHistoryDiv.innerHTML = '<div class="alert alert-info">Chưa có công việc nào được ghi nhận cho nhật ký này.</div>';
+                }
+            } catch (error) {
+                debugLog('DailyRepairLog.html: Lỗi khi tải lịch sử công việc: ' + error.message, 'error', dailyLogMessageDiv.id);
+                showMessage(dailyLogMessageDiv.id, 'Lỗi khi tải lịch sử công việc: ' + error.message, 'error');
+            }
+        };
+
+        const loadDailyLogRepairDetails = () => {
+            debugLog("DailyRepairLog.html: loadDailyLogRepairDetails called.");
+            const maNk = maNkDailyLogSelect.value;
+            dailyLogRepairDetailsDiv.style.display = 'none'; 
+            window.currentRepairNgayBD = null; // Reset
+            if (maNk) {
+                const repair = currentPlannedActiveRepairs.find(r => String(r.maNk).trim() === String(maNk).trim());
+                if (repair) {
+                    const ptDetail = allPhuongTien.find(pt => pt.maPt === repair.maPt);
+                    const tenPt = ptDetail ? ptDetail.tenPt : repair.maPt;
+
+                    window.currentRepairNgayBD = repair.ngayGioBD; 
+
+                    dailyLogRepairDetailsDiv.style.display = 'block'; 
+
+                    let ptDisplay = repair.maPt;
+                    if (tenPt && tenPt !== repair.maPt) {
+                       ptDisplay = `${repair.maPt} (${tenPt})`;
+                     }
+                
+                    // THAY ĐỔI CỐT LÕI 6: Cập nhật hiển thị
+                    detailsPtMaSpan.textContent = ptDisplay; 
+                    detailsNgayBDSpan.textContent = formatDisplayDateTime(repair.ngayGioBD);
+                    detailsMoTaHHSpan.textContent = repair.moTaHH;
+                 }
+            } else {
+                dailyLogRepairDetailsDiv.style.display = 'none'; // Ẩn nếu không chọn gì
+                window.currentRepairNgayBD = null;
+            }
+        };
+
+        const loadDailyLogInitialData = async () => { // CHUYỂN THÀNH ASYNC
+            debugLog("DailyRepairLog.html: loadDailyLogInitialData called.");
+            try {
+                // Đặt trạng thái tải
+                dailyLogMessageDiv.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Đang tải danh sách công việc...';
+                dailyLogMessageDiv.className = 'message info';
+
+                const cachedEquipment = (window.PROJECT_CACHE && Array.isArray(window.PROJECT_CACHE.equipment))
+                    ? window.PROJECT_CACHE.equipment
+                    : [];
+                const plannedActivePromise = window.googleScriptRunPromise('getPlannedActiveRepairsForDailyLog');
+                const equipmentPromise = cachedEquipment.length > 0
+                    ? Promise.resolve(cachedEquipment)
+                    : window.googleScriptRunPromise('getEquipmentList');
+                const [data, ptData] = await Promise.all([plannedActivePromise, equipmentPromise]);
+                const len = (data && data.length) || 0;
+                debugLog("DailyRepairLog.html: Data received for Daily Repair Log count: " + len);
+                
+                const safeData = data || [];
+                currentPlannedActiveRepairs.splice(0, currentPlannedActiveRepairs.length, ...safeData);
+
+                try {                     
+                    allPhuongTien.splice(0, allPhuongTien.length, ...(ptData || []));
+
+                    if (len === 0) {
+                        showMessage(dailyLogMessageDiv.id, 'Không tìm thấy phiếu sửa chữa có kế hoạch nào đang ở trạng thái "Đang Sửa Chữa".', 'info');
+                    } else {
+                        dailyLogMessageDiv.innerHTML = ''; // Xóa thông báo tải nếu có dữ liệu
+                        dailyLogMessageDiv.className = 'message';
+                    }
+
+                    populateDropdown(maNkDailyLogSelect, currentPlannedActiveRepairs, 'maNk', 'displayText');
+                    
+                    loadDailyLogRepairDetails();
+                    loadDailyWorkHistory(maNkDailyLogSelect.value);
+                    
+                } catch (error) {
+                    debugLog('DailyRepairLog.html: Lỗi khi tải danh sách phương tiện: ' + error.message, 'error', dailyLogMessageDiv.id);
+                    showMessage(dailyLogMessageDiv.id, 'Lỗi khi tải danh sách phương tiện: ' + error.message, 'error');
+                }
+            } catch (error) {
+                debugLog('DailyRepairLog.html: Lỗi khi tải dữ liệu ban đầu từ server: ' + error.message, 'error', dailyLogMessageDiv.id);
+                showMessage(dailyLogMessageDiv.id, 'Lỗi khi tải dữ liệu ban đầu: ' + error.message, 'error');
+            }
+        };
+
+
+        const handleSubmitDailyRepairWork = async () => {
+            debugLog("DailyRepairLog.html: handleSubmitDailyRepairWork called.");
+
+            const maNk = maNkDailyLogSelect.value;
+            const ngayGhiNhan = ngayGhiNhanDailyLogInput.value;
+            const moTaCongViec = moTaCongViecTextarea.value;
+            const ghiChu = ghiChuDailyLogTextarea.value;
+            const ngayGhiNhanDate = new Date(ngayGhiNhan);
+           // const ngayBDDate = new Date(window.currentRepairNgayBD);
+
+            if (!maNk) { showMessage(dailyLogMessageDiv.id, 'Vui lòng chọn Mã Nhật ký Sửa chữa.', 'error'); return; }
+            if (!ngayGhiNhan) { showMessage(dailyLogMessageDiv.id, 'Vui lòng chọn Ngày ghi nhận Công việc.', 'error'); return; }
+            if (!moTaCongViec || !moTaCongViec.trim()) { showMessage(dailyLogMessageDiv.id, 'Vui lòng điền Mô tả Công việc đã làm trong ngày.', 'error'); return; }
+            if (window.currentRepairNgayBD) {
+                const ngayBDDate = new Date(window.currentRepairNgayBD);
+
+                // THAY ĐỔI CỐT LÕI 2: Đặt giờ về 00:00:00 để so sánh ngày chính xác
+                ngayGhiNhanDate.setHours(0, 0, 0, 0);
+                ngayBDDate.setHours(0, 0, 0, 0);
+                // RÀNG BUỘC NGÀY
+                if (ngayGhiNhanDate < ngayBDDate) {
+                    showMessage(dailyLogMessageDiv.id, 'Lỗi: Ngày ghi nhận Công việc không thể trước Ngày Bắt đầu Sửa chữa.', 'error'); 
+                    return;
+                }
+            }
+            const dailyWorkData = {
+                maNk: maNk,
+                ngayGhiNhan: ngayGhiNhan,
+                moTaCongViec: moTaCongViec.trim(),
+                ghiChu: ghiChu.trim()
+            };
+            window.setLoadingState(submitDailyRepairWorkBtn.id, dailyLogMessageDiv.id, true, '<i class="fas fa-spinner fa-spin me-2"></i> Đang ghi nhận công việc hàng ngày...');
+
+             try {
+                const response = await window.googleScriptRunPromise('submitDailyRepairWork', dailyWorkData); // SỬ DỤNG AWAIT
+                
+                window.setLoadingState(submitDailyRepairWorkBtn.id, dailyLogMessageDiv.id, false);
+                dailyLogMessageDiv.innerHTML = ''; 
+                
+                debugLog("DailyRepairLog.html: handleSubmitDailyRepairWork success: " + JSON.stringify(response));
+                if (response.success) {
+                    showMessage(dailyLogMessageDiv.id, response.message, 'success');
+                    setTimeout(() => showMessage(dailyLogMessageDiv.id, '', ''), 3500);
+                    moTaCongViecTextarea.value = '';
+                    ghiChuDailyLogTextarea.value = '';
+                    loadDailyWorkHistory(maNk);
+                } else {
+                    showMessage(dailyLogMessageDiv.id, response.message, 'error');
+                }
+            } catch (error) {
+                window.setLoadingState(submitDailyRepairWorkBtn.id, dailyLogMessageDiv.id, false);
+                dailyLogMessageDiv.innerHTML = ''; 
+                
+                debugLog('DailyRepairLog.html: Lỗi khi ghi nhận công việc hàng ngày: ' + error.message, 'error', dailyLogMessageDiv.id);
+                showMessage(dailyLogMessageDiv.id, 'Lỗi khi ghi nhận công việc hàng ngày: ' + error.message, 'error');
+            }
+        };
+         const openEditWorkLogModal = (maLsCv) => {
+        const log = currentWorkLogData.find(r => String(r.Ma_LS_CV).trim() === maLsCv);
+        if (!log) return;
+        
+        editWorkLogMaLsCvSpan.textContent = maLsCv;
+        editWorkLogNgayInput.value = new Date(log.Ngay_Ghi_Nhan).toISOString().split('T')[0];
+        editWorkLogMoTaTextarea.value = log.Mo_Ta_Cong_Viec;
+        editWorkLogGhiChuTextarea.value = log.Ghi_Chu || '';
+        editWorkLogMessageDiv.innerHTML = '';
+        
+        editWorkLogModal.classList.remove('hidden');
+    };
+
+    // THAY ĐỔI CỐT LÕI 4: Hàm xử lý Cập nhật
+    const handleSubmitEditWorkLog = async () => {
+        const maLsCv = editWorkLogMaLsCvSpan.textContent;
+        const ngayGhiNhan = editWorkLogNgayInput.value;
+        const moTaCongViec = editWorkLogMoTaTextarea.value;
+        const ghiChu = editWorkLogGhiChuTextarea.value;
+        
+        if (!ngayGhiNhan || !moTaCongViec.trim()) {
+            showMessage(editWorkLogMessageDiv.id, 'Vui lòng điền đầy đủ Ngày và Mô tả Công việc.', 'error');
+            return;
+        }
+        
+        window.setLoadingState(submitEditWorkLogBtn.id, editWorkLogMessageDiv.id, true, 'Đang cập nhật...');
+        
+        try {
+            const response = await window.googleScriptRunPromise('updateWorkLog', maLsCv, ngayGhiNhan, moTaCongViec.trim(), ghiChu.trim());
+            
+            window.setLoadingState(submitEditWorkLogBtn.id, editWorkLogMessageDiv.id, false);
+            showMessage(editWorkLogMessageDiv.id, response.message, response.success ? 'success' : 'error');
+            
+            if (response.success) {
+                editWorkLogModal.classList.add('hidden');
+                loadDailyWorkHistory(maNkDailyLogSelect.value);
+            }
+        } catch (e) {
+            window.setLoadingState(submitEditWorkLogBtn.id, editWorkLogMessageDiv.id, false);
+            showMessage(editWorkLogMessageDiv.id, 'Lỗi cập nhật: ' + e.message, 'error');
+        }
+    };
+
+    // THAY ĐỔI CỐT LÕI 5: Hàm xử lý Xóa
+    const deleteWorkLog = async (maLsCv) => {
+       // if (!confirm(`Bạn có chắc chắn muốn xóa Công việc ${maLsCv} không?`)) return;
+        
+        showMessage(dailyLogMessageDiv.id, `<i class="fas fa-spinner fa-spin me-2"></i> Đang xóa Công việc ${maLsCv}...`, 'info');
+        
+        try {
+            const response = await window.googleScriptRunPromise('deleteWorkLog', maLsCv);
+            
+            showMessage(dailyLogMessageDiv.id, response.message, response.success ? 'success' : 'error');
+            if (response.success) {
+                setTimeout(() => showMessage(dailyLogMessageDiv.id, '', ''), 3500);
+                loadDailyWorkHistory(maNkDailyLogSelect.value);
+            }
+        } catch (e) {
+            showMessage(dailyLogMessageDiv.id, 'Lỗi xóa: ' + e.message, 'error');
+        }
+    };
+        
+        maNkDailyLogSelect.onchange = () => {
+            loadDailyLogRepairDetails();
+            loadDailyWorkHistory(maNkDailyLogSelect.value);
+        };
+        submitDailyRepairWorkBtn.onclick = handleSubmitDailyRepairWork;
+        // GÁN SỰ KIỆN CHO MODAL CHỈNH SỬA
+        closeEditWorkLogModalBtn.onclick = () => editWorkLogModal.classList.add('hidden');
+        submitEditWorkLogBtn.onclick = handleSubmitEditWorkLog;
+
+        loadDailyLogInitialData();
+    }
+
+    registerViewInit('DailyRepairLog', initDailyRepairLogPage);
+</script>

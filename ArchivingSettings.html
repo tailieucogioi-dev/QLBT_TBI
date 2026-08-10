@@ -1,0 +1,206 @@
+<div class="container mt-4">
+    <div class="header-wrapper">
+        <h2 class="section-header top-header mb-0">Thiết lập Lưu trữ & Bảo trì Hệ thống</h2>
+        <div id="archiveMessage" class="message-inline header-alert-wrapper"></div>
+    </div>
+
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0"><i class="fas fa-archive me-2"></i> Tự động lưu trữ (Scheduled Archiving)</h5>
+        </div>
+        <div class="card-body">
+            <p>Hệ thống tự động chuyển dữ liệu từ năm trước sang các sheet lưu trữ tương ứng để tối ưu hiệu năng file chính.</p>
+            <div class="alert alert-info py-2">
+                <strong>Chu kỳ hoạt động:</strong> 01:00 AM Chủ Nhật hàng tuần.
+            </div>
+            <button class="btn btn-outline-primary" id="setupTriggerBtn">
+                <i class="fas fa-clock me-2"></i> Thiết lập / Cập nhật Trigger
+            </button>
+        </div>
+    </div>
+
+    <!-- Hạng mục B: Deep Archive -->
+    <div class="card mb-4 shadow-sm border-info">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0"><i class="fas fa-server me-2"></i> Tier 2: Giải pháp "Deep Archive" (Kho lưu trữ ngoại vi)</h5>
+        </div>
+        <div class="card-body">
+            <p class="small text-muted">Dữ liệu cũ hơn 3 năm sẽ được tự động chuyển sang một file Spreadsheet độc lập để giữ file chính luôn nhẹ và chạy nhanh nhất.</p>
+            
+            <div class="row align-items-end g-2">
+                <div class="col-md-8">
+                    <label class="form-label small fw-bold">ID Spreadsheet Kho lưu trữ (Deep Archive ID):</label>
+                    <input type="text" class="form-control form-control-sm" id="deepArchiveIdInput" placeholder="Nhập ID Spreadsheet (chuỗi ký tự dài trên URL)">
+                </div>
+                <div class="col-md-4">
+                    <button class="btn btn-info btn-sm text-white w-100" id="saveDeepConfigBtn">
+                        <i class="fas fa-save me-1"></i> Lưu & Kết nối
+                    </button>
+                </div>
+            </div>
+            <div id="deepStatusLabel" class="mt-2 small text-muted">
+                <span id="deepConnStatus"><i class="fas fa-circle-notch fa-spin me-1"></i> Đang kiểm tra kết nối...</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-4 shadow-sm border-warning">
+        <div class="card-header bg-warning text-dark">
+            <h5 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i> Thao tác Thủ công (Admin Only)</h5>
+        </div>
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-md-3">
+                    <select class="form-select form-select-sm" id="archiveYearSelect">
+                        <!-- Sẽ được điền bằng JS -->
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select class="form-select form-select-sm" id="archiveMonthSelect">
+                        <option value="">Cả năm</option>
+                        <option value="1">Tháng 1</option>
+                        <option value="2">Tháng 2</option>
+                        <option value="3">Tháng 3</option>
+                        <option value="4">Tháng 4</option>
+                        <option value="5">Tháng 5</option>
+                        <option value="6">Tháng 6</option>
+                        <option value="7">Tháng 7</option>
+                        <option value="8">Tháng 8</option>
+                        <option value="9">Tháng 9</option>
+                        <option value="10">Tháng 10</option>
+                        <option value="11">Tháng 11</option>
+                        <option value="12">Tháng 12</option>
+                    </select>
+                </div>
+                <div class="col-md-2 text-end">
+                    <button class="btn btn-warning btn-sm" id="runArchiveNowBtn">
+                        <i class="fas fa-play me-2"></i> Chạy Lưu trữ Ngay
+                    </button>
+                </div>
+            </div>
+            <hr>
+            <div class="row align-items-center mt-3">
+                <div class="col-md-8">
+                    <h6>Xóa Cache Tĩnh</h6>
+                    <p class="text-muted small mb-0">Xóa cache dịch vụ cho các danh mục (PT, NV, Hư hỏng) để cập nhật dữ liệu mới nhất.</p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <button class="btn btn-secondary" id="clearStaticCacheBtn">
+                        <i class="fas fa-sync me-2"></i> Xóa Cache
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function initArchivingSettingsPage() {
+        const archiveMessage = document.getElementById('archiveMessage');
+        const setupTriggerBtn = document.getElementById('setupTriggerBtn');
+        const clearStaticCacheBtn = document.getElementById('clearStaticCacheBtn');
+        const archiveYearSelect = document.getElementById('archiveYearSelect');
+        const archiveMonthSelect = document.getElementById('archiveMonthSelect');
+        
+        const deepArchiveIdInput = document.getElementById('deepArchiveIdInput');
+        const saveDeepConfigBtn = document.getElementById('saveDeepConfigBtn');
+        const deepConnStatus = document.getElementById('deepConnStatus');
+        const runArchiveNowBtn = document.getElementById('runArchiveNowBtn'); // Khai báo bị thiếu trước đây
+
+        // Điền danh sách năm vào select (Năm hiện tại và 5 năm trước)
+        const currentYear = new Date().getFullYear();
+        for (let i = 0; i < 6; i++) {
+            const year = currentYear - i;
+            const option = document.createElement('option');
+            option.value = year;
+            option.text = 'Năm ' + year;
+            archiveYearSelect.appendChild(option);
+        }
+        // Mặc định chọn năm trước đó
+        archiveYearSelect.value = currentYear - 1;
+
+        // Lấy cấu hình Deep Archive hiện tại
+        const loadDeepConfig = async () => {
+            try {
+                const config = await window.googleScriptRunPromise('getDeepArchiveConfig');
+                deepArchiveIdInput.value = config.id;
+                if (config.id) {
+                    deepConnStatus.innerHTML = `<span class="text-success"><i class="fas fa-check-circle me-1"></i> Đã cấu hình (Dữ liệu > ${config.threshold} năm sẽ được đẩy ra ngoài)</span>`;
+                } else {
+                    deepConnStatus.innerHTML = `<span class="text-warning"><i class="fas fa-exclamation-circle me-1"></i> Chưa cấu hình (Dữ liệu vẫn đang lưu tại file chính)</span>`;
+                }
+            } catch (e) {
+                deepConnStatus.innerHTML = `<span class="text-danger">Lỗi tải cấu hình: ${e.message}</span>`;
+            }
+        };
+        loadDeepConfig();
+
+        saveDeepConfigBtn.onclick = async () => {
+            const id = deepArchiveIdInput.value;
+            window.setLoadingState(saveDeepConfigBtn.id, archiveMessage.id, true, 'Đang kiểm tra kết nối...');
+            try {
+                const res = await window.googleScriptRunPromise('saveDeepArchiveConfig', id);
+                window.setLoadingState(saveDeepConfigBtn.id, archiveMessage.id, false);
+                showMessage(archiveMessage.id, res.message, res.success ? 'success' : 'error');
+                loadDeepConfig();
+            } catch (e) {
+                window.setLoadingState(saveDeepConfigBtn.id, archiveMessage.id, false);
+                showMessage(archiveMessage.id, 'Lỗi: ' + e.message, 'error');
+            }
+        };
+
+        setupTriggerBtn.onclick = async () => {
+            if (!confirm('Bạn có muốn thiết lập Trigger tự động lưu trữ vào 1:00 AM Chủ Nhật hàng tuần không?')) return;
+            window.setLoadingState(setupTriggerBtn.id, archiveMessage.id, true, 'Đang thiết lập...');
+            try {
+                const res = await window.googleScriptRunPromise('setupArchivingTrigger');
+                window.setLoadingState(setupTriggerBtn.id, archiveMessage.id, false);
+                showMessage(archiveMessage.id, res.message, res.success ? 'success' : 'error');
+            } catch (e) {
+                window.setLoadingState(setupTriggerBtn.id, archiveMessage.id, false);
+                showMessage(archiveMessage.id, 'Lỗi: ' + e.message, 'error');
+            }
+        };
+
+        runArchiveNowBtn.onclick = async () => {
+            const selectedYear = archiveYearSelect.value;
+            const selectedMonth = archiveMonthSelect.value;
+            let confirmMsg = `CẢNH BÁO: Việc lưu trữ dữ liệu năm ${selectedYear} có thể mất vài phút. Bạn có chắc chắn muốn chạy ngay không?`;
+            if (selectedMonth) {
+                confirmMsg = `CẢNH BÁO: Việc lưu trữ dữ liệu Tháng ${selectedMonth}/${selectedYear} có thể mất vài phút. Bạn có chắc chắn muốn chạy ngay không?`;
+            }
+            
+            if (!confirm(confirmMsg)) return;
+            
+            const loadingMsg = selectedMonth ? `Đang thực hiện lưu trữ Tháng ${selectedMonth}/${selectedYear}...` : `Đang thực hiện lưu trữ năm ${selectedYear}...`;
+            window.setLoadingState(runArchiveNowBtn.id, archiveMessage.id, true, loadingMsg);
+            try {
+                // Gọi hàm API an toàn archiveSpecificYear
+                const res = await window.googleScriptRunPromise('archiveSpecificYear', selectedYear, selectedMonth);
+                window.setLoadingState(runArchiveNowBtn.id, archiveMessage.id, false);
+                showMessage(archiveMessage.id, res.message, res.success ? 'success' : 'error');
+            } catch (e) {
+                window.setLoadingState(runArchiveNowBtn.id, archiveMessage.id, false);
+                let errorMsg = 'Lỗi: ' + e.message;
+                if (e.message.includes('ScriptApp.getProjectTriggers')) {
+                    errorMsg = 'Lỗi quyền truy cập: Bạn cần cấp quyền cho script quản lý Trigger. Hãy chạy hàm "setupArchivingTrigger" trong trình chỉnh sửa Apps Script một lần.';
+                }
+                showMessage(archiveMessage.id, errorMsg, 'error');
+            }
+        };
+
+        clearStaticCacheBtn.onclick = async () => {
+            window.setLoadingState(clearStaticCacheBtn.id, archiveMessage.id, true, 'Đang xóa cache...');
+            try {
+                const res = await window.googleScriptRunPromise('clearStaticCache');
+                window.setLoadingState(clearStaticCacheBtn.id, archiveMessage.id, false);
+                showMessage(archiveMessage.id, res.message, 'success');
+            } catch (e) {
+                window.setLoadingState(clearStaticCacheBtn.id, archiveMessage.id, false);
+                showMessage(archiveMessage.id, 'Lỗi: ' + e.message, 'error');
+            }
+        };
+    }
+
+    registerViewInit('ArchivingSettings', initArchivingSettingsPage);
+</script>

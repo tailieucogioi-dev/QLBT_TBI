@@ -1,0 +1,1202 @@
+<style>
+    /* === Thu hẹp khoảng cách phía trên tiêu đề === */
+    #breakdownReportRoot.container {
+        margin-top: 0 !important;
+        padding-top: 0 !important;
+    }
+
+    /* === Header ngang với message === */
+    .page-header-wrapper {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 0;
+        margin-bottom: 12px;
+    }
+    .page-header-wrapper .section-header {
+        margin-bottom: 0 !important;
+        padding-bottom: 0 !important;
+        border-bottom: none !important;
+    }
+    .page-header-msg-group {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    .page-header-wrapper .message {
+        font-size: 12px;
+        font-style: italic;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        max-width: 320px;
+        margin: 0;
+    }
+    .page-header-wrapper .message.error   { color: #dc3545; background: none !important; border: none !important; padding: 0 !important; }
+    .page-header-wrapper .message.success { color: #198754; background: none !important; border: none !important; padding: 0 !important; }
+    .page-header-wrapper .message.warn    { color: #e67e00; background: none !important; border: none !important; padding: 0 !important; }
+    .page-header-wrapper .message.info    { color: #0d6efd; background: none !important; border: none !important; padding: 0 !important; }
+    .page-header-wrapper .message:empty   { display: none; }
+
+    /* === Khung bộ lọc: nền xanh dương nhạt để phân biệt với thẻ/bảng (xám) === */
+    #breakdownFilterArea {
+        background-color: #eaf2fe;
+        border: 1px solid #bcd6fb;
+        border-radius: 10px;
+        padding: 12px 14px;
+        margin-bottom: 14px;
+    }
+    #breakdownFilterArea .form-label {
+        font-size: 12px;
+        font-weight: 700;
+        color: #1d4ed8;
+        margin-bottom: 4px;
+    }
+    #breakdownFilterArea .form-control,
+    #breakdownFilterArea .form-select {
+        height: 34px;
+        font-size: 13px;
+        background-color: #ffffff;
+        border: 1px solid #93b8f5;
+    }
+    #breakdownFilterArea .filter-actions-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 10px;
+    }
+    #breakdownFilterArea .filter-actions-row .btn {
+        height: 34px;
+        font-size: 13px;
+        padding: 0 14px;
+        white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        width: auto;
+    }
+    #breakdownFilterArea .filter-search-slot {
+        flex: 1;
+        min-width: 160px;
+        display: flex;
+        justify-content: flex-end;
+    }
+    #breakdownFilterArea .filter-search-slot .dataTables_filter {
+        margin: 0 !important;
+    }
+    #breakdownFilterArea .filter-search-slot .dataTables_filter input {
+        height: 34px;
+        font-size: 13px;
+    }
+
+    /* === Thẻ tóm tắt: làm nổi, có thể click để lọc === */
+    .breakdown-summary-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        margin-bottom: 14px;
+        padding-bottom: 2px;
+    }
+    .breakdown-summary-card {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 6px 12px;
+        flex: 0 0 auto;
+        cursor: pointer;
+        transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+    }
+    .breakdown-summary-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12);
+    }
+    .breakdown-summary-card.active {
+        box-shadow: 0 0 0 2px currentColor, 0 4px 10px rgba(15, 23, 42, 0.15);
+    }
+    .breakdown-summary-card .label {
+        font-size: 11px;
+        font-weight: 700;
+        color: #1e293b;
+        margin: 0;
+        letter-spacing: 0.01em;
+        white-space: nowrap;
+    }
+    .breakdown-summary-card .value {
+        font-size: 13.5px;
+        font-weight: 800;
+        margin: 0;
+        white-space: nowrap;
+    }
+    .breakdown-summary-card .value .hours-detail {
+        font-size: 10px;
+        font-weight: 600;
+        color: #64748b;
+    }
+    .breakdown-summary-card.total          { border-left: 4px solid #334155; }
+    .breakdown-summary-card.total .value   { color: #0f172a; }
+    .breakdown-summary-card.dx             { border-left: 4px solid #dc3545; color: #dc3545; }
+    .breakdown-summary-card.dx .value      { color: #dc3545; }
+    .breakdown-summary-card.cd             { border-left: 4px solid #ff8c00; color: #ff8c00; }
+    .breakdown-summary-card.cd .value      { color: #ff8c00; }
+    .breakdown-summary-card.kh             { border-left: 4px solid #198754; color: #198754; }
+    .breakdown-summary-card.kh .value      { color: #198754; }
+
+    /* === Bảng kết quả: header đậm, dễ phân biệt === */
+    #breakdownReportTable {
+        border-collapse: separate;
+        border-spacing: 0;
+        border-radius: 10px;
+        overflow: hidden;
+        border: 1px solid #cbd5e1;
+    }
+    #breakdownReportTable thead th {
+        background-color: #334155 !important;
+        background: #334155 !important;
+        color: #ffffff !important;
+        font-weight: 700;
+        font-size: 12.5px;
+        border: none;
+        padding: 10px 12px;
+        white-space: nowrap;
+    }
+    #breakdownReportTable tbody td {
+        padding: 8px 12px;
+        font-size: 13px;
+        vertical-align: middle;
+    }
+    #breakdownReportTable td.context-trigger-cell-nk a {
+        color: #0d6efd;
+        font-weight: 600;
+    }
+
+    #breakdownReportTable_wrapper .dataTables_filter {
+        margin-bottom: 5px; /* Giảm khoảng trống dưới ô tìm kiếm */
+    }
+</style>
+<div class="container" id="breakdownReportRoot">
+    <div class="page-header-wrapper">
+        <h2 class="section-header mb-0">Báo cáo thời gian sửa chữa các PT</h2>
+        <div class="page-header-msg-group">
+            <div id="reportMessage" class="message"></div>
+            <div id="contextMenuInstruction" class="message info hidden">
+                <i class="fas fa-info-circle"></i> Click phải vào Mã NK xem chi tiết hoặc chỉnh sửa/xoá.
+            </div>
+        </div>
+    </div>
+
+    <!-- Khu vực bộ lọc thu gọn: hàng 1 = 4 ô lọc, hàng 2 = nút + tìm kiếm -->
+    <div id="breakdownFilterArea">
+        <div class="row g-2">
+            <div class="col-md-3 col-sm-6">
+                <label for="startDate" class="form-label">Từ ngày:</label>
+                <input type="date" id="startDate" class="form-control">
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <label for="endDate" class="form-label">Đến ngày:</label>
+                <input type="date" id="endDate" class="form-control">
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <label for="filterLevel" class="form-label">Cấp độ Lọc PT:</label>
+                <select id="filterLevel" class="form-select">
+                    <option value="ALL">-- Tất cả Phương tiện --</option>
+                    <option value="GROUP">Theo Nhóm Phương tiện</option>
+                    <option value="INDIVIDUAL">Từng Phương tiện</option>
+                </select>
+            </div>
+            <div class="col-md-3 col-sm-6 hidden" id="groupFilterDiv">
+                <label for="nhomPtSelect" class="form-label">Chọn Nhóm PT:</label>
+                <select id="nhomPtSelect" class="form-select"></select>
+            </div>
+            <div class="col-md-3 col-sm-6 hidden" id="ptFilterDiv">
+                <label for="ptSelect" class="form-label">Chọn Mã PT:</label>
+                <select id="ptSelect" class="form-select"></select>
+            </div>
+        </div>
+
+        <div class="filter-actions-row">
+            <button class="btn btn-primary" id="generateReportBtn">
+                <i class="fas fa-search"></i> Tạo báo cáo
+            </button>
+            <button class="btn btn-info" id="exportReportBtn" style="display: none;">
+                <i class="fas fa-file-excel"></i> Xuất File
+            </button>
+            <!-- Ô tìm kiếm DataTables sẽ được JS chèn vào đây -->
+            <div class="filter-search-slot" id="breakdownSearchSlot"></div>
+        </div>
+    </div>
+
+    <div id="reportResults">
+        <!-- Bảng báo cáo sẽ được hiển thị ở đây -->
+    </div>
+</div>
+
+<ul id="breakdownContextMenu" class="context-menu hidden">
+    <li data-action="view" class="dropdown-item">▶️ Xem Chi tiết Phiếu</li>
+    <li class="separator"></li> 
+    <li data-action="edit" class="dropdown-item">✏️ Chỉnh sửa Mô tả/Kết quả</li>
+    <li class="separator"></li> 
+    <li data-action="delete" class="dropdown-item text-danger">🗑️ Xóa Phiếu</li> <!-- THÊM NÚT XÓA -->
+</ul>
+
+<!-- HTML cho Modal Xem Chi tiết -->
+<div id="detailModal" class="modal hidden">
+    <div class="modal-content" style="max-width: 800px;"> <!-- THAY ĐỔI CỐT LÕI 1: Tăng max-width -->
+        <span class="close-button">&times;</span>
+        <h3 class="mb-3 fs-4" id="modalTitle">Chi tiết Phiếu Sửa chữa</h3> 
+        <div id="modalDetails"></div>
+    </div>
+</div>
+<div id="editDescriptionModal" class="modal hidden">
+    <div class="modal-content" style="max-width: 800px;height: 750px; overflow-y: auto;">
+        <span class="close-button" id="closeEditModalBtn">&times;</span>
+        <h3 class="mb-3 fs-4" id="editModalTitle">Chỉnh sửa Chi tiết NK_SC: <span id="editModalMaNk"></span></h3>
+        
+        <!-- THAY ĐỔI CỐT LÕI 1: BỐ CỤC THÔNG TIN GỐC (READ-ONLY) -->
+        <div class="modal-details-section mb-3">
+            <div class="row">
+                <div class="col-md-6">
+                    <p class="mb-1"><strong>Loại Sửa chữa:</strong> <span id="editModalLoaiSC"></span></p>
+                </div>
+                <div class="col-md-6">
+                    <p class="mb-1"><strong>Trạng thái:</strong> <span id="editModalTrangThai"></span></p>
+                    <!-- BỎ Ngày Bắt đầu/Kết thúc Gốc -->
+                </div>
+            </div>
+            <!-- Giữ lại các span Ngày BĐ/KT Gốc ẩn để JS vẫn có thể gán giá trị -->
+            <span id="editModalPtMaTen" class="hidden"></span>
+            <span id="editModalNgayGioBD" class="hidden"></span>
+            <span id="editModalNgayGioHT" class="hidden"></span>
+        </div>
+        <!-- KẾT THÚC THAY ĐỔI CỐT LÕI 1 -->
+        <!-- THAY ĐỔI CỐT LÕI 3: TRƯỜNG KẾ HOẠCH (Đã có, giữ nguyên) -->
+        <div class="mb-3 row hidden" id="editModalPlannedFields">
+            <div class="col-md-6">
+                <label for="editModalNewNgayKHBD" class="form-label">Ngày KH Bắt đầu:</label>
+                <input type="date" id="editModalNewNgayKHBD" class="form-control">
+                <small class="form-text text-muted" id="khBdWarning"></small>
+            </div>
+            <div class="col-md-6">
+                <label for="editModalNewNgayKHKT" class="form-label">Ngày KH Kết thúc:</label>
+                <input type="date" id="editModalNewNgayKHKT" class="form-control">
+                <small class="form-text text-muted" id="khKtWarning"></small>
+            </div>
+        </div>
+        <div class="mb-3 row">
+            <div class="col-md-6">
+                <label for="editModalNewNgayGioBD" class="form-label">Ngày Bắt đầu sửa chữa:</label>
+                <input type="datetime-local" id="editModalNewNgayGioBD" class="form-control" required>
+            </div>
+            <div class="col-md-6">
+                <label for="editModalNewNgayGioHT" class="form-label">Ngày Kết thúc sửa chữa:</label>
+                <input type="datetime-local" id="editModalNewNgayGioHT" class="form-control">
+            </div>
+        </div>
+
+        <div class="mb-3 row">
+            <div class="col-md-6"> 
+                <label for="editModalNewMaHHRef" class="form-label">Mã Hư hỏng:</label>
+                <select id="editModalNewMaHHRef" class="form-select"></select>
+                <small class="form-text text-muted">Chỉ cần chọn nếu muốn chỉnh sửa Mã Hư hỏng ban đầu.</small>
+            </div>
+        
+            <div class="col-md-6 hidden" id="editModalHdTruocScGroup">
+                <label for="editModalNewHdTruocSc" class="form-label">Hoạt động trước SC:</label>
+                <input type="text" id="editModalNewHdTruocSc" class="form-control">
+                <small class="form-text text-muted">Chỉ áp dụng cho loại sửa chữa Đột xuất.</small>
+            </div>
+        </div>
+        <!-- KẾT THÚC THÊM TRƯỜNG HD_Truoc_SC -->
+
+        <div class="mb-3 row">
+            <div class="col-md-6">
+                <label for="editModalNewMoTaHH" class="form-label">Mô tả Hư hỏng ban đầu:</label>
+                <textarea id="editModalNewMoTaHH" rows="2" class="form-control" required></textarea>
+            </div>
+            <div class="col-md-6">
+                <label for="editModalNewKetQuaSC" class="form-label">Kết quả Sửa chữa:</label>
+                <textarea id="editModalNewKetQuaSC" rows="2" class="form-control"></textarea>
+                <small class="form-text text-muted">Chỉ cần điền nếu muốn chỉnh sửa Kết quả Sửa chữa đã có.</small>
+            </div>
+        </div>
+
+        <div class="modal-buttons d-flex justify-content-end gap-2">
+            <button class="btn btn-primary" id="submitEditModalBtn"><i class="fas fa-sync-alt me-2"></i> Cập nhật</button>
+            <button class="btn btn-secondary" id="cancelEditModalBtn"><i class="fas fa-times-circle me-2"></i> Hủy</button>
+        </div>
+        <div id="editModalMessage" class="message mt-3"></div>
+    </div>
+</div>
+
+<div id="breakdownExportModal" class="modal hidden">
+    <div class="modal-content" style="max-width: 500px;">
+        <span class="close-button" id="closeBreakdownExportModalBtn">&times;</span>
+        <h3 class="mb-3">Xuất Báo cáo thời gian sửa chữa</h3>
+        <div class="mb-3">
+            <label for="breakdownFileNameInput" class="form-label">Tên File:</label>
+            <input type="text" id="breakdownFileNameInput" class="form-control" required>
+        </div>
+        <div class="mb-3">
+            <label for="breakdownFolderDisplay" class="form-label">Vị trí Lưu:</label>
+            <input type="text" id="breakdownFolderDisplay" class="form-control-plaintext" value="Thư mục Downloads của trình duyệt" readonly>
+        </div>
+        <div class="mb-3">
+            <label for="breakdownExportFormatSelect" class="form-label">Định dạng xuất:</label>
+            <select id="breakdownExportFormatSelect" class="form-select">
+                <option value="csv">CSV (.csv) - Nhanh</option>
+                <option value="xlsx">Excel (.xlsx) - Tùy chọn</option>
+            </select>
+        </div>
+        <div class="modal-buttons d-flex justify-content-end gap-2">
+            <button class="btn btn-success" id="confirmBreakdownExportBtn"><i class="fas fa-file-export me-2"></i> Xác nhận Xuất</button>
+        </div>
+        <div id="breakdownExportModalMessage" class="message mt-3"></div>
+    </div>
+</div>
+
+<script>
+    function initBreakdownReportPage() { 
+        debugLog("initBreakdownReportPage: Initializing Breakdown Report page.");
+        
+        const startDateInput = document.getElementById('startDate');
+        const endDateInput = document.getElementById('endDate');
+        const reportMessageDiv = document.getElementById('reportMessage');
+        const reportResultsDiv = document.getElementById('reportResults');
+        const generateReportBtn = document.getElementById('generateReportBtn');
+        // THÊM: Khai báo DOM cho Bộ lọc
+        const filterLevelSelect = document.getElementById('filterLevel');
+        const groupFilterDiv = document.getElementById('groupFilterDiv');
+        const ptFilterDiv = document.getElementById('ptFilterDiv');
+        const nhomPtSelect = document.getElementById('nhomPtSelect');
+        const ptSelect = document.getElementById('ptSelect');
+        const DATA_TABLE_VI_LANGUAGE = {
+            emptyTable: 'Không có dữ liệu trong bảng',
+            info: 'Hiển thị _START_ đến _END_ của _TOTAL_ mục',
+            infoEmpty: 'Hiển thị 0 đến 0 của 0 mục',
+            infoFiltered: '(lọc từ _MAX_ mục)',
+            lengthMenu: 'Hiển thị _MENU_ mục',
+            loadingRecords: 'Đang tải...',
+            processing: 'Đang xử lý...',
+            search: 'Tìm kiếm:',
+            zeroRecords: 'Không tìm thấy kết quả phù hợp',
+            paginate: { first: 'Đầu', last: 'Cuối', next: 'Sau', previous: 'Trước' }
+        };
+
+        // THÊM: DOM cho nút Xuất File
+        const exportReportBtn = document.getElementById('exportReportBtn');
+        const breakdownExportModal = document.getElementById('breakdownExportModal');
+        const breakdownFileNameInput = document.getElementById('breakdownFileNameInput');
+        const breakdownExportFormatSelect = document.getElementById('breakdownExportFormatSelect');
+        const breakdownExportModalMessage = document.getElementById('breakdownExportModalMessage');
+        const confirmBreakdownExportBtn = document.getElementById('confirmBreakdownExportBtn');
+        const closeBreakdownExportModalBtn = document.getElementById('closeBreakdownExportModalBtn');
+        // THAY ĐỔI CỐT LÕI 3: Khai báo DOM cho khối thông báo mới
+        const contextMenuInstructionDiv = document.getElementById('contextMenuInstruction');
+               
+        // THÊM: DOM cho Context Menu và Modal
+        const breakdownContextMenu = document.getElementById('breakdownContextMenu');
+        const detailModal = document.getElementById('detailModal');
+        const modalTitleSpan = document.getElementById('modalTitle');
+        const modalDetailsDiv = document.getElementById('modalDetails');
+        
+        // THÊM: Khai báo DOM cho Modal Chỉnh sửa
+        const editDescriptionModal = document.getElementById('editDescriptionModal');
+        const editModalMaNkSpan = document.getElementById('editModalMaNk');
+        const editModalTitle = document.getElementById('editModalTitle');
+        
+        const editModalPtMaTenSpan = document.getElementById('editModalPtMaTen');
+        const editModalLoaiSCSpan = document.getElementById('editModalLoaiSC');
+        const editModalTrangThaiSpan = document.getElementById('editModalTrangThai');
+        const editModalNgayGioBDSpan = document.getElementById('editModalNgayGioBD');
+        const editModalNgayGioHTSpan = document.getElementById('editModalNgayGioHT'); 
+        const editModalNewMaHHRefSelect = document.getElementById('editModalNewMaHHRef');
+        const editModalNewMoTaHHTextarea = document.getElementById('editModalNewMoTaHH');
+        const editModalNewKetQuaSCTextarea = document.getElementById('editModalNewKetQuaSC');
+
+        // THAY ĐỔI CỐT LÕI 2: Khai báo DOM cho trường mới
+        const editModalHdTruocScGroup = document.getElementById('editModalHdTruocScGroup');
+        const editModalNewHdTruocScInput = document.getElementById('editModalNewHdTruocSc');
+        const editModalNewNgayGioBDInput = document.getElementById('editModalNewNgayGioBD');
+        const editModalNewNgayGioHTInput = document.getElementById('editModalNewNgayGioHT');
+        const editModalPlannedFieldsDiv = document.getElementById('editModalPlannedFields'); // KHAI BÁO BIẾN BỊ THIẾU
+        const editModalNewNgayKHBDInput = document.getElementById('editModalNewNgayKHBD'); // KHAI BÁO BIẾN BỊ THIẾU
+        const editModalNewNgayKHKTInput = document.getElementById('editModalNewNgayKHKT'); // KHAI BÁO BIẾN BỊ THIẾU
+        const khBdWarningSpan = document.getElementById('khBdWarning'); // KHAI BÁO BIẾN BỊ THIẾU
+        const khKtWarningSpan = document.getElementById('khKtWarning'); // KHAI BÁO BIẾN BỊ THIẾU
+
+        const submitEditModalBtn = document.getElementById('submitEditModalBtn');
+        const editModalMessageDiv = document.getElementById('editModalMessage');
+
+        // THÊM: Biến cache dữ liệu lọc Mã HH
+        let allHuHong = [];
+        let phuongTienPrefixMap = {};
+        let currentReportData = []; // Lưu trữ dữ liệu báo cáo thô từ Server
+        let exportSuccessTimer = null;
+        let allEquipment = []; // Lưu trữ danh sách PT từ Server
+        let dataTableInstance = null; // THÊM: DataTables instance
+        let activeSummaryFilter = null; // 'ALL' | 'DX' | 'CD' | 'KH' | null (không lọc)
+
+        // Đăng ký custom search filter (1 lần) - lọc bảng theo loại SC khi click thẻ tóm tắt
+        const PLANNED_REPAIR_TYPES_CLIENT = ["Sửa chữa có kế hoạch", "Kế hoạch từ Chủ động", "Kế hoạch từ Đột xuất"];
+        $.fn.dataTable.ext.search.push(function (settings, searchData, dataIndex, rowData) {
+            if (settings.nTable.id !== 'breakdownReportTable') return true;
+            if (!activeSummaryFilter || activeSummaryFilter === 'ALL') return true;
+            const loaiSc = String(rowData[2] || '').trim();
+            if (activeSummaryFilter === 'DX') return loaiSc === 'Đột xuất (Đang hoạt động)';
+            if (activeSummaryFilter === 'CD') return loaiSc === 'Chủ động (Không hoạt động)';
+            if (activeSummaryFilter === 'KH') return PLANNED_REPAIR_TYPES_CLIENT.includes(loaiSc);
+            return true;
+        });
+        
+        window.currentSheetRowNumber = -1;
+        
+        // THAY ĐỔI CỐT LÕI 1: Giới hạn ngày không được chọn ngày tương lai
+        const now = new Date();
+        const todayISO = now.toISOString().split('T')[0];
+        startDateInput.setAttribute('max', todayISO);
+        endDateInput.setAttribute('max', todayISO);
+
+        window.initializeReportFilters(startDateInput, endDateInput);
+        
+        var FILTER_KEY_BR = 'filter_BreakdownReport';
+        var saveFilters = function() {
+            try {
+                sessionStorage.setItem(FILTER_KEY_BR, JSON.stringify({
+                    s:  startDateInput.value,
+                    e:  endDateInput.value,
+                    fl: filterLevelSelect ? filterLevelSelect.value : 'ALL',
+                    np: nhomPtSelect      ? nhomPtSelect.value      : '',
+                    pt: ptSelect          ? ptSelect.value          : ''
+                }));
+            } catch(err) {}
+        };
+        try {
+            var _saved_br = JSON.parse(sessionStorage.getItem(FILTER_KEY_BR));
+            if (_saved_br) {
+                if (_saved_br.s) startDateInput.value = _saved_br.s;
+                if (_saved_br.e) endDateInput.value   = _saved_br.e;
+            }
+        } catch(err) {}
+        startDateInput.addEventListener('change', saveFilters);
+        endDateInput.addEventListener('change', saveFilters);
+        // ====================================================================
+        // HÀM TẢI DỮ LIỆU BỘ LỌC (MỚI)
+        // ====================================================================
+        const loadFilterData = async () => {
+           try {
+              const data = await window.googleScriptRunPromise('getFilterDataForAnalysis');
+              allEquipment = data.equipmentList;
+            
+              const nhomPtOptions = [{ value: '', text: '-- Chọn Nhóm PT --' }, ...data.nhomPtList.map(np => ({ value: np, text: np }))];
+              const ptOptions = [{ value: '', text: '-- Chọn Mã PT --' }, ...allEquipment.map(pt => ({ value: pt.Ma_PT, text: `${pt.Ma_PT} - ${pt.Ten_PT}` }))];
+            
+              populateDropdown(nhomPtSelect, nhomPtOptions, 'value', 'text');
+              populateDropdown(ptSelect, ptOptions, 'value', 'text');
+            
+              toggleFilterVisibility();
+              
+              try {
+                  var _sv = JSON.parse(sessionStorage.getItem(FILTER_KEY_BR));
+                  if (_sv) {
+                      if (_sv.fl && filterLevelSelect) {
+                          filterLevelSelect.value = _sv.fl;
+                          toggleFilterVisibility();
+                      }
+                      setTimeout(function() {
+                          if (_sv.np && nhomPtSelect) nhomPtSelect.value = _sv.np;
+                          if (_sv.pt && ptSelect)     ptSelect.value     = _sv.pt;
+                      }, 50);
+                  }
+              } catch(err) {}
+            } catch (e) {
+              debugLog('BreakdownReport.html: Lỗi tải dữ liệu bộ lọc: ' + e.message, 'error');
+            }
+         };
+    
+        // ====================================================================
+        // HÀM ẨN/HIỆN BỘ LỌC (MỚI)
+        // ====================================================================
+        const toggleFilterVisibility = () => {
+          const level = filterLevelSelect.value;
+          groupFilterDiv.classList.add('hidden');
+          ptFilterDiv.classList.add('hidden');
+        
+          if (level === 'GROUP') {
+            groupFilterDiv.classList.remove('hidden');
+          } else if (level === 'INDIVIDUAL') {
+              ptFilterDiv.classList.remove('hidden');
+            }
+          // Ẩn nút xuất file khi thay đổi bộ lọc
+          exportReportBtn.style.display = 'none';
+          reportResultsDiv.innerHTML = '';
+          contextMenuInstructionDiv.classList.add('hidden'); // Ẩn thông báo hướng dẫn
+          if (dataTableInstance) {
+            dataTableInstance.destroy(); // Hủy DataTables khi thay đổi bộ lọc
+            dataTableInstance = null;
+          }
+        };
+    
+        // ====================================================================
+        // HÀM LỌC DỮ LIỆU TRÊN CLIENT (MỚI)
+        // ====================================================================
+        const filterReportData = (reportData) => {
+          const level = filterLevelSelect.value;
+          const nhomPtFilter = nhomPtSelect.value;
+          const maPtFilter = ptSelect.value;
+        
+          if (level === 'ALL') return reportData;
+        
+          return reportData.filter(row => {
+            const maPt = row.maPt;
+            
+            if (level === 'INDIVIDUAL' && maPtFilter) {
+                return maPt === maPtFilter;
+            }
+            
+            if (level === 'GROUP' && nhomPtFilter) {
+                // Tìm Nhom_PT từ allEquipment
+                const ptDetail = allEquipment.find(pt => pt.Ma_PT === maPt);
+                return ptDetail && ptDetail.Nhom_PT === nhomPtFilter;
+            }
+            return true;
+          });
+        };
+
+        // THÊM: Hàm showContextMenu TÙY CHỈNH (Fix Vấn đề 2 - Vị trí Context Menu)
+        const showContextMenuCustom = (event, maTarget) => {
+            event.preventDefault(); 
+            event.stopPropagation();
+            window.contextTargetMa = maTarget;
+            
+            const contextMenu = document.getElementById(breakdownContextMenu.id);
+            if (typeof window.hideContextMenu !== 'function') {
+                window.hideContextMenu = function() {
+                    document.querySelectorAll('.context-menu').forEach(menu => menu.classList.add('hidden'));
+                };
+            }
+            window.hideContextMenu();
+
+            const menuHeight = 150; // Chiều cao ước tính của menu
+            
+            let finalTop = event.clientY;
+            let finalLeft = event.clientX;
+
+            // KIỂM TRA VA CHẠM DƯỚI
+            if (event.clientY + menuHeight > window.innerHeight) {
+                finalTop = event.clientY - menuHeight;
+                if (finalTop < 0) finalTop = 0; 
+            }
+            
+            // KIỂM TRA VA CHẠM PHẢI
+            if (event.clientX + 200 > window.innerWidth) { // 200px là chiều rộng menu
+                 finalLeft = event.clientX - 200; 
+            }
+            
+            contextMenu.style.top = `${finalTop}px`;
+            contextMenu.style.left = `${finalLeft}px`;
+            contextMenu.classList.remove('hidden');
+
+            // Highlight dòng được chọn (Sử dụng DataTables API)
+            if (dataTableInstance) {
+                dataTableInstance.rows().nodes().to$().removeClass('active');
+                const clickedRow = event.target.closest('tr');
+                if (clickedRow) {
+                    $(clickedRow).addClass('active');
+                }
+            }
+        };
+
+        // THÊM: Hàm tải và hiển thị Modal Xem Chi tiết (Fix Vấn đề 3 - Xem)
+        const loadAndShowDetails = async (maNk) => {
+            window.setLoadingState(null, reportMessageDiv.id, true, '<i class="fas fa-spinner fa-spin me-2"></i> Đang tải chi tiết...');
+            modalTitleSpan.textContent = `Chi tiết Phiếu Sửa chữa: ${maNk}`;
+            modalDetailsDiv.innerHTML = 'Đang tải...';
+            
+            try {
+                const data = await window.googleScriptRunPromise('getRepairDetailsForContextMenu', maNk);
+                window.setLoadingState(null, reportMessageDiv.id, false);
+                //reportMessageDiv.innerHTML = ''; 
+                showMessage(reportMessageDiv.id, '', ''); 
+                const maPt = data.main.Ma_PT_Ref;
+                const loaiSC = data.main.Loai_SC;
+                const PLANNED_REPAIR_TYPES = ["Sửa chữa có kế hoạch", "Kế hoạch từ Chủ động", "Kế hoạch từ Đột xuất"]; //SỬ DỤNG MẢNG CÁC LOẠI SỬA CHỮA KẾ HOẠCH
+                const isPlannedRepair = PLANNED_REPAIR_TYPES.includes(loaiSC);  // Kiểm tra xem có phải là SC Kế hoạch không
+
+                modalTitleSpan.textContent = `Thông tin Phiếu Sửa chữa: ${maNk} - ${data.main.Ma_PT_Ref}`;
+                modalTitleSpan.innerHTML = `Thông tin Phiếu Sửa chữa: ${maNk} - <span class="text-primary">${maPt}</span>`;
+
+                let html = `
+                    <div class="row">
+                        <!-- HÀNG 1: MÃ PT | LOẠI SC | TRẠNG THÁI -->
+                        <div class="col-md-6">
+                            <p class="mb-1"><strong>Loại SC:</strong> ${loaiSC}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="mb-1"><strong>Trạng thái:</strong> ${data.main.Trang_Thai_Trimmed}</p>
+                        </div>
+                    </div>
+                `;
+                // THAY ĐỔI CỐT LÕI 1: THÊM HÀNG NGÀY KẾ HOẠCH (CHỈ KHI LÀ SC KẾ HOẠCH)
+                if (isPlannedRepair) {
+                    html += `
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p class="mb-1"><strong>Ngày KH Bắt đầu:</strong> ${formatDisplayDate(data.main.Ngay_KH_BD_SC)}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <p class="mb-1"><strong>Ngày KH Kết thúc:</strong> ${formatDisplayDate(data.main.Ngay_KH_KT_SC_BD)}</p>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                // THAY ĐỔI CỐT LÕI 2: HÀNG NGÀY THỰC TẾ
+                html += `
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p class="mb-1"><strong>Ngày Bắt đầu SC:</strong> ${formatDisplayDateTime(data.main.Ngay_Gio_BD)}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="mb-1"><strong>Ngày Kết thúc SC:</strong> ${formatDisplayDateTime(data.main.Ngay_Gio_HT_Formatted) || 'Chưa hoàn thành'}</p>
+                        </div>
+                    </div>
+                `;
+                
+                // THAY ĐỔI CỐT LÕI 3: HÀNG MÔ TẢ/KẾT QUẢ
+                html += `
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p class="mb-1"><strong>Mô tả HH:</strong> ${data.main.Mo_Ta_HH}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="mb-0"><strong>Kết quả SC:</strong> ${data.main.Ket_Qua_SC || 'Chưa hoàn thành'}</p>
+                        </div>
+                    </div>
+                `;
+                // Thêm dòng Hoạt động trước sửa chữa
+                 html += `
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p class="mb-1"><strong>HĐ trước SC:</strong> ${data.main.HD_Truoc_SC}</p>
+                        </div>
+                    </div>
+                `;
+
+                // THAY ĐỔI CỐT LÕI 4: THÊM LỊCH SỬ (CHỈ KHI LÀ SC KẾ HOẠCH)
+                if (isPlannedRepair) {
+                    html += `
+                        <h5 class="mt-4 mb-3 text-primary">Lịch sử Gia hạn (${data.extensions.length} lần)</h5>
+                        ${data.extensions.length > 0 ? '<ul class="list-group list-group-flush">' + data.extensions.map(e => `<li class="list-group-item">Ngày KT Mới: ${formatDisplayDate(e.ngayKT_Moi)} - Lý do: ${e.lyDo}</li>`).join('') + '</ul>' : '<div class="alert alert-info">Không có lịch sử gia hạn.</div>'}
+                        
+                        <h5 class="mt-4 mb-3 text-primary">Lịch sử Công việc (${data.workLog.length} mục)</h5>
+                        ${data.workLog.length > 0 ? '<ul class="list-group list-group-flush">' + data.workLog.map(w => `<li class="list-group-item">${formatDisplayDateTime(w.ngay)} (${w.nguoi}): ${w.moTa}</li>`).join('') + '</ul>' : '<div class="alert alert-info">Không có lịch sử công việc.</div>'}
+                    `;
+                }
+                modalDetailsDiv.innerHTML = html;
+                detailModal.classList.remove('hidden');
+            } catch (e) {
+                window.setLoadingState(null, reportMessageDiv.id, false);
+                reportMessageDiv.innerHTML = ''; 
+                showMessage(reportMessageDiv.id, 'Lỗi khi tải chi tiết: ' + e.message, 'error');
+            }
+        };
+        
+        // THÊM: Hàm lọc Mã HH cho Modal
+        const filterDamageTypesForModal = (maPt, maHhRef, nhomPt) => {
+            const prefix = phuongTienPrefixMap[nhomPt];
+            
+            editModalNewMaHHRefSelect.innerHTML = '';
+            
+            // THAY ĐỔI CỐT LÕI 1: Thêm mục "Giữ nguyên" (Mã HH hiện tại)
+            const defaultOption = document.createElement('option');
+            defaultOption.value = maHhRef; 
+            defaultOption.textContent = maHhRef; 
+            editModalNewMaHHRefSelect.appendChild(defaultOption);
+
+            if (!prefix) return;
+            
+            const filteredHuHong = allHuHong.filter(hh => String(hh.maHh).startsWith(prefix + '-') && String(hh.maHh) !== maHhRef); // LỌC RA CÁC MÃ KHÁC
+            
+            // THAY ĐỔI CỐT LÕI 2: Thêm mục "Chọn Mã HH mới" chỉ khi có Mã HH khác để chọn
+            if (filteredHuHong.length > 0) {
+                 const selectNewOption = document.createElement('option');
+                 selectNewOption.value = '';
+                 selectNewOption.textContent = '-- Chọn Mã HH mới --';
+                 editModalNewMaHHRefSelect.appendChild(selectNewOption); // THÊM VÀO CUỐI
+                 
+                 // THAY ĐỔI CỐT LÕI 3: Thêm các Mã HH khác
+                 filteredHuHong.forEach(item => {
+                    const option = document.createElement('option');
+                    option.value = item.maHh;
+                    option.textContent = item.tenHh;
+                    editModalNewMaHHRefSelect.appendChild(option);
+                 });
+            }
+            
+            // Đảm bảo Mã HH hiện tại được chọn mặc định
+            editModalNewMaHHRefSelect.value = maHhRef; 
+        };
+
+        // THÊM: Hàm tải và hiển thị Modal Chỉnh sửa (Fix Vấn đề 3 - Chỉnh sửa)
+        const loadAndShowEditModal = async (maNk) => { // CHUYỂN THÀNH ASYNC
+            window.setLoadingState(null, reportMessageDiv.id, true, '<i class="fas fa-spinner fa-spin me-2"></i> Đang tải chi tiết để chỉnh sửa...');
+            editModalMessageDiv.innerHTML = ''; 
+            
+            try {
+                const details = await window.googleScriptRunPromise('getRepairDetailsForEdit', maNk); // SỬ DỤNG AWAIT
+                
+                window.setLoadingState(null, reportMessageDiv.id, false);
+                //reportMessageDiv.innerHTML = ''; 
+                showMessage(reportMessageDiv.id, '', ''); 
+                
+                // LƯU TRỮ DỮ LIỆU LỌC VÀ NHÓM PT
+                allHuHong = details.allHuHong;
+                phuongTienPrefixMap = details.phuongTienPrefixMap;
+                window.currentSheetRowNumber = details.sheetRowNumber;
+                // THAY ĐỔI CỐT LÕI 1: LƯU DỮ LIỆU GỐC (Đảm bảo lưu tất cả các trường)
+                originalModalData = {
+                    ngayGioBD: details.ngayGioBD,
+                    ngayGioHT: details.ngayGioHT,
+                    maHhRef: details.maHhRef,
+                    moTaHh: details.moTaHh,
+                    ketQuaSc: details.ketQuaSc,
+                    hdTruocSc: details.hdTruocSc 
+                }; 
+                
+                editModalMaNkSpan.textContent = details.maNk;
+                editModalPtMaTenSpan.textContent = `${details.tenPt} (${details.maPt})`;
+                editModalLoaiSCSpan.textContent = details.loaiSc;
+                editModalTrangThaiSpan.textContent = details.trangThai;
+
+                // THAY ĐỔI CỐT LÕI 5: Cập nhật tiêu đề Modal (Thêm màu cho Mã PT)
+                editModalTitle.innerHTML = `Chỉnh sửa Chi tiết NK_SC: ${maNk} - <span class="text-primary">${details.maPt}</span>`;
+
+                // THAY ĐỔI CỐT LÕI 6: Điền dữ liệu Kế hoạch và áp dụng R3 (UX)
+                const PLANNED_REPAIR_TYPES = ["Sửa chữa có kế hoạch", "Kế hoạch từ Chủ động", "Kế hoạch từ Đột xuất"];
+                const isPlannedRepair = PLANNED_REPAIR_TYPES.includes(details.loaiSc); 
+                
+                if (isPlannedRepair) {
+                    editModalPlannedFieldsDiv.classList.remove('hidden');
+                    
+                    // Điền giá trị Kế hoạch
+                    editModalNewNgayKHBDInput.value = details.ngayKhBdSc ? new Date(details.ngayKhBdSc).toISOString().split('T')[0] : '';
+                    editModalNewNgayKHKTInput.value = details.ngayKhKtScBd ? new Date(details.ngayKhKtScBd).toISOString().split('T')[0] : '';
+                    
+                    // R3 (UX): Vô hiệu hóa nếu đã có Gia hạn
+                    if (details.hasExtensions) {
+                        editModalNewNgayKHBDInput.disabled = true;
+                        editModalNewNgayKHKTInput.disabled = true;
+                        khBdWarningSpan.textContent = 'Không thể sửa: Phiếu đã có Lịch sử Gia hạn.';
+                        khKtWarningSpan.textContent = 'Không thể sửa: Phiếu đã có Lịch sử Gia hạn.';
+                    } else {
+                        editModalNewNgayKHBDInput.disabled = false;
+                        editModalNewNgayKHKTInput.disabled = false;
+                        khBdWarningSpan.textContent = '';
+                        khKtWarningSpan.textContent = '';
+                    }
+                } else {
+                    editModalPlannedFieldsDiv.classList.add('hidden');
+                }
+                // THAY ĐỔI CỐT LÕI 4: XỬ LÝ TRƯỜNG HD_Truoc_SC (Đột xuất)
+                if (details.loaiSc === 'Đột xuất (Đang hoạt động)') {
+                    editModalHdTruocScGroup.classList.remove('hidden');
+                    editModalNewHdTruocScInput.value = details.hdTruocSc;
+                } else {
+                    editModalHdTruocScGroup.classList.add('hidden');
+                    editModalNewHdTruocScInput.value = '';
+                }
+                // THAY ĐỔI CỐT LÕI 5: Cập nhật các input Ngày BĐ và Ngày KT Thực tế
+                const isRepairing = details.trangThai === 'Đang Sửa Chữa';
+                editModalNewNgayGioHTInput.disabled = isRepairing; // Vô hiệu hóa Ngày KT nếu Đang Sửa
+               
+                editModalNewNgayGioBDInput.value = details.ngayGioBD ? formatDateTimeLocal(new Date(details.ngayGioBD)) : '';
+                editModalNewNgayGioHTInput.value = details.ngayGioHT ? formatDateTimeLocal(new Date(details.ngayGioHT)) : '';
+                
+                editModalNewMoTaHHTextarea.value = details.moTaHh;
+                editModalNewKetQuaSCTextarea.value = details.ketQuaSc;
+                                
+                filterDamageTypesForModal(details.maPt, details.maHhRef, details.nhomPt);
+                
+                editDescriptionModal.classList.remove('hidden'); 
+            } catch (error) {
+                window.setLoadingState(null, reportMessageDiv.id, false);
+                reportMessageDiv.innerHTML = ''; 
+                showMessage(reportMessageDiv.id, 'Lỗi khi tải chi tiết sửa chữa để chỉnh sửa: ' + error.message, 'error');
+            }
+        };
+
+        // THÊM: Hàm xử lý submit từ Modal Chỉnh sửa
+        const handleSubmitEditModal = async () => { // CHUYỂN THÀNH ASYNC
+            const maNk = editModalMaNkSpan.textContent;
+            const newMoTaHH = editModalNewMoTaHHTextarea.value;
+            const newKetQuaSC = editModalNewKetQuaSCTextarea.value;
+            const newMaHHRef = editModalNewMaHHRefSelect.value;
+            const rowNum = window.currentSheetRowNumber; 
+            // THAY ĐỔI CỐT LÕI 6: Lấy giá trị Ngày BĐ và Ngày KT mới
+            const newNgayGioBD = document.getElementById('editModalNewNgayGioBD').value;
+            const newNgayGioHT = document.getElementById('editModalNewNgayGioHT').value;
+            const newHdTruocSc = editModalNewHdTruocScInput.value;
+
+            if (!newMoTaHH || !newMoTaHH.trim()) { 
+                showMessage(editModalMessageDiv.id, 'Vui lòng điền Mô tả Hư hỏng ban đầu MỚI.', 'error'); 
+                return; 
+            }
+            if (rowNum === -1) { 
+                showMessage(editModalMessageDiv.id, 'Lỗi: Không tìm thấy vị trí hàng để cập nhật.', 'error'); 
+                return; 
+            }
+                       
+            window.setLoadingState(submitEditModalBtn.id, editModalMessageDiv.id, true, '<i class="fas fa-spinner fa-spin me-2"></i> Đang cập nhật...');
+
+            try {
+                const response = await window.googleScriptRunPromise(
+                    'updateRepairDetails', 
+                    maNk, newMoTaHH.trim(), newKetQuaSC.trim(), newMaHHRef, newNgayGioBD, newNgayGioHT, null, null, newHdTruocSc
+                ); // SỬ DỤNG AWAIT
+                
+                window.setLoadingState(submitEditModalBtn.id, editModalMessageDiv.id, false);
+                editModalMessageDiv.innerHTML = ''; 
+                
+                if (response.success) {
+                    showMessage(editModalMessageDiv.id, response.message, 'success');
+                   // editDescriptionModal.classList.add('hidden');
+                    loadAndShowEditModal(maNk);
+                    generateReport(); 
+                } else {
+                    showMessage(editModalMessageDiv.id, response.message, 'error');
+                    restoreEditDescModalData(originalModalData); // KHÔI PHỤC DỮ LIỆU GỐC KHI LỖI
+                }
+            } catch (error) {
+                window.setLoadingState(submitEditModalBtn.id, editModalMessageDiv.id, false);
+                editModalMessageDiv.innerHTML = ''; 
+                
+                showMessage(editModalMessageDiv.id, 'Lỗi khi cập nhật: ' + error.message, 'error');
+                restoreEditDescModalData(originalModalData); // KHÔI PHỤC DỮ LIỆU GỐC KHI LỖI
+            }
+        };
+        // THAY ĐỔI CỐT LÕI 6: HÀM KHÔI PHỤC DỮ LIỆU MODAL (MỚI)
+        const restoreEditDescModalData = (data) => {
+            // Khôi phục Ngày TT            
+            editModalNewNgayGioBDInput.value = data.ngayGioBD ? formatDateTimeLocal(new Date(data.ngayGioBD)) : '';
+            editModalNewNgayGioHTInput.value = data.ngayGioHT ? formatDateTimeLocal(new Date(data.ngayGioHT)) : '';
+            // Khôi phục Mã HH, Mô tả, Kết quả           
+            editModalNewMaHHRefSelect.value = data.maHhRef;
+            editModalNewMoTaHHTextarea.value = data.moTaHh;
+            editModalNewKetQuaSCTextarea.value = data.ketQuaSc;
+            
+            // Khôi phục HD_Truoc_SC
+            const hdTruocScInput = document.getElementById('editModalNewHdTruocSc');
+            if (hdTruocScInput) {
+                hdTruocScInput.value = data.hdTruocSc || '';
+            }
+        };
+
+        // THAY ĐỔI: Hàm xử lý hành động Context Menu
+        const handleContextMenuAction = (action, maNk) => {
+            if (action === 'view') {
+                loadAndShowDetails(maNk);
+            } else if (action === 'edit') {
+                // THAY THẾ CHUYỂN HƯỚNG BẰNG VIỆC MỞ MODAL
+                loadAndShowEditModal(maNk);
+            } else if (action === 'delete') { // THÊM LOGIC XÓA
+                if (confirm(`Bạn có chắc chắn muốn xóa vĩnh viễn Nhật ký Sửa chữa ${maNk} không? Hành động này không thể hoàn tác.`)) {
+                    deleteRepair(maNk);
+                }
+            }
+        };
+         // THÊM: Hàm Xóa Phiếu
+        const deleteRepair = async (maNk) => { // CHUYỂN THÀNH ASYNC
+            showMessage(reportMessageDiv.id, `<i class="fas fa-spinner fa-spin me-2"></i> Đang xóa phiếu ${maNk}...`, 'info');
+            
+            try {
+                const response = await window.googleScriptRunPromise('deleteRepairRecord', maNk); // SỬ DỤNG AWAIT
+                
+                showMessage(reportMessageDiv.id, response.message, response.success ? 'success' : 'error');
+                if (response.success) {
+                    generateReport(); 
+                }
+            } catch (error) {
+                showMessage(reportMessageDiv.id, 'Lỗi khi xóa: ' + error.message, 'error');
+            }
+        };
+
+        const generateReport = async () => { // CHUYỂN THÀNH ASYNC
+            const startDate = startDateInput.value;
+            const endDate = endDateInput.value;
+
+            if (!startDate || !endDate) {
+                showMessage(reportMessageDiv.id, 'Vui lòng chọn đầy đủ ngày bắt đầu và ngày kết thúc.', 'error');
+                return;
+            }
+            const formattedStartDate = formatDate(startDate);
+            const formattedEndDate = formatDate(endDate);
+            window.setLoadingState(generateReportBtn.id, reportMessageDiv.id, true, 'Đang tạo báo cáo...');
+            reportResultsDiv.innerHTML = '';
+            exportReportBtn.style.display = 'none';
+            contextMenuInstructionDiv.classList.add('hidden');
+            activeSummaryFilter = null; // Reset bộ lọc thẻ khi tạo báo cáo mới
+
+            // THAY ĐỔI CỐT LÕI 22: Hủy DataTables cũ
+            if (dataTableInstance) {
+                dataTableInstance.destroy();
+                dataTableInstance = null;
+            }
+
+            try {
+                // THAY ĐỔI CỐT LÕI: Lấy tham số lọc để gửi lên Server
+                const filterLevel = filterLevelSelect.value;
+                let filterValue = '';
+                if (filterLevel === 'GROUP') {
+                    filterValue = nhomPtSelect.value;
+                } else if (filterLevel === 'INDIVIDUAL') {
+                    filterValue = ptSelect.value;
+                }
+
+                // Gửi tham số lọc lên Server
+                // Tham số thứ 5 là returnFormattedDates, mặc định là false (trả về timestamp) -> Tối ưu hiệu năng
+                const allReportData = await window.googleScriptRunPromise('getBreakdownReportData', startDate, endDate, filterLevel, filterValue, false);
+                
+                // Dữ liệu trả về đã được lọc sẵn từ Server
+                const reportData = allReportData.details; 
+                const summary = allReportData.summary;
+                currentReportData = reportData;
+
+                window.setLoadingState(generateReportBtn.id, reportMessageDiv.id, false);
+                //reportMessageDiv.innerHTML = ''; 
+                showMessage(reportMessageDiv.id, '', ''); // Xóa thông báo tải
+                                                   
+                if (reportData.length > 0) {
+                        contextMenuInstructionDiv.classList.remove('hidden'); // THAY ĐỔI CỐT LÕI 5: HIỂN THỊ THÔNG BÁO HƯỚNG DẪN
+                        
+                        let summaryHtml = `
+                            <div class="breakdown-summary-row">
+                                <div class="breakdown-summary-card total" data-filter-type="ALL">
+                                    <p class="label">Tổng lượt SC:</p>
+                                    <p class="value">${summary.totalSC}</p>
+                                </div>
+                                <div class="breakdown-summary-card dx" data-filter-type="DX">
+                                    <p class="label">SC-ĐX:</p>
+                                    <p class="value">${summary.countDX} <span class="hours-detail">(${summary.hoursDX})</span></p>
+                                </div>
+                                <div class="breakdown-summary-card cd" data-filter-type="CD">
+                                    <p class="label">SC-CĐ:</p>
+                                    <p class="value">${summary.countCD} <span class="hours-detail">(${summary.hoursCD})</span></p>
+                                </div>
+                                <div class="breakdown-summary-card kh" data-filter-type="KH">
+                                    <p class="label">SC-KH:</p>
+                                    <p class="value">${summary.countKH} <span class="hours-detail">(${summary.hoursKH})</span></p>
+                                </div>
+                            </div>
+                        `;
+                        // THAY ĐỔI CỐT LÕI 4: Gộp thông báo hướng dẫn vào reportResultsDiv
+                        let tableHtml = summaryHtml + `
+                            <div class="table-responsive">
+                                <table class="table table-striped table-bordered table-hover align-middle" id="breakdownReportTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Mã NK</th>
+                                            <th>Mã PT</th>
+                                            <th>Loại SC</th>
+                                            <th>Bắt đầu</th>
+                                            <th>Hoàn thành</th>
+                                            <th>Thời gian DK HT</th>
+                                            <th>Thời gian đã sửa</th>
+                                            <th>Mô tả HH</th>
+                                            <th>Trạng thái</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>`;
+                        
+                        reportData.forEach(row => {
+                            // Tô màu trạng thái
+                            let statusClass = '';
+                            if (row.trangThai === 'Hoàn Thành') statusClass = 'text-success fw-bold';
+                            else if (row.trangThai === 'Đang Sửa Chữa') statusClass = 'text-primary fw-bold';
+                                                   
+                            // THAY ĐỔI CỐT LÕI 3: Tạo nội dung Mã NK (là một liên kết)
+                            let maNkCellContent = `
+                               <a href="#" onclick="event.preventDefault();" style="font-weight: bold;">
+                                  <strong>${row.maNk}</strong>
+                               </a>
+                           `;
+                                                                                                
+                            tableHtml += `<tr data-mank="${row.maNk}">
+                                <td class="context-trigger-cell-nk" data-mank="${row.maNk}">
+                                ${maNkCellContent}
+                                </td>
+                                <td>${row.maPt}</td>
+                                <td>${row.loaiSC}</td>
+                                <td>${row.ngayGioBD ? formatDisplayDateTime(row.ngayGioBD) : ''}</td>
+                                <td>${row.ngayGioHT && row.ngayGioHT !== 'Đang sửa chữa' ? formatDisplayDateTime(row.ngayGioHT) : '<span class="badge bg-warning text-dark">Đang sửa chữa</span>'}</td>
+                                <td>${row.thoiGianDKHT ? formatDisplayDateTime(row.thoiGianDKHT) : ''}</td>
+                                <td>${row.thoiGianDaSua}</td>
+                                <td>${row.moTaHh}</td>
+                                <td class="${statusClass}">${row.trangThai}</td>
+                            </tr>`;
+                        });
+                        tableHtml += '</tbody></table></div>';
+                        reportResultsDiv.innerHTML = tableHtml;
+                        // THAY ĐỔI CỐT LÕI 26: KHỞI TẠO DATATABLES
+                        $(document).ready(function() {
+                            dataTableInstance = $('#breakdownReportTable').DataTable({
+                                paging: true, 
+                                searching: true,
+                                ordering: true,
+                                order: [],// Giữ nguyên thứ tự từ server (đã sort theo Mã NK tăng dần)
+                                info: true, 
+                                responsive: true,
+                                pageLength: 10, 
+                                dom: '<"top"f>rt<"bottom"lip>', // Hiển thị tất cả các thành phần
+                                language: DATA_TABLE_VI_LANGUAGE
+                            });
+                            // GÁN SỰ KIỆN CONTEXT MENU SAU KHI BẢNG ĐƯỢC TẠO
+                            $('#breakdownReportTable').on('contextmenu', '.context-trigger-cell-nk', function(event) {
+                                const maNk = $(this).data('mank');
+                                showContextMenuCustom(event, maNk);
+                            });
+                            // GÁN SỰ KIỆN CLICK CHO MÃ NK (ĐỂ MỞ CONTEXT MENU)
+                            $('#breakdownReportTable').on('click', '.context-trigger-cell-nk a', function(event) {
+                                event.preventDefault();
+                                const maNk = $(this).closest('td').data('mank');
+                                // Giả lập sự kiện chuột phải để mở Context Menu
+                                showContextMenuCustom(event, maNk);
+                            });
+                            // Di chuyển ô tìm kiếm vào hàng nút (cùng hàng với Tạo báo cáo/Xuất File)
+                            const searchSlot = document.getElementById('breakdownSearchSlot');
+                            if (searchSlot) {
+                                searchSlot.innerHTML = '';
+                                $('#breakdownReportTable_filter').appendTo(searchSlot);
+                            }
+                            // Gán sự kiện click cho các thẻ tóm tắt (lọc bảng theo loại SC)
+                            document.querySelectorAll('.breakdown-summary-card').forEach(card => {
+                                card.addEventListener('click', () => {
+                                    const filterType = card.dataset.filterType;
+                                    if (activeSummaryFilter === filterType) {
+                                        activeSummaryFilter = null; // Click lại để bỏ lọc
+                                    } else {
+                                        activeSummaryFilter = filterType;
+                                    }
+                                    document.querySelectorAll('.breakdown-summary-card').forEach(c => c.classList.remove('active'));
+                                    if (activeSummaryFilter) card.classList.add('active');
+                                    dataTableInstance.draw();
+                                });
+                            });
+                            // Áp dụng lại bộ lọc đang chọn (nếu có) sau khi bảng được tạo lại
+                            if (activeSummaryFilter) {
+                                const activeCard = document.querySelector(`.breakdown-summary-card[data-filter-type="${activeSummaryFilter}"]`);
+                                if (activeCard) activeCard.classList.add('active');
+                                dataTableInstance.draw();
+                            }
+                        });
+                      exportReportBtn.style.display = 'block';
+                        
+                    } else {
+                        reportResultsDiv.innerHTML = '<p style="font-size:12px; font-style:italic; color:#64748b; margin:8px 0;">Không tìm thấy dữ liệu báo cáo trong khoảng thời gian đã chọn.</p>';
+                        exportReportBtn.style.display = 'none';
+                        contextMenuInstructionDiv.classList.add('hidden'); // THAY ĐỔI CỐT LÕI 7: ẨN THÔNG BÁO HƯỚNG DẪN KHI KHÔNG CÓ DỮ LIỆU
+                        const searchSlot = document.getElementById('breakdownSearchSlot');
+                        if (searchSlot) searchSlot.innerHTML = '';
+                    }
+                }catch (error) {
+                window.setLoadingState(generateReportBtn.id, reportMessageDiv.id, false);
+                console.error('Lỗi khi tạo báo cáo:', error.message);
+                showMessage(reportMessageDiv.id, 'Lỗi khi tạo báo cáo: ' + error.message, 'error');
+                exportReportBtn.style.display = 'none';
+            }
+         };
+        // THAY ĐỔI CỐT LÕI: Logic Xuất File XLSX
+        function closeBreakdownExportModal() {
+            breakdownExportModal.classList.add('hidden');
+            breakdownExportModalMessage.textContent = '';
+            breakdownExportModalMessage.className = 'message mt-3';
+        }
+
+        function openBreakdownExportModal() {
+            const startDate = startDateInput.value;
+            const endDate = endDateInput.value;
+            breakdownFileNameInput.value = `BreakdownReport_${startDate}_to_${endDate}`;
+            breakdownExportFormatSelect.value = 'csv';
+            breakdownExportModalMessage.textContent = '';
+            breakdownExportModalMessage.className = 'message mt-3';
+            breakdownExportModal.classList.remove('hidden');
+        }
+
+        async function handleConfirmBreakdownExport() {
+            const startDate = startDateInput.value;
+            const endDate = endDateInput.value;
+            const filterLevel = filterLevelSelect.value;
+            const nhomPtFilter = nhomPtSelect.value;
+            const maPtFilter = ptSelect.value;
+            const exportFormat = (breakdownExportFormatSelect.value || 'csv').toLowerCase();
+            const inputName = (breakdownFileNameInput.value || '').trim();
+            const fileName = inputName || `BreakdownReport_${startDate}_to_${endDate}`;
+            const loadingText = exportFormat === 'csv' ? 'Đang xuất file CSV...' : 'Đang xuất file Excel...';
+
+            window.setLoadingState(confirmBreakdownExportBtn.id, breakdownExportModalMessage.id, true, loadingText);
+            try {
+                const downloadResult = await window.exportReportFileFromServer(
+                    'exportBreakdownReport',
+                    [startDate, endDate, filterLevel, nhomPtFilter, maPtFilter],
+                    fileName,
+                    exportFormat
+                );
+                window.setLoadingState(confirmBreakdownExportBtn.id, breakdownExportModalMessage.id, false);
+                closeBreakdownExportModal();
+                showMessage(reportMessageDiv.id, window.getExportSuccessMessage(fileName, downloadResult), 'success');
+                if (exportSuccessTimer) clearTimeout(exportSuccessTimer);
+                exportSuccessTimer = setTimeout(() => showMessage(reportMessageDiv.id, '', ''), 20000);
+            } catch (e) {
+                window.setLoadingState(confirmBreakdownExportBtn.id, breakdownExportModalMessage.id, false);
+                window.showExportError(breakdownExportModalMessage.id, e, 'exportBreakdownReport');
+            }
+        }
+
+        exportReportBtn.onclick = openBreakdownExportModal;
+        confirmBreakdownExportBtn.onclick = handleConfirmBreakdownExport;
+
+        generateReportBtn.onclick = generateReport;
+        filterLevelSelect.onchange = function() { toggleFilterVisibility(); saveFilters(); };
+        nhomPtSelect.addEventListener('change', saveFilters);
+        ptSelect.addEventListener('change', saveFilters);
+        loadFilterData();
+
+        reportResultsDiv.addEventListener('contextmenu', function(event) {
+            const targetCell = event.target.closest('.context-trigger-cell-nk');
+            if (targetCell) {
+                const maNk = targetCell.dataset.mank;
+                showContextMenuCustom(event, maNk);
+            }
+        });
+
+        // GÁN SỰ KIỆN CHO CONTEXT MENU
+        breakdownContextMenu.addEventListener('click', function(e) {
+            const action = e.target.dataset.action;
+            if (action && window.contextTargetMa) {
+                window.hideContextMenu();
+                handleContextMenuAction(action, window.contextTargetMa);
+            }
+        });
+        
+        // GÁN SỰ KIỆN ĐÓNG MODAL
+        detailModal.querySelector('.close-button').onclick = () => {
+            detailModal.classList.add('hidden');
+        };
+        
+        // GÁN SỰ KIỆN CHO MODAL CHỈNH SỬA
+        document.getElementById('closeEditModalBtn').onclick = () => editDescriptionModal.classList.add('hidden');
+        document.getElementById('cancelEditModalBtn').onclick = () => editDescriptionModal.classList.add('hidden');
+        submitEditModalBtn.onclick = handleSubmitEditModal;
+        closeBreakdownExportModalBtn.onclick = closeBreakdownExportModal;
+        breakdownExportModal.onclick = (event) => {
+            if (event.target === breakdownExportModal) closeBreakdownExportModal();
+        };
+    }
+
+    registerViewInit('BreakdownReport', initBreakdownReportPage);
+</script>
