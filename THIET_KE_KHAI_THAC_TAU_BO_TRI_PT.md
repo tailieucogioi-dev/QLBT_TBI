@@ -1636,7 +1636,7 @@ Luu y sau test:
 
 ### Giai Doan 2: Chuc Nang Nhap Trong App
 
-Trang thai: Da bat dau trien khai ngay 30/07/2026.
+Trang thai: Da hoan thien code cac luong nhap, cap nhat, sua, huy va dieu chinh PT ngay 10/08/2026; cho kiem thu truc tiep tren Apps Script/Google Sheet.
 
 Da trien khai buoc dau:
 
@@ -1648,7 +1648,7 @@ Da trien khai buoc dau:
 - Cho phep chon/nhap nhieu `Ma_PT` cung nhom, cach nhau bang dau phay.
 - Server kiem tra ma PT co ton tai trong `DM_PT` va dung `Nhom_PT` truoc khi luu.
 - Server tu xac dinh `Loai_Dong`: chua co `Ma_PT` la `KE_HOACH`, co `Ma_PT` la `PHAN_CONG`, dieu chinh giu `DIEU_CHINH`.
-- Chua trien khai day du chuc nang sua/xoa va dieu chinh rut/chuyen/bo sung PT trong ca.
+- Da trien khai chuc nang sua tai cho, huy logic va dieu chinh rut/chuyen/bo sung PT trong ca; chi danh dau Giai doan 2 hoan thanh sau khi kiem thu truc tiep dat yeu cau.
 
 1. Tao menu `KH-Khai thac & Bo tri PT`.
 2. Man hinh `Ke hoạch KT_PT`.
@@ -1824,3 +1824,65 @@ Nhung noi dung se tiep tuc thong nhat truoc khi xuat code:
   - Khi mo cap nhat, khung TGBD/TGKT mac dinh duoc cat theo phan giao giua khung ke hoach hien tai va `[TG_CC, TG_RC]` cua tau.
   - Neu tau khong con giao voi khung ke hoach hien tai, giao dien hien canh bao va nap lai khung bo tri gan nhat de tham khao; nguoi dung can chon tau con lam hang hoac dieu chinh lai thong tin thoi gian tau neu du lieu sheet chua dung.
 - Da kiem tra tinh bang `node --check` cho `KTPT_PlanService.js` va script trong `KTPT_Plan.html`; chua kiem thu truc tiep tren Apps Script/Google Sheet sau ban sua nay.
+
+## 28. Dieu Chinh Tieu De Va Vi Tri Thong Bao Modal Ngay 10/08/2026
+
+- Ket qua test xac nhan loi cot `Nhu cau = 0` da duoc khac phuc.
+- Tieu de modal thong tin duoc doi theo ngu canh:
+  - Click `Ma_CC` hoac ten tau trong `Ke hoach ngay hom qua`: hien `Cap nhat ke hoach`.
+  - Click nut `Tao ke hoach moi`: hien `Tao ke hoach moi`.
+- Bo sung vung thong bao rieng ngay trong moi modal:
+  - Modal tao/cap nhat ke hoach hien canh bao ve khung thoi gian va loi kiem tra du lieu tai `ktptPlanModalMessage`.
+  - Modal bo tri phuong tien hien trang thai dang luu va loi tu server tai `ktptAllocationModalMessage`.
+- Thong bao duoc dat o dau noi dung modal va giu hien thi khi cuon, de nguoi dung khong phai dong modal moi thay loi.
+- Thong bao tai du lieu ban dau van hien tai vung thong bao cua trang `Ke hoach KT_PT`.
+- Khi luu thanh cong, thong bao thanh cong hien ngay tren modal `Bo tri phuong tien`; modal tu dong dong sau mot khoang ngan de nguoi dung kip nhan biet ket qua.
+
+## 29. Hoan Thien Code Giai Doan 2 Ngay 10/08/2026
+
+- Bo sung nut `Sua/dieu chinh ke hoach` tren man hinh `Ke hoach KT_PT`.
+- Modal quan ly du lieu da nhap co bo loc `Tu ngay`, `Den ngay`, `Loai bo tri`, `Tu khoa`; hien rieng bang `KH_Tau` va `Bo_Tri_PT`.
+- Click `Ma_CC` de sua tai cho thong tin tau:
+  - Giu nguyen `Ma_CC`, khong tao dong `KH_Tau` moi.
+  - Khong cho thu hep `[TG_CC, TG_RC]` neu con dong bo tri nam ngoai khoang moi.
+  - Neu sua cau cang, cap nhat `Khu_Vuc` cua cac dong `Bo_Tri_PT` lien quan.
+- Click `Ma_BT` de chon mot trong ba thao tac:
+  - `Sua du lieu da nhap`: cap nhat tai cho dong `Bo_Tri_PT`, khong tao dong moi.
+  - `Dieu chinh PT trong ca`: cat `TG_KT` dong cu tai thoi diem dieu chinh, doi thanh `HET_HIEU_LUC`, tao dong `DIEU_CHINH` moi.
+  - `Huy dong bo tri`: dat `Trang_Thai_Dong = HUY`, khong xoa vat ly dong sheet.
+- Dieu chinh cho phep rut PT, bo sung PT, thay doi nhu cau va ghi ly do/ghi chu.
+- Truong hop `DIEU_CHUYEN_HO_TRO`:
+  - Bat buoc nhap `Ma_BT` noi nhan dang hieu luc.
+  - Cat ca dong noi di va dong noi nhan tai cung thoi diem.
+  - Tao hai dong `DIEU_CHINH` moi, bo sung PT vao noi nhan va gan `Ma_BT_Lien_Quan` hai chieu.
+- Dieu chinh kiem tra thoi diem nam trong khoang hieu luc, ma PT dung nhom va trung lich `DEDICATED/STRICT` truoc khi ghi.
+- Sua logic kiem tra trung lich de nhan biet ca dong bat dau truoc khoang dang kiem tra nhung van con giao thoi gian.
+- Da them test Node cho hai luong: rut/giam nhu cau va chuyen PT sang dong bo tri khac; ket qua `KTPT allocation tests: OK`.
+- Da kiem tra cu phap `KTPT_AllocationService.js`, `KTPT_DataSource.js`, `KTPT_PlanService.js` va script `KTPT_Plan.html`; chua kiem thu truc tiep tren Apps Script/Google Sheet.
+- Giai doan 3 (import) va Giai doan 4-5 (bao cao) se tiep tuc sau khi Giai doan 2 duoc test dat, de cong thuc bao cao su dung dung lich su dieu chinh.
+
+## 30. Ket Qua Test Tich Hop Va Sua Cach Kiem Thu Ngay 10/08/2026
+
+- Ket qua test tren web app bao: `Ham Server-side khong ton tai: KTPT_getPlanManagementData`.
+- Nguyen nhan la phien ban client/server khong dong bo: `KTPT_Plan.html` moi da xuat hien tren web app, nhung project/deployment Apps Script dang chay chua co ban `KTPT_PlanService.js` chua ham quan ly moi.
+- Ket qua `KTPT allocation tests: OK` truoc do chi xac nhan thuat toan dieu chinh voi du lieu mo phong; khong xac nhan file server da duoc dong bo len Apps Script. Viec dien giai ket qua test truoc day chua day du.
+- Dieu chinh da thuc hien:
+  - `KTPT_getPlanInitData` tra them `serverVersion = KTPT_PHASE2_20260810` va `serverCapabilities`.
+  - Giao dien chi goi `KTPT_getPlanManagementData` khi server thong bao co capability `planManagement`.
+  - Neu server cu, modal hien huong dan dong bo server ro rang thay vi tiep tuc goi ham khong ton tai.
+  - Them `tests/ktpt_contract.test.js` de kiem tra cac ham client-server bat buoc deu la ham global.
+  - Them `.claspignore` de khong dua thu muc `tests`, file thiet ke, file Word/Excel vao Apps Script khi `clasp push`.
+- Bo test bat buoc truoc khi giao ban Giai doan 2:
+  1. `node --check` cho cac file service.
+  2. Kiem tra cu phap script trong `KTPT_Plan.html`.
+  3. Chay `node tests/ktpt_allocation.test.js`.
+  4. Chay `node tests/ktpt_contract.test.js`.
+  5. Chay `clasp status`, dam bao `tests` khong nam trong `Tracked files`.
+  6. Dong bo day du cac file server va client len cung project Apps Script.
+  7. Tai lai URL `/dev`, mo modal va xac nhan khong con canh bao sai phien ban server truoc khi test nghiep vu.
+- Ket qua local sau sua:
+  - `KTPT allocation tests: OK`.
+  - `KTPT client-server contract tests: OK`.
+  - Script `KTPT_Plan.html`: OK.
+  - `clasp status`: thu muc `tests` da nam trong `Untracked files`, khong duoc push len Apps Script.
+- Chua tu dong push/deploy len Apps Script; nguoi trien khai phai dong bo code truoc khi test lai tren web app.

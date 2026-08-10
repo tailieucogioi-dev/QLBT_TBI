@@ -620,9 +620,99 @@ function KTPT_getYesterdayPlanList_() {
   });
 }
 
+// 10/08/2026: Quan ly du lieu da nhap - sua tai cho, khong tao dong moi.
+function KTPT_getPlanManagementData(filters) {
+  const input = filters || {};
+  const start = input.Tu_Ngay ? KTPT_parseRequiredDate_(input.Tu_Ngay, 'Tu ngay') : new Date(new Date().setHours(0, 0, 0, 0));
+  const end = input.Den_Ngay ? KTPT_parseRequiredDate_(input.Den_Ngay, 'Den ngay') : new Date(new Date().setHours(23, 59, 59, 999));
+  if (input.Den_Ngay && /^\d{4}-\d{2}-\d{2}$/.test(String(input.Den_Ngay))) end.setHours(23, 59, 59, 999);
+  if (end.getTime() < start.getTime()) throw new Error('Den ngay phai lon hon hoac bang Tu ngay.');
+  const keyword = KTPT_normalizeText_(input.Tu_Khoa || '');
+  const loai = String(input.Loai_Bo_Tri || '').trim().toUpperCase();
+
+  const tauRows = KTPT_getCachedRowsSafe_(SHEET_NAMES.KH_TAU).filter(function(row) {
+    const tgCc = parseDateSafe(row.TG_CC).getTime();
+    const tgRc = parseDateSafe(row.TG_RC).getTime();
+    const overlap = !isNaN(tgCc) && !isNaN(tgRc) && tgCc <= end.getTime() && tgRc >= start.getTime();
+    if (!overlap) return false;
+    if (!keyword) return true;
+    return KTPT_normalizeText_([row.Ma_CC, row.Ten_Tau, row.Cau_Cang].join(' ')).indexOf(keyword) !== -1;
+  }).sort(function(a, b) { return parseDateSafe(b.TG_CC).getTime() - parseDateSafe(a.TG_CC).getTime(); });
+
+  const boTriRows = KTPT_getCachedRowsSafe_(SHEET_NAMES.BO_TRI_PT).filter(function(row) {
+    if (loai && String(row.Loai_Bo_Tri || '').trim().toUpperCase() !== loai) return false;
+    const tgBd = parseDateSafe(row.TG_BD || row.Ngay).getTime();
+    const tgKt = parseDateSafe(row.TG_KT || row.TG_BD || row.Ngay).getTime();
+    const overlap = !isNaN(tgBd) && !isNaN(tgKt) && tgBd <= end.getTime() && tgKt >= start.getTime();
+    if (!overlap) return false;
+    if (!keyword) return true;
+    return KTPT_normalizeText_([row.Ma_BT, row.Ma_CC, row.Ma_PT, row.Nhom_PT, row.Khu_Vuc].join(' ')).indexOf(keyword) !== -1;
+  }).sort(function(a, b) { return parseDateSafe(b.TG_BD || b.Ngay).getTime() - parseDateSafe(a.TG_BD || a.Ngay).getTime(); });
+
+  return KTPT_toClientValue_({
+    success: true,
+    tauRows: tauRows.slice(0, 200),
+    boTriRows: boTriRows.slice(0, 500),
+    adjustmentReasons: KTPT_getAllocationAdjustmentReasons()
+  });
+}
+
+function KTPT_updateTauPlan(payload) {
+  const input = payload || {};
+  const maCc = String(input.Ma_CC || '').replace(/^'/, '').trim();
+  const original = KTPT_getExistingTauByMaCc_(maCc);
+  if (!original) throw new Error('Khong tim thay ke hoach tau ' + maCc + '.');
+  const tgCc = KTPT_parseRequiredDate_(input.TG_CC, 'TG cap cau');
+  const tgRc = KTPT_parseRequiredDate_(input.TG_RC, 'TG roi cau');
+  if (tgRc.getTime() <= tgCc.getTime()) throw new Error('TG roi cau phai sau TG cap cau.');
+  if (!String(input.Ten_Tau || '').trim()) throw new Error('Vui long nhap ten tau.');
+  if (!String(input.Loai_Hang_Hoa || '').trim()) throw new Error('Vui long chon loai hang hoa.');
+  if (!String(input.Cau_Cang || '').trim()) throw new Error('Vui long chon cau cang.');
+
+  const linked = KTPT_getCachedRowsSafe_(SHEET_NAMES.BO_TRI_PT).filter(function(row) {
+    return String(row.Ma_CC || '').replace(/^'/, '').trim() === maCc &&
+      String(row.Trang_Thai_Dong || '').trim() !== KTPT_TRANG_THAI_DONG.HUY;
+  });
+  const outside = linked.filter(function(row) {
+    const bd = parseDateSafe(row.TG_BD).getTime();
+    const kt = parseDateSafe(row.TG_KT).getTime();
+    return isNaN(bd) || isNaN(kt) || bd < tgCc.getTime() || kt > tgRc.getTime();
+  });
+  if (outside.length) {
+    throw new Error('Khong the thu hep thoi gian tau: co ' + outside.length + ' dong Bo_Tri_PT nam ngoai khoang moi. Hay sua/huy cac dong bo tri truoc.');
+  }
+
+  const update = {
+    Ten_Tau: String(input.Ten_Tau || '').trim(),
+    Loai_Hang_Hoa: String(input.Loai_Hang_Hoa || '').trim(),
+    TG_CC: tgCc,
+    TG_RC: tgRc,
+    SL_XD: Number(input.SL_XD || 0),
+    Don_Vi_SL: String(input.Don_Vi_SL || '').trim(),
+    Cau_Cang: String(input.Cau_Cang || '').trim(),
+    Ghi_Chu: String(input.Ghi_Chu || '').trim()
+  };
+  const result = KTPT_updateOperationalRecord(SHEET_NAMES.KH_TAU, 'Ma_CC', maCc, update);
+  if (!result || !result.success) throw new Error('Khong cap nhat duoc ke hoach tau ' + maCc + '.');
+  if (String(original.Cau_Cang || '').trim() !== update.Cau_Cang) {
+    linked.forEach(function(row) {
+      KTPT_updateOperationalRecord(SHEET_NAMES.BO_TRI_PT, 'Ma_BT', row.Ma_BT, { Khu_Vuc: update.Cau_Cang });
+    });
+  }
+  return KTPT_toClientValue_({ success: true, message: 'Da sua ke hoach tau ' + maCc + '.', row: Object.assign({}, original, update) });
+}
+
 function KTPT_getPlanInitData() {
   return KTPT_toClientValue_({
     success: true,
+    serverVersion: 'KTPT_PHASE2_20260810',
+    serverCapabilities: {
+      planManagement: true,
+      updateTauPlan: true,
+      updateBoTriPlan: true,
+      adjustAllocation: true,
+      cancelBoTriPlan: true
+    },
     masterData: KTPT_getMasterDataInit(),
     foundationStatus: KTPT_getFoundationStatus(),
     tauList: KTPT_getCurrentTauList_(),

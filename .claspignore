@@ -1,0 +1,5 @@
+tests/**
+*.md
+*.docx
+*.xlsx
+.git/**

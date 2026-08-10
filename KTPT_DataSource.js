@@ -155,7 +155,22 @@ function KTPT_checkAllocationOverlap(candidate) {
     return { level: nhomPtConfig.kiemTraTrung, conflicts: [] };
   }
 
-  const rows = KTPT_getOperationalSheetData(SHEET_NAMES.BO_TRI_PT, start, end, 'TG_BD');
+  // Doc ca cac dong bat dau truoc khoang dang kiem tra, vi chung van co the keo dai va giao nhau.
+  const sheetNames = [];
+  for (let year = start.getFullYear() - 1; year <= end.getFullYear(); year++) {
+    const name = KTPT_resolveOperationalSheetName(SHEET_NAMES.BO_TRI_PT, year);
+    if (sheetNames.indexOf(name) === -1) sheetNames.push(name);
+  }
+  const rows = [];
+  const seenMaBt = {};
+  sheetNames.forEach(function(sheetName) {
+    KTPT_getCachedRowsSafe_(sheetName).forEach(function(row) {
+      const key = String(row.Ma_BT || '').replace(/^'/, '').trim();
+      if (key && seenMaBt[key]) return;
+      if (key) seenMaBt[key] = true;
+      rows.push(row);
+    });
+  });
   const conflicts = [];
   rows.forEach(function(row) {
     if (String(row.Trang_Thai_Dong || '').trim() === KTPT_TRANG_THAI_DONG.HUY) return;
@@ -178,4 +193,3 @@ function KTPT_checkAllocationOverlap(candidate) {
   });
   return { level: nhomPtConfig.kiemTraTrung, conflicts: conflicts };
 }
-
