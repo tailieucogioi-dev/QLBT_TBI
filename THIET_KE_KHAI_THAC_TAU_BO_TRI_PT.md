@@ -2,6 +2,13 @@
 
 Tai lieu nay tong hop cac noi dung da thong nhat ve viec bo sung chuc nang cap nhat thoi gian tau cap/roi cau, bo tri phuong tien theo tau/bai/khac, va lap cac bao cao lien quan den dap ung khai thac, sua chua phuong tien, tinh trang phuong tien con lai va nang suat khai thac.
 
+## 55. Rang buoc khoi tao doc lap cua Bao cao KT_PT (12/08/2026)
+
+- View Bao cao phai tu dinh nghia moi helper client ma no su dung; khong phu thuoc ham cuc bo cua `KTPT_Plan.html` hoac view khac.
+- Trinh tu khoi tao phai hoan tat `syncTypeFilters`; thao tac dong/reset modal trong buoc nay khong duoc nem loi neu modal chua tung mo.
+- Moi thay doi client anh huong khoi tao Bao cao phai doi `VIEW_CACHE_PREFIX` de trang `/dev` khong tai HTML cu tu cache view.
+- Regression phai kiem tra khong con loi goi helper chua dinh nghia va cac handler Loai bao cao/Xem bao cao van duoc gan.
+
 ## 1. Muc Tieu Chuc Nang
 
 Chuc nang moi nham ket hop du lieu hien co cua chuong trinh quan ly sua chua phuong tien voi du lieu khai thac tau va bo tri phuong tien de tra loi cac cau hoi:
@@ -1886,3 +1893,774 @@ Nhung noi dung se tiep tuc thong nhat truoc khi xuat code:
   - Script `KTPT_Plan.html`: OK.
   - `clasp status`: thu muc `tests` da nam trong `Untracked files`, khong duoc push len Apps Script.
 - Chua tu dong push/deploy len Apps Script; nguoi trien khai phai dong bo code truoc khi test lai tren web app.
+
+## 31. Thong Nhat Cau Truc Ca Ke Hoach Va Cac Thao Tac Quan Ly Ngay 10/08/2026
+
+### 31.1. Chu ky lap ke hoach
+
+- Moi ngay luc 14:00 lap mot ban ke hoach cho hai ca:
+  - Ca `DEM`: 18:00 ngay lap ke hoach den 06:00 ngay hom sau.
+  - Ca `NGAY`: 06:00 den 18:00 ngay hom sau.
+- `TG_BD` va `TG_KT` trong `Bo_Tri_PT` la thoi gian phuong tien thuc su duoc bo tri lam viec.
+- Voi `TAU`, khoang bo tri la phan giao giua khung ca va `[TG_CC, TG_RC]`.
+- Du nhu cau hai ca giong nhau, moi ca van la mot ky ke hoach rieng de co the sua, cap nhat va bao cao doc lap.
+
+### 31.2. Cau truc chinh thuc cua Bo_Tri_PT
+
+Bo sung ba cot nhan dien ky ke hoach:
+
+```text
+Ma_KH_Ca
+Thoi_Diem_Lap_KH
+Ca_KH
+```
+
+Doi ten cot `Ngay` thanh `Ngay_Ca`. Viec doi ten chi thay tieu de cot, phai giu nguyen du lieu ngay cu.
+
+Bo sung `Loai_Dieu_Chinh` de tach thao tac da thuc hien khoi ly do thuc hien. Cau truc day du:
+
+```text
+STT
+Ma_BT
+Ma_KH_Ca
+Ma_CC
+Thoi_Diem_Lap_KH
+Ngay_Ca
+Ca_KH
+Ma_PT
+Nhom_PT
+Loai_Bo_Tri
+Khu_Vuc
+TG_BD
+TG_KT
+Nhu_Cau_Khai_Thac
+Loai_Dong
+Loai_Dieu_Chinh
+Ma_BT_Goc
+Thoi_Diem_Dieu_Chinh
+Ly_Do_Dieu_Chinh
+Ma_BT_Lien_Quan
+Trang_Thai_Dong
+Ghi_Chu
+```
+
+Quy tac:
+
+- `Ma_KH_Ca` dung chung cho cac nhom PT cua cung mot tau/bai/cong viec trong mot ca.
+- `Ma_BT` la duy nhat cho tung dong nhom PT va tung khoang hieu luc; khong duoc lap lai giua cac nhom.
+- Dong `DIEU_CHINH` giu `Ma_KH_Ca`, `Thoi_Diem_Lap_KH`, `Ngay_Ca`, `Ca_KH` cua dong goc.
+- `Ma_BT_Goc` luon tro ve dong `PHAN_CONG` ban dau cua chuoi dieu chinh.
+- `Loai_Dieu_Chinh`: `RUT_PT`, `BO_SUNG_PT`, `THAY_THE_PT`, `CHUYEN_PT`, `DIEU_CHINH_NHU_CAU`.
+- `Ly_Do_Dieu_Chinh`: giu cac gia tri da thiet ke tai muc 10.5.
+- `Ma_BT_Lien_Quan` lien ket hai chieu hai dong moi khi chuyen PT giua hai noi.
+
+### 31.3. Phan biet cac thao tac
+
+- `Tao ke hoach moi`:
+  - Tao dong `KH_Tau` moi neu la mot lan tau cap cau moi.
+  - Tao `Ma_KH_Ca` va cac dong `Bo_Tri_PT` moi.
+- `Cap nhat bo tri cho ky ke hoach moi`:
+  - Giu nguyen `Ma_CC`, khong tao dong `KH_Tau` moi.
+  - Tao `Ma_KH_Ca` va cac dong `Bo_Tri_PT` moi cho ca/khoang moi; giu cac dong ky cu.
+- `Sua thong tin ke hoach`:
+  - Sua tai cho dong `KH_Tau` nhap sai; khong tao dong moi.
+- `Sua bo tri phuong tien`:
+  - Them/bot `Ma_PT`, sua nhu cau/thoi gian/ghi chu tren dong hien co; khong tao dong moi.
+- `Dieu chinh PT trong ca`:
+  - Dung cho thay doi van hanh thuc te: rut, bo sung, thay the, chuyen PT hoac dieu chinh nhu cau.
+  - Cat dong cu tai `Thoi_Diem_Dieu_Chinh`, dat `HET_HIEU_LUC`, tao dong `DIEU_CHINH` moi.
+- `Xoa ke hoach`:
+  - Xoa vat ly sau modal xac nhan.
+  - Xoa mot ke hoach tau thi xoa dong `KH_Tau` va tat ca `Bo_Tri_PT` lien quan theo `Ma_CC`.
+  - Xoa ke hoach `BAI/KHAC` theo `Ma_KH_Ca`.
+- `HUY`:
+  - Thuoc cot `Trang_Thai_Dong`, dung khi mot dong bo tri bi huy trong nghiep vu nhung can giu lich su.
+  - Dong `HUY` khong tinh bao cao.
+  - Neu PT da lam mot phan ca, khong dat `HUY` cho toan dong; phai dieu chinh/cat dong tai thoi diem thuc te.
+
+### 31.4. Dieu kien su dung Dieu chinh PT trong ca
+
+- Neu thoi diem hien tai chua den `TG_BD` cua ky ke hoach: nut `Dieu chinh PT trong ca` bi vo hieu; nguoi dung dung `Sua bo tri phuong tien`.
+- Khi ky ke hoach da bat dau, dang thuc hien hoac da ket thuc: cho phep `Dieu chinh PT trong ca`, ke ca nhap dieu chinh sau.
+- `Thoi_Diem_Dieu_Chinh` bat buoc nam ben trong khoang hieu luc cua dong dang duoc dieu chinh.
+- Chi cat dong dang `HIEU_LUC`; dong `HET_HIEU_LUC` van duoc giu va tinh cho khoang lich su da cat.
+- Khi chuyen PT, phai cat dong noi di va dong noi nhan tai cung thoi diem, tao hai dong moi va lien ket hai chieu. Toan bo thao tac phai duoc kiem tra truoc khi ghi.
+
+### 31.5. Nguyen tac giao dien ho tro nguoi nhap
+
+- Du lieu da co trong sheet/danh muc phai duoc dua ra bang danh sach chon, autocomplete hoac danh sach goi y; khong buoc nguoi dung nho va go ma neu co the chon.
+- Nguoi dung thuong nho `Ten_Tau` va ngay cap hon `Ma_CC`; danh sach tau phai hien thi toi thieu:
+
+```text
+Ten tau | TG cap cau | Cau cang | Ma_CC
+```
+
+- Tim kiem chap nhan ten tau, ngay cap, cau cang, `Ma_CC`, `Ma_KH_Ca`, `Ma_BT`, `Ma_PT`.
+- Khi chuyen PT, danh sach noi nhan chi hien ke hoach giao thoi gian, dang co hieu luc va dung nhom PT; nhan hien thi ten tau/khu vuc va thoi gian, khong chi hien ma.
+- Sau khi tim thay ke hoach, click ten tau hoac `Ma_CC` de mo menu thao tac; khong hien dong thoi toan bo bang `Bo_Tri_PT` lam nguoi dung bi qua tai.
+- Tat ca loi, canh bao, xem truoc xoa va xem truoc dieu chinh phai hien trong modal dang thao tac.
+
+## 32. Ket Qua Trien Khai Cau Truc Ky Ke Hoach Va Quan Ly Ngay 10/08/2026
+
+Da xuat code local theo noi dung thong nhat tai muc 31:
+
+- `Bo_Tri_PT` co cau truc moi: them `Ma_KH_Ca`, `Thoi_Diem_Lap_KH`, `Ca_KH`, `Loai_Dieu_Chinh`; doi tieu de `Ngay` thanh `Ngay_Ca` va giu du lieu cu.
+- Khoi tao KT_PT tu dong kiem tra, bo sung cot va backfill metadata cho dong cu; khong phuc hoi nut `Kiem tra/Tao sheet nen` tren giao dien.
+- Moi lan tao/cap nhat ky ke hoach chi sinh mot `Ma_KH_Ca` dung chung, nhung moi nhom PT co `Ma_BT` duy nhat.
+- Modal tao/cap nhat co `Thoi diem lap ke hoach`, `Ngay ca`, `Ca ke hoach`; chon ngay/ca tu dong goi y khung 18:00-06:00 hoac 06:00-18:00 va van cho sua truc tiep.
+- Man hinh quan ly uu tien hien `Ten tau | TG cap | Cau | Ma_CC`; tim kiem van ho tro ma va du lieu lien quan. Click ten tau hoac `Ma_CC` moi hien menu thao tac va cac dong bo tri cua ke hoach da chon.
+- Menu gom: `Sua thong tin ke hoach`, `Sua bo tri phuong tien`, `Dieu chinh PT trong ca`, `Xoa ke hoach`.
+- `Sua bo tri phuong tien` hien cac PT dang hoat dong cua dung nhom theo dang checkbox ngang, dong thoi cho phep nhap bo sung ma PT dang sua chua du kien san sang; luu cap nhat tai cho, khong them dong.
+- `Dieu chinh PT trong ca` bi vo hieu khi chua den `TG_BD`; server cung chan de tranh vuot qua giao dien. Khi da bat dau/dang lam/da ket thuc, cho phep nhap dieu chinh muon neu `Thoi_Diem_Dieu_Chinh` nam trong khoang dong goc.
+- Dieu chinh ghi `Loai_Dieu_Chinh`, giu metadata ky ke hoach va chuoi `Ma_BT_Goc`; chuyen PT cat ca noi di/noi nhan va lien ket hai chieu.
+- Danh sach noi nhan chi hien dong `HIEU_LUC`, cung nhom PT va giao thoi gian; nhan hien ten tau, TG cap, cau, nhom PT va `Ma_BT` thay vi bat nguoi dung nho ma.
+- Xoa ke hoach la xoa vat ly sau modal xem ro ten tau/ma va so dong lien quan, bat buoc go lai ma xac nhan. Xoa tau xoa `KH_Tau` va toan bo `Bo_Tri_PT` theo `Ma_CC`; `BAI/KHAC` xoa theo `Ma_KH_Ca`.
+- `HUY` van duoc giu cho huy nghiep vu co lich su, tach biet hoan toan voi xoa vat ly.
+- Da sua race khi mo man hinh quan ly truoc luc du lieu man hinh chinh tai xong: modal cho init server hoan tat roi moi kiem tra capability/goi ham quan ly.
+
+Kiem tra local da thuc hien:
+
+1. `node --check` cho cac file KTPT JavaScript: dat.
+2. Kiem tra cu phap script trong `KTPT_Plan.html`: dat.
+3. `node tests/ktpt_codegen.test.js`: dat, xac nhan `Ma_KH_Ca` va `Ma_BT` duy nhat trong mot lan luu nhieu nhom.
+4. `node tests/ktpt_allocation.test.js`: dat, gom dieu chinh sau ca, chuyen PT, giu metadata ky va chan ca chua bat dau.
+5. `node tests/ktpt_contract.test.js`: dat sau khi bo sung hop dong xoa va loai dieu chinh.
+
+Gioi han xac nhan:
+
+- Day la ket qua kiem tra local/mo phong, chua phai ket qua tich hop tren Apps Script va Google Sheet that.
+- Can dong bo day du cac file KTPT server/client len cung project, tai lai `/dev`, sau do test theo muc 33 va ghi ket qua thuc te vao file nay.
+
+## 33. Huong Dan Test Tich Hop Dot Cau Truc Moi
+
+1. Mo `Tao ke hoach moi`, chon `Ngay ca` va `Ca ke hoach`:
+   - `DEM`: goi y 18:00 ngay ca den 06:00 ngay sau.
+   - `NGAY`: goi y 06:00 den 18:00 cua ngay sau ngay lap.
+   - Luu nhieu nhom PT: cac dong cung `Ma_KH_Ca`, moi dong co `Ma_BT` khac nhau.
+2. Mo `Quan ly ke hoach da nhap` ngay khi man hinh chinh con dang tai:
+   - Khong duoc bao sai `server Apps Script chua co Giai doan 2` do race.
+   - Cho tai xong va hien danh sach phu hop.
+3. Tim bang ten tau/ngay cap/cau; click ten tau va `Ma_CC`:
+   - Ca hai cach deu mo cung menu thao tac.
+   - Chi hien bo tri cua ke hoach dang chon.
+4. Chon ke hoach chua den `TG_BD`:
+   - `Dieu chinh PT trong ca` bi vo hieu.
+   - `Sua bo tri phuong tien` van dung duoc va khong tang so dong.
+5. Chon ke hoach da bat dau hoac da ket thuc:
+   - `Dieu chinh PT trong ca` dung duoc.
+   - Dong cu thanh `HET_HIEU_LUC`; dong moi la `DIEU_CHINH`, giu `Ma_KH_Ca`, co `Loai_Dieu_Chinh` va `Ma_BT_Goc`.
+6. Sua bo tri:
+   - Danh sach checkbox chi gom PT dang hoat dong, dung nhom.
+   - Co the bo chon, chon them hoac go ma PT dang sua chua; luu khong phat sinh dong moi.
+7. Chuyen PT:
+   - Noi nhan chi gom dong giao thoi gian, dung nhom va `HIEU_LUC`.
+   - Hai dong cu bi cat; hai dong moi lien ket `Ma_BT_Lien_Quan` hai chieu.
+8. Xoa ke hoach:
+   - Modal phai hien dung doi tuong, so dong se xoa va ma xac nhan.
+   - Go sai ma: khong xoa. Go dung ma: xoa vat ly dung pham vi.
+9. Kiem tra dong `HUY`:
+   - Huy dong bo tri van giu dong trong sheet voi `Trang_Thai_Dong = HUY`; khong bi nham voi xoa ke hoach.
+
+## 34. File Mau Excel Nhap Ke Hoach Va Bo Tri PT Ngay 11/08/2026
+
+Da tao ban mau `MAU_NHAP_KE_HOACH_BO_TRI_PT.xlsx` de chuan bi cho giai doan nhap du lieu tu file. Day la mau nhap va kiem tra truoc; chua trien khai nut import/ghi sheet tren ung dung.
+
+### 34.1. Pham vi thao tac cua file
+
+- `TAO_KE_HOACH_MOI`: tao tau/bai/cong viec moi va ky bo tri dau tien. Ung dung se sinh `Ma_CC` neu la tau, `Ma_KH_Ca` va `Ma_BT`.
+- `CAP_NHAT_KY_MOI`: chon tau da co bang nhan `Ten tau | TG cap cau | Cau cang | Ma_CC`, giu nguyen `Ma_CC` va tao ky bo tri moi.
+- Khong dung file de sua tai cho, xoa/huy hay dieu chinh PT trong ca. Cac thao tac co kha nang anh huong lich su nay tiep tuc thuc hien tren app va co modal xac nhan/xem truoc.
+
+### 34.2. Cau truc workbook
+
+1. `HUONG_DAN`: quy trinh su dung, y nghia ma thao tac va quy uoc mau o.
+2. `KIEM_TRA`: tong hop so dong da nhap, hop le, con loi va trang thai san sang import.
+3. `NHAP_KE_HOACH`: toi da 200 dong ke hoach; dung `Ma_Dong_KH` cuc bo nhu `KH001` de lien ket voi bo tri.
+4. `NHAP_BO_TRI_PT`: toi da 400 dong nhom PT; 8 cot chon PT dang hoat dong va 4 cot bo sung cho PT dang sua chua du kien san sang truoc gio bo tri.
+5. `DANH_MUC`: snapshot danh muc tu `QLBT_TBI.xlsx` tai thoi diem xuat mau.
+6. `VI_DU`: vi du TAU moi, cap nhat ky moi, BAI va cac nhom PT; sheet nay khong duoc import.
+
+### 34.3. Quy tac du lieu chinh
+
+- Mot `Ma_Dong_KH` chi xuat hien mot lan trong `NHAP_KE_HOACH`, nhung co the co nhieu dong nhom PT trong `NHAP_BO_TRI_PT`.
+- `Ngay_Ca` la ngay nghiep vu; `Ca_KH = DEM` thuong 18:00-06:00, `Ca_KH = NGAY` thuong 06:00-18:00. `TG_BD/TG_KT` van la thoi gian PT thuc te duoc bo tri va cho phep sua.
+- `Nhu_Cau_Khai_Thac` co the lon hon so PT da chon; file canh bao trung PT, sai nhom, trung `Ma_Dong_KH`, thieu du lieu va khoang thoi gian khong hop le.
+- Danh sach PT thuong chi gom PT dang hoat dong tai thoi diem xuat mau. Cot bo sung cho phep chon PT khac, ke ca dang sua chua, neu nguoi lap du kien PT se san sang truoc `TG_BD`.
+- Danh muc trong file chi la snapshot. Khi trien khai import, app phai xuat mau moi hoac kiem tra lai danh muc/trang thai PT tren server truoc khi ghi.
+
+### 34.4. Kiem tra file mau
+
+- Da nap 5 cau cang, 4 loai hang, 6 nhom PT, 53 PT (46 PT dang hoat dong) va 1 ke hoach tau hien co tu workbook nguon.
+- Da kiem tra cong thuc tren cac vung nhap: khong co loi cong thuc.
+- Da render va kiem tra truc quan ca 6 sheet; ngay gio trong vi du va nhan chon tau hien thi nhat quan.
+- File nam tai `outputs/ktpt-template-20260811/MAU_NHAP_KE_HOACH_BO_TRI_PT.xlsx`.
+
+Buoc tiep theo sau khi nguoi dung duyet mau: thiet ke luong tai file len, validate server, preview theo dong, xac nhan ghi theo giao dich va tai file ket qua co cot loi neu con dong khong hop le.
+
+## 35. Mau Excel Gon Va Luong Import Da Trien Khai Ngay 11/08/2026
+
+Muc nay thay the cau truc workbook nhieu sheet tai muc 34. Nguoi dung da duyet phuong an gon va cho phep xuat code import.
+
+### 35.1. Cau truc file mau chot
+
+- Chi co hai sheet nguoi dung can thao tac:
+  - `KE_HOACH`: thong tin dung chung `Ngay lap KH`, `Ngay ca`, `Ca`; moi dong la mot tau/bai/cong viec.
+  - `BO_TRI_PT`: moi dong nhap mot `Ma_PT`; cac dong cung `STT KH`, nhom, TGBD/TGKT va nhu cau se duoc server gom thanh mot dong `Bo_Tri_PT` co danh sach ma cach nhau bang dau phay.
+- Sheet `DANH_MUC` la du lieu ky thuat an, chi cap nhat khi xuat file mau; nguoi nhap khong can mo hoac sua.
+- File khong chua cac cot Mang, cau tau, CNBX, CN tin hieu va PT thue ngoai.
+- FHS, HP, TLA va cac ma tuong tu duoc nhap o cot `Chu hang`, khong nhap vao `Loai hang`.
+- File chi phuc vu `MOI` va `KY TIEP`. Sua, xoa, huy va dieu chinh PT trong ca van thuc hien tren app.
+
+### 35.2. Nguyen tac kiem tra
+
+- Cong thuc trong file chi ho tro phat hien som. Server luon kiem tra lai `DM_Cau_Cang`, `DM_Loai_Hang_Hoa`, `DM_Nhom_PT_KT`, `DM_PT`, trang thai PT, ke hoach tau va lich bo tri hien hanh.
+- PT dang sua chua/khong hoat dong duoc phep dua vao ke hoach nhung phai hien canh bao ro trong preview.
+- Sai danh muc, sai nhom PT, thieu truong bat buoc, trung PT, sai khoang thoi gian hoac khong tim thay tau cho `KY TIEP` la loi va khong cho xac nhan.
+- Neu thoi gian bo tri chi giao mot phan voi thoi gian tau o cau, preview canh bao va server gioi han TGBD/TGKT theo phan giao. Neu khong giao nhau thi bao loi.
+- `KY TIEP` giu nguyen `Ma_CC`, khong tao dong `KH_Tau`; tao `Ma_KH_Ca` va cac dong `Bo_Tri_PT` moi cho ky ke hoach.
+
+### 35.3. Luong giao dien va ghi du lieu
+
+1. Chon `Nhap ke hoach tu Excel` va file `.xlsx` toi da 5 MB.
+2. Server doc truc tiep cau truc Open XML, khong can Drive API va khong ghi du lieu o buoc preview.
+3. Modal hien tong so ke hoach, dong PT, nhom bo tri, ma PT; dong thoi hien bang loi va canh bao theo sheet/dong/truong.
+4. Chi bat nut `Xac nhan nhap du lieu` khi khong co loi. Preview hop le duoc luu tam toi da 10 phut.
+5. Khi xac nhan, server kiem tra lai toan bo danh muc va lich hien hanh truoc khi goi luong ghi chuan `KTPT_savePlanEntriesV3_`.
+6. Khoa theo nguoi dung ngan bam xac nhan lap; cac ham ghi van dung khoa he thong hien co tren tung thao tac ghi.
+7. Neu loi bat ngo xay ra sau khi da ghi mot phan, thong bao phai neu ro so ke hoach da ghi va yeu cau kiem tra sheet, khong bam xac nhan lai.
+
+### 35.4. Ma nguon va kiem tra local
+
+- `KTPT_ImportService.js`: doc `.xlsx`, parse hai sheet, validate, preview, cache token va xac nhan import.
+- `KTPT_Plan.html`: nut/mo dal import, hien loi/canh bao trong modal va tai lai danh sach sau khi ghi.
+- `KTPT_PlanService.js`: capability `fileImport` va version server moi.
+- `tests/ktpt_import.test.js`: kiem tra shared strings, worksheet XML, quan he workbook va parse mau compact.
+- `tests/ktpt_contract.test.js`: kiem tra hop dong client-server cua ba ham import.
+- Da nap lai file xuat cuoi bang parser thuc te, xac nhan doc dung hai sheet nhap rong va `DANH_MUC` co trang thai an.
+- Kiem tra local chi xac nhan parser, hop dong va cu phap; van can day day du code len Apps Script va test voi Google Sheet that theo muc 36.
+
+## 36. Huong Dan Test Nhap File Excel
+
+1. Tai file mau, chi nhap du lieu tai `KE_HOACH` va `BO_TRI_PT`; khong bo sung/xoa cot hoac doi ten sheet.
+2. Test file hop le co mot tau `MOI` va nhieu nhom PT:
+   - Preview phai gom cac dong cung nhom/thoi gian thanh mot nhom bo tri.
+   - Xac nhan tao mot dong `KH_Tau`, mot `Ma_KH_Ca` va cac `Ma_BT` rieng theo nhom.
+3. Test `KY TIEP` bang dung ten tau, TG cap va cau:
+   - Khong tang so dong `KH_Tau`.
+   - Phat sinh ky va dong `Bo_Tri_PT` moi, giu nguyen ky cu.
+4. Nhap ma PT dang sua chua:
+   - Preview co canh bao nhung van cho xac nhan neu khong co loi khac.
+5. Nhap sai cau, loai hang, nhom PT hoac ma PT:
+   - Modal hien dung sheet/dong/truong; nut xac nhan bi vo hieu.
+6. Nhap khoang PT nam mot phan ngoai thoi gian tau:
+   - Preview canh bao; dong luu duoc gioi han theo giao voi `[TG_CC, TG_RC]`.
+7. Nhap khoang PT hoan toan ngoai thoi gian tau hoac trung lich nghiem ngat:
+   - Preview bao loi, khong ghi sheet.
+8. Sau khi preview, thay doi danh muc/lich tren sheet roi bam xac nhan:
+   - Server phai kiem tra lai va dung import neu du lieu khong con hop le.
+9. Kiem tra thong bao thanh cong va so dong `KH_Tau`, `Bo_Tri_PT`; sau do tai lai man hinh va doi chieu danh sach ke hoach.
+
+## 37. Sua Loi File Mau Khong Mo Duoc Ngay 11/08/2026
+
+- Phan noi dung workbook va parser khong bi loi. Nguyen nhan la buoc hau xu ly an sheet `DANH_MUC` da chen `state="hidden"` sau dau tu dong `/`, lam `xl/workbook.xml` khong hop le.
+- Kiem tra ZIP va parser tu viet van doc duoc nen da khong phat hien loi cu phap Open XML nay.
+- Da thay cach thay chuoi bang `System.Xml.XmlDocument`: tim node sheet theo ten va dat thuoc tinh `state=hidden` dung chuan XML.
+- Da tai xuat workbook tu dau, an lai `DANH_MUC`, sau do sao chep ban da sua ra thu muc goc du an.
+- Microsoft Open XML Validator tra `0` loi cho file sau khi an sheet.
+- Parser import cua `KTPT_ImportService.js` doc lai dung file cuoi, thay hai sheet nhap rong va sheet danh muc an.
+- Tu moc nay, kiem tra file mau bat buoc gom: render truc quan, scan cong thuc, doc lai bang parser import va Open XML Validator. Khong dung rieng kiem tra ZIP/parser de ket luan file mo duoc trong Excel.
+
+## 38. Quy Uoc Cot Va File Vi Du Tu Ke Hoach PDF Ngay 11/08/2026
+
+### 38.1. Y nghia ba cot dau vao
+
+- `STT KH` la khoa lien ket cuc bo trong mot file Excel, khong phai ma nghiep vu tren Google Sheet. Moi dong trong `KE_HOACH` co mot `STT KH` duy nhat; cac dong trong `BO_TRI_PT` lap lai gia tri nay de xac dinh bo tri thuoc ke hoach nao. Khi ghi du lieu, server van sinh hoac tim cac ma he thong `Ma_CC`, `Ma_KH_Ca` va `Ma_BT`.
+- `Nghiep vu = MOI` dung cho mot lan tau cap/cau hoac cong viec moi. Neu `P/A khai thac = TAU`, luong nay tao them thong tin `KH_Tau` va ky bo tri dau tien.
+- `Nghiep vu = KY TIEP` dung cho cung mot lan tau cap da ton tai, thuong khi tau nam lai nhieu ngay va can lap bo tri cho ky ke hoach tiep theo. Luong nay tim tau bang ten tau + TG cap + cau, giu `Ma_CC`, khong tao them dong `KH_Tau`, nhung tao ky va dong `Bo_Tri_PT` moi.
+- `P/A khai thac` la phan loai doi tuong cua app: `TAU` cho tau/sa lan lam hang; `BAI` cho bai, kho hoac khu vuc; `KHAC` cho cong viec khac.
+- Cot `PHUONG AN` trong PDF nhu `TAU/BAI`, `TAU/XE`, `TAU/BAI, XL` mo ta chi tiet cach to chuc lam hang, khong thay the phan loai `P/A khai thac` cua app. Voi cac dong tau trong file PDF, `P/A khai thac` van la `TAU`; chi tiet phuong an PDF duoc giu trong `Ghi chu`.
+
+### 38.2. File vi du da tao
+
+- File `MAU_VI_DU_KH_03_08_2026.xlsx` duoc dien tu ca dem ngay 03/08/2026 trong `KH_03-8-2026.pdf`.
+- Co 4 ke hoach `MOI/TAU`: VIMC PIONEER, TRUNG THANG 58, GIA LINH 268 va DANCEFLORA SW; moi ke hoach lien ket voi cac dong bo tri bang `STT KH` tu 1 den 4.
+- `Nhu cau nhom` lay theo so luong PT ghi trong PDF. `Ma PT` cu the la ma minh hoa hop le tu danh muc hien hanh, vi PDF chi cho biet loai/so luong PT ma khong chi ro tung ma PT.
+- Cac truong `SL_XD` de trong vi PDF khong cung cap san luong. FHS va HP duoc dat o `Chu hang`; loai hang dung dung gia tri `Sat thep` cua danh muc.
+- Voi dong PDF chi ghi ngay roi 04/08 ma khong ghi gio, file vi du tam dung 18:00 va ghi ro gia dinh trong `Ghi chu`; nguoi nhap phai sua theo du lieu chinh thuc truoc khi import.
+
+### 38.3. Ket qua kiem tra
+
+- Render truc quan: 4 dong `KE_HOACH` va 13 dong `BO_TRI_PT` deu hien `HOP LE`.
+- Parser thuc te cua `KTPT_ImportService.js` doc dung 4 ke hoach, 13 dong/nhom bo tri, 13 ma PT; validate server local co 0 loi va 0 canh bao.
+- Sheet `DANH_MUC` duoc an; Microsoft Open XML Validator tra 0 loi.
+- Phat hien danh muc cau hien tai khong co `T1`, nen file vi du khong dua dong tai T1 cua PDF vao mau hop le. Neu can nhap ke hoach tai T1, phai thong nhat va bo sung danh muc truoc.
+
+## 39. Mau Tau Luu Cang Nhieu Ngay Va Y Nghia Trang Thai Excel Ngay 11/08/2026
+
+### 39.1. `SAN SANG` va `HOP LE`
+
+- Hai gia tri nay do cong thuc trong file Excel tinh ngay khi nguoi dung nhap/sua, khong phai app ghi sau khi upload.
+- `HOP LE` la kiem tra nhanh tung dong dua tren du lieu nhap va snapshot `DANH_MUC` an trong workbook.
+- `SAN SANG` la tong hop cua cac dong: khong con dong loi/canh bao theo cong thuc Excel.
+- Khi upload, server khong tin vao cac cot trang thai nay va khong dung chung lam du lieu ghi sheet. Server doc cac cot dau vao, sau do kiem tra lai danh muc hien hanh, trang thai PT, tau da co, thoi gian va trung lich; ket qua preview server moi quyet dinh co cho xac nhan import hay khong.
+
+### 39.2. Chuoi mau VIMC PIONEER luu cang hon mot ngay
+
+Cung mot lan tau cap: `VIMC PIONEER`, cau `K12A`, TG cap `09/08/2026 15:00`, TG roi `10/08/2026 23:30`. Chuoi duoc tach thanh ba file vi moi workbook compact chi co mot bo `Ngay lap KH + Ngay ca + Ca`:
+
+1. `MAU_TAU_NHIEU_NGAY_01_MOI_CA_DEM_09_08.xlsx`
+   - Ngay lap KH: 09/08/2026 14:00; Ngay ca: 09/08/2026; Ca: DEM.
+   - Nghiep vu `MOI`; tao mot dong `KH_Tau`, `Ma_CC` va ky bo tri dau tien.
+   - Bo tri PT tu 18:00 ngay 09/08 den 06:00 ngay 10/08.
+2. `MAU_TAU_NHIEU_NGAY_02_KY_TIEP_CA_NGAY_10_08.xlsx`
+   - Van thuoc ban lap luc 14:00 ngay 09/08; Ngay ca: 10/08/2026; Ca: NGAY.
+   - Nghiep vu `KY TIEP`; tim lai dung lan tau cap, giu `Ma_CC`, tao ky va bo tri ca ngay moi.
+   - Bo tri PT tu 06:00 den 18:00; danh sach PT duoc thay doi so voi ca truoc.
+3. `MAU_TAU_NHIEU_NGAY_03_KY_TIEP_CA_DEM_10_08.xlsx`
+   - Ngay lap KH: 10/08/2026 14:00; Ngay ca: 10/08/2026; Ca: DEM.
+   - Nghiep vu `KY TIEP`; tiep tuc giu `Ma_CC`.
+   - Tau roi luc 23:30, vi vay TGBD/TGKT chi la 18:00-23:30; khong keo den 06:00 ngay 11/08.
+
+Thu tu import de test tren du lieu sach la 01 -> 02 -> 03. Neu lan tau cap VIMC PIONEER da ton tai trong `KH_Tau`, khong import lai file 01; bat dau tu file `KY TIEP` phu hop.
+
+### 39.3. Ket qua kiem tra bo mau
+
+- Ca ba file deu render ro, dong ke hoach va bo tri hien `HOP LE`, tong hop hien `SAN SANG`.
+- Parser/validator cua `KTPT_ImportService.js` doc moi file co 1 ke hoach, 6 dong PT duoc gom thanh 4 nhom; 0 loi va 0 canh bao.
+- `DANH_MUC` an trong ca ba file; Microsoft Open XML Validator tra 0 loi cho tung file.
+
+## 40. Mau Nhap Thang V2 Da Chot Cau Truc Ngay 11/08/2026
+
+### 40.1. Nguyen tac
+
+- File `outputs/ktpt-template-monthly-20260811/MAU_NHAP_KE_HOACH_BO_TRI_PT_THANG.xlsx` gom hai sheet nhap hien thi: `KE_HOACH` va `BO_TRI_PT`. Sheet ky thuat `DANH_MUC` duoc an, chi dung cho dropdown va cong thuc goi y.
+- Header giu dung ten cot cua app. Ngoai le duy nhat: khong dua `Ma_CC` ra file; dung cot than thien `Mã kế hoạch` de lien ket hai sheet. Cot nay co the de trong theo quy tac tai muc 41.
+- Mot lan tau cap/phuong an chi nhap mot dong `KE_HOACH`. Khi cong viec tiep dien qua ngay/ca sau, giu nguyen dong nay va chi them cac dong `BO_TRI_PT`; khong ghi de bo tri cu.
+- Khi tau roi/phuong an hoan thanh, dat `Trang_Thai = HOAN_THANH` va khong them bo tri ngay sau.
+- Khong dua cac cot ky thuat tu sinh vao mau: `STT`, `Ma_BT`, `Ma_CC`, `Ma_KH_Ca`, `Ngay` legacy, `Ma_BT_Goc`, `Thoi_Diem_Dieu_Chinh`, `Ly_Do_Dieu_Chinh`, `Ma_BT_Lien_Quan`, `Trang_Thai_Dong`.
+
+### 40.2. Cau truc cot
+
+- `KE_HOACH`: `Mã kế hoạch`, `P_A`, `Ten_Tau`, `Loai_Hang_Hoa`, `Cau_Cang`, `TG_CC`, `TG_RC`, `SL_XD`, `Don_Vi_SL`, `Trang_Thai`, `Ghi_Chu`. Khong con cot `Nghiep_Vu`.
+- `BO_TRI_PT`: `Mã kế hoạch`, `Ngay_Ca`, `Ca_KH`, `Nhom_PT`, `Ma_PT`, `Khu_Vuc`, `TG_BD`, `TG_KT`, `Nhu_Cau_Khai_Thac`, `Ghi_Chu`.
+- `Loai_Bo_Tri` khong bat nguoi dung nhap; app se suy ra tu `P_A` khi trien khai import V2.
+- `Don_Vi_SL` goi y tu `Loai_Hang_Hoa`; `Khu_Vuc` goi y tu `Cau_Cang` cua `Mã kế hoạch`.
+- `TG_BD/TG_KT` giu trong file va co the ghi de truc tiep. Goi y mac dinh: ca `NGAY` 06:00-18:00; ca `DEM` 18:00-06:00 hom sau. Neu co `TG_CC/TG_RC`, cong thuc gioi han goi y theo thoi gian tau o cau; vi du ca dem cuoi cua VIMC PIONEER dung luc 23:30 khi tau roi.
+
+### 40.3. Trang thai ky thuat va buoc tiep theo
+
+- File da render truc quan hai sheet nhap, scan khong co loi cong thuc, `DANH_MUC` an, Microsoft Open XML Validator tra 0 loi.
+- Day la moc duyet artifact truoc khi viet code. Trang thai trien khai import V2 moi nhat duoc ghi tai muc 41.
+
+## 41. Trien Khai Import Excel V2 Ngay 11/08/2026
+
+### 41.1. Anh xa `Mã kế hoạch` va `Ma_CC`
+
+- Them `Ma_Ke_Hoach`, `Trang_Thai_Ke_Hoach` vao schema `KH_Tau` va `Bo_Tri_PT`. Foundation setup tu them cot thieu, khong xoa/ghi de cot cu.
+- Nguoi dung co the de trong `Mã kế hoạch` neu file chi co mot dong ke hoach can lien ket:
+  - Chuan hoa `Ten_Tau` va tim cac dong `KH_Tau` cung ten, chua `HOAN_THANH`, `TG_RC` chua qua.
+  - Tim dung mot lan cap dang mo: dung lai `Ma_CC`; neu dong cu chua co `Ma_Ke_Hoach` thi dung `Ma_CC` lam ma than thien va luu lai.
+  - Khong tim thay: tao lan cap moi theo quy tac sinh `Ma_CC`; gan chinh `Ma_CC` moi vao `Ma_Ke_Hoach`.
+  - Tim nhieu hon mot lan cap dang mo cung ten: bao loi preview, yeu cau nhap `Mã kế hoạch`; khong tu doan.
+- Neu file co nhieu dong `KE_HOACH` cung de trong ma, preview bao loi vi cac dong `BO_TRI_PT` trong ma khong the lien ket an toan.
+- Khi mot tau moi co nhieu `Ngay_Ca/Ca_KH` trong cung file, confirm tao `KH_Tau` mot lan; cac ky sau dung lai `Ma_CC` vua sinh.
+- Khong dung `Ma_KH_Ca` lam ma ke hoach tong. Moi `Ngay_Ca + Ca_KH` van sinh mot `Ma_KH_Ca` rieng.
+
+### 41.2. Doc va ghi bo tri
+
+- Parser doc dung hai sheet V2 va tu choi file con cot `Nghiep_Vu` cu.
+- `BO_TRI_PT` doc `Mã kế hoạch`, `Ngay_Ca`, `Ca_KH`, `Nhom_PT`, danh sach `Ma_PT`, `Khu_Vuc`, `TG_BD`, `TG_KT`, `Nhu_Cau_Khai_Thac`, `Ghi_Chu`; `Loai_Bo_Tri` neu co phai khop `P_A`, neu khong co thi suy ra tu `P_A`.
+- Du lieu duoc tach thanh ky theo `Mã kế hoạch + Ngay_Ca + Ca_KH`; mot ky co nhieu nhom PT. Cac ky cua tau dung chung `Ma_CC`.
+- `TG_BD/TG_KT` do nguoi dung sua duoc giu nguyen. Voi tau, server chi chap nhan neu nam tron trong `[TG_CC, TG_RC]`; khong tu cat/gioi han lai gio khi import.
+- Dong bo tri da ton tai trung chu so huu, nhom, bo ma PT, khu vuc, TGBD/TGKT va nhu cau se hien canh bao va bo qua, khong ghi trung lich su.
+- `Trang_Thai = HOAN_THANH` duoc luu ben vung. Mã ke hoach da hoan thanh khong duoc dung de them ky moi; trung ten tau da hoan thanh khong ngan tao mot lan cap moi khi khong cung ma.
+
+### 41.3. Preview va dieu kien chan ghi
+
+- Preview hien `Mã kế hoạch | Xu ly | P/A | Tau/Cong viec | Cau/Khu vuc | Nhom PT moi`; khong con cot Nghiep vu.
+- Bat ky loi nao cung lam `canConfirm = false`, khong ghi mot phan file. Thong bao neu ro dong/truong va hanh dong can sua.
+- Cac truong hop chan toi thieu: ma khong khop ten tau/TG cap/cau; mapping mat `KH_Tau`; nhieu lan cap dang mo trung ten; ke hoach da hoan thanh; sai loai hang/cau/nhom/PT/don vi; PT khong o trang thai hoat dong; TG ngoai thoi gian tau; trung PT trong file; trung lich hien co.
+- Preview duoc cache 10 phut. Confirm validate lai toan bo danh muc, trang thai, mapping va lich truoc khi ghi.
+
+### 41.4. Ma nguon va ket qua test local
+
+- `KTPT_Config.js`: them hai cot mapping/trang thai vao `KH_Tau` va `Bo_Tri_PT`.
+- `KTPT_PlanService.js`: luu mapping, tu gan `Ma_CC` lam `Ma_Ke_Hoach`, ho tro import giu nguyen gio da nhap.
+- `KTPT_ImportService.js`: contract V2, parser, mapping theo ma/ten tau dang mo, tach nhieu ky, idempotency, preview va confirm.
+- `KTPT_Plan.html`: preview V2 va thong ke nhom moi/dong trung bo qua.
+- `tests/ktpt_import.test.js`: test parser file V2 that; mot tau dang mo; tau moi; nhieu tau trung ten; sai mapping; ke hoach hoan thanh; PT sai trang thai; gio ngoai tau; dong trung; mot tau nhieu ngay chi sinh mot `Ma_CC`.
+- Tat ca `KTPT_*.js` qua `node --check`; script HTML bien dich; test allocation, code generation, import V2 va client-server contract dat.
+- File `outputs/ktpt-template-monthly-20260811/MAU_NHAP_KE_HOACH_BO_TRI_PT_THANG.xlsx` da tai xuat khong con `Nghiep_Vu`; parser doc 1 ke hoach/6 dong bo tri; Open XML Validator 0 loi; `DANH_MUC` an.
+- `clasp status` xac nhan cac file app duoc theo doi va `tests/outputs` khong nam trong pham vi push.
+- Gioi han: chua `clasp push`, chua test Apps Script/Google Sheet that. Sau khi dong bo phai test preview va doi chieu so dong/cot `Ma_Ke_Hoach`, `Trang_Thai_Ke_Hoach`, `Ma_CC`, `Ma_KH_Ca`, `Ma_BT` tren sheet.
+
+## 42. Nhap Tu Ban Ke Hoach San Xuat Excel/PDF Ngay 11/08/2026
+
+Muc nay thay the luong import truc tiep cua muc 41. File mau V2 van duoc giu lam tai lieu tham khao, nhung ung dung khong con ghi thang `KH_Tau` va `Bo_Tri_PT` tu file do.
+
+### 42.1. Luong nghiep vu chot
+
+1. Nguoi dung chon ban `Ke hoach san xuat` dinh dang `.xlsx` hoac `.pdf`.
+2. Ung dung doc tung ca va hien preview cac dong tau; chua ghi bat ky du lieu nao vao sheet.
+3. Nguoi dung chon mot dong tau. Modal thong tin ke hoach hien co duoc mo va gan san cac truong doc duoc tu file.
+4. File nguon khong co san luong, vi vay `SL_XD` de trong va bat buoc nguoi dung nhap truoc khi tiep tuc.
+5. Modal bo tri phuong tien duoc gan san `Nhu_Cau_Khai_Thac` theo tung nhom. `Ma_PT` de trong; nguoi dung chon ma PT dang hoat dong hoac nhap bo sung PT du kien sua xong bang giao dien hien co.
+6. Chi khi nguoi dung bam `Luu ke hoach/bo tri`, luong ghi chuan `KTPT_savePlanEntries` moi cap nhat `KH_Tau` va tao cac dong `Bo_Tri_PT`.
+
+Moi thong bao doc file, doi chieu tau, thieu danh muc, thieu thoi gian va loi luu phai hien trong modal dang thao tac.
+
+### 42.2. Nhan dien lan tau cap
+
+- Chuan hoa `Ten_Tau`, khong phan biet hoa/thuong, dau tieng Viet va khoang trang thua.
+- Chi so sanh phan ngay cua `TG_CC`, khong so sanh gio/phut.
+- Trung ten tau va trung ngay cap: day la ke hoach tiep theo cua cung lan cap; giu nguyen `Ma_CC`, khong tao dong `KH_Tau` moi.
+- Khac ten tau: la ke hoach moi, khong can xet ngay cap.
+- Trung ten tau nhung khac ngay cap: la lan cap moi va sinh `Ma_CC` moi theo quy tac hien hanh.
+- Neu co nhieu dong `KH_Tau` trung ca ten tau va ngay cap, he thong khong tu doan; preview bao loi de xu ly du lieu trung.
+- Truoc khi chuyen sang modal bo tri, server doi chieu lai bang gia tri ten tau/TG cap ma nguoi dung da sua trong modal.
+
+`Ma_CC` tiep tuc la ma noi bo cua lan cap va khoa lien ket voi `Bo_Tri_PT`. Khong them `Ma_Ke_Hoach` hoac `Trang_Thai_Ke_Hoach` trung lap vao schema.
+
+### 42.3. Anh xa thong tin tau
+
+| File ke hoach san xuat | Modal/Sheet |
+| --- | --- |
+| Ten tau | `Ten_Tau` |
+| Hang | `Loai_Hang_Hoa`; `CONT` -> Container; `SAT`, `FHS`, `HP`, `TLA` -> Sat thep |
+| Cau | `Cau_Cang`, doi chieu `DM_Cau_Cang` |
+| Phuong an | Giu trong `Ghi_Chu` de tham khao; `P/A khai thac` cua dong tau la `TAU` |
+| Du kien lam | `TG_CC` |
+| Du kien roi | `TG_RC` |
+| Ca dem/Ca ngay va ngay tren tieu de | `Ca_KH`, `Ngay_Ca`, `Thoi_Diem_Lap_KH`, khung `TG_BD/TG_KT` goi y |
+
+Neu nguon chi co ngay ma khong co gio, ung dung gan gio goi y theo ca va hien canh bao de nguoi dung xac nhan. Neu ghi `Bao sau` hoac khong doc duoc, truong de trong de nguoi dung nhap.
+
+### 42.4. Quy tac chuyen nhu cau phuong tien
+
+| Cot/ky hieu nguon | Nhom PT trong app | Cach tinh nhu cau |
+| --- | --- | --- |
+| Dau keo | Xe Dau keo | Lay so trong cot |
+| RTG | Can cau RTG | Lay so trong cot |
+| Xe nang | Xe nang | Lay so trong cot |
+| Chup rong + Chup hang | Xe nang container | Cong hai cot thanh mot nhu cau chung |
+| `GW`, `LB` trong Cau bo | Can cau bo di dong | Lay so dung truoc ky hieu; cong `GW` va `LB` neu cung xuat hien |
+| `QC` trong Cau bo | Can cau QC/Can cau Gantry | Lay so dung truoc ky hieu |
+
+Vi du: `2GW+1LB+QC` tao nhu cau 3 `Can cau bo di dong` va 1 `Can cau Gantry`. Ky hieu khong co so phia truoc duoc hieu la 1.
+
+Khong doc/khong quan tam cac cot `Mang`, `Cau tau`, `CNBX`, `CN tin hieu` va phuong tien thue ngoai.
+
+### 42.5. Ky thuat va kiem thu local
+
+- `KTPT_ImportService.js`: doc Open XML cua file Excel; nhan danh sach tu/token co toa do cua PDF; tach ca, dong tau, thoi gian va nhu cau; doi chieu danh muc va `KH_Tau`; khong co thao tac ghi truc tiep.
+- `KTPT_Plan.html`: cho chon Excel/PDF; PDF duoc trich text/toa do trong trinh duyet bang PDF.js; preview co nut `Mo modal`; bat buoc nhap `SL_XD` va dung lai giao dien chon `Ma_PT` hien co.
+- `KTPT_PlanService.js`: capability `sourcePlanImport`; doi chieu lai ten tau + ngay cap; voi ke hoach tiep theo cho phep cap nhat thong tin/SL_XD tren chinh dong `KH_Tau`, khong phat sinh dong tau moi.
+- `KTPT_Config.js`: bo hai cot thu nghiem `Ma_Ke_Hoach`, `Trang_Thai_Ke_Hoach`; dung `Ma_CC` lam khoa lan cap nhu thiet ke goc.
+- Test parser tren ca 5 PDF thuc te `KH_01`, `KH_03`, `KH_04`, `KH_09`, `KH_10`: doc dung lan luot 10, 8, 10, 6, 10 dong tau va nhan du hai ca. Test chi tiet `KH_10-8-2026.pdf` anh xa dung VIMC PIONEER va cac nhu cau chinh.
+- Test parser Excel hien dung bo cuc bang ke hoach san xuat mo phong. Hien chua co file Excel nguon thuc te trong thu muc, nen can test tich hop lai ngay khi co file `.xlsx` goc.
+- Test local chi xac nhan cu phap, parser, mapping va hop dong client-server; chua `clasp push`, chua test tren Apps Script/Google Sheet that.
+
+## 43. Hoan Thien Luong Tao Ke Hoach Tu File Va Chuan Giao Dien Ngay 11/08/2026
+
+### 43.1. Modal va gia tri goi y
+
+- Modal `Tao/Cap nhat ke hoach tu file` co nut `Quay lai nhap tu file`; nut nay mo lai dung preview da doc, khong bat nguoi dung chon va doc file lan nua.
+- `TG_BD/TG_KT` luon duoc gan theo `Ngay_Ca + Ca_KH`: ca ngay 06:00-18:00 cung ngay; ca dem 18:00-06:00 ngay hom sau.
+- Neu khung ca giao voi `TG_CC/TG_RC`, gia tri goi y duoc cat theo thoi gian tau o cau. Neu khong giao, van hien du khung ca nhung to mau can kiem tra va khong cho luu den khi nguoi dung sua thoi gian hop le.
+- Cac truong doc tu file nhung thieu, chi co gia tri gia dinh, hoac khong khop danh muc duoc to nen vang nhat. Truong sai chan tiep tuc duoc to do nhat. Khi nguoi dung sua truong, dau mau duoc xoa va se kiem tra lai truoc khi tiep tuc.
+
+### 43.2. Gioi han chon phuong tien
+
+- Voi nhu cau doc tu file, tong so `Ma_PT` da tick va ma nhap bo sung khong duoc lon hon `Nhu_Cau_Khai_Thac` cua nhom.
+- UI khong cho tick vuot nhu cau va thong bao ro nhom/so luong. Truong ma nhap bo sung duoc kiem tra lai khi luu.
+- Server kiem tra cung quy tac, khong tin du lieu client. Neu so ma vuot nhu cau, toan bo luong luu bi tu choi.
+
+### 43.3. Nguyen tu khi ghi sheet
+
+- `KTPT_savePlanEntriesV3_` phai tao va validate toan bo dong `Bo_Tri_PT`, kiem tra thoi gian va trung lich truoc khi ghi bat ky dong nao.
+- `KH_Tau` va cac dong `Bo_Tri_PT` duoc ghi qua `KTPT_commitPlanEntriesAtomic_` trong mot script lock.
+- Neu mot buoc ghi loi, he thong xoa cac dong vua them va khoi phuc dong `KH_Tau` vua cap nhat. UI chi hien loi, khong hien thanh cong va khong dong modal.
+- Loi `Khoang TGBD/TGKT khong giao voi thoi gian tau o cau` khong duoc phep de lai dong moi trong ca `KH_Tau` lan `Bo_Tri_PT`.
+
+### 43.4. Chuan trinh bay va menu thao tac
+
+- Thong bao modal dung font 13px, nam tinh o dau than modal; khi loi, modal cuon ve dau de nguoi dung thay thong bao. Khong dung thanh sticky che len o nhap.
+- Mau thong bao giu theo he thong: xanh la/thanh cong, do/loi, xanh duong/thong tin; truong can xem lai dung vang nhat, truong sai dung do nhat.
+- Trong `Quan ly ke hoach da nhap`, click vao `Ma_CC/Ma_KH_Ca` mo menu chu: sua thong tin, sua bo tri, dieu chinh PT trong ca, xoa ke hoach. Click `Ma_BT` mo menu sua bo tri, dieu chinh trong ca, huy dong.
+- Menu dong khi click ngoai hoac bam `Esc`; thao tac chua du dieu kien phai thong bao cach xu ly thay the.
+- Da tao skill tai `skills/design-qlbt-tbi-ui` va cai dat tai `C:\Users\LENOVO\.codex\skills\design-qlbt-tbi-ui` de tai su dung chuan giao dien nay.
+
+### 43.5. Kiem thu local
+
+- Them `tests/ktpt_plan_save.test.js`: so `Ma_PT` vuot nhu cau bi tu choi; loi validate xay ra truoc commit; ke hoach hop le chi goi mot giao dich ghi.
+- `tests/ktpt_import.test.js` co truong hop khung tau khong giao ca nhung app van tra goi y ca va danh dau can kiem tra.
+- `tests/ktpt_contract.test.js` kiem tra nut quay lai, mau field, menu chu, thong bao khong sticky, giao dich atomic va server cap Ma_PT.
+- Can `clasp push` cac file client/server lien quan va test lai tren Google Sheet that; local test khong thay the test tich hop Apps Script.
+
+## 44. Chuan Hoa Giao Dien Theo Menu Bao Cao Ngay 12/08/2026
+
+Muc nay thay the quy tac vi tri thong bao modal tai muc 43.4.
+
+### 44.1. Vi tri thong bao va nut thao tac
+
+- Tat ca modal cua `Ke hoach KT_PT` dung header ba phan: tieu de ben trai, thong bao ngan o giua, nut dong ben phai.
+- Thong bao dung kieu cua `BreakdownReport.html`: font 12px nghieng, chi dung mau chu theo trang thai, khong dung khoi nen lon trong than modal.
+- Tren man hinh hep, thong bao duoc phep xuong dong nhung van nam trong header; khong che form va khong lap lai trong body.
+- Nut trong modal dung kich thuoc gon: cao toi thieu 34px, font 13px, thu tu `Quay lai` -> `Dong/Huy` -> thao tac chinh.
+- Cac modal da ap dung: doc file, tao/cap nhat ke hoach, bo tri phuong tien, quan ly ke hoach va xac nhan xoa.
+
+### 44.2. Preview doc file
+
+- Preview chi con bon the click duoc: `KH moi`, `KH tiep tuc`, `Canh bao`, `Loi khong xu ly`.
+- Mau the: xanh la cho ke hoach moi, xanh duong cho ke hoach tiep tuc, cam cho canh bao, do cho loi chan.
+- Moi lan chi hien noi dung cua mot the dang chon; khong dong thoi liet ke ke hoach, canh bao va loi thanh nhieu khoi dai.
+- Bang `KH moi/KH tiep tuc` khong lap lai canh bao trong cot thao tac. Khi mo modal, truong can kiem tra duoc to vang; truong sai chan thao tac duoc to do.
+- The `Canh bao` hien `Thong tin can kiem tra trong modal`; the `Loi khong xu ly` hien cac loi can sua file nguon/danh muc truoc khi doc lai.
+
+### 44.3. Tao moi va quan ly ke hoach
+
+- Modal tao moi khong hien khoi thong bao nhieu dong. Loi validate hien tren header va cac truong lien quan duoc danh dau truc tiep.
+- Modal bo tri chi giu mot dong huong dan ngan; loi chon PT/thoi gian/luu hien tren header.
+- Trong `Quan ly ke hoach da nhap`, khong hien them mot cum nut thao tac lap lai. Click ma ke hoach hoac `Ma_BT` mo menu chu de chon thao tac; ket qua va loi hien tren header modal.
+- Modal xoa van giu noi dung xac nhan ro pham vi xoa trong body, nhung trang thai dang xu ly/loi nam tren header.
+
+### 44.4. Skill va kiem thu
+
+- Da cap nhat `design-qlbt-tbi-ui` tai `skills/design-qlbt-tbi-ui` va ban cai dat dung chung trong `C:\Users\LENOVO\.codex\skills\design-qlbt-tbi-ui`.
+- Skill chot mau header thong bao, the tom tat click de loc, kich thuoc nut, mau field can xem lai va menu chu cho ma ban ghi.
+- `tests/ktpt_contract.test.js` kiem tra vi tri thong bao cua nam modal, bon the import, khong con the cu, khong lap canh bao trong bang va kich thuoc nut.
+- Test local ngay 12/08/2026 dat: cu phap tat ca `KTPT_*.js`, script `KTPT_Plan.html`, allocation, codegen, import Excel/PDF, atomic save va client-server contract.
+- Hai ban skill qua `quick_validate.py` va checksum trung nhau. Chua `clasp push`, chua test giao dien tren Apps Script/Google Sheet that.
+
+## 45. Sua Anh Xa PDF, Ngay Ca Va Bo Cuc Modal Ngay 12/08/2026
+
+### 45.1. Quy tac ngay ca da chot
+
+- `Thoi_Diem_Lap_KH` thuoc ngay D va chon ca `DEM`: `Ngay_Ca = D`.
+- `Thoi_Diem_Lap_KH` thuoc ngay D va chon ca `NGAY`: `Ngay_Ca = D+1`.
+- Khi nguoi dung doi `Thoi_Diem_Lap_KH` hoac `Ca_KH`, app tinh lai `Ngay_Ca`, sau do goi lai quy tac goi y `TG_BD/TG_KT` theo ca va gioi han theo `TG_CC/TG_RC` neu co giao nhau.
+- Khi nguoi dung sua rieng `Ngay_Ca`, app chi tinh lai `TG_BD/TG_KT`. Cac gia tri goi y van cho phep sua de phan anh thoi gian lam viec thuc te.
+
+### 45.2. Sua bo doc PDF theo dung cot nghiep vu
+
+- Nguyen nhan loi: nam file mau co hai bo cuc khac nhau. Kho Letter rong 792 pt va A4 ngang rong khoang 842 pt co vi tri bang khac nhau; bo doc cu ep ca hai ve he toa do 792 pt nen file Letter bi dich cot.
+- Hau qua cu: `CONT` bi ghep vao ten tau, `K12B` bi doc thanh hang hoa va `TAU/BAI` bi doc thanh cau.
+- `KTPT_ImportService.js` hien chon bo ranh gioi cot theo kich thuoc trang, tach dung `Ten tau`, `Hang`, `Cau`, `Phuong an`, `Du kien lam`, `Du kien roi` va cac cot nhu cau PT.
+- Preview giu `Phuong an` ben duoi ten tau de tham khao, nhung cot `Cau` chi hien gia tri cau that. Nut thao tac doi tu `Mo modal` thanh `Nhap ke hoach`.
+- Cot ca hien ten ca va ngay theo dang `Ngay/Dem dd/MM/yyyy`; khong hien chuoi ky thuat `DEM yyyy-MM-dd`.
+
+### 45.3. Bo cuc modal theo skill giao dien
+
+- Header modal gan cot ro rang: tieu de cot trai, thong bao cot giua, nut dong cot phai. Khi thong bao an, nut `x` van o sat phai.
+- O chon file va nut `Doc file va xem truoc` cung mot hang; huong dan ngan nam ben duoi de tiet kiem chieu cao.
+- Huong dan `Chon nhom roi chon Ma PT...` cua modal bo tri chuyen len vung thong bao header; bo dong huong dan rieng trong body.
+- Cac bang KT_PT dung ham dinh dang ngay cua app; ngay hien `dd/MM/yyyy`, ngay gio hien theo thu tu ngay-thang-nam.
+- Skill `design-qlbt-tbi-ui` da bo sung quy tac cot header co dinh, input + action cung hang, ngay hien thi, truong phu thuoc, nhan thao tac nghiep vu va test gia tri cot import.
+
+### 45.4. Kiem thu va gioi han
+
+- Test parser mo phong xac nhan rieng tung gia tri `Ten tau`, `Hang`, `Cau`, `Phuong an`, gio lam/roi va nhu cau.
+- Test nam PDF that van doc dung so dong: `KH_01=10`, `KH_03=8`, `KH_04=10`, `KH_09=6`, `KH_10=10`.
+- Regression chi tiet `KH_04`: `F.NAVIGATOR / CONT / K12B / TAU/BAI / 4H30-5/8 / 17H-5/8`, nhu cau `2GW+QC`, dau keo 9, chup rong 2, chup hang 3, RTG 4.
+- Regression chi tiet `KH_10`: VIMC PIONEER ca ngay duoc anh xa dung cau, phuong an, thoi gian va nhu cau.
+- Test contract thuc thi truc tiep quy tac ngay ca: ca dem ngay D, ca ngay D+1 va moi lan deu tinh lai khung `TG_BD/TG_KT`.
+- Cac test local KTPT va `clasp status` dat. Chua `clasp push`, chua test truc quan tren Apps Script `/dev` va chua doi chieu ghi Google Sheet that.
+
+## 46. Ket Qua Test Import Va Ra Soat Hai Chuc Nang Con Lai Ngay 12/08/2026
+
+### 46.1. Ket qua nguoi dung xac nhan
+
+- Nguoi dung da test thanh cong luong doc file, tao/cap nhat ke hoach tu file va bo tri phuong tien sau cac sua doi tai muc 45; ket qua dung nhu yeu cau.
+- Quy tac `Thoi_Diem_Lap_KH` ngay D: ca `DEM` lay `Ngay_Ca=D`, ca `NGAY` lay `Ngay_Ca=D+1` da duoc xac nhan tren giao dien thuc te.
+
+### 46.2. Ra soat `Tao ke hoach moi`
+
+- Da dung header ba cot: tieu de, thong bao ngan, nut dong sat phai; khong con alert body lap lai.
+- Nut modal dung kich thuoc gon va dung thu tu `Quay lai` (khi den tu file), `Dong`, thao tac chinh.
+- Truong can xem lai/to mau loi, xoa dau mau khi nguoi dung sua, validate lai truoc khi chuyen sang bo tri.
+- `Thoi diem lap ke hoach`, `Ngay ca`, `Ca ke hoach`, `TGBD/TGKT` dong bo theo quy tac da chot va van cho phep sua gio thuc te.
+- Nut tiep tuc/luu bi khoa khi request dang chay; server luu nguyen tu, loi khong de lai dong ghi do dang.
+- Ket luan: chuc nang nay da ap dung cac tieu chi chinh cua skill `design-qlbt-tbi-ui`.
+
+### 46.3. Ra soat `Quan ly ke hoach da nhap`
+
+- Da ap dung: header ba cot, thong bao cung hang tieu de, nut gon, trang thai loading khoa nut, ma ban ghi click mo menu chu, menu dong khi click ngoai/Escape, xoa co modal xac nhan rieng va thao tac nguy hiem mau do.
+- Con bon diem chua dat day du skill va can sua trong dot code tiep theo:
+  1. Bang quan ly dang dung `formatDisplayDateTime` cua `_Utils.html`, hien `dd/MM/yyyy HH:mm:ss`; chuan moi chi hien `dd/MM/yyyy HH:mm`.
+  2. Khi luu sua thong tin/bo tri bi server tu choi, header co bao loi nhung cac o lien quan chua duoc to do va chua xoa marker khi nguoi dung sua lai.
+  3. Muc `Dieu chinh PT trong ca` chua du dieu kien van hien nhu thao tac binh thuong trong context menu; hien chi bao loi sau khi click. Skill yeu cau trang thai khong kha dung phai nhin thay ro/disable va co giai thich.
+  4. Neu mot lan tim kiem moi bi loi sau khi da co ket qua, bang cu van con tren man hinh ma khong duoc danh dau la du lieu cu; can xoa hoac ghi ro trang thai stale de tranh nham ket qua theo bo loc moi.
+- Ket luan: chuc nang quan ly da dung khung giao dien moi nhung chua the danh dau hoan thanh skill cho den khi xu ly bon diem tren.
+
+### 46.4. Kiem tra local cua luot ra soat
+
+- `tests/ktpt_contract.test.js`: dat.
+- `tests/ktpt_plan_save.test.js`: dat.
+- `tests/ktpt_allocation.test.js`: dat.
+- `clasp.cmd status`: dat va nhan du cac file KTPT can dong bo.
+- Khong sua ma ung dung trong luot ra soat nay; chi cap nhat tai lieu trang thai. Trinh duyet noi bo khong truy cap duoc deployment `/dev`, nen ket luan truc quan cua luong import dua tren ket qua test thanh cong do nguoi dung xac nhan.
+
+## 47. Hoan Thien UI Tao Moi Va Quan Ly Ke Hoach Ngay 12/08/2026
+
+### 47.1. Pham vi nguoi dung da duyet
+
+- Ap dung skill `design-qlbt-tbi-ui` cho hai chuc nang `Tao ke hoach moi` va `Quan ly ke hoach da nhap`.
+- Ngay gio hien tren bang/menu quan ly chi con `dd/MM/yyyy HH:mm`, khong hien giay.
+- Loi sua thong tin ke hoach, sua bo tri PT va dieu chinh PT trong ca phai danh dau truc tiep cac truong lien quan; dau loi tu xoa khi nguoi dung sua lai.
+- `Dieu chinh PT trong ca` chi kha dung khi dong bo tri da bat dau va con hieu luc. Neu chua den gio bat dau hoac dong da huy, menu hien trang thai vo hieu hoa va ly do ngay tai cho.
+- Moi lan tim kiem trong quan ly phai xoa ket qua cu truoc khi tai. Neu request loi, khong de lai bang cu de nguoi dung nham la ket qua cua bo loc moi.
+
+### 47.2. Trien khai giao dien
+
+- `KTPT_Plan.html` bo sung `formatKtptDateTime` va dung thong nhat cho danh sach ke hoach hom qua, danh sach bo tri, bang quan ly va tieu de form sua.
+- Form quan ly co bo validate rieng cho thong tin tau, sua bo tri va dieu chinh trong ca. Truong sai dung lop `invalid`; khi server tu choi, noi dung loi duoc anh xa ve nhom truong thoi gian, nhu cau, Ma_PT, Ma_CC hoac doi tuong lien quan.
+- Context menu dung chung ham tinh trang thai dieu chinh. Muc khong kha dung co mau vo hieu hoa va dong giai thich ngan; click vao muc vo hieu hoa khong goi server.
+- Luong tim kiem dung `clearManageResults` de xoa bang va editor cu luc bat dau request va khi request that bai. Thong bao loi van nam tren header modal theo skill giao dien.
+- Chuc nang `Tao ke hoach moi` tiep tuc giu cac quy tac da dat tai muc 46: header ba cot, nut gon, to mau truong can kiem tra, dong bo ngay-ca-gio va khoa thao tac trong luc request.
+
+### 47.3. Kiem thu local
+
+- Them `tests/ktpt_ui.test.js` de thuc thi truc tiep cac hanh vi: TG roi phai sau TG cap, so Ma_PT khong vuot nhu cau, xoa marker khi sua, map loi trung lich ve Ma_PT, trang thai dieu chinh va xoa ket qua cu.
+- `tests/ktpt_contract.test.js` bo sung regression cho dinh dang ngay gio, context menu disable/co ly do, validate truoc khi luu va clear bang khi tim kiem loi.
+- Dat: `ktpt_allocation`, `ktpt_contract`, `ktpt_ui`, `ktpt_plan_save`, `ktpt_codegen`, `ktpt_import`; cu phap 8 file server KTPT, script trong `KTPT_Plan.html` va `git diff --check` deu dat.
+- Script tong `check_ktpt.ps1` bi dung tai `clasp status` do lenh clasp treo trong phien terminal nay; cac buoc kiem tra ma nguon/test da duoc chay rieng va dat. Chua `clasp push`, chua deploy va chua test ghi Google Sheet that.
+
+## 48. Thu Gon Khoang Trong Dau Man Hinh KT_PT Ngay 12/08/2026
+
+- Nguoi dung xac nhan hai chuc nang vua chuan hoa giao dien dat yeu cau va de nghi day toan bo man hinh `Ke hoach KT_PT` len cao hon.
+- Nguyen tac da chot: chi thay doi root `.ktpt-page`, khong giam padding chung cua `content-area` de tranh anh huong Dashboard, Sua chua, Bao cao va cac man hinh danh muc.
+- Desktop bu khoang dem phia tren bang `margin-top:-20px`; man hinh hep dung `-12px` de van con khoang an toan voi thanh dieu huong.
+- Thay doi keo dong bo tieu de, cum chuc nang va bang `Ke hoach ngay hom qua`; khong thay doi khoang cach noi bo, modal hay logic nghiep vu.
+- Skill `design-qlbt-tbi-ui` bo sung quy tac khong de dai trong lon tren tieu de trang va chi sua khoang cach theo tung view. Ban project va ban cai dat dung chung co checksum trung nhau.
+- Dat: cu phap script `KTPT_Plan.html`, `tests/ktpt_contract.test.js`, `tests/ktpt_ui.test.js`. Validator skill chua chay vi Python 3.13.14 chua co module `yaml`/PyYAML. Chua `clasp push` va chua test truc quan ban moi tren Apps Script.
+
+## 49. Trien Khai Bao Cao KT_PT Ngay 12/08/2026
+
+### 49.1. Pham vi bao cao
+
+- `KTPT_ReportService.js` da thay khung placeholder bang dich vu doc du lieu thuc cho bon bao cao: `Dap ung khai thac`, `Sua chua PT khi lam tau`, `PT khong bo tri vao tau` va `Nang suat khai thac`.
+- Bo loc dung chung gom `Tu ngay`, `Den ngay`, `Loai bo tri`, `Cau cang/Khu vuc`, `Nhom PT` va `Ma_PT`; khoang bao cao toi da 366 ngay.
+- Dich vu doc ca sheet hien hanh va sheet luu tru theo nam qua lop `KTPT_DataSource.js`; trung ma duoc loai de khong cong hai lan khi khoang loc giao nam.
+- Dong `HUY` bi loai. Dong `HET_HIEU_LUC` van duoc tinh trong dung khoang `TG_BD/TG_KT` lich su cua no.
+
+### 49.2. Quy tac tinh
+
+- `Dap ung khai thac` chia thoi gian thanh cac khoang khi phan cong/sua chua thay doi, sau do tinh theo nhom: tong PT, nhu cau, PT da phan cong, PT phan cong kha dung, PT dang sua chua, PT dang o bai/khac, PT co the huy dong va chenh lech.
+- Ma PT duoc dem duy nhat trong mot khoang, nen nhom co kieu dung chung khong bi cong trung cung mot ma. Nhu cau lay tu cac dong bo tri sau bo loc; tinh trang `THIEU` khi PT kha dung + co the huy dong nho hon nhu cau.
+- `Sua chua PT khi lam tau` chi tinh dong `TAU` co `Loai_Dong=PHAN_CONG/DIEU_CHINH`; giao khoang sua chua voi khoang bo tri de tinh gio va ty le anh huong. Phieu sua chua chua hoan thanh duoc tinh den cuoi khoang bao cao.
+- `PT khong bo tri vao tau` liet ke theo tung tau giao khoang loc va giai thich PT dang sua chua, bo tri bai/khac, bo tri tau khac hay co the huy dong.
+- `Nang suat khai thac` hop nhat cac khoang trung nhau theo tung `Ma_PT`, tinh PT-gio mot lan, sau do tinh `SL_XD/PT-gio` va ty le gio sua chua. Tong san luong `TAN`, `TEU` va cac don vi khac luon tach rieng.
+
+### 49.3. Giao dien
+
+- `KTPT_Report.html` ap dung skill `design-qlbt-tbi-ui`: man hinh duoc day len cao rieng cho view, thong bao ngan cung hang tieu de, nut gon, mau cam/nau rieng cua khu vuc bao cao va bang co header co dinh.
+- Bon the mau cho phep click chon mot bao cao; ket qua chi tai sau khi bam `Xem bao cao`. Moi lan tai xoa ket qua cu va hien trang thai dang xu ly/loi tren header.
+- Cac ma trong bang click duoc va mo modal chi tiet; modal co nut dong sat phai, dong khi click ngoai hoac bam `Esc`.
+- Ngay hien theo helper chung cua app va ngay gio chi hien den phut. Bang cuon ngang/doc de khong ep cot tren man hinh hep.
+
+### 49.4. Kiem thu va gioi han
+
+- Them `tests/ktpt_report.test.js` voi hai tau giao thoi gian, dong `HET_HIEU_LUC`, dong `HUY`, PT bo tri bai va hai phieu sua chua. Test xac nhan phat hien thieu PT, tong 3 gio anh huong, 10 PT-gio/100 TEU moi PT-gio va tach `TAN/TEU`.
+- `tests/ktpt_contract.test.js` khoa hai API report, bo loc, the bao cao, ma click, modal chi tiet, helper ngay va khoang cach dau view.
+- `check_ktpt.ps1` da bao gom cu phap/dich vu/giao dien/test bao cao; luot chay local dat. Ham thoi gian rieng cua report chap nhan ca timestamp noi bo va serial ngay Google Sheets, tranh loi `parseDateSafe` tu choi millisecond timestamp.
+- Chua `clasp push`, chua deploy va chua doi chieu ket qua voi Google Sheet that. Sau khi dong bo can test tung bao cao tren `/dev`, doi chieu vai khoang thoi gian truc tiep voi `KH_Tau`, `Bo_Tri_PT`, `DM_PT` va `NK_SC`.
+
+## 50. Toi Uu Toc Do Mo Bao Cao KT_PT Ngay 12/08/2026
+
+### 50.1. Phan hoi va nguyen nhan
+
+- Nguoi dung phan hoi: chua chay bao cao nhung khi click `Bao cao KT_PT` phai cho lau moi thay du cac thong tin loc.
+- Nguyen nhan: `KTPT_getReportInitData()` goi `KTPT_getMasterDataInit()`, doc `DM_PT`, `DM_CAU_CANG`, `DM_LOAI_HANG_HOA`, `DM_LOAI_BO_TRI` va `DM_NHOM_PT_KT` ngay khi mo view.
+- Bao cao chi can cau cang, nhom PT va Ma_PT cho bo loc; ba sheet con lai khong duoc giao dien report su dung. Cac sheet danh muc KT_PT nay cung khong deu nam trong cache tinh cua `Core_Cache.js`, nen lan mo nguoi dung phai cho cac lan doc Sheet khong can thiet.
+
+### 50.2. Thay doi
+
+- `KTPT_getReportInitData()` nay la API nhe, chi tra phien ban/capability/bon loai bao cao va khong doc sheet.
+- Them `KTPT_getReportFilterData()`: chi doc `DM_PT` va `DM_CAU_CANG`; nhom PT duoc suy ra tu `DM_PT`, khong doc rieng `DM_NHOM_PT_KT`.
+- Ket qua danh muc gon duoc cache 1 gio bang cache report hien co, co gan version cua hai sheet. Khi danh muc duoc ghi va cache sheet bi invalidate, khoa version thay doi va lan sau tai lai du lieu moi.
+- `KTPT_Report.html` render ngay bon loai bao cao, cac o ngay va loai bo tri truoc khi server tra danh muc. Danh muc cau/nhom/Ma_PT tai nen; select nhom/Ma_PT hien ro trang thai `Dang tai danh muc` va chi mo lai khi du lieu san sang.
+- Neu tai danh muc loi, giao dien khong bi treo: nguoi dung van co the xem bao cao tong hop khong loc nhom/Ma_PT; thong bao ngan nam cung hang tieu de.
+
+### 50.3. Kiem thu va gioi han
+
+- `tests/ktpt_report.test.js` xac nhan API init khong doc sheet; lan tai danh muc dau chi doc moi `DM_PT` va `DM_CAU_CANG` mot lan; lan tiep theo cache hit va khong doc lai sheet.
+- `tests/ktpt_contract.test.js` khoa API danh muc rieng, render bon the truoc request, tai nen va loi danh muc khong chan bao cao tong hop.
+- Toan bo test KTPT doc lap va `check_ktpt.ps1` dat. Day la kiem tra cu phap/logic/call-count local; chua do millisecond tren Apps Script that.
+- Chua `clasp push`/deploy. Sau khi dong bo, test bang `Ctrl+F5`: tieu de, 4 the va cac o ngay phai hien ngay; danh muc nhom/Ma_PT tai sau va lan mo tiep theo phai nhanh hon nho cache.
+
+
+## 51. Chốt Báo cáo KT_PT — bộ lọc động và công thức báo cáo 3/4 (12/08/2026)
+
+### 51.1. Giao diện nhập điều kiện
+
+- Trạng thái ban đầu chỉ hiển thị ba trường: `Từ ngày`, `Đến ngày`, `Loại báo cáo`.
+- Bộ lọc phụ chỉ xuất hiện sau khi chọn loại báo cáo:
+  - Đáp ứng nhu cầu: `Tên tàu`, `Cầu cảng`, `Nhóm PT`.
+  - PT sửa chữa khi làm tàu: `Tên tàu`, `Cầu cảng`, `Nhóm PT`, `Mã PT`.
+  - PT không bố trí vào tàu: `Nhóm PT`, `Mã PT`.
+  - Năng suất khai thác: `Tên tàu`, `Cầu cảng`.
+- Không hiển thị cố định `Loại bố trí` hoặc `Khu vực`. Bốn báo cáo hiện tại được giới hạn theo bố trí tàu ở payload/server.
+- Khi đổi loại báo cáo, giao diện xóa giá trị bộ lọc phụ cũ và payload chỉ gửi các trường hợp lệ cho loại mới.
+- Nút `Đặt lại` xóa ngày, loại báo cáo, toàn bộ bộ lọc phụ và kết quả, sau đó trở về trạng thái ban đầu.
+
+### 51.2. Báo cáo PT không bố trí vào tàu
+
+- Bảng có cột `Trạng thái` độc lập với `Ghi chú`.
+- Trạng thái tối thiểu: `Sẵn sàng chưa bố trí`, `Bố trí làm bãi`, `Sửa chữa`; giữ thêm `Bố trí tàu khác` và `Bố trí công việc khác` để không mất thông tin nghiệp vụ.
+- `Ghi chú` chỉ nêu chi tiết như mã bố trí, khu vực, tàu khác, phiếu sửa chữa và thời gian liên quan; không dùng để thay cho trạng thái.
+
+### 51.3. Báo cáo năng suất khai thác
+
+- Mỗi `Ma_CC` chỉ có một dòng kết quả cho toàn bộ lần cập, không nhóm theo `Ngay_Ca`, `Ca_KH` hoặc nhóm PT.
+- `SL_XD` là sản lượng toàn tàu/lần cập. Công thức hiện tại khi chưa có dữ liệu chờ độc lập: `Gio_Khai_Thac_Tau = TG_RC - TG_CC`; `Nang_Suat_Tau = SL_XD / Gio_Khai_Thac_Tau`.
+- `Tong_PT_Gio` và giờ sửa chữa chỉ là thông tin bổ sung, không làm mẫu số năng suất tàu.
+- Không cộng lẫn sản lượng `TAN` và `TEU`.
+- Cấu trúc hiện tại chưa có thời gian chờ hoặc thời gian làm hàng thực tế độc lập, nên chưa thể loại thời gian chờ một cách tin cậy. Không được suy đoán thời gian chờ từ ca hoặc lịch bố trí PT. Khi bổ sung dữ liệu, đề xuất tối thiểu một trường thời lượng làm hàng thực tế độc lập (ví dụ `TG_Lam_Hang_Thuc_Te_Gio`) hoặc nhật ký các khoảng chờ đã xác nhận.
+
+## 52. Chốt Báo cáo KT_PT theo quy tắc A-G (12/08/2026)
+
+- Client và server chặn Từ ngày/Đến ngày vượt ngày hiện tại; Đến ngày không trước Từ ngày.
+- Ban đầu chỉ có Từ ngày, Đến ngày, Loại báo cáo. Đổi loại và Đặt lại xóa filter phụ, payload cũ và kết quả.
+- Tên tàu tải từ KH_Tau theo kỳ, chọn tất cả/một/nhiều. Nhóm PT chọn tất cả/một/nhiều. BC1: Tên tàu + Nhóm PT. BC2: Tên tàu + Nhóm PT, chỉ có Mã PT khi đúng một nhóm. BC3: Nhóm PT và Mã PT theo cùng điều kiện. BC4: chỉ Tên tàu. Không có lọc Cầu cảng.
+- BC3 một dòng/PT cho cả kỳ; loại hoàn toàn PT có bất kỳ bố trí TAU giao kỳ. Cột chỉ Ma_PT, Nhom_PT, Trang_Thai, thời gian liên quan, Ghi_Chu. Trạng thái chỉ Sẵn sàng chưa bố trí / Bố trí làm bãi / Sửa chữa.
+- BC4 một dòng/Ma_CC; năng suất SL_XD/(TG_RC-TG_CC), không nhóm ca, không suy đoán chờ, không cộng TAN và TEU.
+- Kết quả nằm dưới bộ lọc, có tên báo cáo, kỳ ngày, điều kiện; modal chỉ chi tiết dòng.
+- Test local bổ sung ở tests/ktpt_report.test.js, tests/ktpt_report_ui.test.js, tests/ktpt_contract.test.js. Chưa clasp push, chưa GitHub push, chưa test Apps Script/Sheet thật.
+## 53. Tổng thời gian chờ theo lần tàu cập cầu (12/08/2026)
+
+### 53.1. Mẫu nhập và khóa đối chiếu
+
+- Mẫu MAU_NHAP_TONG_THOI_GIAN_CHO_TAU.xlsx chỉ nhập tổng thời gian chờ của toàn tàu cho một lần cập cầu; chưa phân rã theo phương tiện, ca hoặc nguyên nhân.
+- Sheet THOI_GIAN_CHO có năm cột: Tên tàu, Thời gian cập cầu, Thời gian rời cầu, Tổng thời gian chờ (giờ), Ghi chú.
+- Khóa nghiệp vụ đã chốt là Tên tàu đã chuẩn hóa + Thời gian cập cầu. Thời gian rời cầu chỉ để hiển thị/đối chiếu, không tham gia khóa.
+- Tổng giờ chờ phải là số không âm; nếu không có thời gian chờ thì nhập 0.
+
+### 53.2. Luồng xem trước, chưa ghi dữ liệu
+
+- Chỉ báo cáo Năng suất khai thác tàu hiển thị nút Nhập thời gian chờ.
+- Client nhận tệp .xlsx, đọc Base64 và gọi KTPT_previewWaitingTimeImport. Server kiểm tra sheet/header, kiểu ngày giờ, giờ chờ không âm, dòng trùng trong tệp và đối chiếu khóa với KH_Tau.
+- Kết quả chỉ là preview: KHỚP hoặc CẦN KIỂM TRA, kèm lỗi/cảnh báo và Ma_CC nếu khớp duy nhất. Không có API ghi, không tự động thêm sheet và không cập nhật dữ liệu mù.
+- Schema đề xuất cần người dùng duyệt trước khi triển khai lưu: sheet KTPT_Thoi_Gian_Cho_Tau; khóa duy nhất Ten_Tau_Chuan_Hoa + TG_CC; các cột Ma_CC, Ten_Tau, Ten_Tau_Chuan_Hoa, TG_CC, TG_RC_Tham_Chieu, Tong_Gio_Cho, Ghi_Chu, Nguoi_Cap_Nhat, Thoi_Diem_Cap_Nhat.
+
+### 53.3. Công thức năng suất sau khi dữ liệu được xác nhận/lưu
+
+- Gio_Khai_Thac_Thuan = (TG_RC - TG_CC) - Tong_Gio_Cho.
+- Nang_Suat_Tau = SL_XD / Gio_Khai_Thac_Thuan; nếu chưa có bản ghi chờ thì Tong_Gio_Cho = 0.
+- Trước khi tính phải chặn trường hợp giờ chờ lớn hơn hoặc bằng toàn bộ thời gian cập/rời để tránh mẫu số bằng hoặc nhỏ hơn 0.
+- Không suy đoán thời gian chờ từ Bo_Tri_PT, ca làm việc, khoảng trống bố trí hay thời gian sửa chữa.
+
+### 53.4. Card/KPI báo cáo tương lai
+
+- Bổ sung card Số lượt tàu cập cầu và tổng giờ khai thác của tất cả lượt.
+- Tổng giờ phương tiện và tổng sản lượng phải phân tách theo loại tàu, loại hàng và đơn vị; tuyệt đối không cộng chung TAN, TEU hoặc các loại không đồng nhất.
+- Chưa triển khai các card này vì schema phân loại tàu/hàng và quy tắc đơn vị tổng hợp chưa đủ rõ.
+
+## 54. Sửa lỗi Báo cáo KT_PT bị chờ vô hạn (12/08/2026)
+
+- Phản hồi thực tế: sau khi nhập ngày và chọn loại báo cáo, giao diện giữ trạng thái chờ; nút `Xem báo cáo` không trả kết quả.
+- Nguyên nhân client: danh sách tàu được tải ngay khi đổi ngày dù chưa chọn loại; request danh sách và request báo cáo có thể chạy song song, không có timeout, và một số nhánh lỗi phụ thuộc `Promise.finally`, nên nút có thể giữ trạng thái disabled vô hạn khi Apps Script chậm hoặc mất phản hồi.
+- Nguyên nhân server: context chung nạp `KH_Tau`, `Bo_Tri_PT`, `DM_PT`, `NK_SC`, `DM_HU_HONG` và cấu hình nhóm cho mọi loại báo cáo. Báo cáo năng suất vì vậy đọc nhiều sheet không sử dụng. Việc đọc archive năm trước cũng được thực hiện cho các kỳ không giao năm.
+- Client nay chỉ tải danh sách tàu khi loại báo cáo thực sự có lọc `Tên tàu`; khóa nút trong lúc tải, tự phục hồi sau tối đa 20 giây và cho phép xem tất cả tàu nếu danh sách phụ lỗi. Request báo cáo có timeout 60 giây, mọi nhánh thành công/lỗi/render lỗi đều giải phóng loading.
+- Server xây context theo loại báo cáo; năng suất không còn nạp danh mục PT/hư hỏng/cấu hình nhóm ở context chung. Archive năm trước của tàu/bố trí chỉ đọc khi kỳ nằm trong tháng 1; `NK_SC` vẫn đọc năm trước để giữ sửa chữa kéo dài.
+- `WebAppUI.html` đổi phiên bản cache HTML để trình duyệt không dùng lại view báo cáo cũ sau đồng bộ.
+- Regression mới `tests/ktpt_report_async.test.js`; syntax, report logic, report UI, async/loading, waiting-time preview và client-server contract đều đạt local. Chưa `clasp push`, chưa test `/dev`/Google Sheet thật.
