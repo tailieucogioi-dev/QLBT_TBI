@@ -766,4 +766,5 @@ Skill yeu cau doc file handoff va thiet ke truoc khi hanh dong, giu dung thu tu 
 - Kiem thu: them `tests/security_stage9.test.js`; 23 bo test thuong dat. Hai harness PDF actual/batch can JSON fixture qua stdin nen khong tinh vao lenh test truc tiep.
 - Khong thay doi cong thuc, ket qua bao cao hoac logic nghiep vu KT_PT. Cac tham chieu chung trong KT_PT chi doi ten helper noi bo tuong ung.
 - Manifest van giu dang nhap MaNV va `ANYONE_ANONYMOUS` theo quyet dinh nghiep vu truoc do; neu can xac thuc danh tinh manh bang tai khoan Google/domain thi phai thong nhat rieng truoc khi doi deployment.
-- Chua `clasp push`, deploy, commit hoac push GitHub trong luot nay.
+- Da doi chieu Apps Script online: cac file loi trung SHA-256 voi local; deployment `/dev` o `@HEAD` nhan ma hien tai. Da commit va push GitHub `main` tai moc `8ab9925`.
+- Khong tao deployment production moi; deployment `/exec` dang o version 526 van giu nguyen. File Excel mau, `outputs/`, `skills/` va `tmp/` khong dua vao commit/App Script.
