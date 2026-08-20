@@ -768,3 +768,12 @@ Skill yeu cau doc file handoff va thiet ke truoc khi hanh dong, giu dung thu tu 
 - Manifest van giu dang nhap MaNV va `ANYONE_ANONYMOUS` theo quyet dinh nghiep vu truoc do; neu can xac thuc danh tinh manh bang tai khoan Google/domain thi phai thong nhat rieng truoc khi doi deployment.
 - Da doi chieu Apps Script online: cac file loi trung SHA-256 voi local; deployment `/dev` o `@HEAD` nhan ma hien tai. Da commit va push GitHub `main` tai moc `8ab9925`.
 - Khong tao deployment production moi; deployment `/exec` dang o version 526 van giu nguyen. File Excel mau, `outputs/`, `skills/` va `tmp/` khong dua vao commit/App Script.
+
+## 53. Xuat file Bao cao Nhom hu hong va ra soat Hieu suat tong hop ngay 20/08/2026
+
+- `DamageGroupReport.html` them nut `Xuat file`, chi hien sau khi tao bao cao co du lieu. Neu thay bo loc, nut an den khi tao lai de khong xuat nham ket qua cu.
+- `exportDamageGroupReport` tinh lai du lieu tu bo loc o server, yeu cau phien Quan ly, tra CSV UTF-8 cho helper chung tai CSV/XLSX. File gom thong tin ky/bo loc, bang tong hop theo mode dang xem va danh sach phieu chi tiet.
+- Chi tiet bao cao bo sung `Ten PT` va `Ten hu hong` cho file xuat; khong doi bo loc, so dem, cong thuc hoac du lieu sheet.
+- Ra soat `Bao cao hieu suat tong hop`: chua sua cong thuc. Can xin y kien truoc neu doi cach danh gia hien chi dua vao chenh lech MTTR; co the nang cap rieng de dong nhat gia tri N/A giua man hinh/file xuat, chuan hoa modal/canh bao va escape du lieu hien thi.
+- Kiem tra local: syntax server/HTML, test export dong, contract/auth/report UI va 23/23 bo test thuong dat.
+- Cache view tang server `v16`, client `V43`; da `clasp push` len Apps Script `/dev`. Can nghiem thu nut xuat XLSX/CSV tren trinh duyet voi tung mode bao cao.

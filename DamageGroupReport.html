@@ -44,6 +44,7 @@
         display: flex;
         align-items: center;
         justify-content: flex-end;
+        gap: 8px;
         height: 100%;
     }
     #damageGroupReportRoot .dg-actions .btn {
@@ -261,6 +262,7 @@
             <div class="col-lg-6 col-md-4 col-sm-12 ms-auto">
                 <div class="dg-actions">
                     <button class="btn btn-primary" id="dgGenerateBtn"><i class="fas fa-search"></i> Tạo báo cáo</button>
+                    <button class="btn btn-success hidden" id="dgExportBtn"><i class="fas fa-file-excel"></i> Xuất file</button>
                 </div>
             </div>
         </div>
@@ -302,6 +304,7 @@
         const damageValueLabel = document.getElementById('dgDamageValueLabel');
         const damageValueSelect = document.getElementById('dgDamageValue');
         const generateBtn = document.getElementById('dgGenerateBtn');
+        const exportBtn = document.getElementById('dgExportBtn');
         const resultShell = document.getElementById('dgResultShell');
         const resultTitle = document.getElementById('dgResultTitle');
         const summaryDiv = document.getElementById('dgSummary');
@@ -316,6 +319,7 @@
         let damageTypes = [];
         let prefixMap = {};
         let currentData = null;
+        let currentExportParams = null;
         let chartRows = [];
         let messageTimer = null;
 
@@ -405,6 +409,12 @@
                 showMessage(msg.id, '', '');
                 messageTimer = null;
             }, delayMs);
+        };
+
+        const markReportStale = () => {
+            currentData = null;
+            currentExportParams = null;
+            exportBtn.classList.add('hidden');
         };
 
         const populateFilterOptions = () => {
@@ -747,6 +757,8 @@
 
         const renderReport = (data) => {
             currentData = data;
+            currentExportParams = data && data.success ? Object.assign({}, data.filters || {}) : null;
+            exportBtn.classList.toggle('hidden', !currentExportParams || !(data.total > 0));
             summaryDiv.textContent = data.success ? `Tổng số phiếu phù hợp: ${data.total || 0}` : '';
             if (!data.success) {
                 showTempMessage(data.message || 'Không tạo được báo cáo.', 'error');
@@ -774,6 +786,9 @@
                 return;
             }
             clearReportMessage();
+            currentData = null;
+            currentExportParams = null;
+            exportBtn.classList.add('hidden');
             window.setLoadingState(generateBtn.id, msg.id, true, 'Đang tạo báo cáo...');
             tablePanel.innerHTML = '';
             chartPanel.classList.add('hidden');
@@ -786,6 +801,35 @@
             } catch (error) {
                 window.setLoadingState(generateBtn.id, msg.id, false);
                 showTempMessage('Lỗi khi tạo báo cáo: ' + error.message, 'error');
+            }
+        };
+
+        const exportReport = async () => {
+            if (!currentExportParams || !currentData || !(currentData.total > 0)) {
+                showTempMessage('Vui lòng tạo báo cáo có dữ liệu trước khi xuất file.', 'error');
+                return;
+            }
+            const now = new Date();
+            const stamp = [
+                now.getFullYear(),
+                String(now.getMonth() + 1).padStart(2, '0'),
+                String(now.getDate()).padStart(2, '0')
+            ].join('');
+            const fileName = `NHOM-HU-HONG-${stamp}`;
+            clearReportMessage();
+            window.setLoadingState(exportBtn.id, msg.id, true, 'Đang xuất file...');
+            try {
+                const downloadResult = await window.exportReportFileFromServer(
+                    'exportDamageGroupReport',
+                    [currentExportParams],
+                    fileName,
+                    'xlsx'
+                );
+                window.setLoadingState(exportBtn.id, msg.id, false);
+                showTempMessage(window.getExportSuccessMessage(fileName, downloadResult), 'success', 20000);
+            } catch (error) {
+                window.setLoadingState(exportBtn.id, msg.id, false);
+                window.showExportError(msg.id, error, 'exportDamageGroupReport');
             }
         };
 
@@ -808,11 +852,15 @@
             }
         };
 
-        ptModeSelect.onchange = () => togglePtMode(true);
-        ptSelect.onchange = refreshDamageOptions;
-        nhomPtSelect.onchange = refreshDamageOptions;
-        damageModeSelect.onchange = refreshDamageOptions;
+        startDateInput.addEventListener('change', markReportStale);
+        endDateInput.addEventListener('change', markReportStale);
+        ptModeSelect.onchange = () => { markReportStale(); togglePtMode(true); };
+        ptSelect.onchange = () => { markReportStale(); refreshDamageOptions(); };
+        nhomPtSelect.onchange = () => { markReportStale(); refreshDamageOptions(); };
+        damageModeSelect.onchange = () => { markReportStale(); refreshDamageOptions(); };
+        damageValueSelect.onchange = markReportStale;
         generateBtn.onclick = generateReport;
+        exportBtn.onclick = exportReport;
         tabsDiv.querySelectorAll('.dg-tab').forEach(btn => btn.onclick = () => showTab(btn.dataset.tab));
 
         loadInitData();

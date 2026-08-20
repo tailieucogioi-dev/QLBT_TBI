@@ -1,6 +1,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
+const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
@@ -15,6 +16,7 @@ const dashboardService = read('Dashboard_Service.js');
 const generalStatistics = read('GeneralStatistics.html');
 const webApp = read('WebAppUI.html');
 const dashboard = read('Dashboard.html');
+const damageGroup = read('DamageGroupReport.html');
 
 const repairTypeLabels = {
   'Sửa chữa có kế hoạch': 'Sửa chữa có KH',
@@ -55,5 +57,50 @@ assert(generalStatistics.includes("showMessage(messageId, 'Lỗi khi tạo báo 
 
 // Card tàu phải là card cuối cùng ở hàng Dashboard.
 assert(dashboard.indexOf('id="cardActiveVessels"') > dashboard.indexOf('id="cardMostFrequent"'));
+
+// Báo cáo Nhóm hư hỏng xuất lại dữ liệu từ server, không tin dữ liệu bảng phía client.
+assert(damageGroup.includes('id="dgExportBtn"'));
+assert(damageGroup.includes("'exportDamageGroupReport'"));
+assert(damageGroup.includes("'xlsx'"));
+assert(reports.includes('function exportDamageGroupReport(params)'));
+const damageExportSection = reports.slice(
+  reports.indexOf('function exportDamageGroupReport(params)'),
+  reports.indexOf('// --- THÊM HÀM TÍNH TOÁN TỔNG HỢP')
+);
+assert(damageExportSection.includes('requireManagerSession_();'));
+assert(damageExportSection.includes('getDamageGroupReportData(params)'));
+assert(damageExportSection.includes("'BẢNG TỔNG HỢP'"));
+assert(damageExportSection.includes("'DANH SÁCH PHIẾU CHI TIẾT'"));
+assert(damageExportSection.includes("'Mã hư hỏng'"));
+
+let managerGuardCalls = 0;
+const exportContext = {
+  requireManagerSession_: () => { managerGuardCalls++; },
+  parseDateSafe: value => new Date(value),
+  Session: { getScriptTimeZone: () => 'Asia/Ho_Chi_Minh' },
+  Utilities: { formatDate: (_date, _tz, _fmt) => '01/08/2026' },
+  getDamageGroupReportData: () => ({
+    success: true,
+    mode: 'GROUP_ALL',
+    total: 1,
+    filters: { startDate: '2026-08-01', endDate: '2026-08-01', ptMode: 'GROUP', ptValue: 'Xe nâng', damageMode: 'ALL', damageValue: '' },
+    groups: ['FTR-DC'],
+    rows: [{ maPt: 'F01', tenPt: 'Xe nâng 01', counts: { 'FTR-DC': 1 }, total: 1 }],
+    details: [{
+      maNk: 'NK01', maPt: 'F01', tenPt: 'Xe nâng 01', maHh: 'FTR-DC-01', tenHh: 'Động cơ',
+      nhomMaHh: 'FTR-DC', hdTruocSc: 'Nâng hàng', ngayGioBD: '01/08/2026 08:00', ngayGioHT: '01/08/2026 09:00',
+      moTaHh: 'Không khởi động', ketQuaSc: 'Đã sửa', trangThai: 'Hoàn Thành'
+    }]
+  })
+};
+vm.createContext(exportContext);
+vm.runInContext(damageExportSection, exportContext);
+const damageCsv = exportContext.exportDamageGroupReport({});
+assert.strictEqual(managerGuardCalls, 1);
+assert(damageCsv.startsWith('\uFEFF'));
+assert(damageCsv.includes('BẢNG TỔNG HỢP'));
+assert(damageCsv.includes('DANH SÁCH PHIẾU CHI TIẾT'));
+assert(damageCsv.includes('FTR-DC-01'));
+assert(damageCsv.includes('Không khởi động'));
 
 console.log('non_ktpt_report_ui.test.js: OK');

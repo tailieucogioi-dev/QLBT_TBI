@@ -1253,7 +1253,9 @@ function getDamageGroupReportData(params) {
             stt: index + 1,
             maNk: String(item.nk.Ma_NK || '').trim(),
             maPt: item.maPt,
+            tenPt: item.ptInfo.tenPt || '',
             maHh: item.maHh,
+            tenHh: item.hhInfo.tenHh || '',
             nhomMaHh: item.hhInfo.groupCode,
             hdTruocSc: String(item.nk.HD_Truoc_SC || '').trim(),
             ngayGioBD: formatDate(item.nk.Ngay_Gio_BD),
@@ -1319,6 +1321,96 @@ function getDamageGroupReportData(params) {
         groups: rows.groups || [],
         total: details.length
     });
+}
+
+/**
+ * Xuất báo cáo Nhóm hư hỏng theo đúng bộ lọc và dữ liệu server.
+ * File gồm bảng tổng hợp đang hiển thị và danh sách phiếu chi tiết để đối chiếu.
+ * @param {Object} params Bộ lọc của getDamageGroupReportData.
+ * @returns {string} CSV UTF-8 có BOM; client có thể tải CSV hoặc chuyển thành XLSX.
+ */
+function exportDamageGroupReport(params) {
+    requireManagerSession_();
+    params = params || {};
+    const result = getDamageGroupReportData(params);
+    if (!result || result.success !== true) {
+        throw new Error((result && result.message) || 'Không tạo được dữ liệu báo cáo nhóm hư hỏng.');
+    }
+    if (!Array.isArray(result.details) || result.details.length === 0) return '';
+
+    const esc = function(value) {
+        return '"' + String(value === null || value === undefined ? '' : value).replace(/"/g, '""') + '"';
+    };
+    const csvLine = function(values) {
+        return values.map(esc).join(',');
+    };
+    const formatFilterDate = function(value) {
+        const date = parseDateSafe(value);
+        return date && !isNaN(date.getTime())
+            ? Utilities.formatDate(date, Session.getScriptTimeZone(), 'dd/MM/yyyy')
+            : String(value || '');
+    };
+    const filters = result.filters || {};
+    const lines = [
+        csvLine(['BÁO CÁO NHÓM MÃ HƯ HỎNG']),
+        csvLine(['Thời gian báo cáo', formatFilterDate(filters.startDate), 'đến', formatFilterDate(filters.endDate)]),
+        csvLine(['Phạm vi phương tiện', filters.ptMode === 'GROUP' ? 'Nhóm phương tiện' : 'Từng phương tiện', filters.ptValue || '']),
+        csvLine(['Phạm vi hư hỏng', filters.damageMode === 'ALL' ? 'Tất cả' : (filters.damageMode === 'GROUP' ? 'Nhóm hư hỏng' : 'Từng mã hư hỏng'), filters.damageValue || '']),
+        ''
+    ];
+
+    if (result.mode === 'GROUP_ALL') {
+        const groups = Array.isArray(result.groups) ? result.groups : [];
+        lines.push(csvLine(['BẢNG TỔNG HỢP']));
+        lines.push(csvLine(['Mã PT', 'Tên PT'].concat(groups).concat(['Tổng số lần'])));
+        (result.rows || []).forEach(function(row) {
+            lines.push(csvLine([
+                row.maPt || '',
+                row.tenPt || ''
+            ].concat(groups.map(function(group) {
+                return row.counts && row.counts[group] ? row.counts[group] : 0;
+            })).concat([row.total || 0])));
+        });
+        lines.push('');
+    } else if (result.mode !== 'PT_CODE') {
+        const labelHeader = result.mode === 'PT_GROUP'
+            ? 'Mã hư hỏng'
+            : (result.mode === 'PT_ALL' ? 'Nhóm mã hư hỏng' : 'Mã PT');
+        lines.push(csvLine(['BẢNG TỔNG HỢP']));
+        lines.push(csvLine(['STT', labelHeader, 'Tên/diễn giải', 'Số lần']));
+        (result.rows || []).forEach(function(row, index) {
+            const label = row.maHh || row.nhomMaHh || row.maPt || row.key || '';
+            const description = row.tenHh || row.tenPt || row.label || '';
+            lines.push(csvLine([index + 1, label, description, row.count || 0]));
+        });
+        lines.push('');
+    }
+
+    lines.push(csvLine(['DANH SÁCH PHIẾU CHI TIẾT']));
+    lines.push(csvLine([
+        'STT', 'Mã NK', 'Mã PT', 'Tên PT', 'Mã hư hỏng', 'Tên hư hỏng', 'Nhóm mã hư hỏng',
+        'Hoạt động trước sửa chữa', 'Bắt đầu', 'Hoàn thành', 'Mô tả hư hỏng',
+        'Kết quả sửa chữa', 'Trạng thái'
+    ]));
+    result.details.forEach(function(row, index) {
+        lines.push(csvLine([
+            index + 1,
+            row.maNk,
+            row.maPt,
+            row.tenPt,
+            row.maHh,
+            row.tenHh,
+            row.nhomMaHh,
+            row.hdTruocSc,
+            row.ngayGioBD,
+            row.ngayGioHT,
+            row.moTaHh,
+            row.ketQuaSc,
+            row.trangThai
+        ]));
+    });
+
+    return '\uFEFF' + lines.join('\n');
 }
 // --- THÊM HÀM TÍNH TOÁN TỔNG HỢP (generatePerformanceSummary) TRONG Code.gs ---
 /**
