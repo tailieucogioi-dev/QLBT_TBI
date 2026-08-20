@@ -156,10 +156,10 @@ context.KTPT_getYesterdayPlanList_ = () => [];
     console,
     SHEET_NAMES: { KH_TAU: 'KH_Tau', BO_TRI_PT: 'Bo_Tri_PT' },
     LockService: { getScriptLock: () => lock },
-    getSS: () => ({ getSheetByName: name => name === 'KH_Tau' ? tauSheet : boTriSheet }),
-    getSheetHeaders: name => name === 'KH_Tau' ? tauHeaders : boTriHeaders,
+    getSS_: () => ({ getSheetByName: name => name === 'KH_Tau' ? tauSheet : boTriSheet }),
+    getSheetHeaders_: name => name === 'KH_Tau' ? tauHeaders : boTriHeaders,
     formatAsText: value => "'" + value,
-    invalidateSheetCaches() {}
+    invalidateSheetCaches_() {}
   };
   vm.createContext(atomicContext);
   vm.runInContext(fs.readFileSync('KTPT_DataSource.js', 'utf8'), atomicContext, { filename: 'KTPT_DataSource.js' });
@@ -178,7 +178,7 @@ context.KTPT_getYesterdayPlanList_ = () => [];
 
   const rollbackTauSheet = makeSheet(tauHeaders, false);
   const failingBoTriSheet = makeSheet(boTriHeaders, true);
-  atomicContext.getSS = () => ({ getSheetByName: name => name === 'KH_Tau' ? rollbackTauSheet : failingBoTriSheet });
+  atomicContext.getSS_ = () => ({ getSheetByName: name => name === 'KH_Tau' ? rollbackTauSheet : failingBoTriSheet });
   assert.throws(() => atomicContext.KTPT_commitPlanEntriesAtomic_({
     maCc: 'CC-02', tauInsert: { Ma_CC: 'CC-02', Ten_Tau: 'TAU ROLLBACK' },
     boTriRows: [{ Ma_BT: 'BT-02', Ma_CC: 'CC-02' }]
@@ -209,7 +209,7 @@ context.KTPT_getYesterdayPlanList_ = () => [];
     KTPT_KIEU_CHIEM_DUNG: { SHARED: 'SHARED' },
     parseDateSafe: value => value ? new Date(value) : new Date(NaN),
     KTPT_getSheetDefinitions: () => ({}),
-    getCachedSheetData: sheet => sheet === 'NK_SC' ? repairRows : []
+    getCachedSheetData_: sheet => sheet === 'NK_SC' ? repairRows : []
   };
   vm.createContext(repairContext);
   vm.runInContext(fs.readFileSync('KTPT_DataSource.js', 'utf8'), repairContext, { filename: 'KTPT_DataSource.js' });

@@ -1,7 +1,8 @@
 function getEquipmentList() {
+    requireManagerSession_();
   ensureLifecycleColumns_();
   Logger.log("Code.gs: getEquipmentList called.");
-  return getCachedSheetData(SHEET_NAMES.DM_PT); // SỬ DỤNG CACHE
+  return getCachedSheetData_(SHEET_NAMES.DM_PT); // SỬ DỤNG CACHE
 }
 /**
  * Thêm một phương tiện mới vào danh mục.
@@ -10,6 +11,7 @@ function getEquipmentList() {
  * @returns {object} Kết quả thành công/thất bại.
  */
 function addEquipment(equipmentData) {
+    requireManagerSession_();
     ensureLifecycleColumns_();
     const maPt = String(equipmentData.Ma_PT).trim();
     
@@ -17,7 +19,7 @@ function addEquipment(equipmentData) {
     if (!maPt || maPt.length > 10) {
         return { success: false, message: 'Lỗi: Mã PT không hợp lệ (tối đa 10 ký tự).' };
     }
-    const existingEquipment = getCachedSheetData(SHEET_NAMES.DM_PT).find(pt => String(pt.Ma_PT).trim() === maPt);
+    const existingEquipment = getCachedSheetData_(SHEET_NAMES.DM_PT).find(pt => String(pt.Ma_PT).trim() === maPt);
     if (existingEquipment) {
         Logger.log(`Code.gs: Add equipment failed, Ma_PT '${maPt}' already exists.`);
         return { success: false, message: 'Mã Phương tiện đã tồn tại.' };
@@ -41,11 +43,11 @@ function addEquipment(equipmentData) {
             Trang_thai: String(equipmentData.Trang_thai).trim(),
             Trang_thai_Truoc_SC: ''
         };
-        appendRowToSheet(SHEET_NAMES.DM_PT, rowToAdd);
-        clearStaticCacheForSheet(SHEET_NAMES.DM_PT);
+        appendRowToSheet_(SHEET_NAMES.DM_PT, rowToAdd);
+        clearStaticCacheForSheet_(SHEET_NAMES.DM_PT);
         
         // 2. AUDIT LOG (Mục 1.4)
-        logAuditActionToSheet('CREATE', SHEET_NAMES.DM_PT, maPt, `Ten_PT: ${rowToAdd.Ten_PT}`);
+        logAuditActionToSheet_('CREATE', SHEET_NAMES.DM_PT, maPt, `Ten_PT: ${rowToAdd.Ten_PT}`);
         
         Logger.log(`Code.gs: Added equipment '${maPt}'.`);
         return { success: true, message: 'Thêm phương tiện thành công.' };
@@ -62,6 +64,7 @@ function addEquipment(equipmentData) {
  * @returns {object} Kết quả thành công/thất bại.
  */
 function updateEquipment(maPt, updateData) {
+    requireManagerSession_();
     ensureLifecycleColumns_();
     const maPtTrimmed = String(maPt).trim();
     
@@ -85,12 +88,12 @@ function updateEquipment(maPt, updateData) {
         Nam_Su_Dung: updateData.Nam_Su_Dung || '',
         Trang_thai: String(updateData.Trang_thai).trim()
     };
-    const result = updateRowInSheet(SHEET_NAMES.DM_PT, 'Ma_PT', maPtTrimmed, trimmedUpdateData);
+    const result = updateRowInSheet_(SHEET_NAMES.DM_PT, 'Ma_PT', maPtTrimmed, trimmedUpdateData);
     if (result.success) {
-        clearStaticCacheForSheet(SHEET_NAMES.DM_PT);
+        clearStaticCacheForSheet_(SHEET_NAMES.DM_PT);
         
         // 2. AUDIT LOG (Mục 1.4)
-        logAuditActionToSheet('UPDATE', SHEET_NAMES.DM_PT, maPtTrimmed, `Trang_thai: ${trimmedUpdateData.Trang_thai}`);
+        logAuditActionToSheet_('UPDATE', SHEET_NAMES.DM_PT, maPtTrimmed, `Trang_thai: ${trimmedUpdateData.Trang_thai}`);
                 
         Logger.log(`Code.gs: Updated equipment '${maPtTrimmed}'.`);
     } else {
@@ -104,9 +107,9 @@ function updateEquipment(maPt, updateData) {
  * @param {string} maPt Giá trị Ma_PT cần kiểm tra.
  * @returns {boolean} True nếu đang được tham chiếu, False nếu không.
  */
-function isEquipmentReferenced(maPt) {
+function isEquipmentReferenced_(maPt) {
   const maPtTrimmed = String(maPt).trim();
-  const nkScData = getSheetDataOptimized(SHEET_NAMES.NK_SC);
+  const nkScData = getSheetDataOptimized_(SHEET_NAMES.NK_SC);
   for (const nk of nkScData) {
     if (String(nk.Ma_PT_Ref).trim() === maPtTrimmed) {
       Logger.log(`Code.gs: Ma_PT '${maPtTrimmed}' đang được tham chiếu trong NK_SC (Ma_NK: ${nk.Ma_NK}).`);
@@ -114,7 +117,7 @@ function isEquipmentReferenced(maPt) {
     }
   }
 
-  const pcPtData = getSheetDataOptimized(SHEET_NAMES.PHAN_CONG_PT);
+  const pcPtData = getSheetDataOptimized_(SHEET_NAMES.PHAN_CONG_PT);
   for (const pc of pcPtData) {
     if (String(pc.Ma_PT_Ref).trim() === maPtTrimmed) {
       Logger.log(`Code.gs: Ma_PT '${maPtTrimmed}' đang được tham chiếu trong PHAN_CONG_PT (Ma_PC: ${pc.Ma_PC}).`);
@@ -132,18 +135,19 @@ function isEquipmentReferenced(maPt) {
  * @returns {object} Kết quả thành công/thất bại.
  */
 function deleteEquipment(maPt) {
+    requireManagerSession_();
     const maPtTrimmed = String(maPt).trim();
-    if (isEquipmentReferenced(maPtTrimmed)) {
+    if (isEquipmentReferenced_(maPtTrimmed)) {
         Logger.log(`Code.gs: Attempted to delete Ma_PT '${maPtTrimmed}' but it is referenced.`);
         return { success: false, message: 'Không thể xóa phương tiện này vì nó đang được sử dụng trong Nhật ký sửa chữa hoặc Phân công phương tiện.' };
     }
     try {
-        const result = deleteRowFromSheet(SHEET_NAMES.DM_PT, 'Ma_PT', maPtTrimmed);
+        const result = deleteRowFromSheet_(SHEET_NAMES.DM_PT, 'Ma_PT', maPtTrimmed);
         if (result.success) {
-            clearStaticCacheForSheet(SHEET_NAMES.DM_PT);
+            clearStaticCacheForSheet_(SHEET_NAMES.DM_PT);
             
             // 2. AUDIT LOG (Mục 1.4)
-            logAuditActionToSheet('DELETE', SHEET_NAMES.DM_PT, maPtTrimmed);
+            logAuditActionToSheet_('DELETE', SHEET_NAMES.DM_PT, maPtTrimmed);
             
             Logger.log(`Code.gs: Deleted equipment '${maPtTrimmed}'.`);
         } else { 
@@ -157,8 +161,9 @@ function deleteEquipment(maPt) {
 }
 
 function getLiquidatedEquipmentReportData() {
+    requireManagerSession_();
     ensureLifecycleColumns_();
-    return getCachedSheetData(SHEET_NAMES.DM_PT).filter(function(pt) {
+    return getCachedSheetData_(SHEET_NAMES.DM_PT).filter(function(pt) {
         return isEquipmentLiquidated_(pt) || isEquipmentTransferred_(pt);
     }).map(function(pt, index) {
         return {
@@ -182,6 +187,7 @@ function getLiquidatedEquipmentReportData() {
  * @returns {{ success: boolean, message: string }}
  */
 function restoreEquipmentFromTransfer(maPt) {
+    requireManagerSession_();
     try {
         const maPtTrimmed = String(maPt || '').trim();
         if (!maPtTrimmed) {
@@ -189,7 +195,7 @@ function restoreEquipmentFromTransfer(maPt) {
         }
 
         // Kiểm tra PT có tồn tại và đang ở trạng thái "Chuyển đơn vị"
-        const allPT = getCachedSheetData(SHEET_NAMES.DM_PT);
+        const allPT = getCachedSheetData_(SHEET_NAMES.DM_PT);
         const pt = allPT.find(p => String(p.Ma_PT || '').trim() === maPtTrimmed);
         if (!pt) {
             return { success: false, message: `Không tìm thấy phương tiện "${maPtTrimmed}".` };
@@ -201,10 +207,10 @@ function restoreEquipmentFromTransfer(maPt) {
 
         // Cập nhật trạng thái → "Hoạt động"
         const updateData = { Trang_thai: 'Hoạt động' };
-        const result = updateRowInSheet(SHEET_NAMES.DM_PT, 'Ma_PT', maPtTrimmed, updateData);
+        const result = updateRowInSheet_(SHEET_NAMES.DM_PT, 'Ma_PT', maPtTrimmed, updateData);
         if (result && result.success) {
-            clearStaticCacheForSheet(SHEET_NAMES.DM_PT);
-            logAuditActionToSheet('UPDATE', SHEET_NAMES.DM_PT, maPtTrimmed,
+            clearStaticCacheForSheet_(SHEET_NAMES.DM_PT);
+            logAuditActionToSheet_('UPDATE', SHEET_NAMES.DM_PT, maPtTrimmed,
                 `Khôi phục từ "Chuyển đơn vị" → "Hoạt động"`);
             Logger.log(`MasterData_Equipment: Đã khôi phục PT "${maPtTrimmed}" về "Hoạt động".`);
             return { success: true, message: `Phương tiện "${maPtTrimmed}" đã được khôi phục về "Hoạt động".` };

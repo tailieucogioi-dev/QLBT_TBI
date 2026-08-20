@@ -6,6 +6,104 @@ Repository: `https://github.com/tailieucogioi-dev/QLBT_TBI.git`
 Branch: `main`
 Commit KT_PT moi nhat: xem `HEAD`/`origin/main` sau lan dong bo ngay 20/08/2026
 
+## 87. Hoan tat cac diem an toan du lieu con lai sau nghiem thu giai doan 7
+
+- Nguoi dung xac nhan giai doan 7 test dat va yeu cau thuc hien cac muc con lai; khong sua file `KTPT_*` hay logic Ke hoach/Bo tri PT.
+- `Core_Cache.js` co giao dich ghi muc ung dung: giu ScriptLock, chup dong (giu ca cong thuc), theo doi dong them/xoa va rollback neu mot buoc loi. Cac helper append/update/delete tu tai su dung transaction dang hoat dong, khong lay lock long nhau.
+- Cac luong bat dau SC, ket thuc mot/nhieu phieu, sua nhanh, xoa phieu va du lieu lien quan, chuyen doi phieu va dong bo chuoi gia han da duoc dat trong transaction. Ham sinh ma va Audit Log nhan biet transaction de tranh deadlock; sua loi Audit Log tham chieu sai bien `PkValue`.
+- `submitQuickEdit` doi chieu `Ma_NK` tai `sheetRowNumber` truoc khi ghi. Auto Checklist doi chieu `Ma_LSGH` cua moi dong batch truoc khi cap nhat, dung lai neu sheet da thay doi vi tri.
+- Checklist khong con tu ghi truong hop nghi thay dong ho. Ung vien duoc luu tam trong Script Properties, khong them sheet/cot; Quan ly xu ly tai modal `Xac nhan thay dong ho`, co the xac nhan hoac tu choi. Server kiem tra lai du lieu cung ngay va chi so truoc; khi xac nhan moi ghi loai `Thay moi dong ho gio HD` va Audit Log.
+- `Kiem tra nhanh tinh trang he thong` hien them so truong hop Checklist cho xac nhan. Cache view tang server `v15`, client `V42`.
+- Them `tests/data_safety_stage8.test.js`; tong 22/22 bo test thuong dat local, syntax cac file thay doi va HTML Checklist dat. Chua `clasp push`/deploy, chua commit/push GitHub; can test Apps Script/Google Sheet that sau khi dong bo.
+
+## 86. Hoan tat tron bo lo trinh nang cap 7 giai doan ngay 20/08/2026
+
+- Theo yeu cau nguoi dung, da hoan tat lien tuc cac giai doan con lai va chot trang thai phat trien `7/7`; nguoi dung se kiem tra gop sau khi hoan thanh giai doan 7.
+- Giai doan 1-5 da duoc nguoi dung test dat. Giai doan 6-7 da hoan tat code local, dang cho nguoi dung test nghiem thu chung tren ban Apps Script sau khi dong bo.
+- Giai doan 6 bo sung doi chieu KPI co moc; giai doan 7 ra soat hop dong 99 API ngoai KT_PT, bo sung cac guard nhay cam va loai Spreadsheet ID khoi ket qua chan doan xuat log.
+- Khong sua file `KTPT_*`, logic Ke hoach/Bo tri PT, cong thuc nghiep vu, schema sheet hay du lieu. Giai doan 6 chi luu moc/ket qua doi chieu trong Script Properties, khong phat sinh sheet/cot.
+- Kiem tra hop nhat dat: 21/21 bo test thuong (loai hai harness PDF can dau vao stdin), 14 file JavaScript chinh dat syntax va `git diff --check` dat.
+- Chua `clasp push`/deploy, chua commit/push GitHub trong buoc chot nay; can dong bo tron bo cac file app dang thay doi cung luc de tranh lech phien ban giua cac giai doan.
+
+## 85. Giai doan 7 ra soat an toan va san sang phat hanh ngay 20/08/2026
+
+- Lo trinh nang cap chung duoc chot 7 giai doan. Giai doan 1-5 da duoc nguoi dung test dat; giai doan 6 da code local va dang cho test; giai doan 7 la giai doan phat trien cuoi.
+- Theo yeu cau, khong sua bat ky file `KTPT_*`, logic Ke hoach/Bo tri PT, cong thuc hay du lieu nghiep vu.
+- Ra soat 99 API ngoai KT_PT duoc goi bang `googleScriptRunPromise`: tat ca deu co ham server tuong ung.
+- Bo sung guard: `generateNewMaHH`, `getAgeFactorConfig`, `getConversionThreshold` chi cho Quan ly; `diagnoseExportToLog` yeu cau phien Quan ly/Dieu khien va khong con tra Spreadsheet ID ra client.
+- Tach `getSessionConfig_` cho luong noi bo truoc/sau dang nhap; API cong khai `getSessionConfig` yeu cau Quan ly. Cach tinh timeout/cache va gia tri cau hinh khong doi.
+- Them `tests/release_readiness_stage7.test.js` khoa hop dong 99 API, cac guard nhay cam, danh sach endpoint shell va viec luong noi bo khong goi nham wrapper co guard.
+- Chua `clasp push`/deploy, chua GitHub push va chua test Apps Script sau giai doan 7.
+
+## 84. Test dat chan doan va nang cap doi chieu KPI giai doan 6 ngay 20/08/2026
+
+- Nguoi dung xac nhan chan doan stage 5.1 doc header dong 3 da test dat.
+- Giai doan 6 khong quay lai sua Ke hoach KT_PT; bo sung doi chieu ky thuat cho Dashboard, Bao cao thoi gian sua chua va Bao cao hieu suat phuong tien tai view `ClearCache`.
+- Lan bam `Doi chieu KPI` dau tien tao moc cho thang da ket thuc gan nhat. Cac lan sau tinh lai cung ky va bao ro nhom nao thay doi; thay doi la trang thai can kiem tra, khong tu ket luan so lieu sai.
+- Nut `Tao lai moc KPI` co xac nhan rieng va chi dung sau khi nguoi dung da xac nhan thay doi so lieu la hop le. Moc/ket qua chi luu trong Script Properties, khong ghi sheet nghiep vu.
+- Sua `fingerprintPerformanceSummaryData_` doc dung `result.reportData`; truoc day truyen doi tuong ket qua lam fingerprint hieu suat rong va khong doi chieu duoc bao cao that.
+- Cache view tang server `v14`, client `V41`. Them `tests/regression_stage6.test.js` cho tao moc, doi chieu dat, phat hien thay doi hieu suat va tao lai moc.
+- Chua `clasp push`/deploy, chua GitHub push va chua test tich hop Apps Script sau giai doan 6.
+
+## 83. Sua chan doan bao sai thieu cot ngay 20/08/2026
+
+- Phan hoi test that: chan doan bao `DM_PT` thieu `Ma_PT` du cot dang ton tai.
+- Nguyen nhan: `System_Diagnostics.js` doc header o dong 1, trong khi app QLBT dung header dong 3 va du lieu tu dong 4.
+- Da doi chan doan doc dung dong 3 bang `getValues`, cung quy uoc voi `getSheetDataOptimized`/`getSheetHeaders`; thong bao loi cung neu ro `dong tieu de 3`.
+- Regression `tests/diagnostics_stage5.test.js` nay mo phong dong 1 la tieu de trang va dong 3 la header that, dong thoi bat buoc moi lan doc header phai dung dong 3.
+- Khong sua sheet/cot, du lieu, cong thuc hay logic bao cao. Can dong bo lai `System_Diagnostics.js` va test tren Apps Script.
+
+## 82. Test dat giai doan 4 va bo sung chan doan van hanh giai doan 5 ngay 20/08/2026
+
+- Nguoi dung xac nhan test giai doan 4 dat. Giai doan 5 bo sung `System_Diagnostics.js` va khu vuc `Kiem tra nhanh tinh trang he thong` trong view `ClearCache` danh cho Quan ly.
+- Chan doan chi chay khi bam nut, khong tu goi luc dang nhap/mo view. Ham chi doc phien, cau hinh, Script Properties va dong header cua 7 sheet loi; khong tao sheet/cot, khong ghi du lieu nghiep vu va khong tu chay cac bao cao/benchmark nang.
+- Ket qua gom ket noi file du lieu, sheet/cot dinh danh bat buoc, cau hinh phien, cache va dau thoi gian benchmark/regression gan nhat. Loi/canh bao hien gon tren cung trang quan tri.
+- Cac getter lich su benchmark/regression va thao tac xoa lich su da yeu cau phien Quan ly, tranh doc/xoa ket qua chan doan khi khong du quyen.
+- Cache view tang server `v13`, client `V40`. Them `tests/diagnostics_stage5.test.js` khoa phan quyen, tinh huong thieu sheet/cot va nguyen tac chan doan khong ghi Script Properties.
+- Chua `clasp push`/deploy, chua GitHub push va chua test tich hop Apps Script sau giai doan 5.
+
+## 81. Test so bo dat giai doan 3, sua login va toi uu hieu nang giai doan 4 ngay 20/08/2026
+
+- Nguoi dung xac nhan test so bo giai doan 3 dat; anh test login cho thay `Dang dang nhap...` bi lap tren nut va trong hop message ben duoi.
+- Nguyen nhan: `setLoginPending` da hien loading tren nut, nhung `handleLogin`/`handleForceLogin` tiep tuc chen mot loading message thu hai. Da bo message loading thu hai; `#loginMessage:empty` tu an, con loi/xung dot phien van hien nhu cu.
+- Giai doan 4 chi toi uu lich request nen, khong sua API nghiep vu, cong thuc, cache key bao cao, schema hay gia tri tra ve.
+- Manager truoc day prefetch 24 view bang 3 worker va goi them 5 API prewarm sau login. Nay chi prefetch 8 view thuong dung bang 1 worker khi browser idle; tam dung khi view dang tai, tab an hoac global hydration dang chay. Hover menu van prefetch view nguoi dung sap mo.
+- Data prewarm khong can thiet duoc tat. Global data hydrate truc tiep `full` mot lan sau view dau tien, cho ca view lay tu cache va view tai server; bo chuoi `lite -> full` lien tiep.
+- Cache view tang server `v12`, client `V39`. Them `tests/performance_stage4.test.js` khoa login mot loading, so worker/prefetch, idle scheduling va single hydration.
+- Nguoi dung da xac nhan test giai doan 4 dat. Chua `clasp push`/deploy hoac GitHub push tu workspace local.
+
+## 80. Test dat giai doan 2 va nang cap do on dinh giai doan 3 ngay 20/08/2026
+
+- Nguoi dung xac nhan test dat giai doan 2 (phan quyen API sua chua, gio hoat dong, Dashboard va bao cao).
+- Giai doan 3 khong sua cong thuc, dieu kien ngay/chi so, cach phan bo thoi gian sua chua, ket qua bao cao hay schema sheet.
+- Cac nut ghi Bat dau SC, Ket thuc SC mot/nhieu phieu, nhap gio HD va sua nhieu ban ghi gio co co chong gui lap; loading luon duoc giai phong trong `finally`, ke ca khi server loi.
+- Loi client duoc chuan hoa qua `getErrorMessage`; loi lam moi giao dien sau khi server da luu khong con bi thong bao nham thanh loi ghi du lieu.
+- `updateHourLogsBatch` kiem tra het lo truoc khi ghi, doi chieu lai `Ma_LSGH` voi so hang client, khoa luc commit va rollback cac hang da ghi neu mot hang tiep theo loi. Logic rang buoc chi so cu giu nguyen.
+- Cache view server/client tang `v11`/`V38`. Them `tests/stability_stage3.test.js` kiem tra khong ghi truoc validation, khong ghi nham do rowNumber cu va rollback khi loi giua lo.
+- Tat ca test KTPT thuong, TDR, Dashboard, bao cao cu, auth, stability va syntax dat local. Chua `clasp push`/deploy, chua GitHub push va chua test tich hop Apps Script/Google Sheet cho giai doan 3.
+
+## 79. Test dat giai doan 1 va nang cap phan quyen API giai doan 2 ngay 20/08/2026
+
+- Nguoi dung xac nhan test dat giai doan 1 (dang nhap, xung dot phien, view allow-list va cac API quan tri danh muc/cau hinh).
+- Giai doan 2 bo sung kiem tra phien/vai tro tai dau cac API sua chua: khoi tao bat dau/ket thuc, tao phieu, ket thuc mot/nhieu phieu, xoa phieu, gia han va cong viec SC-KH. Khong sua cac rang buoc ngay gio, Loai_SC, phan bo thoi gian, trang thai PT hay cach ghi sheet.
+- `getGlobalInitData` chi tra danh muc sau khi co phien Quan ly/Dieu khien. Nhap/sua/xoa gio hoat dong va import gio chi cho Quan ly, dung nhu menu hien tai.
+- Dashboard va cac bao cao quan ly kiem tra vai tro truoc khi doc cache/du lieu. Bao cao Dieu khien chi cho vai tro Dieu khien; danh sach PT duoc phep duoc tinh lai o server truoc cache, khong tin `allowedMaPts` do client gui.
+- Cac endpoint legacy cua Bao tri, loi lap lai, chi tiet phieu, tim nhanh, bieu do gio va xu huong deu yeu cau Quan ly.
+- Moi guard dung execution-cache cua `getCurrentUserSession`; cac loi goi long nhau trong cung request khong doc lai DM_NV. Khong thay doi khoa cache bao cao hay cach tinh ket qua.
+- Mo rong `tests/auth_session.test.js` de khoa role matrix va kiem tra dong operator khong the tu chen `allowedMaPts`. Toan bo test KTPT/TDR/dashboard/bao cao/auth va syntax dat local.
+- Chua `clasp push`/deploy, chua GitHub push va chua test tich hop Apps Script cho giai doan 2.
+
+## 78. Nang cap dang nhap, phien va phan quyen - giai doan 1 ngay 20/08/2026
+
+- Giu dang nhap bang `Ma NV`; khong bat buoc email, khong them sheet/cot va khong thay doi cong thuc/logic du lieu sua chua hay KT_PT.
+- `loadView` dung allow-list theo vai tro va chan ten view la/khong khai bao. Quan ly van duoc dung cac luong Dieu khien; `DamageGroupReport` duoc khoa trong danh sach de bao toan menu hien tai.
+- Login dung script lock de tranh hai request cung mo mot Ma NV. Xung dot phien tra token mot lan, ton tai 180 giay; `forceLogoutSession` bat buoc dung dung token va Ma NV.
+- UI xung dot phien dung DOM/textContent, khong chen Ma NV vao HTML/onclick; khoa input/nut khi request dang chay.
+- Moi request phien doi chieu lai trang thai/vai tro tu `DM_NV`; logout van xoa phien neu ghi Audit Log loi.
+- Cac endpoint quan tri danh muc, cau hinh he so, luu tru, trigger email va xoa cache da yeu cau phien Quan ly; fallback danh muc ma hu hong cho Dieu khien yeu cau phien hop le.
+- Cache view tang V37. Them `tests/auth_session.test.js`; tat ca test KTPT, TDR, dashboard, bao cao cu, auth, syntax va clasp status dat local.
+- Chua `clasp push`/deploy va chua test tich hop Apps Script sau thay doi nay. Can dong bo dong thoi cac file auth/UI/master data/Code va Ctrl+F5 tren `/dev`.
+
 ## 77. Nguoi dung test dat va dong bo GitHub ngay 20/08/2026
 
 - Nguoi dung xac nhan test dat sau khi sua formatter Loai_SC, bo cuc modal chi tiet nhom hu hong va vi tri card Tau dang khai thac.
@@ -659,3 +757,13 @@ Skill yeu cau doc file handoff va thiet ke truoc khi hanh dong, giu dung thu tu 
 - Neu sheet da co ban ghi trung tu truoc, `KTPT_upsertConfirmation_` cap nhat dong thoi moi ban sao. Nho do khi cong viec duoc xac nhan, ban sao con lai khong xuat hien lai.
 - Luong TDR hien tai nam tai `Bao cao KT_PT` -> chon loai `Nang suat khai thac tau` -> nut `Xac nhan TDR`; chua dat trong modal `Cong viec cho xac nhan`.
 - Bo sung regression trong `tests/ktpt_confirmation.test.js`. Chua clasp push/deploy trong luot sua local nay.
+
+## 52. Hoan tat nhom diem yeu ban dau ngay 20/08/2026
+
+- Bao mat server: cac API nghiep vu quan trong da kiem tra phien/vai tro; cac primitive doc/ghi sheet, cache va audit da doi thanh ham private (`_`) de client khong goi truc tiep.
+- Trigger: email ngay/tuan/thang, auto import checklist va auto archive xac minh `triggerUid` voi trigger da dang ky; cac luong chay thu cong cua Quan ly dung handler private rieng.
+- An toan du lieu: cac nghiep vu ghi nhieu sheet co transaction/rollback; cap nhat theo dong doi chieu lai ma ban ghi; checklist nghi thay dong ho bat buoc Quan ly xac nhan.
+- Kiem thu: them `tests/security_stage9.test.js`; 23 bo test thuong dat. Hai harness PDF actual/batch can JSON fixture qua stdin nen khong tinh vao lenh test truc tiep.
+- Khong thay doi cong thuc, ket qua bao cao hoac logic nghiep vu KT_PT. Cac tham chieu chung trong KT_PT chi doi ten helper noi bo tuong ung.
+- Manifest van giu dang nhap MaNV va `ANYONE_ANONYMOUS` theo quyet dinh nghiep vu truoc do; neu can xac thuc danh tinh manh bang tai khoan Google/domain thi phai thong nhat rieng truoc khi doi deployment.
+- Chua `clasp push`, deploy, commit hoac push GitHub trong luot nay.

@@ -8,6 +8,7 @@ const CHECKLIST_PROP_PREFIX = 'CHECKLIST_LAST_ROW_'; // Mỗi file có 1 checkpo
 const AUTO_IMPORT_LAST_RUN_KEY = 'AUTO_IMPORT_LAST_RUN_AT';
 const AUTO_IMPORT_LAST_RESULT_KEY = 'AUTO_IMPORT_LAST_RESULT_JSON';
 const AUTO_IMPORT_FILE_STATUS_KEY = 'AUTO_IMPORT_FILE_STATUS_JSON';
+const CHECKLIST_PENDING_METER_KEY = 'CHECKLIST_PENDING_METER_CONFIRMATIONS_V1';
 const CHECKLIST_DELTA_OVERLAP_ROWS = 120;
 const CHECKLIST_MAX_HOURS_PER_DAY = 25;
 const OPT_BENCHMARK_LAST_RESULT_KEY = 'OPT_BENCHMARK_LAST_RESULT_JSON';
@@ -112,6 +113,56 @@ function normalizeHourValue_(v) {
     s = s.replace(/,/g, '.');
   }
   return parseFloat(s);
+}
+
+function checklistMeterConfirmationKey_(item) {
+  return [
+    normalizeMaPt_(item && item.maPt),
+    String(item && item.dateKey || '').trim(),
+    String(item && item.chiSoCu),
+    String(item && item.chiSoMoi)
+  ].join('|');
+}
+
+function getChecklistMeterConfirmations_() {
+  var raw = PropertiesService.getScriptProperties().getProperty(CHECKLIST_PENDING_METER_KEY) || '[]';
+  try {
+    var parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveChecklistMeterConfirmations_(items) {
+  PropertiesService.getScriptProperties().setProperty(
+    CHECKLIST_PENDING_METER_KEY,
+    JSON.stringify(Array.isArray(items) ? items : [])
+  );
+}
+
+function mergeChecklistMeterConfirmations_(newItems) {
+  var current = getChecklistMeterConfirmations_();
+  var byKey = {};
+  current.forEach(function(item) {
+    if (item && item.key) byKey[item.key] = item;
+  });
+  (newItems || []).forEach(function(item) {
+    var key = item.key || checklistMeterConfirmationKey_(item);
+    if (!key) return;
+    var existing = byKey[key];
+    if (existing && existing.status && existing.status !== 'PENDING') return;
+    byKey[key] = Object.assign({}, existing || {}, item, { key: key, status: 'PENDING' });
+  });
+
+  var cutoff = new Date().getTime() - (90 * 24 * 60 * 60 * 1000);
+  var merged = Object.keys(byKey).map(function(key) { return byKey[key]; }).filter(function(item) {
+    if (item.status === 'PENDING') return true;
+    var resolvedAt = item.resolvedAt ? new Date(item.resolvedAt).getTime() : 0;
+    return !resolvedAt || resolvedAt >= cutoff;
+  });
+  saveChecklistMeterConfirmations_(merged);
+  return merged;
 }
 
 // ── Lấy key checkpoint theo file checklist ─────────────────────────
@@ -541,7 +592,7 @@ function validateChecklistFileStructure_(cfg) {
 // ── Gửi alert khi header không khớp ────────────────────────────────
 function sendConfigMismatchAlert_(cfg, validation) {
   try {
-    var recipients = getEmailRecipients();
+    var recipients = getEmailRecipients_();
     if (!recipients || recipients.length === 0) return;
 
     var subject = '[QLBT-TBI] ❌ Lỗi Cấu Hình - File Checklist "' + cfg.nhom + '"';
@@ -959,7 +1010,12 @@ function getPtWithChecklistOnDate_(targetDate) {
 }
 
 // ── Hàm chính: Tự động import giờ hoạt động ─────────────────────────
-function autoImportHourLogs() {
+function autoImportHourLogs(e) {
+  requireInstalledTriggerEvent_('autoImportHourLogs', e);
+  return autoImportHourLogs_();
+}
+
+function autoImportHourLogs_() {
   var lock = LockService.getScriptLock();
   try {
     lock.waitLock(30000); // đợi tối đa 30s
@@ -1012,18 +1068,18 @@ function autoImportHourLogs() {
 
     safeLog('autoImportHourLogs: Đọc xong checklist của hôm qua và hôm nay, tổng ' + candidateEntries.length + ' cặp PT-ngày.');
 
-    var mainLogsRaw = getSheetDataOptimized(SHEET_NAMES.LS_GIO_HD) || [];
+    var mainLogsRaw = getSheetDataOptimized_(SHEET_NAMES.LS_GIO_HD) || [];
     var archiveLogsRaw = [];
     try {
       var prevYear = new Date().getFullYear() - 1;
       var prevArchiveName = SHEET_NAMES.LS_GIO_HD + '_' + prevYear;
-      archiveLogsRaw = getCachedSheetData(prevArchiveName) || [];
+      archiveLogsRaw = getCachedSheetData_(prevArchiveName) || [];
     } catch (e) {
       safeLog('autoImportHourLogs: Không tìm thấy archive năm trước hoặc lỗi đọc archive: ' + e.message);
     }
 
     var logsByPt = buildWorkingHourLogs_(mainLogsRaw, archiveLogsRaw);
-    var dmPt = getCachedSheetData(SHEET_NAMES.DM_PT) || [];
+    var dmPt = getCachedSheetData_(SHEET_NAMES.DM_PT) || [];
     var validPtSet = {};
     dmPt.forEach(function(pt) {
       var mp = normalizeMaPt_(pt.Ma_PT);
@@ -1032,6 +1088,7 @@ function autoImportHourLogs() {
 
     var rowsToInsert = [];
     var rowsToUpdate = [];
+    var pendingMeterConfirmations = [];
     var imported = 0;
     var updated = 0;
 
@@ -1148,8 +1205,23 @@ function autoImportHourLogs() {
             type: 'decrease',
             phatHien: 'Khả năng thay đồng hồ (Reset)'
           });
-          // Cho phép cập nhật nếu manager xác nhận (hiện tại để mặc định true)
-          // TODO: Thêm manager confirmation workflow
+          var decreasePending = {
+            maPt: maPt,
+            dateKey: entry.dateKey || dateKey_(entry.ngay),
+            ngay: ngayDisplay,
+            chiSoMoi: entry.gio,
+            chiSoCu: prevLog.chiSo,
+            ngayChiSoCu: Utilities.formatDate(prevLog.ngay, tz, 'dd/MM/yyyy'),
+            loaiBienDong: 'RESET_GIAM',
+            giamRatio: (analysis.ratio * 100).toFixed(1) + '%',
+            sourceLabel: entry.nhom || entry.loaiFile || '',
+            detectedAt: new Date().toISOString()
+          };
+          decreasePending.key = checklistMeterConfirmationKey_(decreasePending);
+          pendingMeterConfirmations.push(decreasePending);
+          detail.potentialHourMeterReplaced[detail.potentialHourMeterReplaced.length - 1].key = decreasePending.key;
+          detail.potentialHourMeterReplaced[detail.potentialHourMeterReplaced.length - 1].trangThaiXacNhan = 'Chờ xác nhận';
+          return;
         } else {
           // NHẬP SAI (giảm < 95%)
           detail.decreasingRows.push({
@@ -1185,8 +1257,23 @@ function autoImportHourLogs() {
             type: 'increase',
             phatHien: 'Khả năng thay đồng hồ mới (Cộng chỉ số)'
           });
-          // Cho phép cập nhật nếu manager xác nhận
-          // TODO: Thêm manager confirmation workflow
+          var increasePending = {
+            maPt: maPt,
+            dateKey: entry.dateKey || dateKey_(entry.ngay),
+            ngay: ngayDisplay,
+            chiSoMoi: entry.gio,
+            chiSoCu: insertLimitCheck.previousHour,
+            ngayChiSoCu: Utilities.formatDate(insertLimitCheck.previousDate, tz, 'dd/MM/yyyy'),
+            loaiBienDong: 'VUOT_NGUONG_TANG',
+            tangRatio: (analysis.ratio * 100).toFixed(1) + '%',
+            sourceLabel: entry.nhom || entry.loaiFile || '',
+            detectedAt: new Date().toISOString()
+          };
+          increasePending.key = checklistMeterConfirmationKey_(increasePending);
+          pendingMeterConfirmations.push(increasePending);
+          detail.potentialHourMeterReplaced[detail.potentialHourMeterReplaced.length - 1].key = increasePending.key;
+          detail.potentialHourMeterReplaced[detail.potentialHourMeterReplaced.length - 1].trangThaiXacNhan = 'Chờ xác nhận';
+          return;
         } else {
           // NHẬP SAI (vượt nhưng < 95%)
           detail.excessiveIncreaseRows.push({
@@ -1224,9 +1311,13 @@ function autoImportHourLogs() {
 
     safeLog('autoImportHourLogs: Cần thêm ' + rowsToInsert.length + ' rows, cập nhật ' + rowsToUpdate.length + ' rows.');
 
+    if (pendingMeterConfirmations.length > 0) {
+      mergeChecklistMeterConfirmations_(pendingMeterConfirmations);
+    }
+
     var writeErrors = [];
     var logSheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(SHEET_NAMES.LS_GIO_HD);
-    var headers = getSheetHeaders(SHEET_NAMES.LS_GIO_HD);
+    var headers = getSheetHeaders_(SHEET_NAMES.LS_GIO_HD);
     var headerIndex = {};
     headers.forEach(function(h, i) { headerIndex[h] = i; });
 
@@ -1245,6 +1336,18 @@ function autoImportHourLogs() {
           var minRow = updateRows[0];
           var maxRow = updateRows[updateRows.length - 1];
           var numRowsToPatch = maxRow - minRow + 1;
+          var maLsGhIndex = headerIndex.Ma_LSGH;
+          if (maLsGhIndex === undefined || maLsGhIndex === -1) {
+            throw new Error('Sheet LS_GIO_HD thiếu cột Ma_LSGH để đối chiếu bản ghi.');
+          }
+          var currentKeys = logSheet.getRange(minRow, maLsGhIndex + 1, numRowsToPatch, 1).getValues();
+          updateRows.forEach(function(rowNumber) {
+            var expectedKey = String(rowUpdateMap[rowNumber].maLsGh || '').trim();
+            var actualKey = String(currentKeys[rowNumber - minRow][0] || '').trim();
+            if (!expectedKey || actualKey !== expectedKey) {
+              throw new Error('Dữ liệu LS_GIO_HD đã thay đổi vị trí tại dòng ' + rowNumber + '. Không cập nhật để tránh nhầm bản ghi.');
+            }
+          });
 
           var colPatches = [
             { key: 'Ngay_Ghi_Nhan', getValue: function(change) { return change.ngayGhiNhan; } },
@@ -1308,7 +1411,7 @@ function autoImportHourLogs() {
     detail.writeErrors = detail.writeErrors.concat(writeErrors);
 
     if (rowsToUpdate.length > 0 || rowsToInsert.length > 0) {
-      clearShortTermCacheForSheet(SHEET_NAMES.LS_GIO_HD);
+      clearShortTermCacheForSheet_(SHEET_NAMES.LS_GIO_HD);
       clearExecCache(SHEET_NAMES.LS_GIO_HD);
     }
 
@@ -1390,7 +1493,7 @@ function autoImportHourLogs() {
 
 // ── Kiểm tra PT trong DM_PT chưa có checklist ngày mục tiêu ────────
 function checkMissingHourLogs_(targetDate, allEntries, tz) {
-  var allPt = getCachedSheetData(SHEET_NAMES.DM_PT) || [];
+  var allPt = getCachedSheetData_(SHEET_NAMES.DM_PT) || [];
   var result = {
     normal: [],     // Thiếu < 1 ngày: không gửi email
     warning: [],    // Thiếu 1-3 ngày: cảnh báo
@@ -1475,7 +1578,7 @@ function getPtWithHourLogsOnDate_(targetDate) {
 function getHourLogDetailsOnDate_(targetDate) {
   var map = {};
   var key = dateKey_(targetDate);
-  var logs = getCombinedDataByRange(
+  var logs = getCombinedDataByRange_(
     SHEET_NAMES.LS_GIO_HD,
     key,
     key,
@@ -1525,7 +1628,7 @@ function getChecklistDetailsOnDate_(targetDate) {
 // ── Gửi email cảnh báo tổng hợp ─────────────────────────────────────
 function sendAutoImportAlertEmail_(data) {
   // Dùng cấu hình email đã có trong hệ thống
-  var recipients = getEmailRecipients();
+  var recipients = getEmailRecipients_();
   if (!recipients || recipients.length === 0) {
     safeLog('autoImportHourLogs: Không có địa chỉ email để gửi cảnh báo.');
     return;
@@ -1604,7 +1707,7 @@ function sendAutoImportAlertEmail_(data) {
       }),
       ''
     );
-    html += '<p style="font-size:12px;color:#ff6b3d;"><strong>Hành động:</strong> Vui lòng kiểm tra kỹ lưỡng. Nếu xác nhận là thay đồng hồ, vào Dashboard để approve. Ngược lại, kiểm tra dữ liệu trong form Checklist.</p>';
+    html += '<p style="font-size:12px;color:#ff6b3d;"><strong>Hành động:</strong> Vào Auto Checklist &amp; Thiếu giờ HĐ, mở Xác nhận thay đồng hồ và chỉ xác nhận sau khi đã kiểm tra thực tế.</p>';
   }
 
   // Đồng hồ giảm (cần kiểm tra thủ công)
@@ -1745,13 +1848,155 @@ function getAutoImportStatus() {
   var parsedFileStatus = [];
   try { parsedResult = lastResult ? JSON.parse(lastResult) : null; } catch (e) { parsedResult = null; }
   try { parsedFileStatus = fileStatus ? JSON.parse(fileStatus) : []; } catch (e) { parsedFileStatus = []; }
+  var pendingMeterConfirmations = getChecklistMeterConfirmations_().filter(function(item) {
+    return item && item.status === 'PENDING';
+  });
   return {
     hasTrigger: hasTrigger,
     schedule: 'Quanh 09:00 hằng ngày',
     lastRun: lastRun,
     lastResult: parsedResult,
-    fileStatus: parsedFileStatus
+    fileStatus: parsedFileStatus,
+    pendingMeterConfirmations: pendingMeterConfirmations
   };
+}
+
+function getPendingHourMeterConfirmations() {
+  requireManagerSession_();
+  return getChecklistMeterConfirmations_().filter(function(item) {
+    return item && item.status === 'PENDING';
+  });
+}
+
+function resolveChecklistHourMeterConfirmations(decisions) {
+  var userSession = requireManagerSession_();
+  if (!Array.isArray(decisions) || decisions.length === 0) {
+    return { success: false, message: 'Chưa chọn trường hợp cần xác nhận.' };
+  }
+
+  try {
+    return runSheetWriteTransaction_(function() {
+      var queue = getChecklistMeterConfirmations_();
+      var queueByKey = {};
+      queue.forEach(function(item) { if (item && item.key) queueByKey[item.key] = item; });
+      var uniqueDecisions = {};
+      decisions.forEach(function(decision) {
+        var key = String(decision && decision.key || '').trim();
+        var action = String(decision && decision.action || '').trim().toUpperCase();
+        if (!key || (action !== 'CONFIRM' && action !== 'REJECT')) {
+          throw new Error('Dữ liệu xác nhận thay đồng hồ không hợp lệ.');
+        }
+        uniqueDecisions[key] = action;
+      });
+
+      var approvals = [];
+      Object.keys(uniqueDecisions).forEach(function(key) {
+        var candidate = queueByKey[key];
+        if (!candidate || candidate.status !== 'PENDING') {
+          throw new Error('Trường hợp xác nhận không còn ở trạng thái chờ. Vui lòng tải lại danh sách.');
+        }
+        if (uniqueDecisions[key] === 'CONFIRM') approvals.push(candidate);
+      });
+
+      var ss = getSS_();
+      var sheet = ss.getSheetByName(SHEET_NAMES.LS_GIO_HD);
+      if (!sheet) throw new Error('Không tìm thấy sheet LS_GIO_HD.');
+      var data = sheet.getDataRange().getValues();
+      if (data.length < 3) throw new Error('Sheet LS_GIO_HD chưa có hàng tiêu đề.');
+      var headers = data[2];
+      var requiredHeaders = ['Ma_LSGH', 'Ma_PT_Ref', 'Ngay_Ghi_Nhan', 'Chi_So_Moi', 'Loai_Ghi_Nhan', 'Chi_So_Cu'];
+      requiredHeaders.forEach(function(header) {
+        if (headers.indexOf(header) === -1) throw new Error('Sheet LS_GIO_HD thiếu cột ' + header + '.');
+      });
+      var idx = {};
+      headers.forEach(function(header, index) { idx[header] = index; });
+      var rows = data.slice(3);
+      var existingIds = rows.map(function(row) { return String(row[idx.Ma_LSGH] || '').trim(); });
+      var todayPrefix = 'DHM' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyMMdd');
+      var maxSequence = 0;
+      existingIds.forEach(function(id) {
+        if (id.indexOf(todayPrefix + '-') !== 0) return;
+        var sequence = parseInt(id.slice((todayPrefix + '-').length), 10);
+        if (!isNaN(sequence) && sequence > maxSequence) maxSequence = sequence;
+      });
+
+      var plannedRows = [];
+      approvals.forEach(function(candidate) {
+        var maPt = normalizeMaPt_(candidate.maPt);
+        var candidateDate = parseDateSafe(candidate.dateKey);
+        if (!maPt || isNaN(candidateDate.getTime())) throw new Error('Trường hợp xác nhận thiếu Mã PT hoặc ngày ghi nhận.');
+        var candidateDay = startOfDayMs_(candidateDate);
+        var ptRows = rows.map(function(row) {
+          return {
+            maPt: normalizeMaPt_(row[idx.Ma_PT_Ref]),
+            ngay: parseDateSafe(row[idx.Ngay_Ghi_Nhan]),
+            chiSoMoi: parseFloat(row[idx.Chi_So_Moi]),
+            loai: String(row[idx.Loai_Ghi_Nhan] || '').trim()
+          };
+        }).filter(function(row) {
+          return row.maPt === maPt && !isNaN(row.ngay.getTime());
+        }).sort(function(a, b) { return a.ngay.getTime() - b.ngay.getTime(); });
+        var sameDay = ptRows.filter(function(row) { return startOfDayMs_(row.ngay) === candidateDay; });
+        var alreadyApplied = sameDay.some(function(row) {
+          return row.loai === 'Thay mới đồng hồ giờ HD' && Math.abs(row.chiSoMoi - parseFloat(candidate.chiSoMoi)) < 0.000001;
+        });
+        if (alreadyApplied) {
+          candidate._alreadyApplied = true;
+          return;
+        }
+        if (sameDay.length > 0) {
+          throw new Error('PT ' + maPt + ' đã có dữ liệu giờ hoạt động trong ngày ' + candidate.ngay + '. Vui lòng kiểm tra lại trước khi xác nhận.');
+        }
+        var previousRows = ptRows.filter(function(row) { return startOfDayMs_(row.ngay) < candidateDay; });
+        var previous = previousRows.length ? previousRows[previousRows.length - 1] : null;
+        if (!previous || Math.abs(previous.chiSoMoi - parseFloat(candidate.chiSoCu)) > 0.000001) {
+          throw new Error('Chỉ số trước của PT ' + maPt + ' đã thay đổi. Vui lòng chạy lại Checklist để tạo yêu cầu xác nhận mới.');
+        }
+        maxSequence++;
+        plannedRows.push({
+          key: candidate.key,
+          rowData: {
+            Ma_LSGH: todayPrefix + '-' + String(maxSequence).padStart(3, '0'),
+            Ma_PT_Ref: maPt,
+            Ngay_Ghi_Nhan: candidateDate,
+            Chi_So_Moi: parseFloat(candidate.chiSoMoi),
+            Loai_Ghi_Nhan: 'Thay mới đồng hồ giờ HD',
+            Chi_So_Cu: parseFloat(candidate.chiSoCu),
+            Nguoi_Ghi_Nhan_Ref: userSession.maNv
+          }
+        });
+      });
+
+      plannedRows.forEach(function(planned) {
+        appendRowToSheet_(SHEET_NAMES.LS_GIO_HD, planned.rowData);
+        logAuditActionToSheet_('CREATE', SHEET_NAMES.LS_GIO_HD, planned.rowData.Ma_LSGH,
+          'Xác nhận thay đồng hồ từ Checklist, PT: ' + planned.rowData.Ma_PT_Ref);
+      });
+
+      var nowIso = new Date().toISOString();
+      Object.keys(uniqueDecisions).forEach(function(key) {
+        var candidate = queueByKey[key];
+        candidate.status = uniqueDecisions[key] === 'CONFIRM' ? 'CONFIRMED' : 'REJECTED';
+        candidate.resolvedAt = nowIso;
+        candidate.resolvedBy = userSession.maNv;
+      });
+      saveChecklistMeterConfirmations_(queue);
+      invalidateSheetCaches_(SHEET_NAMES.LS_GIO_HD);
+
+      var rejected = Object.keys(uniqueDecisions).filter(function(key) { return uniqueDecisions[key] === 'REJECT'; }).length;
+      var confirmed = Object.keys(uniqueDecisions).length - rejected;
+      return {
+        success: true,
+        message: 'Đã xác nhận ' + confirmed + ' trường hợp thay đồng hồ và từ chối ' + rejected + ' trường hợp.',
+        confirmed: confirmed,
+        rejected: rejected,
+        inserted: plannedRows.length,
+        pending: queue.filter(function(item) { return item.status === 'PENDING'; }).length
+      };
+    });
+  } catch (error) {
+    return { success: false, message: 'Không cập nhật xác nhận thay đồng hồ: ' + error.message };
+  }
 }
 
 // ── Trạng thái checklist hiện tại (để hiển thị UI) ──────────────────
@@ -1852,7 +2097,7 @@ function getMissingHourLogsDashboardData(dateString) {
     }
   } catch (e) {}
 
-  var allPt = getCachedSheetData(SHEET_NAMES.DM_PT) || [];
+  var allPt = getCachedSheetData_(SHEET_NAMES.DM_PT) || [];
   var ptMap = {};
   var ptList = allPt
     .map(function(pt) {
@@ -1971,7 +2216,7 @@ function runAutoImportNow() {
   if (!userSession.isLoggedIn || userSession.role !== ROLE_MANAGER) {
     throw new Error('Bạn cần là Quản lý để thực hiện chức năng này.');
   }
-  return autoImportHourLogs();
+  return autoImportHourLogs_();
 }
 
 // ====================================================================
@@ -2121,7 +2366,7 @@ function saveChecklistConfig(updatedConfig, shouldValidate) {
     }
 
     // Log vào CONFIG_HISTORY sheet nếu tồn tại
-    logConfigChange('UPDATE', {
+    logConfigChange_('UPDATE', {
       nhom: normalizedConfig.nhom,
       ssid: normalizedConfig.ssid,
       sheet_name: normalizedConfig.sheetName,
@@ -2231,7 +2476,7 @@ function addChecklistConfig(newConfig, shouldValidate) {
     }
 
     // Log vào CONFIG_HISTORY
-    logConfigChange('ADD', {
+    logConfigChange_('ADD', {
       nhom: normalizedConfig.nhom,
       ssid: normalizedConfig.ssid,
       sheet_name: normalizedConfig.sheetName,
@@ -2261,6 +2506,7 @@ function addChecklistConfig(newConfig, shouldValidate) {
  * Dùng cho Settings UI khi [🔄 Kiểm tra] button
  */
 function validateChecklistHeaderForSettings(ssid, sheetName, colMaPT, colGio, colNgay, headersMaPT, headersGio, headersNgay) {
+  requireManagerSession_();
   try {
     // Kết nối đến file checklist
     let checklistFile;
@@ -2410,7 +2656,7 @@ function getChecklistConfigHistory() {
 /**
  * Ghi log khi có thay đổi cấu hình
  */
-function logConfigChange(action, config, userSession) {
+function logConfigChange_(action, config, userSession) {
   try {
     const historySheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(CONFIG_HISTORY_SHEET_NAME);
     if (!historySheet) return; // Không có sheet history, skip

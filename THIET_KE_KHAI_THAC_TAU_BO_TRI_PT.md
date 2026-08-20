@@ -2956,3 +2956,17 @@ Chuc nang xac nhan chi la lop phat hien/huong dan. Moi thay doi PT van bat buoc 
 - Modal full-screen co hai tab `Thoi gian tau` va `Dieu dong PT`; message nam cung header, bang chon dong va editor chi hien theo tab.
 - Su kien dieu dong co the them/xoa trong modal; save bi khoa khi thieu thoi diem, loai hoac ly do.
 - Test bat buoc: migration queue cu, khong tao trung khi quet, phan cong thieu vao queue, giu nguyen, khong duoc dieu dong, chuoi dieu chuyen theo thu tu, rollback toan bo, contract UI/server va trang thai tam tinh trong bao cao.
+## Cap nhat 20/08/2026 - Toi uu lich tai nen khong doi nghiep vu KT_PT
+
+- Giai doan nang cap chung cua app da doi prefetch sau dang nhap tu danh sach rong/nhieu worker sang 1 worker va tap view thuong dung; `KTPT_Plan` va `KTPT_Report` van nam trong danh sach tai truoc cua Quan ly.
+- Prefetch chi chay khi browser idle va tam dung neu dang navigate, tab bi an hoac global hydration dang chay. Hover menu van tai truoc view cu the theo nhu cau.
+- Global danh muc hydrate `full` mot lan sau view dau tien; bo hai request `lite -> full` lien tiep. Khong thay doi service KT_PT, schema `KH_Tau`/`Bo_Tri_PT`, logic dieu chinh, TDR hay cong thuc bao cao.
+- Cache client tang `V39`; test performance, contract va regression KT_PT phai dat truoc khi dong bo Apps Script.
+
+## Cap nhat 20/08/2026 - Hoan tat nang cap an toan chung
+
+- Cac helper doc/ghi sheet, cache va audit dung chung da chuyen thanh ham private Apps Script; cac file `KTPT_DataSource.js`, `KTPT_MasterDataService.js` va `KTPT_VesselTimeService.js` chi doi ten tham chieu noi bo, khong doi logic Ke hoach/Bo tri PT.
+- Trigger email, auto import checklist va auto archive xac minh dung `triggerUid` cua trigger da dang ky. API chay thu cong van yeu cau phien Quan ly.
+- Cac nghiep vu sua chua ghi nhieu sheet dung transaction/rollback; cap nhat theo row number doi chieu lai ma ban ghi; checklist nghi thay dong ho bat buoc Quan ly xac nhan.
+- Khong thay doi schema `KH_Tau`/`Bo_Tri_PT`, cong thuc nang suat, ket qua bao cao hay quy tac dieu chinh PT.
+- Test local: syntax toan bo JavaScript, `check_ktpt.ps1`, 23 bo test thuong va `git diff --check` dat. Hai harness PDF actual/batch can fixture JSON qua stdin.

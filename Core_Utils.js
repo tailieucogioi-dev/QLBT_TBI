@@ -10,7 +10,7 @@ function safeLog(message) {
 /**
  * Lấy đối tượng Spreadsheet (có cache cấp độ thực thi).
  */
-function getSS() {
+function getSS_() {
     if (!GLOBAL_SS) {
         GLOBAL_SS = SpreadsheetApp.openById(SPREADSHEET_ID);
         safeLog("Code.gs: Đã mở Spreadsheet và cache vào GLOBAL_SS.");
@@ -21,7 +21,7 @@ function getSS() {
 /**
  * Lấy đối tượng Spreadsheet Lưu trữ sâu (Deep Archive).
  */
-function getDeepSS() {
+function getDeepSS_() {
     if (GLOBAL_DEEP_SS) return GLOBAL_DEEP_SS;
     
     const deepId = PropertiesService.getScriptProperties().getProperty('DEEP_ARCHIVE_SS_ID');
@@ -78,6 +78,7 @@ function shouldLogUptimeDebug_() {
 }
 
 function setUptimeDebugLogging(enabled) {
+    requireManagerSession_();
     if (enabled) {
         PropertiesService.getScriptProperties().setProperty('DEBUG_UPTIME_LOG', '1');
     } else {
@@ -87,14 +88,16 @@ function setUptimeDebugLogging(enabled) {
 }
 
 function getUptimeDebugLogging() {
+    requireManagerSession_();
     return { enabled: shouldLogUptimeDebug_() };
 }
 
 function testGetUptimeDebugLogging() {
+  requireManagerSession_();
   const r = getUptimeDebugLogging();
   Logger.log(JSON.stringify(r));
   return r;
 }
 
-function enableUptimeDebug() { return setUptimeDebugLogging(true); }
-function disableUptimeDebug() { return setUptimeDebugLogging(false); }
+function enableUptimeDebug() { requireManagerSession_(); return setUptimeDebugLogging(true); }
+function disableUptimeDebug() { requireManagerSession_(); return setUptimeDebugLogging(false); }

@@ -5,6 +5,7 @@
  * @returns {object} Kết quả thành công/thất bại.
  */
 function addStaff(staffData) {
+    requireManagerSession_();
     ensureLifecycleColumns_();
     const maNv = String(staffData.Ma_NV).trim();
     
@@ -12,7 +13,7 @@ function addStaff(staffData) {
     if (!maNv || maNv.length > 10) {
         return { success: false, message: 'Lỗi: Mã NV không hợp lệ (tối đa 10 ký tự).' };
     }
-    const existingStaff = getCachedSheetData(SHEET_NAMES.DM_NV).find(nv => String(nv.Ma_NV).trim() === maNv);
+    const existingStaff = getCachedSheetData_(SHEET_NAMES.DM_NV).find(nv => String(nv.Ma_NV).trim() === maNv);
     if (existingStaff) {
         Logger.log(`Code.gs: Add staff failed, Ma_NV '${maNv}' already exists.`);
         return { success: false, message: 'Mã Nhân viên đã tồn tại.' };
@@ -25,11 +26,11 @@ function addStaff(staffData) {
             Chuc_Danh: String(staffData.Chuc_Danh).trim(),
             Trang_Thai: String(staffData.Trang_Thai || STAFF_STATUS_ACTIVE).trim()
         };
-        appendRowToSheet(SHEET_NAMES.DM_NV, rowToAdd);
-        clearStaticCacheForSheet(SHEET_NAMES.DM_NV);
+        appendRowToSheet_(SHEET_NAMES.DM_NV, rowToAdd);
+        clearStaticCacheForSheet_(SHEET_NAMES.DM_NV);
         
         // 2. AUDIT LOG (Mục 1.4)
-        logAuditActionToSheet('CREATE', SHEET_NAMES.DM_NV, maNv, `Ten_NV: ${rowToAdd.Ten_NV}, Vai_Tro: ${rowToAdd.Vai_Tro}`);
+        logAuditActionToSheet_('CREATE', SHEET_NAMES.DM_NV, maNv, `Ten_NV: ${rowToAdd.Ten_NV}, Vai_Tro: ${rowToAdd.Vai_Tro}`);
         
         Logger.log(`Code.gs: Added staff '${maNv}'.`);
         return { success: true, message: 'Thêm nhân viên thành công.' };
@@ -46,6 +47,7 @@ function addStaff(staffData) {
  * @returns {object} Kết quả thành công/thất bại.
  */
 function updateStaff(maNv, updateData) {
+    requireManagerSession_();
     ensureLifecycleColumns_();
     const maNvTrimmed = String(maNv).trim();
     
@@ -63,12 +65,12 @@ function updateStaff(maNv, updateData) {
         Chuc_Danh: String(updateData.Chuc_Danh).trim(),
         Trang_Thai: String(updateData.Trang_Thai || STAFF_STATUS_ACTIVE).trim()
     };
-    const result = updateRowInSheet(SHEET_NAMES.DM_NV, 'Ma_NV', maNvTrimmed, trimmedUpdateData);
+    const result = updateRowInSheet_(SHEET_NAMES.DM_NV, 'Ma_NV', maNvTrimmed, trimmedUpdateData);
     if (result.success) {
-        clearStaticCacheForSheet(SHEET_NAMES.DM_NV);
+        clearStaticCacheForSheet_(SHEET_NAMES.DM_NV);
         
         // 2. AUDIT LOG (Mục 1.4)
-        logAuditActionToSheet('UPDATE', SHEET_NAMES.DM_NV, maNvTrimmed, `Vai_Tro: ${trimmedUpdateData.Vai_Tro}`);
+        logAuditActionToSheet_('UPDATE', SHEET_NAMES.DM_NV, maNvTrimmed, `Vai_Tro: ${trimmedUpdateData.Vai_Tro}`);
         
         Logger.log(`Code.gs: Updated staff '${maNvTrimmed}'.`);
     } else {
@@ -82,9 +84,9 @@ function updateStaff(maNv, updateData) {
  * @param {string} maNv Giá trị Ma_NV cần kiểm tra.
  * @returns {boolean} True nếu đang được tham chiếu, False nếu không.
  */
-function isStaffReferenced(maNv) {
+function isStaffReferenced_(maNv) {
   const maNvTrimmed = String(maNv).trim();
-  const nkScData = getSheetDataOptimized(SHEET_NAMES.NK_SC);
+  const nkScData = getSheetDataOptimized_(SHEET_NAMES.NK_SC);
   for (const nk of nkScData) {
     if (String(nk.Nguoi_BC_Ref).trim() === maNvTrimmed) {
       Logger.log(`Code.gs: Ma_NV '${maNvTrimmed}' đang được tham chiếu trong NK_SC (Nguoi_BC_Ref: ${nk.Ma_NK}).`);
@@ -92,7 +94,7 @@ function isStaffReferenced(maNv) {
     }
   }
 
-  const lsGhData = getSheetDataOptimized(SHEET_NAMES.LS_GH);
+  const lsGhData = getSheetDataOptimized_(SHEET_NAMES.LS_GH);
   for (const ls of lsGhData) {
     if (String(ls.Nguoi_Ghi_Nhan_Ref).trim() === maNvTrimmed) {
       Logger.log(`Code.gs: Ma_NV '${maNvTrimmed}' đang được tham chiếu trong LS_GH (Ma_LSGH: ${ls.Ma_LSGH}).`);
@@ -100,7 +102,7 @@ function isStaffReferenced(maNv) {
     }
   }
 
-  const lsCvScData = getSheetDataOptimized(SHEET_NAMES.LS_CV_SC);
+  const lsCvScData = getSheetDataOptimized_(SHEET_NAMES.LS_CV_SC);
   for (const lscv of lsCvScData) {
     if (String(lscv.Nguoi_Ghi_Nhan_Ref).trim() === maNvTrimmed) {
       Logger.log(`Code.gs: Ma_NV '${maNvTrimmed}' đang được tham chiếu trong LS_CV_SC (Ma_LS_CV: ${lscv.Ma_LS_CV}).`);
@@ -108,7 +110,7 @@ function isStaffReferenced(maNv) {
     }
   }
 
-  const pcPtData = getSheetDataOptimized(SHEET_NAMES.PHAN_CONG_PT);
+  const pcPtData = getSheetDataOptimized_(SHEET_NAMES.PHAN_CONG_PT);
   for (const pc of pcPtData) {
     if (String(pc.Ma_NV_Ref).trim() === maNvTrimmed) {
       Logger.log(`Code.gs: Ma_NV '${maNvTrimmed}' đang được tham chiếu trong PHAN_CONG_PT (Ma_PC: ${pc.Ma_PC}).`);
@@ -126,18 +128,19 @@ function isStaffReferenced(maNv) {
  * @returns {object} Kết quả thành công/thất bại.
  */
 function deleteStaff(maNv) {
+    requireManagerSession_();
     const maNvTrimmed = String(maNv).trim();
-    if (isStaffReferenced(maNvTrimmed)) {
+    if (isStaffReferenced_(maNvTrimmed)) {
         Logger.log(`Code.gs: Attempted to delete Ma_NV '${maNvTrimmed}' but it is referenced.`);
         return { success: false, message: 'Không thể xóa nhân viên này vì họ đang được sử dụng trong Nhật ký sửa chữa, Lịch sử gia hạn, Lịch sử công việc hoặc Phân công phương tiện.' };
     }
     try {
-        const result = deleteRowFromSheet(SHEET_NAMES.DM_NV, 'Ma_NV', maNvTrimmed);
+        const result = deleteRowFromSheet_(SHEET_NAMES.DM_NV, 'Ma_NV', maNvTrimmed);
          if (result.success) {
-            clearStaticCacheForSheet(SHEET_NAMES.DM_NV);
+            clearStaticCacheForSheet_(SHEET_NAMES.DM_NV);
             
             // 2. AUDIT LOG (M?c 1.4)
-            logAuditActionToSheet('DELETE', SHEET_NAMES.DM_NV, maNvTrimmed);
+            logAuditActionToSheet_('DELETE', SHEET_NAMES.DM_NV, maNvTrimmed);
             
             Logger.log(`Code.gs: Deleted staff '${maNvTrimmed}'.`);
         } else {
@@ -154,13 +157,15 @@ function deleteStaff(maNv) {
  * Lấy danh sách nhân viên từ DM_NV.
  */
 function getStaffList() {
+    requireManagerSession_();
     ensureLifecycleColumns_();
-    return getCachedSheetData(SHEET_NAMES.DM_NV);
+    return getCachedSheetData_(SHEET_NAMES.DM_NV);
 }
 
 function getInactiveStaffReportData() {
+    requireManagerSession_();
     ensureLifecycleColumns_();
-    return getCachedSheetData(SHEET_NAMES.DM_NV).filter(function(staff) {
+    return getCachedSheetData_(SHEET_NAMES.DM_NV).filter(function(staff) {
         return !isStaffAvailable_(staff);
     }).map(function(staff, index) {
         return {

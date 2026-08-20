@@ -1,4 +1,4 @@
-function benchmarkOptimizationSuite(iterations, dateString) {
+function benchmarkOptimizationSuite_(iterations, dateString) {
   const userSession = getCurrentUserSession();
   if (!userSession.isLoggedIn || userSession.role !== ROLE_MANAGER) {
     throw new Error('Bạn cần là Quản lý để thực hiện chức năng này.');
@@ -59,8 +59,8 @@ function benchmarkOptimizationSuite(iterations, dateString) {
     var startDate = Utilities.formatDate(new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000), tz, 'yyyy-MM-dd');
     var endDate = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
     combinedTimes.push(timeCall_(function() {
-      getCombinedDataByRange(SHEET_NAMES.NK_SC, startDate, endDate, 'Ngay_Gio_BD');
-      getCombinedDataByRange(SHEET_NAMES.LS_GH, startDate, endDate, 'Ngay_Gio_Ghi_Nhan');
+      getCombinedDataByRange_(SHEET_NAMES.NK_SC, startDate, endDate, 'Ngay_Gio_BD');
+      getCombinedDataByRange_(SHEET_NAMES.LS_GH, startDate, endDate, 'Ngay_Gio_Ghi_Nhan');
     }));
   }
 
@@ -97,10 +97,11 @@ function benchmarkOptimizationSuite(iterations, dateString) {
 
 function runBenchmarkOptimizationSuiteQuick() {
   var todayStr = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
-  return benchmarkOptimizationSuite(5, todayStr);
+  return benchmarkOptimizationSuite_(5, todayStr);
 }
 
 function getLastOptimizationBenchmark() {
+  requireManagerSession_();
   var raw = PropertiesService.getScriptProperties().getProperty(OPT_BENCHMARK_LAST_RESULT_KEY);
   if (!raw) return null;
   try {
@@ -161,6 +162,7 @@ function appendBenchmarkHistory_(kind, payload) {
 }
 
 function getBenchmarkHistory(limit) {
+  requireManagerSession_();
   var raw = PropertiesService.getScriptProperties().getProperty(BENCHMARK_HISTORY_PROP_KEY);
   if (!raw) return [];
   try {
@@ -173,11 +175,12 @@ function getBenchmarkHistory(limit) {
 }
 
 function clearBenchmarkHistory() {
+  requireManagerSession_();
   PropertiesService.getScriptProperties().deleteProperty(BENCHMARK_HISTORY_PROP_KEY);
   return { success: true };
 }
 
-function benchmarkLoginExperience(iterations, targetView) {
+function benchmarkLoginExperience_(iterations, targetView) {
   const userSession = getCurrentUserSession();
   if (!userSession.isLoggedIn) {
     throw new Error('Bạn cần đăng nhập để benchmark luồng đăng nhập.');
@@ -251,7 +254,7 @@ function benchmarkLoginExperience(iterations, targetView) {
 
 const LOGIN_DIAG_BENCHMARK_LAST_RESULT_KEY = 'LOGIN_DIAG_BENCHMARK_LAST_RESULT_JSON';
 
-function benchmarkCriticalLoginAndRoleFlows(iterations, targetView) {
+function benchmarkCriticalLoginAndRoleFlows_(iterations, targetView) {
   const userSession = getCurrentUserSession();
   if (!userSession.isLoggedIn) {
     throw new Error('Bạn cần đăng nhập để benchmark luồng đăng nhập và màn hình theo vai trò.');
@@ -413,6 +416,7 @@ function benchmarkCriticalLoginAndRoleFlows(iterations, targetView) {
 }
 
 function getLastCriticalLoginBenchmark() {
+  requireManagerSession_();
   var raw = PropertiesService.getScriptProperties().getProperty(LOGIN_DIAG_BENCHMARK_LAST_RESULT_KEY);
   if (!raw) return null;
   try {
@@ -423,32 +427,37 @@ function getLastCriticalLoginBenchmark() {
 }
 
 function runManagerBenchStandard() {
-  var critical = benchmarkCriticalLoginAndRoleFlows(10, 'Dashboard');
-  var loginExp = benchmarkLoginExperience(10, 'Dashboard');
+  requireManagerSession_();
+  var critical = benchmarkCriticalLoginAndRoleFlows_(10, 'Dashboard');
+  var loginExp = benchmarkLoginExperience_(10, 'Dashboard');
   Logger.log('MANAGER_CRITICAL_STD=' + JSON.stringify(critical));
   Logger.log('MANAGER_LOGIN_EX_STD=' + JSON.stringify(loginExp));
   return { critical: critical, loginExperience: loginExp };
 }
 
 function runOperatorBenchStandard() {
-  var critical = benchmarkCriticalLoginAndRoleFlows(10, 'OperatorStatus');
+  requireManagerSession_();
+  var critical = benchmarkCriticalLoginAndRoleFlows_(10, 'OperatorStatus');
   Logger.log('OPERATOR_CRITICAL_STD=' + JSON.stringify(critical));
   return { critical: critical };
 }
 
 
 function runGetBenchmarkHistory20() {
+  requireManagerSession_();
   const data = getBenchmarkHistory(20);
   Logger.log(JSON.stringify(data));
   return data;
 }
 function runGetCacheMetricsSnapshot() {
+  requireManagerSession_();
   const data = getCacheMetricsSnapshot();
   Logger.log(JSON.stringify(data));
   return data;
 }
 
 function runPreRefactorReportBaseline() {
+  requireManagerSession_();
   const ranges = [
     ['2026-03-01', '2026-03-31'],
     ['2026-03-30', '2026-04-05'],
@@ -477,7 +486,7 @@ const REPORT_BENCHMARK_LAST_META_KEY = 'REPORT_BENCHMARK_LAST_META_JSON';
 const REPORT_BENCHMARK_LAST_CACHE_KEY = 'report_benchmark_last_full_v1';
 const REPORT_BENCHMARK_LAST_CACHE_TTL_SECONDS = 21600;
 
-function benchmarkReportPerformanceSuite(iterations, startDateString, endDateString, nhomPtFilter) {
+function benchmarkReportPerformanceSuite_(iterations, startDateString, endDateString, nhomPtFilter) {
   var userSession = getCurrentUserSession();
   if (!userSession.isLoggedIn || userSession.role !== ROLE_MANAGER) {
     throw new Error('Bạn cần là Quản lý để benchmark báo cáo.');
@@ -620,13 +629,13 @@ function benchmarkReportPerformanceSuite(iterations, startDateString, endDateStr
     var reportStart = parseDateSafe(startDate);
 
     hotPath.getNkScByRange.push(timeCall_(function() {
-      nkScData = getCombinedDataByRange(SHEET_NAMES.NK_SC, startDate, endDate, 'Ngay_Gio_BD');
+      nkScData = getCombinedDataByRange_(SHEET_NAMES.NK_SC, startDate, endDate, 'Ngay_Gio_BD');
     }));
     hotPath.getHourLogsByRange.push(timeCall_(function() {
-      hourLogs = getCombinedDataByRange(SHEET_NAMES.LS_GIO_HD, startDate, endDate, 'Ngay_Ghi_Nhan');
+      hourLogs = getCombinedDataByRange_(SHEET_NAMES.LS_GIO_HD, startDate, endDate, 'Ngay_Ghi_Nhan');
     }));
     hotPath.getDmPt.push(timeCall_(function() {
-      allPt = getCachedSheetData(SHEET_NAMES.DM_PT);
+      allPt = getCachedSheetData_(SHEET_NAMES.DM_PT);
     }));
 
     hotPath.filterRows.push(timeCall_(function() {
@@ -648,7 +657,7 @@ function benchmarkReportPerformanceSuite(iterations, startDateString, endDateStr
     }));
 
     hotPath.calculateMTTR_MTBF.push(timeCall_(function() {
-      calculateMTTR_MTBF(filteredNk, filteredPt, filteredHour, groupFilter, 'GROUP', startDate, endDate);
+      calculateMTTR_MTBF_(filteredNk, filteredPt, filteredHour, groupFilter, 'GROUP', startDate, endDate);
     }));
   }
 
@@ -705,6 +714,7 @@ function benchmarkReportPerformanceSuite(iterations, startDateString, endDateStr
 }
 
 function getLastReportPerformanceBenchmark() {
+  requireManagerSession_();
   try {
     var cacheRaw = CacheService.getScriptCache().get(REPORT_BENCHMARK_LAST_CACHE_KEY);
     if (cacheRaw) {
@@ -734,6 +744,7 @@ function getLastReportPerformanceBenchmark() {
 }
 
 function runGetLastReportPerformanceBenchmark() {
+  requireManagerSession_();
   var data = getLastReportPerformanceBenchmark();
   if (!data) {
     Logger.log('getLastReportPerformanceBenchmark => null');

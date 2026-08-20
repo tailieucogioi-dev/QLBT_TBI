@@ -38,6 +38,16 @@ function isWithinReportDateRange_(dateValue, range, parser) {
 }
 
 function getBreakdownReportData(startDateString, endDateString, filterLevel, filterValue, returnFormattedDates = false, preLoadedData = null, options = null) {
+  const reportSession = requireAuthenticatedSession_([ROLE_MANAGER, ROLE_OPERATOR]);
+  options = options || {};
+  if (reportSession.role === ROLE_OPERATOR) {
+    const operatorTempMaPt = String(options.operatorTempMaPt || '').trim() || null;
+    options = Object.assign({}, options, {
+      allowedMaPts: typeof getAssignedMaPtsForUser_ === 'function'
+        ? getAssignedMaPtsForUser_(reportSession.maNv, true, operatorTempMaPt)
+        : new Set()
+    });
+  }
   const breakdownCacheEntry = tryGetReportResultCache_(
     'getBreakdownReportData',
     {
@@ -52,8 +62,8 @@ function getBreakdownReportData(startDateString, endDateString, filterLevel, fil
   );
   if (breakdownCacheEntry.hit) return breakdownCacheEntry.value;
   // TỐI ƯU: Nếu đã nạp sẵn dữ liệu (từ Dashboard), dùng luôn để tránh gọi lại getCombinedDataByRange
-  const nkScData = (preLoadedData && preLoadedData.nkScData) ? preLoadedData.nkScData : getCombinedDataByRange(SHEET_NAMES.NK_SC, startDateString, endDateString, 'Ngay_Gio_BD');
-  const lsGhData = (preLoadedData && preLoadedData.lsGhData) ? preLoadedData.lsGhData : getCombinedDataByRange(SHEET_NAMES.LS_GH, startDateString, endDateString, 'Ngay_Gio_Ghi_Nhan');
+  const nkScData = (preLoadedData && preLoadedData.nkScData) ? preLoadedData.nkScData : getCombinedDataByRange_(SHEET_NAMES.NK_SC, startDateString, endDateString, 'Ngay_Gio_BD');
+  const lsGhData = (preLoadedData && preLoadedData.lsGhData) ? preLoadedData.lsGhData : getCombinedDataByRange_(SHEET_NAMES.LS_GH, startDateString, endDateString, 'Ngay_Gio_Ghi_Nhan');
   if (nkScData.length === 0) return saveReportResultCache_(breakdownCacheEntry, { details: [], summary: { totalSC: 0, countDX: 0, hoursDX: '0.00', countCD: 0, hoursCD: '0.00', countKH: 0, hoursKH: '0.00' } });
 
   const reportData = [];
@@ -90,7 +100,7 @@ function getBreakdownReportData(startDateString, endDateString, filterLevel, fil
       }
   });
   
-  const allPhuongTien = getCachedSheetData(SHEET_NAMES.DM_PT);
+  const allPhuongTien = getCachedSheetData_(SHEET_NAMES.DM_PT);
   const ptMap = {}; 
   allPhuongTien.forEach(pt => ptMap[String(pt.Ma_PT).trim()] = { tenPt: String(pt.Ten_PT).trim(), nhomPt: String(pt.Nhom_PT).trim() });
   // THAY ĐỔI CỐT LÕI: LỌC DỮ LIỆU ĐẦU VÀO (SERVER-SIDE FILTERING)
@@ -248,11 +258,8 @@ function getBreakdownReportData(startDateString, endDateString, filterLevel, fil
  */
 
 function getOperatorBreakdownReportData(startDateString, endDateString, tempMaPt = null) {
-    const currentUserMaNV = getCurrentUserSession().maNv;
-    const assignedPhuongTien = typeof getAssignedMaPtsForUser_ === 'function'
-        ? getAssignedMaPtsForUser_(currentUserMaNV, true, tempMaPt)
-        : new Set();
-    reportLog_(`Code.gs: getOperatorBreakdownReportData - User ${currentUserMaNV} assigned PTs: ${Array.from(assignedPhuongTien).join(', ')}`);
+    const operatorSession = requireAuthenticatedSession_([ROLE_OPERATOR]);
+    reportLog_(`Code.gs: getOperatorBreakdownReportData - User ${operatorSession.maNv}`);
     const reportData = getBreakdownReportData(
         startDateString,
         endDateString,
@@ -260,7 +267,7 @@ function getOperatorBreakdownReportData(startDateString, endDateString, tempMaPt
         '',
         false,
         null,
-        { allowedMaPts: assignedPhuongTien }
+        { operatorTempMaPt: tempMaPt }
     );
     reportLog_(`Code.gs: getOperatorBreakdownReportData returned ${reportData.details.length} filtered data rows.`);
     return reportData.details;
@@ -277,6 +284,7 @@ function getOperatorBreakdownReportData(startDateString, endDateString, tempMaPt
 // 1. HÀM CHO BÁO CÁO TÌNH TRẠNG SC KẾ HOẠCH
 
 function getPlannedRepairStatusData(startDateString, endDateString, filterLevel, nhomPtFilter, maPtFilter) {
+    requireManagerSession_();
     const plannedCacheEntry = tryGetReportResultCache_(
         'getPlannedRepairStatusData',
         {
@@ -289,12 +297,12 @@ function getPlannedRepairStatusData(startDateString, endDateString, filterLevel,
         [SHEET_NAMES.NK_SC, SHEET_NAMES.LS_GH, SHEET_NAMES.DM_PT]
     );
     if (plannedCacheEntry.hit) return plannedCacheEntry.value;
-    const allNkScData = getCombinedDataByRange(SHEET_NAMES.NK_SC, startDateString, endDateString, 'Ngay_Gio_BD');
-    const allLsGhData = getCombinedDataByRange(SHEET_NAMES.LS_GH, startDateString, endDateString, 'Ngay_Gio_Ghi_Nhan');
+    const allNkScData = getCombinedDataByRange_(SHEET_NAMES.NK_SC, startDateString, endDateString, 'Ngay_Gio_BD');
+    const allLsGhData = getCombinedDataByRange_(SHEET_NAMES.LS_GH, startDateString, endDateString, 'Ngay_Gio_Ghi_Nhan');
     const dateRange = buildReportDateRange_(startDateString, endDateString);
     const PLANNED_REPAIR_TYPES = ["Sửa chữa có kế hoạch", "Kế hoạch từ Chủ động", "Kế hoạch từ Đột xuất"];
 
-    const allPhuongTien = getCachedSheetData(SHEET_NAMES.DM_PT);
+    const allPhuongTien = getCachedSheetData_(SHEET_NAMES.DM_PT);
     const ptMap = {};
     allPhuongTien.forEach(pt => ptMap[String(pt.Ma_PT).trim()] = String(pt.Nhom_PT).trim());
 
@@ -400,9 +408,9 @@ function getPlannedRepairStatusData(startDateString, endDateString, filterLevel,
 
 // --- THÊM HÀM generateMTTRAnalysis ---
 
-function generateMTTRAnalysis(startDateString, endDateString, analysisLevel, filterValue) {
-    const allNkScData = getCombinedDataByRange(SHEET_NAMES.NK_SC, startDateString, endDateString, 'Ngay_Gio_BD');
-    const allPhuongTien = getCachedSheetData(SHEET_NAMES.DM_PT); // SỬ DỤNG CACHE
+function generateMTTRAnalysis_(startDateString, endDateString, analysisLevel, filterValue) {
+    const allNkScData = getCombinedDataByRange_(SHEET_NAMES.NK_SC, startDateString, endDateString, 'Ngay_Gio_BD');
+    const allPhuongTien = getCachedSheetData_(SHEET_NAMES.DM_PT); // SỬ DỤNG CACHE
     const dateRange = buildReportDateRange_(startDateString, endDateString);
 
     const nkScData = allNkScData.filter(nk => {
@@ -465,9 +473,9 @@ function generateMTTRAnalysis(startDateString, endDateString, analysisLevel, fil
 
 // --- THÊM HÀM generateMTBFAnalysis ---
 
-function generateMTBFAnalysis(startDateString, endDateString, ptHoursData) {
-    const allNkScData = getCombinedDataByRange(SHEET_NAMES.NK_SC, startDateString, endDateString, 'Ngay_Gio_BD');
-    const allPhuongTien = getCachedSheetData(SHEET_NAMES.DM_PT); // S? D?NG CACHE
+function generateMTBFAnalysis_(startDateString, endDateString, ptHoursData) {
+    const allNkScData = getCombinedDataByRange_(SHEET_NAMES.NK_SC, startDateString, endDateString, 'Ngay_Gio_BD');
+    const allPhuongTien = getCachedSheetData_(SHEET_NAMES.DM_PT); // S? D?NG CACHE
     const dateRange = buildReportDateRange_(startDateString, endDateString);
 
     const nkScData = allNkScData.filter(nk => {
@@ -475,7 +483,7 @@ function generateMTBFAnalysis(startDateString, endDateString, ptHoursData) {
     });
 
     // SỬ DỤNG LẠI HÀM TÍNH TOÁN ĐÃ CÓ (calculateMTTR_MTBF)
-    return calculateMTTR_MTBF(
+    return calculateMTTR_MTBF_(
         nkScData, 
         allPhuongTien, 
         ptHoursData, 
@@ -488,7 +496,7 @@ function generateMTBFAnalysis(startDateString, endDateString, ptHoursData) {
 
 // 2. HÀM CHO THỐNG KÊ TỔNG QUAN & PHÂN TÍCH HƯ HỎNG
 
-function getGeneralStatisticsData(startDateString, endDateString) {
+function getGeneralStatisticsData_(startDateString, endDateString) {
     const generalStatsCacheEntry = tryGetReportResultCache_(
         'getGeneralStatisticsData',
         {
@@ -498,9 +506,9 @@ function getGeneralStatisticsData(startDateString, endDateString) {
         [SHEET_NAMES.NK_SC, SHEET_NAMES.DM_HU_HONG, SHEET_NAMES.DM_PT]
     );
     if (generalStatsCacheEntry.hit) return generalStatsCacheEntry.value;
-    const allNkScData = getCombinedDataByRange(SHEET_NAMES.NK_SC, startDateString, endDateString, 'Ngay_Gio_BD');
-    const dmHhData = getCachedSheetData(SHEET_NAMES.DM_HU_HONG);
-    const dmPtData = getCachedSheetData(SHEET_NAMES.DM_PT); // THÊM: để lấy prefix PT
+    const allNkScData = getCombinedDataByRange_(SHEET_NAMES.NK_SC, startDateString, endDateString, 'Ngay_Gio_BD');
+    const dmHhData = getCachedSheetData_(SHEET_NAMES.DM_HU_HONG);
+    const dmPtData = getCachedSheetData_(SHEET_NAMES.DM_PT); // THÊM: để lấy prefix PT
     const dateRange = buildReportDateRange_(startDateString, endDateString);
 
     // Build map: maPt → prefix (FTR / GW.LB / QC.RTG)
@@ -610,6 +618,7 @@ function getGeneralStatisticsData(startDateString, endDateString) {
 
 
 function getGeneralStatisticsBundle(startDateString, endDateString, includeRawReportData) {
+    requireManagerSession_();
     var includeRaw = includeRawReportData !== false;
     const bundleCacheEntry = tryGetReportResultCache_(
         'getGeneralStatisticsBundle',
@@ -625,14 +634,14 @@ function getGeneralStatisticsBundle(startDateString, endDateString, includeRawRe
     if (bundleCacheEntry.hit) return bundleCacheEntry.value;
 
     // Luôn tính phần tổng quan trước; phần chi tiết lớn chỉ tải khi cần.
-    const statsData = getGeneralStatisticsData(startDateString, endDateString);
+    const statsData = getGeneralStatisticsData_(startDateString, endDateString);
     var rawReportData = null;
 
     if (includeRaw) {
         // Đọc NK_SC và LS_GH 1 lần duy nhất — EXEC_DATA_CACHE giúp 2 hàm con dùng lại
         const preLoadedData = {
-            nkScData: getCombinedDataByRange(SHEET_NAMES.NK_SC, startDateString, endDateString, 'Ngay_Gio_BD'),
-            lsGhData: getCombinedDataByRange(SHEET_NAMES.LS_GH, startDateString, endDateString, 'Ngay_Gio_Ghi_Nhan')
+            nkScData: getCombinedDataByRange_(SHEET_NAMES.NK_SC, startDateString, endDateString, 'Ngay_Gio_BD'),
+            lsGhData: getCombinedDataByRange_(SHEET_NAMES.LS_GH, startDateString, endDateString, 'Ngay_Gio_Ghi_Nhan')
         };
         rawReportData = getBreakdownReportData(startDateString, endDateString, 'ALL', '', false, preLoadedData);
     }
@@ -644,6 +653,7 @@ function getGeneralStatisticsBundle(startDateString, endDateString, includeRawRe
 }
 
 function getGeneralStatisticsPtDetails(startDateString, endDateString, maPt) {
+    requireManagerSession_();
     var maPtTrimmed = String(maPt || '').trim();
     if (!maPtTrimmed) return [];
 
@@ -673,6 +683,7 @@ function getGeneralStatisticsPtDetails(startDateString, endDateString, maPt) {
  */
 
 function getRecurrentFailureAnalysis(startDateString, endDateString, filterLevel, filterValue) {
+    requireManagerSession_();
     const recurrentCacheEntry = tryGetReportResultCache_(
         'getRecurrentFailureAnalysis',
         {
@@ -690,8 +701,8 @@ function getRecurrentFailureAnalysis(startDateString, endDateString, filterLevel
     const fLevel = String(filterLevel);
     const fValue = filterValue ? String(filterValue) : '';
    
-    const allNkScData = getCombinedDataByRange(SHEET_NAMES.NK_SC, startDateString, endDateString, 'Ngay_Gio_BD');
-    const allPhuongTien = getCachedSheetData(SHEET_NAMES.DM_PT);
+    const allNkScData = getCombinedDataByRange_(SHEET_NAMES.NK_SC, startDateString, endDateString, 'Ngay_Gio_BD');
+    const allPhuongTien = getCachedSheetData_(SHEET_NAMES.DM_PT);
     
     // THAY ĐỔI CỐT LÕI 1: TẠO DATE AN TOÀN NHẤT (Sử dụng parseDateSafe để đồng bộ)
     const dateRange = buildReportDateRange_(startDateString, endDateString, parseDateSafe);
@@ -796,9 +807,9 @@ function getRecurrentFailureAnalysis(startDateString, endDateString, filterLevel
 }
 // 3. HÀM CHO PHÂN TÍCH HIỆU SUẤT (MTTR/MTBF)
 
-function getPerformanceAnalysisData(startDateString, endDateString, ptHoursData, nhomPtFilter, analysisLevel) {
-    const allNkScData = getCombinedDataByRange(SHEET_NAMES.NK_SC, startDateString, endDateString, 'Ngay_Gio_BD');
-    const allPhuongTien = getSheetDataOptimized(SHEET_NAMES.DM_PT); // đọc nóng để trạng thái đổi ngay sau thao tác sửa chữa
+function getPerformanceAnalysisData_(startDateString, endDateString, ptHoursData, nhomPtFilter, analysisLevel) {
+    const allNkScData = getCombinedDataByRange_(SHEET_NAMES.NK_SC, startDateString, endDateString, 'Ngay_Gio_BD');
+    const allPhuongTien = getSheetDataOptimized_(SHEET_NAMES.DM_PT); // đọc nóng để trạng thái đổi ngay sau thao tác sửa chữa
     const dateRange = buildReportDateRange_(startDateString, endDateString, parseDateSafe);
 
     const nkScData = allNkScData.filter(nk => {
@@ -826,7 +837,7 @@ function getPerformanceAnalysisData(startDateString, endDateString, ptHoursData,
     }
 
     // SỬ DỤNG LẠI HÀM TÍNH TOÁN ĐÃ CÓ (calculateMTTR_MTBF)
-    return calculateMTTR_MTBF(
+    return calculateMTTR_MTBF_(
         filteredNkScData, 
         allPhuongTien, 
         filteredPtHoursData, // allHourLogs
@@ -846,6 +857,7 @@ function getPerformanceAnalysisData(startDateString, endDateString, ptHoursData,
 
 
 function getEquipmentStatusReportData(reportType, nhomPtFilter) {
+  requireManagerSession_();
   const statusCacheEntry = tryGetReportResultCache_(
       'getEquipmentStatusReportData',
       {
@@ -857,9 +869,9 @@ function getEquipmentStatusReportData(reportType, nhomPtFilter) {
   if (statusCacheEntry.hit) return statusCacheEntry.value;
   reportLog_(`Code.gs: getEquipmentStatusReportData called for reportType: '${reportType}', nhomPtFilter: '${nhomPtFilter}'`);
 
-  const allPhuongTien = getCachedSheetData(SHEET_NAMES.DM_PT); // SỬ DỤNG CACHE
-  const allNkScData = getSheetDataOptimized(SHEET_NAMES.NK_SC);
-  const dmNvData = getCachedSheetData(SHEET_NAMES.DM_NV); // SỬ DỤNG CACHE
+  const allPhuongTien = getCachedSheetData_(SHEET_NAMES.DM_PT); // SỬ DỤNG CACHE
+  const allNkScData = getSheetDataOptimized_(SHEET_NAMES.NK_SC);
+  const dmNvData = getCachedSheetData_(SHEET_NAMES.DM_NV); // SỬ DỤNG CACHE
 
   const filteredPhuongTien = allPhuongTien.filter(pt => {
     if (!isEquipmentAssignable_(pt)) return false;
@@ -868,7 +880,7 @@ function getEquipmentStatusReportData(reportType, nhomPtFilter) {
   });
 
   // SỬ DỤNG HÀM TÍNH TOÁN MỚI
-  const reportData = calculateEquipmentStatus(filteredPhuongTien, allNkScData, dmNvData);
+  const reportData = calculateEquipmentStatus_(filteredPhuongTien, allNkScData, dmNvData);
 
   reportLog_(`Code.gs: getEquipmentStatusReportData finished for reportType: '${reportType}'. Summary: ${JSON.stringify(reportData.summary)}`);
   const formatDateTime = (val) => {
@@ -928,9 +940,9 @@ function getOperatorStatusData(forceRefresh) {
     }
 
     // 1.Đọc dữ liệu cần thiết
-    const allPhuongTien = getCachedSheetData(SHEET_NAMES.DM_PT); // SỬ DỤNG CACHE
-    const allNkScData = getCachedSheetData(SHEET_NAMES.NK_SC);
-    const dmNvData = getCachedSheetData(SHEET_NAMES.DM_NV);
+    const allPhuongTien = getCachedSheetData_(SHEET_NAMES.DM_PT); // SỬ DỤNG CACHE
+    const allNkScData = getCachedSheetData_(SHEET_NAMES.NK_SC);
+    const dmNvData = getCachedSheetData_(SHEET_NAMES.DM_NV);
     const openRepairMap = typeof getOpenRepairMapByMaPt_ === 'function'
         ? getOpenRepairMapByMaPt_(true)
         : {};
@@ -939,7 +951,7 @@ function getOperatorStatusData(forceRefresh) {
     const assignedMaPts = typeof getAssignedMaPtsForUser_ === 'function'
         ? getAssignedMaPtsForUser_(userMaNV, true)
         : (() => {
-            pcPtData = pcPtData || getSheetDataOptimized(SHEET_NAMES.PHAN_CONG_PT);
+            pcPtData = pcPtData || getSheetDataOptimized_(SHEET_NAMES.PHAN_CONG_PT);
             const assigned = new Set();
             for (const pc of pcPtData) {
                 if (String(pc.Ma_NV_Ref).trim() === String(userMaNV).trim()) {
@@ -951,7 +963,7 @@ function getOperatorStatusData(forceRefresh) {
     const fixedPhuongTien = allPhuongTien.filter(pt => assignedMaPts.has(String(pt.Ma_PT).trim())); // Đổi tên biến
 
     // 3. Tính toán trạng thái chi tiết (sử dụng hàm đã có)
-    const statusReport = calculateEquipmentStatus(fixedPhuongTien, allNkScData, dmNvData, openRepairMap); // Dùng fixedPhuongTien
+    const statusReport = calculateEquipmentStatus_(fixedPhuongTien, allNkScData, dmNvData, openRepairMap); // Dùng fixedPhuongTien
     
     // FORMAT DATE HERE FOR OPERATOR
     const formatDateTime = (val) => {
@@ -1045,7 +1057,8 @@ function getOperatorStatusData(forceRefresh) {
  * @returns {object} Chứa nhomPtList và equipmentList.
  */
 function getFilterDataForAnalysis() {
-    const equipmentList = getCachedSheetData(SHEET_NAMES.DM_PT); // SỬ DỤNG CACHE
+    requireManagerSession_();
+    const equipmentList = getCachedSheetData_(SHEET_NAMES.DM_PT); // SỬ DỤNG CACHE
     
     // Lấy danh sách nhóm PT duy nhất
     const nhomPtSet = new Set();
@@ -1070,8 +1083,9 @@ function getFilterDataForAnalysis() {
 }
 
 function getDamageGroupReportInitData() {
+    requireManagerSession_();
     const base = getFilterDataForAnalysis();
-    const damageTypes = getCachedSheetData(SHEET_NAMES.DM_HU_HONG).map(hh => ({
+    const damageTypes = getCachedSheetData_(SHEET_NAMES.DM_HU_HONG).map(hh => ({
         maHh: String(hh.Ma_HH || '').trim(),
         tenHh: String(hh.Ten_HH || '').trim(),
         nhomHh: String(hh.Nhom_HH || '').trim()
@@ -1138,6 +1152,7 @@ function getDamageReportShortCode_(code) {
 }
 
 function getDamageGroupReportData(params) {
+    requireManagerSession_();
     params = params || {};
     const startDateString = String(params.startDate || '').trim();
     const endDateString = String(params.endDate || '').trim();
@@ -1161,8 +1176,8 @@ function getDamageGroupReportData(params) {
         return saveReportResultCache_(cacheEntry, { success: false, message: 'Vui lòng chọn đầy đủ bộ lọc báo cáo.', mode: '', rows: [], details: [], legend: [] });
     }
 
-    const dmPtData = getCachedSheetData(SHEET_NAMES.DM_PT);
-    const dmHhData = getCachedSheetData(SHEET_NAMES.DM_HU_HONG);
+    const dmPtData = getCachedSheetData_(SHEET_NAMES.DM_PT);
+    const dmHhData = getCachedSheetData_(SHEET_NAMES.DM_HU_HONG);
     const ptMap = {};
     dmPtData.forEach(pt => {
         const maPt = String(pt.Ma_PT || '').trim();
@@ -1214,7 +1229,7 @@ function getDamageGroupReportData(params) {
     else if (ptMode === 'GROUP' && damageMode === 'GROUP') mode = 'GROUP_GROUP';
     else if (ptMode === 'GROUP' && damageMode === 'ALL') mode = 'GROUP_ALL';
 
-    const allNk = getCombinedDataByRange(SHEET_NAMES.NK_SC, startDateString, endDateString, 'Ngay_Gio_BD');
+    const allNk = getCombinedDataByRange_(SHEET_NAMES.NK_SC, startDateString, endDateString, 'Ngay_Gio_BD');
     const matched = [];
     allNk.forEach(nk => {
         const maPt = String(nk.Ma_PT_Ref || '').trim();
@@ -1316,6 +1331,7 @@ function getDamageGroupReportData(params) {
  */
 
 function generatePerformanceSummary(startDateString, endDateString, nhomPtFilter) {
+    requireManagerSession_();
     const perfSummaryCacheEntry = tryGetReportResultCache_(
         'generatePerformanceSummary',
         {
@@ -1326,9 +1342,9 @@ function generatePerformanceSummary(startDateString, endDateString, nhomPtFilter
         [SHEET_NAMES.NK_SC, SHEET_NAMES.DM_PT, SHEET_NAMES.LS_GIO_HD]
     );
     if (perfSummaryCacheEntry.hit) return perfSummaryCacheEntry.value;
-    const allNkScData = getCombinedDataByRange(SHEET_NAMES.NK_SC, startDateString, endDateString, 'Ngay_Gio_BD');
-    const allPhuongTien = getCachedSheetData(SHEET_NAMES.DM_PT);
-    let allHourLogs = getCombinedDataByRange(SHEET_NAMES.LS_GIO_HD, startDateString, endDateString, 'Ngay_Ghi_Nhan');
+    const allNkScData = getCombinedDataByRange_(SHEET_NAMES.NK_SC, startDateString, endDateString, 'Ngay_Gio_BD');
+    const allPhuongTien = getCachedSheetData_(SHEET_NAMES.DM_PT);
+    let allHourLogs = getCombinedDataByRange_(SHEET_NAMES.LS_GIO_HD, startDateString, endDateString, 'Ngay_Ghi_Nhan');
     
     const endDate = new Date(endDateString);
     endDate.setHours(23, 59, 59, 999);
@@ -1354,7 +1370,7 @@ function generatePerformanceSummary(startDateString, endDateString, nhomPtFilter
     const filteredHourLogs = allHourLogs.filter(log => maPtSet.has(String(log.Ma_PT_Ref).trim()));
         
     // THAY ĐỔI CỐT LÕI 2: Gọi hàm tính toán MTTR/MTBF/Availl
-    const analysisResult = calculateMTTR_MTBF(
+    const analysisResult = calculateMTTR_MTBF_(
         filteredNkScData, 
         filteredPtList,
         filteredHourLogs,
@@ -1478,6 +1494,7 @@ function generatePerformanceSummary(startDateString, endDateString, nhomPtFilter
  */
 
 function exportPerformanceSummary(startDateString, endDateString, nhomPtFilter) {
+    requireManagerSession_();
     // Gọi lại generatePerformanceSummary — nhất quán với nút "Tạo báo cáo"
     var result = generatePerformanceSummary(startDateString, endDateString, nhomPtFilter || '');
     var reportData = (result && result.reportData) ? result.reportData : [];
@@ -1549,6 +1566,7 @@ function exportPerformanceSummary(startDateString, endDateString, nhomPtFilter) 
  * Chuyển đổi dữ liệu Báo cáo thời gian hư hỏng thành chuỗi CSV.
  */
 function exportBreakdownReport(startDateString, endDateString, filterLevel = 'ALL', nhomPtFilter = '', maPtFilter = '') {
+    requireManagerSession_();
     const filterValue = filterLevel === 'GROUP' ? nhomPtFilter : (filterLevel === 'INDIVIDUAL' ? maPtFilter : '');
     const reportData = getBreakdownReportData(startDateString, endDateString, filterLevel, filterValue, true); // Yêu cầu trả về ngày định dạng sẵn
     if (!reportData || reportData.length === 0) return '';
@@ -1591,6 +1609,7 @@ function exportBreakdownReport(startDateString, endDateString, filterLevel = 'AL
  */
 
 function exportEquipmentStatusReport(reportType, nhomPtFilter) {
+    requireManagerSession_();
     const reportData = getEquipmentStatusReportData(reportType, nhomPtFilter);
     let dataList = [];
     let headers = [];
@@ -1675,6 +1694,7 @@ function exportEquipmentStatusReport(reportType, nhomPtFilter) {
  */
 
 function exportPlannedRepairStatus(startDateString, endDateString, filterLevel, nhomPtFilter, maPtFilter) {
+    requireManagerSession_();
     const reportData = getPlannedRepairStatusData(startDateString, endDateString, filterLevel, nhomPtFilter, maPtFilter);
     const dataList = reportData.details;
     
@@ -1714,7 +1734,8 @@ function exportPlannedRepairStatus(startDateString, endDateString, filterLevel, 
  * @returns {Array<object>} Danh sách các bản ghi LS_GIO_HD.
  */
 function getIndividualHoursReportData(maPt, startDateString, endDateString) {
-    const allHourLogs = getCombinedDataByRange(SHEET_NAMES.LS_GIO_HD, startDateString, endDateString, 'Ngay_Ghi_Nhan');
+    requireManagerSession_();
+    const allHourLogs = getCombinedDataByRange_(SHEET_NAMES.LS_GIO_HD, startDateString, endDateString, 'Ngay_Ghi_Nhan');
     // SUA LOI: dung parseDateSafe (gio LOCAL) thay vi new Date() (parse theo UTC cho chuoi yyyy-MM-dd).
     // new Date('2026-05-31') = 31/05/2026 07:00:00 VN (UTC+7), trong khi getCombinedDataByRange
     // va findLatestLogsBatch ben duoi deu can mot moc 00:00:00 LOCAL giong nhau de tranh
@@ -1727,7 +1748,7 @@ function getIndividualHoursReportData(maPt, startDateString, endDateString) {
     const maPtTrimmed = String(maPt).trim();
 
     // TỐI ƯU: Tạo map số hàng một lần duy nhất từ sheet chính để tránh quét sheet trong vòng lặp
-    const mainHourData = getSheetDataOptimized(SHEET_NAMES.LS_GIO_HD);
+    const mainHourData = getSheetDataOptimized_(SHEET_NAMES.LS_GIO_HD);
     const rowMap = {};
     mainHourData.forEach((row, idx) => {
         rowMap[String(row.Ma_LSGH).trim()] = idx + 4; // Hàng bắt đầu từ 4
@@ -1851,6 +1872,7 @@ function getIndividualHoursReportData(maPt, startDateString, endDateString) {
  */
 
 function getEquipmentHoursReportData(startDateString, endDateString, nhomPtFilter, maPtFilter) {
+    requireManagerSession_();
     const hoursCacheEntry = tryGetReportResultCache_(
         'getEquipmentHoursReportData',
         {
@@ -1863,8 +1885,8 @@ function getEquipmentHoursReportData(startDateString, endDateString, nhomPtFilte
     );
     if (hoursCacheEntry.hit) return hoursCacheEntry.value;
     safeLog(`Code.gs: getEquipmentHoursReportData - Input: ${startDateString} to ${endDateString}`);
-    var allPhuongTien = getCachedSheetData(SHEET_NAMES.DM_PT);
-    var allHourLogs = getCombinedDataByRange(SHEET_NAMES.LS_GIO_HD, startDateString, endDateString, 'Ngay_Ghi_Nhan');
+    var allPhuongTien = getCachedSheetData_(SHEET_NAMES.DM_PT);
+    var allHourLogs = getCombinedDataByRange_(SHEET_NAMES.LS_GIO_HD, startDateString, endDateString, 'Ngay_Ghi_Nhan');
     var startDate = parseDateSafe(startDateString);
     var endDate = parseDateSafe(endDateString);
     endDate.setHours(23, 59, 59, 999);
@@ -1933,6 +1955,7 @@ function getEquipmentHoursReportData(startDateString, endDateString, nhomPtFilte
  * Chuyển đổi dữ liệu Báo cáo giờ hoạt động thành chuỗi CSV.
  */
 function exportEquipmentHoursReport(startDateString, endDateString, nhomPtFilter, maPtFilter) {
+    requireManagerSession_();
     const tz7 = Session.getScriptTimeZone();
     const fmtDate7 = (s) => { try { const d = parseDateSafe(s); return isNaN(d.getTime()) ? s : Utilities.formatDate(d, tz7, 'dd/MM/yyyy'); } catch(e) { return s; } };
     const fmtDT7 = (s) => { try { const d = parseDateSafe(s); return isNaN(d.getTime()) ? s : Utilities.formatDate(d, tz7, 'dd/MM/yyyy HH:mm:ss'); } catch(e) { return s; } };
@@ -1944,7 +1967,7 @@ function exportEquipmentHoursReport(startDateString, endDateString, nhomPtFilter
     // Khi lọc theo từng PT: xuất chi tiết log từng bản ghi
     if (maPtFilter && maPtFilter.trim() !== '') {
         const detailData = getIndividualHoursReportData(maPtFilter, startDateString, endDateString);
-        const allPt = getCachedSheetData(SHEET_NAMES.DM_PT);
+        const allPt = getCachedSheetData_(SHEET_NAMES.DM_PT);
         const ptInfo = allPt.find(p => String(p.Ma_PT).trim() === maPtFilter.trim());
         const tenPt = ptInfo ? String(ptInfo.Ten_PT).trim() : maPtFilter;
         csvRows.push(`"PT: ${maPtFilter} - ${tenPt}"`);
@@ -1992,6 +2015,7 @@ function exportEquipmentHoursReport(startDateString, endDateString, nhomPtFilter
  * @returns {Array<object>} Danh sách các phiên hoạt động đã được tra cứu Tên NV.
  */
 function getAuditLogReportData(startDateString, endDateString, filterLevel, maNvFilter) {
+    requireManagerSession_();
     const auditCacheEntry = tryGetReportResultCache_(
         'getAuditLogReportData',
         {
@@ -2004,8 +2028,8 @@ function getAuditLogReportData(startDateString, endDateString, filterLevel, maNv
     );
     if (auditCacheEntry.hit) return auditCacheEntry.value;
     // getCombinedDataByRange đã lọc theo 'Ngay_Gio_IN' và lấy từ cả các sheet lưu trữ
-    const allAuditLogs = getCombinedDataByRange(SHEET_NAMES.LS_AUDIT_LOG, startDateString, endDateString, 'Ngay_Gio_IN');
-    const allStaff = getCachedSheetData(SHEET_NAMES.DM_NV);
+    const allAuditLogs = getCombinedDataByRange_(SHEET_NAMES.LS_AUDIT_LOG, startDateString, endDateString, 'Ngay_Gio_IN');
+    const allStaff = getCachedSheetData_(SHEET_NAMES.DM_NV);
     const tz = Session.getScriptTimeZone();
     const targetMaNv = (filterLevel === 'INDIVIDUAL' && maNvFilter) ? String(maNvFilter).trim() : '';
     const dateFmtCache = {};
@@ -2050,6 +2074,7 @@ function getAuditLogReportData(startDateString, endDateString, filterLevel, maNv
  */
 
 function exportAuditLogReport(startDateString, endDateString, filterLevel, maNvFilter) {
+    requireManagerSession_();
     const reportData = getAuditLogReportData(startDateString, endDateString, filterLevel, maNvFilter);
     if (!reportData || reportData.length === 0) return '';
     
@@ -2101,6 +2126,7 @@ function exportAuditLogReport(startDateString, endDateString, filterLevel, maNvF
  * → Nếu ra 0 thì lỗi vẫn trong backend (cache cũ)
  */
 function testKM05_Final() {
+  requireManagerSession_();
   Logger.log('========== testKM05_Final BẮT ĐẦU ==========');
 
   const START = '2026-01-01';
@@ -2139,6 +2165,7 @@ function testKM05_Final() {
  * Chạy hàm này nếu testKM05_Final ra 0 (nghi cache cũ)
  */
 function testKM05_BypassCache() {
+  requireManagerSession_();
   Logger.log('========== testKM05_BypassCache BẮT ĐẦU ==========');
 
   const START = '2026-01-01';
@@ -2146,9 +2173,9 @@ function testKM05_BypassCache() {
   const NHOM  = 'Xe Nâng container';
 
   // Lấy dữ liệu thô, không qua cache báo cáo
-  const allNkScData   = getCombinedDataByRange(SHEET_NAMES.NK_SC,     START, END, 'Ngay_Gio_BD');
-  const allPhuongTien = getCachedSheetData(SHEET_NAMES.DM_PT);
-  const allHourLogs   = getCombinedDataByRange(SHEET_NAMES.LS_GIO_HD, START, END, 'Ngay_Ghi_Nhan');
+  const allNkScData   = getCombinedDataByRange_(SHEET_NAMES.NK_SC,     START, END, 'Ngay_Gio_BD');
+  const allPhuongTien = getCachedSheetData_(SHEET_NAMES.DM_PT);
+  const allHourLogs   = getCombinedDataByRange_(SHEET_NAMES.LS_GIO_HD, START, END, 'Ngay_Ghi_Nhan');
 
   Logger.log('allNkScData rows  : ' + allNkScData.length);
   Logger.log('allHourLogs rows  : ' + allHourLogs.length);
@@ -2171,7 +2198,7 @@ function testKM05_BypassCache() {
   Logger.log('KM05 hour logs    : ' + km05_log.length);
 
   // Gọi calculateMTTR_MTBF trực tiếp
-  const analysisResult = calculateMTTR_MTBF(
+  const analysisResult = calculateMTTR_MTBF_(
     filteredNkScData,
     filteredPtList,
     filteredHourLogs,
@@ -2202,6 +2229,7 @@ function testKM05_BypassCache() {
  * → Xác nhận lỗi do cache cũ → sau khi chạy hàm này, reload lại web là xong.
  */
 function clearAllReportCache() {
+  requireManagerSession_();
   Logger.log('Đang xóa cache...');
   try {
     const cache = CacheService.getScriptCache();

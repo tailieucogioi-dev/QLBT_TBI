@@ -70,7 +70,7 @@ assert.ok(reportHtml.includes("function resetFilters(){state.vesselRequest++;sta
 assert.ok(reportHtml.includes('function reportServerCall(name,payload,timeoutMs)'));
 assert.ok(reportHtml.includes("reportServerCall('KTPT_getReportData',collectFilters(),60000)"));
 const webAppHtml = fs.readFileSync('WebAppUI.html', 'utf8');
-assert.ok(webAppHtml.includes("VIEW_HTML_CACHE_20260818_REPORT_FIX_V36_"), 'Cache view chua duoc doi phien ban sau khi sua formatter va bo cuc Dashboard.');
+assert.ok(webAppHtml.includes("VIEW_HTML_CACHE_20260820_DATA_SAFETY_V42_"), 'Cache view chua duoc doi phien ban sau khi bo sung an toan du lieu.');
 assert.ok(reportHtml.includes("p.Ma_CC=(s.vessels||[]).slice()"), 'Bo loc tau phai gui Ma_CC de phan biet tung lan cap.');
 assert.ok(reportHtml.includes("function vesselChoice(item)") && reportHtml.includes("item?[item.Ten_Tau,item.TG_CC?reportDateTime(item.TG_CC)"), 'Nhan chon tau phai gan Ten tau voi TG cap cau.');
 const configSource = fs.readFileSync('KTPT_Config.js', 'utf8');
@@ -228,7 +228,7 @@ assert.ok(confirmationService.includes("events = (input.Su_Kien || []).slice().s
 assert.ok(planHtml.includes('id="ktptConfirmDispatchTab"') && planHtml.includes('id="ktptDispatchConfirmEditor"') && planHtml.includes('function saveDispatchConfirmation('), 'UI chua co nhom xac nhan dieu dong PT.');
 assert.ok(planService.includes('unifiedConfirmationQueue: true') && planService.includes('allocationDispatchConfirmation: true'), 'Server chua cong bo capability xac nhan chung.');
 const dataSource = fs.readFileSync('KTPT_DataSource.js', 'utf8');
-assert.ok(dataSource.includes('const ss = getSS();') && dataSource.includes('ss.getSheetByName(SHEET_NAMES.KH_TAU)'), 'Transaction dang goi helper getSheet khong ton tai.');
+assert.ok(dataSource.includes('const ss = getSS_();') && dataSource.includes('ss.getSheetByName(SHEET_NAMES.KH_TAU)'), 'Transaction dang goi helper getSheet khong ton tai.');
 assert.ok(!/\bgetSheet\s*\(/.test(dataSource), 'KTPT_DataSource khong duoc goi getSheet vi project khong dinh nghia ham nay.');
 assert.ok(dataSource.includes('tx.planPeriod || tx.sourceImportPeriod') && dataSource.includes('khong tao them du lieu trung'), 'Transaction chua chan luu trung ky theo Ma_CC + Ngay_Ca + Ca_KH.');
 assert.ok(dataSource.includes('function KTPT_checkEquipmentRepairOverlap') && dataSource.includes('row.Ngay_Gio_HT'), 'Kiem tra PT chua doi chieu NK_SC tai thoi diem lap ke hoach.');

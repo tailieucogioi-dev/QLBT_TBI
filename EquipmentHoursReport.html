@@ -413,6 +413,7 @@
         let allEquipment = [];
         let equipmentMap = new Map(); // THÊM: Map tra cứu nhanh
         let currentReportData = []; 
+        let isSavingHourLogChanges = false;
         let currentIndividualLogData = []; 
         let currentIndividualTotalHours = 0; // YÊU CẦU 4: tổng giờ HĐ của PT đang xem chi tiết
         let exportSuccessTimer = null;
@@ -1166,6 +1167,7 @@
         // HÀM XỬ LÝ LƯU THAY ĐỔI LOG - CỤC BỘ
         // ====================================================================
         const saveLogChanges = async () => {
+            if (isSavingHourLogChanges) return;
             const changes = [];
             let hasError = false;
             
@@ -1215,23 +1217,31 @@
 
             if (hasError) return;
             
+            isSavingHourLogChanges = true;
             window.setLoadingState(saveLogChangesBtn.id, logModalMessageDiv.id, true, 'Đang lưu và kiểm tra ràng buộc hàng loạt...');
 
             try {
                 const response = await window.googleScriptRunPromise('updateHourLogsBatch', changes);
-                
-                window.setLoadingState(saveLogChangesBtn.id, logModalMessageDiv.id, false);
+
                 showMessage(logModalMessageDiv.id, response.message || 'Đã cập nhật thành công.', 'success');
-                
-                // 1. Tải lại dữ liệu Modal
-                const maPt = logModalMaPtSpan.textContent;
-                await openLogDetailModal(maPt, 'edit-log'); 
-                
-                // 2. Tải lại báo cáo chính
-                generateReport();
+                try {
+                    // 1. Tải lại dữ liệu Modal
+                    const maPt = logModalMaPtSpan.textContent;
+                    await openLogDetailModal(maPt, 'edit-log');
+
+                    // 2. Tải lại báo cáo chính
+                    generateReport();
+                } catch (refreshError) {
+                    showMessage(logModalMessageDiv.id, 'Đã lưu dữ liệu nhưng chưa tải lại được báo cáo. Vui lòng đóng và mở lại chi tiết PT.', 'warn');
+                }
             } catch (e) {
+                const errorMessage = typeof window.getErrorMessage === 'function'
+                    ? window.getErrorMessage(e)
+                    : ((e && e.message) || String(e || 'Không xác định'));
+                showMessage(logModalMessageDiv.id, 'Lỗi khi cập nhật nhiều bản ghi: ' + errorMessage, 'error');
+            } finally {
+                isSavingHourLogChanges = false;
                 window.setLoadingState(saveLogChangesBtn.id, logModalMessageDiv.id, false);
-                showMessage(logModalMessageDiv.id, 'Lỗi khi cập nhật batch: ' + e.message, 'error');
             }
         };
 

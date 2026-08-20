@@ -47,6 +47,7 @@ function recordCacheMetric_(sheetName, bucket, durationMs) {
 }
 
 function getCacheMetricsSnapshot() {
+    requireManagerSession_();
     const store = getCacheMetricsStore_();
     return {
         capturedAt: new Date().toISOString(),
@@ -57,12 +58,14 @@ function getCacheMetricsSnapshot() {
 }
 
 function getLastPersistedCacheMetrics() {
+    requireManagerSession_();
     const raw = PropertiesService.getScriptProperties().getProperty(CACHE_METRICS_PROP_KEY);
     if (!raw) return null;
     try { return JSON.parse(raw); } catch (e) { return null; }
 }
 
 function resetCacheMetrics() {
+    requireManagerSession_();
     EXEC_DATA_CACHE.__CACHE_METRICS__ = {
         startedAt: new Date().toISOString(),
         totals: { execHit: 0, serviceHit: 0, miss: 0, parseError: 0, serviceWriteOk: 0, serviceWriteFail: 0 },
@@ -221,7 +224,7 @@ function saveReportResultCache_(cacheEntry, value, ttlSeconds) {
  * @param {string} sheetName Tên của sheet.
  * @returns {Array<object>} Mảng các đối tượng dữ liệu.
  */
-function getCachedSheetData(sheetName) {
+function getCachedSheetData_(sheetName) {
     const t0 = Date.now();
     // 1. Kiểm tra EXEC_DATA_CACHE trước (Nhanh nhất)
     if (EXEC_DATA_CACHE[sheetName]) {
@@ -267,7 +270,7 @@ function getCachedSheetData(sheetName) {
     }
     
     // 3. Nếu không có trong bất kỳ cache nào, nạp trực tiếp từ Sheet
-    const freshData = getSheetDataOptimized(sheetName);
+    const freshData = getSheetDataOptimized_(sheetName);
     recordCacheMetric_(sheetName, 'miss', Date.now() - t0);
     
     // 4. Lưu lại vào CacheService nếu hợp lệ
@@ -292,7 +295,7 @@ function getCachedSheetData(sheetName) {
  * @param {string} sheetName Tên của sheet.
  * @returns {Array<object>} Mảng các đối tượng dữ liệu.
  */
-function getSheetDataOptimized(sheetName) {
+function getSheetDataOptimized_(sheetName) {
   // 1. Kiểm tra EXEC_DATA_CACHE trước (Nhanh nhất)
   if (EXEC_DATA_CACHE[sheetName]) {
     safeLog(`Code.gs: Lấy dữ liệu '${sheetName}' từ EXEC_DATA_CACHE (Bộ nhớ đệm lượt chạy).`);
@@ -300,7 +303,7 @@ function getSheetDataOptimized(sheetName) {
   }
 
   try {
-    const ss = getSS();
+    const ss = getSS_();
     if (!ss) {
       safeLog(`ERROR: Không thể mở Spreadsheet với ID: ${SPREADSHEET_ID}`);
       throw new Error("Không thể kết nối với Google Sheet.");
@@ -310,7 +313,7 @@ function getSheetDataOptimized(sheetName) {
     
     // THAY ĐỔI CỐT LÕI: Nếu không thấy sheet ở file chính, thử tìm ở Kho lưu trữ sâu
     if (!sheet) {
-        const deepSs = getDeepSS();
+        const deepSs = getDeepSS_();
         if (deepSs) {
             sheet = deepSs.getSheetByName(sheetName);
             if (sheet) safeLog(`Code.gs: Đã tìm thấy sheet '${sheetName}' trong Kho lưu trữ sâu.`);
@@ -364,12 +367,12 @@ function getSheetDataOptimized(sheetName) {
  * @param {string} sheetName Tên của sheet.
  * @returns {Array<string>} Mảng các tên cột.
  */
-function getSheetHeaders(sheetName) {
-  const ss = getSS();
+function getSheetHeaders_(sheetName) {
+  const ss = getSS_();
   let sheet = ss.getSheetByName(sheetName);
   
   if (!sheet) {
-      const deepSs = getDeepSS();
+      const deepSs = getDeepSS_();
       if (deepSs) sheet = deepSs.getSheetByName(sheetName);
   }
   if (!sheet || sheet.getLastRow() < 3) return [];
@@ -381,7 +384,7 @@ function getSheetHeaders(sheetName) {
  * Áp dụng thống nhất cho cả sheet tĩnh lẫn sheet động để tránh lệch trạng thái liên màn hình.
  * @param {string} sheetName
  */
-function invalidateSheetCaches(sheetName) {
+function invalidateSheetCaches_(sheetName) {
     const cache = CacheService.getScriptCache();
     cache.remove(`data_${sheetName}`);
     clearExecCache(sheetName);
@@ -389,69 +392,123 @@ function invalidateSheetCaches(sheetName) {
     Logger.log(`Code.gs: invalidateSheetCaches -> ${sheetName}`);
 }
 
+// Giao dịch ghi mức ứng dụng cho các nghiệp vụ phải cập nhật nhiều sheet.
+// Apps Script/Sheets không có transaction thật; cơ chế này giữ ScriptLock,
+// chụp lại từng dòng trước lần ghi đầu tiên và hoàn tác nếu một bước bị lỗi.
+var ACTIVE_SHEET_WRITE_TRANSACTION_ = null;
+
+function runSheetWriteTransaction_(callback) {
+  if (ACTIVE_SHEET_WRITE_TRANSACTION_) return callback();
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  ACTIVE_SHEET_WRITE_TRANSACTION_ = {
+    rowSnapshots: {},
+    rowSnapshotOrder: [],
+    appendedRows: [],
+    deletedRows: []
+  };
+
+  try {
+    return callback();
+  } catch (error) {
+    rollbackActiveSheetWriteTransaction_();
+    throw error;
+  } finally {
+    ACTIVE_SHEET_WRITE_TRANSACTION_ = null;
+    try { lock.releaseLock(); } catch (releaseError) {}
+  }
+}
+
+function snapshotTransactionRow_(sheet, sheetName, rowNum, width) {
+  if (!ACTIVE_SHEET_WRITE_TRANSACTION_) return;
+  const key = String(sheetName) + ':' + String(rowNum);
+  if (ACTIVE_SHEET_WRITE_TRANSACTION_.rowSnapshots[key]) return;
+  const range = sheet.getRange(rowNum, 1, 1, width);
+  const values = range.getValues();
+  const formulas = typeof range.getFormulas === 'function' ? range.getFormulas() : [];
+  if (formulas.length) {
+    for (let r = 0; r < values.length; r++) {
+      for (let c = 0; c < values[r].length; c++) {
+        if (formulas[r] && formulas[r][c]) values[r][c] = formulas[r][c];
+      }
+    }
+  }
+  ACTIVE_SHEET_WRITE_TRANSACTION_.rowSnapshots[key] = {
+    sheet: sheet,
+    sheetName: sheetName,
+    rowNum: rowNum,
+    width: width,
+    values: values
+  };
+  ACTIVE_SHEET_WRITE_TRANSACTION_.rowSnapshotOrder.push(key);
+}
+
+function recordTransactionAppend_(sheet, sheetName, rowNum) {
+  if (!ACTIVE_SHEET_WRITE_TRANSACTION_) return;
+  ACTIVE_SHEET_WRITE_TRANSACTION_.appendedRows.push({
+    sheet: sheet,
+    sheetName: sheetName,
+    rowNum: rowNum
+  });
+}
+
+function rollbackActiveSheetWriteTransaction_() {
+  const tx = ACTIVE_SHEET_WRITE_TRANSACTION_;
+  if (!tx) return;
+  const touchedSheets = {};
+
+  for (let i = tx.deletedRows.length - 1; i >= 0; i--) {
+    const deleted = tx.deletedRows[i];
+    try {
+      deleted.sheet.insertRowsBefore(deleted.rowNum, 1);
+      deleted.sheet.getRange(deleted.rowNum, 1, 1, deleted.width).setValues(deleted.values);
+      touchedSheets[deleted.sheetName] = true;
+    } catch (insertError) {
+      safeLog('ROLLBACK_DELETE_FAILED ' + deleted.sheetName + '!' + deleted.rowNum + ': ' + insertError.message);
+    }
+  }
+
+  for (let i = tx.rowSnapshotOrder.length - 1; i >= 0; i--) {
+    const snapshot = tx.rowSnapshots[tx.rowSnapshotOrder[i]];
+    try {
+      snapshot.sheet.getRange(snapshot.rowNum, 1, 1, snapshot.width).setValues(snapshot.values);
+      touchedSheets[snapshot.sheetName] = true;
+    } catch (restoreError) {
+      safeLog('ROLLBACK_ROW_FAILED ' + snapshot.sheetName + '!' + snapshot.rowNum + ': ' + restoreError.message);
+    }
+  }
+
+  for (let i = tx.appendedRows.length - 1; i >= 0; i--) {
+    const appended = tx.appendedRows[i];
+    try {
+      if (appended.rowNum <= appended.sheet.getLastRow()) appended.sheet.deleteRow(appended.rowNum);
+      touchedSheets[appended.sheetName] = true;
+    } catch (deleteError) {
+      safeLog('ROLLBACK_APPEND_FAILED ' + appended.sheetName + '!' + appended.rowNum + ': ' + deleteError.message);
+    }
+  }
+
+  Object.keys(touchedSheets).forEach(function(sheetName) {
+    try { invalidateSheetCaches_(sheetName); } catch (cacheError) {}
+  });
+}
+
 /**
  * Thêm một hàng mới vào sheet, tự động điền STT và sắp xếp dữ liệu theo thứ tự cột đã cho.
- * Đã tích hợp LockService để ngăn chặn Race Condition. 
+ * Đã tích hợp LockService để ngăn chặn Race Condition.
  * @param {string} sheetName Tên sheet đích.
  * @param {object} rowData Đối tượng chứa dữ liệu hàng mới.
- * @returns {Array<any>} Mảng giá trị của hàng mới được thêm. 
+ * @returns {Array<any>} Mảng giá trị của hàng mới được thêm.
  */
-function appendRowToSheet(sheetName, rowData) {
+function appendRowToSheet_(sheetName, rowData) {
+  if (ACTIVE_SHEET_WRITE_TRANSACTION_) {
+    return appendRowToSheetUnlocked_(sheetName, rowData);
+  }
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(30000); // Chờ tối đa 30 giây để có khóa
-
-    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const sheet = ss.getSheetByName(sheetName);
-    if (!sheet) {
-      Logger.log(`ERROR: Sheet "${sheetName}" not found.`);
-      throw new Error(`Sheet "${sheetName}" not found.`);
-    }
-
-    const headers = getSheetHeaders(sheetName);
-    const newRowValues = new Array(headers.length).fill('');
-
-    const lastDataRow = sheet.getLastRow();
-    let nextStt = 1;
-
-    // Logic tính STT
-    if (lastDataRow > 3) {
-      const sttColIndex = headers.indexOf('STT');
-      if (sttColIndex !== -1) {
-        const lastStt = sheet.getRange(lastDataRow, sttColIndex + 1).getValue();
-        nextStt = (parseInt(lastStt) || 0) + 1;
-      } else {
-        nextStt = lastDataRow - 3 + 1;
-      }
-    }
-
-    newRowValues[headers.indexOf('STT')] = nextStt;
-
-    for (const key in rowData) {
-      const colIndex = headers.indexOf(key);
-      if (colIndex !== -1) {
-        let cellValue = rowData[key];
-
-        // FIX ROOT CAUSE: Giữ nguyên Date object, KHÔNG convert sang string.
-        // Khi convert sang "dd/MM/yyyy HH:mm:ss" rồi dùng setValues(), Sheets đọc lại
-        // có thể trả về string thay vì Date object → new Date("03/03/2026...") = NaN
-        // trong GAS. Để Date nguyên, setValues() lưu đúng và getValues() trả về Date object.
-        // (Ngoại lệ: các trường Mã sẽ được ép kiểu text ở bước dưới)
-        
-        if ((String(key).includes('Ma_') || String(key).includes('_Ref'))) {
-             cellValue = formatAsText(cellValue);
-        }
-        newRowValues[colIndex] = cellValue;
-      }
-    }
-
-    const targetRow = lastDataRow + 1;
-    sheet.getRange(targetRow, 1, 1, newRowValues.length).setValues([newRowValues]);
-    
-    // Xóa toàn bộ cache liên quan để màn hình khác thấy dữ liệu mới ngay.
-    invalidateSheetCaches(sheetName);
-
-    return newRowValues;
+    return appendRowToSheetUnlocked_(sheetName, rowData);
   } catch (e) {
     safeLog(`CRITICAL ERROR in appendRowToSheet for ${sheetName}: ${e.message}`);
     throw new Error(`Lỗi khi thêm dữ liệu vào sheet ${sheetName}: ${e.message}`);
@@ -460,6 +517,42 @@ function appendRowToSheet(sheetName, rowData) {
       lock.releaseLock();
     }
   }
+}
+
+function appendRowToSheetUnlocked_(sheetName, rowData) {
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const sheet = ss.getSheetByName(sheetName);
+  if (!sheet) throw new Error(`Sheet "${sheetName}" not found.`);
+
+  const headers = getSheetHeaders_(sheetName);
+  const newRowValues = new Array(headers.length).fill('');
+  const lastDataRow = sheet.getLastRow();
+  let nextStt = 1;
+  if (lastDataRow > 3) {
+    const sttColIndex = headers.indexOf('STT');
+    if (sttColIndex !== -1) {
+      const lastStt = sheet.getRange(lastDataRow, sttColIndex + 1).getValue();
+      nextStt = (parseInt(lastStt) || 0) + 1;
+    } else {
+      nextStt = lastDataRow - 3 + 1;
+    }
+  }
+  const sttIndex = headers.indexOf('STT');
+  if (sttIndex !== -1) newRowValues[sttIndex] = nextStt;
+
+  for (const key in rowData) {
+    const colIndex = headers.indexOf(key);
+    if (colIndex === -1) continue;
+    let cellValue = rowData[key];
+    if (String(key).includes('Ma_') || String(key).includes('_Ref')) cellValue = formatAsText(cellValue);
+    newRowValues[colIndex] = cellValue;
+  }
+
+  const targetRow = lastDataRow + 1;
+  sheet.getRange(targetRow, 1, 1, newRowValues.length).setValues([newRowValues]);
+  recordTransactionAppend_(sheet, sheetName, targetRow);
+  invalidateSheetCaches_(sheetName);
+  return newRowValues;
 }
 
 /**
@@ -471,58 +564,14 @@ function appendRowToSheet(sheetName, rowData) {
  * @param {object} updateData Đối tượng chứa các trường cần cập nhật.
  * @returns {object} Kết quả thành công/thất bại.
  */
-function updateRowInSheet(sheetName, pkColumnName, pkValue, updateData) {
+function updateRowInSheet_(sheetName, pkColumnName, pkValue, updateData) {
+  if (ACTIVE_SHEET_WRITE_TRANSACTION_) {
+    return updateRowInSheetUnlocked_(sheetName, pkColumnName, pkValue, updateData);
+  }
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(30000); // Chờ tối đa 30 giây để có khóa
-
-    const ss = getSS();
-    const sheet = ss.getSheetByName(sheetName);
-    if (!sheet) {
-      safeLog(`ERROR: Sheet "${sheetName}" not found.`);
-      throw new Error(`Sheet "${sheetName}" not found.`);
-    }
-
-    const data = sheet.getDataRange().getValues();
-    if (data.length <= 3) return { success: false, message: 'No data to update.' };
-
-    const headers = data[2];
-    const pkColIndex = headers.indexOf(pkColumnName);
-    if (pkColIndex === -1) throw new Error(`Primary key column "${pkColumnName}" not found in sheet "${sheetName}".`);
-
-    const inputPkValue = String(pkValue).replace(/[^\w\s-]/g, '').trim();
-
-    let updated = false;
-    for (let i = 3; i < data.length; i++) {
-      const rawSheetPkValue = String(data[i][pkColIndex]);
-      const sheetPkValue = rawSheetPkValue.replace(/[^\w\s-]/g, '').trim();
-
-      if (sheetPkValue === inputPkValue) {
-        const rowNum = i + 1;
-        const rowRange = sheet.getRange(rowNum, 1, 1, headers.length);
-        const rowValues = rowRange.getValues();
-        for (const key in updateData) {
-          const colIndex = headers.indexOf(key);
-          if (colIndex !== -1) {
-            let cellValue = updateData[key];
-
-            // THAY ĐỔI CỐT LÕI: ÉP KIỂU VĂN BẢN CHO CÁC MÃ
-            if ((String(key).includes('Ma_') || String(key).includes('_Ref')) && cellValue !== null && cellValue !== undefined) {
-               cellValue = formatAsText(cellValue);
-            }
-            rowValues[0][colIndex] = cellValue;
-          }
-        }
-        rowRange.setValues(rowValues);
-        updated = true;
-        break;
-      }
-    }
-    
-    // Xóa toàn bộ cache liên quan để màn hình khác thấy dữ liệu mới ngay.
-    invalidateSheetCaches(sheetName);
-
-    return { success: updated, message: updated ? 'Update successful.' : 'Record not found.' };
+    return updateRowInSheetUnlocked_(sheetName, pkColumnName, pkValue, updateData);
   } catch (e) {
     safeLog(`CRITICAL ERROR in updateRowInSheet for ${sheetName}: ${e.message}`);
     throw new Error(`Lỗi khi cập nhật dữ liệu trong sheet ${sheetName}: ${e.message}`);
@@ -532,22 +581,72 @@ function updateRowInSheet(sheetName, pkColumnName, pkValue, updateData) {
     }
   }
 }
+
+function updateRowInSheetUnlocked_(sheetName, pkColumnName, pkValue, updateData) {
+  const ss = getSS_();
+  const sheet = ss.getSheetByName(sheetName);
+  if (!sheet) throw new Error(`Sheet "${sheetName}" not found.`);
+  const data = sheet.getDataRange().getValues();
+  if (data.length <= 3) return { success: false, message: 'No data to update.' };
+  const headers = data[2];
+  const pkColIndex = headers.indexOf(pkColumnName);
+  if (pkColIndex === -1) throw new Error(`Primary key column "${pkColumnName}" not found in sheet "${sheetName}".`);
+  const inputPkValue = String(pkValue).replace(/[^\w\s-]/g, '').trim();
+
+  for (let i = 3; i < data.length; i++) {
+    const sheetPkValue = String(data[i][pkColIndex]).replace(/[^\w\s-]/g, '').trim();
+    if (sheetPkValue !== inputPkValue) continue;
+    const rowNum = i + 1;
+    const rowRange = sheet.getRange(rowNum, 1, 1, headers.length);
+    const rowValues = rowRange.getValues();
+    snapshotTransactionRow_(sheet, sheetName, rowNum, headers.length);
+    for (const key in updateData) {
+      const colIndex = headers.indexOf(key);
+      if (colIndex === -1) continue;
+      let cellValue = updateData[key];
+      if ((String(key).includes('Ma_') || String(key).includes('_Ref')) && cellValue !== null && cellValue !== undefined) {
+        cellValue = formatAsText(cellValue);
+      }
+      rowValues[0][colIndex] = cellValue;
+    }
+    rowRange.setValues(rowValues);
+    invalidateSheetCaches_(sheetName);
+    return { success: true, message: 'Update successful.', rowNumber: rowNum };
+  }
+  return { success: false, message: 'Record not found.' };
+}
 /**
  * Cập nhật một hàng trong sheet dựa trên số hàng (row number).
  * @param {string} sheetName Tên sheet đích.
  * @param {number} rowNum Số hàng (1-based) để cập nhật.
  * @param {object} updateData Đối tượng chứa các trường cần cập nhật.
  */
-function updateRowByNumber(sheetName, rowNum, updateData) {
+function updateRowByNumber_(sheetName, rowNum, updateData) {
+  return updateRowByNumberChecked_(sheetName, rowNum, '', '', updateData);
+}
+
+function updateRowByNumberChecked_(sheetName, rowNum, pkColumnName, expectedPkValue, updateData) {
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const sheet = ss.getSheetByName(sheetName);
   if (!sheet) throw new Error(`Sheet "${sheetName}" not found.`);
   if (rowNum < 4) return { success: false, message: 'Số hàng không hợp lệ (phải >= 4).' };
 
   // Lấy tiêu đề để xác định chỉ số cột
-  const headers = getSheetHeaders(sheetName);
+  const headers = getSheetHeaders_(sheetName);
   const rowRange = sheet.getRange(rowNum, 1, 1, headers.length);
   const rowValues = rowRange.getValues();
+
+  if (pkColumnName) {
+    const pkColIndex = headers.indexOf(pkColumnName);
+    if (pkColIndex === -1) throw new Error(`Không tìm thấy cột khóa "${pkColumnName}" trong sheet "${sheetName}".`);
+    const actualPkValue = String(rowValues[0][pkColIndex] || '').trim();
+    const expected = String(expectedPkValue || '').trim();
+    if (!expected || actualPkValue !== expected) {
+      return { success: false, message: 'Dữ liệu đã thay đổi vị trí. Vui lòng tải lại danh sách trước khi cập nhật.' };
+    }
+  }
+
+  snapshotTransactionRow_(sheet, sheetName, rowNum, headers.length);
   
   for (const key in updateData) {
     const colIndex = headers.indexOf(key);
@@ -562,7 +661,7 @@ function updateRowByNumber(sheetName, rowNum, updateData) {
     }
   }
   rowRange.setValues(rowValues);
-  invalidateSheetCaches(sheetName);
+  invalidateSheetCaches_(sheetName);
   return { success: true, message: 'Update successful.' };
 }
 /**
@@ -573,39 +672,14 @@ function updateRowByNumber(sheetName, rowNum, updateData) {
  * @param {any} pkValue Giá trị của khóa chính để tìm hàng.
  * @returns {object} Kết quả thành công/thất bại.
  */
-function deleteRowFromSheet(sheetName, pkColumnName, pkValue) {
+function deleteRowFromSheet_(sheetName, pkColumnName, pkValue) {
+  if (ACTIVE_SHEET_WRITE_TRANSACTION_) {
+    return deleteRowFromSheetUnlocked_(sheetName, pkColumnName, pkValue);
+  }
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(30000); // Chờ tối đa 30 giây để có khóa
-
-    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const sheet = ss.getSheetByName(sheetName);
-    if (!sheet) {
-      Logger.log(`ERROR: Sheet "${sheetName}" not found.`);
-      throw new Error(`Sheet "${sheetName}" not found.`);
-    }
-
-    const data = sheet.getDataRange().getValues();
-    if (data.length <= 3) return { success: false, message: 'No data to delete.' };
-
-    const headers = data[2];
-    const pkColIndex = headers.indexOf(pkColumnName);
-    if (pkColIndex === -1) throw new Error(`Primary key column "${pkColumnName}" not found in sheet "${sheetName}".`);
-
-    let deleted = false;
-    for (let i = data.length - 1; i >= 3; i--) {
-      if (String(data[i][pkColIndex]).trim() == String(pkValue).trim()) {
-        const rowNum = i + 1;
-        sheet.deleteRow(rowNum);
-        deleted = true;
-        break;
-      }
-    }
-    
-    // Xóa toàn bộ cache liên quan để màn hình khác thấy dữ liệu mới ngay.
-    invalidateSheetCaches(sheetName);
-
-    return { success: deleted, message: deleted ? 'Xóa thành công.' : 'Không tìm thấy bản ghi để xóa.' };
+    return deleteRowFromSheetUnlocked_(sheetName, pkColumnName, pkValue);
   } catch (e) {
     Logger.log(`CRITICAL ERROR in deleteRowFromSheet for ${sheetName}: ${e.message}`);
     throw new Error(`Lỗi khi xóa dữ liệu khỏi sheet ${sheetName}: ${e.message}`);
@@ -616,16 +690,55 @@ function deleteRowFromSheet(sheetName, pkColumnName, pkValue) {
   }
 }
 
+function deleteRowFromSheetUnlocked_(sheetName, pkColumnName, pkValue) {
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const sheet = ss.getSheetByName(sheetName);
+  if (!sheet) throw new Error(`Sheet "${sheetName}" not found.`);
+  const data = sheet.getDataRange().getValues();
+  if (data.length <= 3) return { success: false, message: 'No data to delete.' };
+  const headers = data[2];
+  const pkColIndex = headers.indexOf(pkColumnName);
+  if (pkColIndex === -1) throw new Error(`Primary key column "${pkColumnName}" not found in sheet "${sheetName}".`);
+
+  for (let i = data.length - 1; i >= 3; i--) {
+    if (String(data[i][pkColIndex]).trim() != String(pkValue).trim()) continue;
+    const rowNum = i + 1;
+    if (ACTIVE_SHEET_WRITE_TRANSACTION_) {
+      const deletedRange = sheet.getRange(rowNum, 1, 1, headers.length);
+      const deletedValues = deletedRange.getValues();
+      const deletedFormulas = typeof deletedRange.getFormulas === 'function' ? deletedRange.getFormulas() : [];
+      if (deletedFormulas.length) {
+        for (let r = 0; r < deletedValues.length; r++) {
+          for (let c = 0; c < deletedValues[r].length; c++) {
+            if (deletedFormulas[r] && deletedFormulas[r][c]) deletedValues[r][c] = deletedFormulas[r][c];
+          }
+        }
+      }
+      ACTIVE_SHEET_WRITE_TRANSACTION_.deletedRows.push({
+        sheet: sheet,
+        sheetName: sheetName,
+        rowNum: rowNum,
+        width: headers.length,
+        values: deletedValues
+      });
+    }
+    sheet.deleteRow(rowNum);
+    invalidateSheetCaches_(sheetName);
+    return { success: true, message: 'Xóa thành công.' };
+  }
+  return { success: false, message: 'Không tìm thấy bản ghi để xóa.' };
+}
+
 //* Hàm tiện ích xóa cache Phân công.
-function clearAssignmentCache() {
-    invalidateSheetCaches(SHEET_NAMES.PHAN_CONG_PT);
+function clearAssignmentCache_() {
+    invalidateSheetCaches_(SHEET_NAMES.PHAN_CONG_PT);
     Logger.log("Code.gs: Đã xóa cache cho sheet PHAN_CONG_PT.");
 }
 /**
  * Xóa cache dịch vụ cho các sheet động (60s cache).
  * @param {string} sheetName Tên sheet cần xóa cache.
  */
-function clearShortTermCacheForSheet(sheetName) {
+function clearShortTermCacheForSheet_(sheetName) {
     const isShortTermCache = [
         SHEET_NAMES.LS_GIO_HD, 
         SHEET_NAMES.LS_GH, 
@@ -635,7 +748,7 @@ function clearShortTermCacheForSheet(sheetName) {
     ].includes(sheetName);
     
     if (isShortTermCache) {
-        invalidateSheetCaches(sheetName);
+        invalidateSheetCaches_(sheetName);
         Logger.log(`Code.gs: Đã xóa cache ngắn hạn cho sheet: ${sheetName}`);
     }
 }

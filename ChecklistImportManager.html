@@ -24,6 +24,33 @@
         margin-bottom: 14px;
         background: #f8fbff;
     }
+    .checklist-confirm-header {
+        display: grid;
+        grid-template-columns: minmax(220px, auto) minmax(0, 1fr) auto;
+        grid-template-areas: "title message close";
+        align-items: center;
+        gap: 12px;
+        padding: 14px 18px;
+        border-bottom: 1px solid #e5e7eb;
+    }
+    .checklist-confirm-header h4 { grid-area: title; }
+    .checklist-confirm-message {
+        grid-area: message;
+        min-width: 0;
+        margin: 0;
+        color: #9a6700;
+        font-size: 12px;
+        font-style: italic;
+    }
+    .checklist-confirm-close { grid-area: close; justify-self: end; }
+    .checklist-review-row { background: #fff7df; }
+    .checklist-confirm-footer .btn { min-height: 34px; font-size: 13px; }
+    @media (max-width: 700px) {
+        .checklist-confirm-header {
+            grid-template-columns: minmax(0, 1fr) auto;
+            grid-template-areas: "title close" "message message";
+        }
+    }
 </style>
 
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
@@ -59,6 +86,9 @@
                 <div class="card-body" id="lastRunSummaryCard" style="cursor:pointer;">
                     <h5 class="card-title checklist-result-title">Kết quả lần chạy gần nhất</h5>
                     <div id="autoImportLastResult" class="small text-muted">Chưa có dữ liệu.</div>
+                    <button type="button" class="btn btn-outline-warning btn-sm mt-3" id="pendingMeterBtn" style="display:none;">
+                        <i class="fas fa-gauge-high me-1"></i>Xác nhận thay đồng hồ (<span id="pendingMeterCount">0</span>)
+                    </button>
                 </div>
             </div>
         </div>
@@ -118,6 +148,22 @@
     </div>
 </div>
 
+<div id="pendingMeterModal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:2050;align-items:center;justify-content:center;padding:14px;">
+    <div style="background:#fff;max-width:1050px;width:100%;max-height:92vh;display:flex;flex-direction:column;border-radius:10px;box-shadow:0 16px 40px rgba(0,0,0,.25);">
+        <div class="checklist-confirm-header">
+            <h4 style="margin:0;color:#9a6700;">Xác nhận thay đồng hồ</h4>
+            <div id="pendingMeterMessage" class="checklist-confirm-message">Chọn đúng trường hợp đã kiểm tra thực tế trước khi xác nhận.</div>
+            <button type="button" class="btn btn-outline-secondary btn-sm checklist-confirm-close" id="closePendingMeterBtn">Đóng</button>
+        </div>
+        <div id="pendingMeterContent" style="padding:16px 18px;overflow:auto;"></div>
+        <div class="checklist-confirm-footer d-flex justify-content-end gap-2" style="padding:10px 18px;border-top:1px solid #e5e7eb;">
+            <button type="button" class="btn btn-outline-warning" id="rejectPendingMeterBtn">Không phải thay đồng hồ</button>
+            <button type="button" class="btn btn-outline-secondary" id="cancelPendingMeterBtn">Đóng</button>
+            <button type="button" class="btn btn-primary" id="confirmPendingMeterBtn">Xác nhận thay đồng hồ</button>
+        </div>
+    </div>
+</div>
+
 <script>
 function initChecklistImportManagerPage() {
     const msgDiv = document.getElementById('checklistMessage');
@@ -134,6 +180,11 @@ function initChecklistImportManagerPage() {
     const missingChecklistModal = document.getElementById('missingChecklistModal');
     const missingSheetModalContent = document.getElementById('missingSheetModalContent');
     const missingChecklistModalContent = document.getElementById('missingChecklistModalContent');
+    const pendingMeterBtn = document.getElementById('pendingMeterBtn');
+    const pendingMeterCount = document.getElementById('pendingMeterCount');
+    const pendingMeterModal = document.getElementById('pendingMeterModal');
+    const pendingMeterContent = document.getElementById('pendingMeterContent');
+    const pendingMeterMessage = document.getElementById('pendingMeterMessage');
     let lastStatus = null;
     let lastMissingData = null;
     let statusLoadingPromise = null;
@@ -284,6 +335,79 @@ function initChecklistImportManagerPage() {
 
     const countMissingPtList = (missing) => flattenMissingPtList(missing).length;
 
+    const renderPendingMeterRows = (rows) => {
+        rows = Array.isArray(rows) ? rows : [];
+        if (!rows.length) {
+            pendingMeterContent.innerHTML = '<div class="text-success small">Không còn trường hợp chờ xác nhận thay đồng hồ.</div>';
+            return;
+        }
+        let html = '<div class="small text-muted mb-2">Các trường hợp dưới đây chưa được ghi vào LS_GIO_HD. Chỉ xác nhận sau khi đã kiểm tra thực tế.</div>';
+        html += '<div class="table-responsive"><table class="table table-bordered align-middle mb-0"><thead><tr>';
+        html += '<th style="width:42px;"><input type="checkbox" id="pendingMeterSelectAll" aria-label="Chọn tất cả"></th>';
+        html += '<th>Mã PT</th><th>Ngày</th><th>Chỉ số cũ</th><th>Chỉ số Checklist</th><th>Phát hiện</th><th>Nguồn</th></tr></thead><tbody>';
+        rows.forEach(row => {
+            const detection = row.loaiBienDong === 'RESET_GIAM' ? 'Giảm mạnh/reset' : 'Tăng vượt ngưỡng';
+            html += `<tr class="checklist-review-row">
+                <td><input type="checkbox" class="pending-meter-checkbox" data-key="${escapeHtml(row.key)}" aria-label="Chọn ${escapeHtml(row.maPt)}"></td>
+                <td><strong>${escapeHtml(row.maPt)}</strong></td>
+                <td>${escapeHtml(row.ngay || formatDateDisplay(row.dateKey))}</td>
+                <td>${escapeHtml(row.chiSoCu)}</td>
+                <td>${escapeHtml(row.chiSoMoi)}</td>
+                <td>${escapeHtml(detection)}</td>
+                <td>${escapeHtml(row.sourceLabel || '')}</td>
+            </tr>`;
+        });
+        html += '</tbody></table></div>';
+        pendingMeterContent.innerHTML = html;
+        const selectAll = document.getElementById('pendingMeterSelectAll');
+        if (selectAll) {
+            selectAll.addEventListener('change', () => {
+                pendingMeterContent.querySelectorAll('.pending-meter-checkbox').forEach(cb => { cb.checked = selectAll.checked; });
+            });
+        }
+    };
+
+    const openPendingMeterModal = async (event) => {
+        if (event) event.stopPropagation();
+        pendingMeterMessage.textContent = 'Đang tải danh sách chờ xác nhận...';
+        pendingMeterContent.innerHTML = '<div class="small text-muted">Đang tải...</div>';
+        openModal(pendingMeterModal);
+        try {
+            const rows = await window.googleScriptRunPromise('getPendingHourMeterConfirmations');
+            if (lastStatus) lastStatus.pendingMeterConfirmations = rows;
+            renderPendingMeterRows(rows);
+            pendingMeterMessage.textContent = rows.length
+                ? 'Chọn đúng trường hợp đã kiểm tra thực tế trước khi xác nhận.'
+                : 'Không còn trường hợp chờ xác nhận.';
+        } catch (e) {
+            pendingMeterMessage.textContent = 'Lỗi tải danh sách: ' + (e.message || e);
+            pendingMeterContent.innerHTML = '';
+        }
+    };
+
+    const resolvePendingMeter = async (action) => {
+        const selected = Array.from(pendingMeterContent.querySelectorAll('.pending-meter-checkbox:checked'))
+            .map(cb => ({ key: cb.dataset.key, action }));
+        if (!selected.length) {
+            pendingMeterMessage.textContent = 'Hãy chọn ít nhất một trường hợp cần xử lý.';
+            return;
+        }
+        const buttonId = action === 'CONFIRM' ? 'confirmPendingMeterBtn' : 'rejectPendingMeterBtn';
+        setButtonLoading(buttonId, true, 'Đang xử lý...');
+        pendingMeterMessage.textContent = 'Đang kiểm tra lại dữ liệu trước khi ghi...';
+        try {
+            const result = await window.googleScriptRunPromise('resolveChecklistHourMeterConfirmations', selected);
+            if (!result || result.success !== true) throw new Error(result && result.message ? result.message : 'Không xử lý được xác nhận.');
+            setInlineMessage(result.message, 'success');
+            await loadStatus();
+            await openPendingMeterModal();
+        } catch (e) {
+            pendingMeterMessage.textContent = e.message || String(e);
+        } finally {
+            setButtonLoading(buttonId, false);
+        }
+    };
+
     const openLastRunModal = () => {
         if (!lastStatus || !lastStatus.lastResult || !lastStatus.lastResult.detail) {
             lastRunReportContent.innerHTML = '<div class="text-muted">Chưa có dữ liệu chi tiết.</div>';
@@ -328,6 +452,14 @@ function initChecklistImportManagerPage() {
                 { key: 'soNgayChenhLech', label: 'Số ngày' },
                 { key: 'gioToiDa', label: 'Giới hạn tối đa' }
             ], 'Không có trường hợp vượt quá giới hạn 25 giờ/ngày.');
+            html += renderDetailSection('Chờ xác nhận thay đồng hồ', detail.potentialHourMeterReplaced || [], [
+                { key: 'maPt', label: 'Mã PT' },
+                { key: 'ngay', label: 'Ngày' },
+                { key: 'chiSoCu', label: 'Chỉ số cũ' },
+                { key: 'chiSoMoi', label: 'Chỉ số Checklist' },
+                { key: 'phatHien', label: 'Phát hiện' },
+                { key: 'trangThaiXacNhan', label: 'Trạng thái' }
+            ], 'Không có trường hợp chờ xác nhận thay đồng hồ.');
             html += renderDetailSection('Mã PT không hợp lệ', detail.invalidMaPtRows || [], [
                 { key: 'maPt', label: 'Mã PT' },
                 { key: 'ngay', label: 'Ngày' },
@@ -367,6 +499,9 @@ function initChecklistImportManagerPage() {
             <div><strong>Lịch:</strong> ${status.schedule}</div>
             <div><strong>Lần chạy gần nhất:</strong> ${lastRunText}</div>
         `;
+        const pendingCountValue = Array.isArray(status.pendingMeterConfirmations) ? status.pendingMeterConfirmations.length : 0;
+        pendingMeterCount.textContent = pendingCountValue;
+        pendingMeterBtn.style.display = pendingCountValue > 0 ? 'inline-block' : 'none';
 
         if (status.lastResult) {
             const r = status.lastResult;
@@ -708,6 +843,11 @@ function initChecklistImportManagerPage() {
     bindDebouncedClick('resetCheckpointBtn', resetCheckpoint);
     bindDebouncedClick('checkMissingSheetBtn', handleSheetReport);
     bindDebouncedClick('checkMissingChecklistBtn', handleChecklistReport);
+    pendingMeterBtn.addEventListener('click', openPendingMeterModal);
+    document.getElementById('confirmPendingMeterBtn').addEventListener('click', () => resolvePendingMeter('CONFIRM'));
+    document.getElementById('rejectPendingMeterBtn').addEventListener('click', () => resolvePendingMeter('REJECT'));
+    document.getElementById('closePendingMeterBtn').addEventListener('click', () => closeModal(pendingMeterModal));
+    document.getElementById('cancelPendingMeterBtn').addEventListener('click', () => closeModal(pendingMeterModal));
     document.getElementById('closeLastRunReportBtn').addEventListener('click', closeLastRunModal);
     document.getElementById('closeMissingSheetModalBtn').addEventListener('click', () => closeModal(missingSheetModal));
     document.getElementById('closeMissingChecklistModalBtn').addEventListener('click', () => closeModal(missingChecklistModal));
@@ -731,6 +871,12 @@ function initChecklistImportManagerPage() {
     });
     missingChecklistModal.addEventListener('click', (event) => {
         if (event.target === missingChecklistModal) closeModal(missingChecklistModal);
+    });
+    pendingMeterModal.addEventListener('click', (event) => {
+        if (event.target === pendingMeterModal) closeModal(pendingMeterModal);
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && pendingMeterModal.style.display === 'flex') closeModal(pendingMeterModal);
     });
 
     loadStatus();

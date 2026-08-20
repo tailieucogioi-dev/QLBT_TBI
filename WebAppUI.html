@@ -198,6 +198,7 @@
     .message.success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
     .message.error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
     .message.info { background-color: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+    #loginMessage:empty { display: none; }
     .hidden { 
         display: none !important; /* Quan trọng để đảm bảo ẩn */
     }
@@ -1366,7 +1367,7 @@
         let latestNavigationRequestId = 0;
         let isViewLoading = false;
         const VIEW_HTML_CACHE_TTL_MS = 10 * 60 * 1000;
-        const VIEW_CACHE_PREFIX = 'VIEW_HTML_CACHE_20260818_REPORT_FIX_V36_';
+        const VIEW_CACHE_PREFIX = 'VIEW_HTML_CACHE_20260820_DATA_SAFETY_V42_';
         const viewHtmlCache = {};
         let pendingLoginPerfSessionId = null;
         let hasMarkedFirstViewForLogin = false;
@@ -1374,6 +1375,7 @@
         const perfSessions = {};
         const E2E_LOGIN_BENCH_CONSOLE_ENABLED = false;
         const ENABLE_BACKGROUND_VIEW_PREFETCH = true;
+        const ENABLE_BACKGROUND_DATA_PREWARM = false;
         const prefetchInFlightViews = new Set();
 
         function perfNowMs() {
@@ -1538,13 +1540,21 @@
         }
 
         function schedulePostLoginWarmup() {
-            if (isOperatorMobileMode()) {
-                setTimeout(prefetchViewsInBackground, 1800);
-                setTimeout(prewarmManageRepairDataInBackground, 2800);
-                return;
+            const mobileDelay = isOperatorMobileMode() ? 1800 : 1200;
+            scheduleIdleWork(prefetchViewsInBackground, mobileDelay);
+            if (ENABLE_BACKGROUND_DATA_PREWARM) {
+                scheduleIdleWork(prewarmManageRepairDataInBackground, mobileDelay + 1000);
             }
-            prefetchViewsInBackground();
-            prewarmManageRepairDataInBackground();
+        }
+
+        function scheduleIdleWork(callback, delayMs) {
+            setTimeout(function() {
+                if (typeof window.requestIdleCallback === 'function') {
+                    window.requestIdleCallback(function() { callback(); }, { timeout: 2000 });
+                } else {
+                    callback();
+                }
+            }, Math.max(0, Number(delayMs) || 0));
         }
 
         function prefetchSingleViewIfNeeded(viewName) {
@@ -1661,6 +1671,7 @@
         }
 
         let globalHydrationPromise = null;
+        let hasScheduledGlobalHydration = false;
 
         function cacheLevelWeight(level) {
             if (level === 'full') return 2;
@@ -1783,6 +1794,14 @@
             return globalHydrationPromise;
         }
 
+        function scheduleGlobalHydrationAfterFirstView() {
+            if (hasScheduledGlobalHydration) return;
+            hasScheduledGlobalHydration = true;
+            scheduleIdleWork(function() {
+                hydrateGlobalDataInBackground();
+            }, 250);
+        }
+
 
         document.addEventListener('DOMContentLoaded', function() {
             debugLog("WebAppUI: DOMContentLoaded fired. Attempting to get current user session.");
@@ -1802,13 +1821,6 @@
                         currentUserTenNV = session.tenNV;
                         
                         renderApp();
-                        setTimeout(() => {
-                            initGlobalData(false, 'lite')
-                                .then(() => hydrateGlobalDataInBackground())
-                                .catch((e) => {
-                                    console.warn('WebAppUI: Init global data in background failed:', e && e.message ? e.message : e);
-                                });
-                        }, 1500);
                     } else {
                         sessionStorage.removeItem('current_user_ma_nv');
                         document.getElementById('sidebar').classList.add('hidden-mobile'); 
@@ -1839,6 +1851,7 @@
             if (typeof initialMessage === 'undefined') initialMessage = '';
             if (typeof messageType === 'undefined') messageType = 'info';
             debugLog("WebAppUI: Rendering login screen.");
+            hasScheduledGlobalHydration = false;
             document.body.classList.add('login-screen');
             document.body.classList.remove('mobile-operator-mode');
             document.body.classList.remove('operator-no-sidebar');
@@ -1855,9 +1868,9 @@
                     <h2 class="section-header">Đăng nhập Hệ thống QLBT</h2>
                     <div class="form-group mb-3">
                         <label for="ma_nv" class="form-label">Mã Nhân viên:</label>
-                        <input type="text" id="ma_nv" name="ma_nv" class="form-control" required>
+                        <input type="text" id="ma_nv" name="ma_nv" class="form-control" maxlength="50" autocomplete="off" required>
                     </div>
-                    <button class="btn btn-primary w-100" onclick="handleLogin()">Đăng nhập</button>
+                    <button type="button" id="loginSubmitBtn" class="btn btn-primary w-100" onclick="handleLogin()">Đăng nhập</button>
                     <div id="loginMessage" class="message mt-3"></div>
                 </div>
             `;
@@ -1901,56 +1914,45 @@
                         'OperatorBreakdownReport'
                     ])
                 : [
-                    'Dashboard',
                     'StartRepair',
                     'EndRepair',
                     'LogEquipmentHours',
-                    'DailyRepairLog',
-                    'ExtendPlannedRepair',
-                    'ConvertRepair',
-                    'ImportData',
-                    'ManageEquipment',
-                    'ManageStaff',
-                    'ManageDamageTypes',
-                    'ManageAssignment',
+                    'KTPT_Plan',
+                    'KTPT_Report',
                     'BreakdownReport',
-                    'PlannedRepairStatus',
                     'EquipmentStatusReport',
-                    'EquipmentHoursReport',
-                    'InactiveStaffReport',
-                    'LiquidatedEquipmentReport',
-                    'GeneralStatistics',
-                    'RecurrentFailureAnalysis',
-                    'PerformanceSummary',
-                    'MaintenanceEfficiency',
-                    'EmailConfig',
-                    'AuditLogReport'
+                    'EquipmentHoursReport'
                 ];
             let idx = 0;
-            const workerCount = operatorMobileMode ? 1 : 3;
+            const workerCount = 1;
             function next() {
                 if (idx >= targetViews.length) return;
+                if (document.hidden || isViewLoading || globalHydrationPromise) {
+                    setTimeout(next, operatorMobileMode ? 320 : 220);
+                    return;
+                }
                 const viewName = targetViews[idx++];
                 if (getCachedViewHtml(viewName)) {
-                    setTimeout(next, operatorMobileMode ? 25 : 5);
+                    setTimeout(next, operatorMobileMode ? 120 : 80);
                     return;
                 }
                 google.script.run
                     .withSuccessHandler(function(html) {
                         if (html) setCachedViewHtml(viewName, html);
-                        setTimeout(next, operatorMobileMode ? 35 : 5);
+                        setTimeout(next, operatorMobileMode ? 180 : 120);
                     })
                     .withFailureHandler(function() {
-                        setTimeout(next, operatorMobileMode ? 60 : 10);
+                        setTimeout(next, operatorMobileMode ? 260 : 180);
                     })
                     .loadView(viewName);
             }
             for (let i = 0; i < workerCount; i++) {
-                setTimeout(next, operatorMobileMode ? (140 + (i * 80)) : (80 + (i * 20)));
+                setTimeout(next, operatorMobileMode ? 140 : 80);
             }
         }
 
         function prewarmManageRepairDataInBackground() {
+            if (!ENABLE_BACKGROUND_DATA_PREWARM) return;
             const role = String(window.currentUserRole || '').trim();
             if (role !== 'Quản lý' && role !== 'Điều khiển') return;
             const operatorMobileMode = isOperatorMobileMode();
@@ -2263,6 +2265,7 @@
                             hasMarkedFirstViewForLogin = true;
                             pendingLoginPerfSessionId = null;
                         }
+                        scheduleGlobalHydrationAfterFirstView();
                     } catch (e) {
                         console.error(`WebAppUI: Lỗi khi render cache view ${viewName}:`, e);
                         contentArea.innerHTML = `<div class="alert alert-danger" role="alert">Lỗi hiển thị chức năng: ${e.message}</div>`;
@@ -2293,14 +2296,8 @@
                             perfFlush(pendingLoginPerfSessionId);
                             hasMarkedFirstViewForLogin = true;
                             pendingLoginPerfSessionId = null;
-                            setTimeout(() => {
-                                initGlobalData(false, 'lite')
-                                    .then(() => hydrateGlobalDataInBackground())
-                                    .catch((e) => {
-                                        console.warn('WebAppUI: Post-login hydration failed:', e && e.message ? e.message : e);
-                                    });
-                            }, 0);
                         }
+                        scheduleGlobalHydrationAfterFirstView();
 
                     } catch (e) {
                         console.error(`WebAppUI: Lỗi khi gán innerHTML hoặc thực thi script cho content-area:`, e);
@@ -2326,13 +2323,57 @@
                 .loadView(viewName);
         }
 
+        function setLoginPending(isPending, statusText) {
+            const input = document.getElementById('ma_nv');
+            const button = document.getElementById('loginSubmitBtn');
+            if (input) input.disabled = Boolean(isPending);
+            if (button) {
+                button.disabled = Boolean(isPending);
+                button.innerHTML = isPending
+                    ? '<i class="fas fa-spinner fa-spin me-2"></i>' + (statusText || 'Đang xử lý...')
+                    : 'Đăng nhập';
+            }
+        }
+
+        function renderSessionConflict(details, conflictToken) {
+            const loginMessageDiv = document.getElementById('loginMessage');
+            if (!loginMessageDiv) return;
+            loginMessageDiv.className = 'message error';
+            loginMessageDiv.replaceChildren();
+
+            const title = document.createElement('strong');
+            title.textContent = 'Mã nhân viên đang có phiên hoạt động.';
+            const detailLine = document.createElement('div');
+            detailLine.textContent = 'Mã NV: ' + String(details && details.maNv || '') +
+                ' — đăng nhập trước: ' + String(details && details.loginTime || 'không xác định') + '.';
+            loginMessageDiv.append(title, detailLine);
+
+            if (!conflictToken) {
+                const retryHint = document.createElement('div');
+                retryHint.textContent = 'Vui lòng thử đăng nhập lại để nhận quyền ngắt phiên.';
+                loginMessageDiv.appendChild(retryHint);
+                return;
+            }
+
+            const forceButton = document.createElement('button');
+            forceButton.type = 'button';
+            forceButton.className = 'btn btn-danger btn-sm mt-2';
+            forceButton.innerHTML = '<i class="fas fa-exclamation-triangle me-2"></i>Ngắt phiên cũ và đăng nhập';
+            forceButton.addEventListener('click', function() {
+                handleForceLogin(String(details && details.maNv || ''), conflictToken);
+            });
+            loginMessageDiv.appendChild(forceButton);
+        }
+
         function handleLogin() {
-            const ma_nv = document.getElementById('ma_nv').value;
+            const maNvInput = document.getElementById('ma_nv');
+            const ma_nv = maNvInput ? maNvInput.value.trim() : '';
             const loginMessageDiv = document.getElementById('loginMessage');
             if (ma_nv) {
                 const perfId = perfStartLoginFlow(ma_nv);
-                loginMessageDiv.className = 'message info'; // Sử dụng class message gốc
-                loginMessageDiv.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Đang đăng nhập...'; // Icon spinner
+                setLoginPending(true, 'Đang đăng nhập...');
+                loginMessageDiv.className = 'message mt-3';
+                loginMessageDiv.replaceChildren();
                 google.script.run
                   .withSuccessHandler(function(response) { 
                         if (response.success) {
@@ -2357,21 +2398,12 @@
                         }  else if (response.isSessionConflict) {
                             perfMark(perfId, 'login_api_conflict');
                             perfFlush(perfId);
-                            // THAY ĐỔI CỐT LÕI: XỬ LÝ XUNG ĐỘT PHIÊN
-                            const details = response.conflictDetails;
-                            const conflictMessage = `
-                                <strong>LỖI XUNG ĐỘT PHIÊN:</strong> Mã NV: <strong>${details.maNv}</strong> đang hoạt động.
-                                <br>Thời gian đăng nhập trước: <strong>${details.loginTime}</strong>.
-                                <br>
-                                <button class="btn btn-danger btn-sm mt-2" onclick="handleForceLogin('${details.maNv}')">
-                                    <i class="fas fa-exclamation-triangle me-2"></i> Buộc Đăng nhập (Ngắt phiên cũ)
-                                </button>
-                            `;
-                            loginMessageDiv.className = 'message error'; 
-                            loginMessageDiv.innerHTML = conflictMessage;
+                            setLoginPending(false);
+                            renderSessionConflict(response.conflictDetails || {}, response.conflictToken || '');
                         }else {
                             perfMark(perfId, 'login_api_failed');
                             perfFlush(perfId);
+                            setLoginPending(false);
                             loginMessageDiv.className = 'message error'; 
                             loginMessageDiv.textContent = response.message;
                         }
@@ -2379,7 +2411,9 @@
                    .withFailureHandler(function(error) {
                         perfMark(perfId, 'login_api_error', { message: error && error.message ? error.message : String(error) });
                         perfFlush(perfId);
-                        showGlobalError(error);
+                        setLoginPending(false);
+                        loginMessageDiv.className = 'message error';
+                        loginMessageDiv.textContent = 'Không thể đăng nhập: ' + (error && error.message ? error.message : String(error));
                    })
                    .loginWithWarmView(ma_nv);
             
@@ -2389,21 +2423,24 @@
             }
         }
         
-        function handleForceLogin(maNv) {
+        function handleForceLogin(maNv, conflictToken) {
             const loginMessageDiv = document.getElementById('loginMessage');
-            loginMessageDiv.className = 'message info'; 
-            loginMessageDiv.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Đang buộc đăng xuất phiên cũ...';
+            setLoginPending(true, 'Đang ngắt phiên cũ...');
+            loginMessageDiv.className = 'message mt-3';
+            loginMessageDiv.replaceChildren();
 
             google.script.run
                 .withSuccessHandler(function(response) {
                     // Sau khi buộc đăng xuất thành công, thử đăng nhập lại
+                    setLoginPending(false);
                     handleLogin(); 
                 })
                 .withFailureHandler(function(error) {
+                    setLoginPending(false);
                     loginMessageDiv.className = 'message error'; 
                     loginMessageDiv.textContent = `Lỗi khi buộc đăng nhập: ${error.message}`;
                 })
-                .forceLogoutSession(maNv);
+                .forceLogoutSession(maNv, conflictToken);
         }
          
         function handleLogout() {

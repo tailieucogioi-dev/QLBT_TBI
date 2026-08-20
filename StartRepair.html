@@ -508,6 +508,7 @@
         
         // THÊM: Biến lưu trữ dữ liệu từ server
         let isResettingForm = false;
+        let isSubmittingStartRepair = false;
         let allPhuongTien = []; 
         let allHuHong = [];     
         let phuongTienPrefixMap = {};
@@ -1113,6 +1114,8 @@
         const handleSubmitStartRepair = async () => {
             debugLog("StartRepair.html: handleSubmitStartRepair called.");
 
+            if (isSubmittingStartRepair) return;
+
             const loaiSC = loaiSCSelect.value;
             const maPt = maPtSelect.value;
             const ngayGioBD = ngayGioBDInput.value; // Đã là yyyy-MM-ddTHH:mm
@@ -1183,15 +1186,19 @@
                 baseRepairData.tongTGDuKien_SC = parseFloat(tongTG);
             }
             // THÊM: Đặt trạng thái tải
+            isSubmittingStartRepair = true;
             window.setLoadingState(submitStartRepairBtn.id, startMessageDiv.id, true, 'Đang ghi nhận bắt đầu sửa chữa...');
 
             try {
                 const response = await window.googleScriptRunPromise('submitStartRepair', baseRepairData); 
-                
-                window.setLoadingState(submitStartRepairBtn.id, startMessageDiv.id, false);
-                
+
                 if (response.success) {
-                    await window.refreshProjectCache('full');
+                    try {
+                        await window.refreshProjectCache('full');
+                    } catch (cacheError) {
+                        debugLog('StartRepair.html: Đã lưu nhưng chưa làm mới được cache: ' +
+                            (typeof window.getErrorMessage === 'function' ? window.getErrorMessage(cacheError) : cacheError), 'warn');
+                    }
                     persistLastSelections();
                     showMessage(startMessageDiv.id, response.message + ` (M  NK: ${response.maNk})`, 'success');
                     
@@ -1200,8 +1207,14 @@
                     showMessage(startMessageDiv.id, response.message, 'error');
                 }
             } catch (error) {
-                debugLog('StartRepair.html: Lỗi khi ghi nhận bắt đầu sửa chữa: ' + error.message, 'error', 'startMessage');
-                showMessage(startMessageDiv.id, 'Lỗi khi ghi nhận bắt đầu sửa chữa: ' + error.message, 'error');
+                const errorMessage = typeof window.getErrorMessage === 'function'
+                    ? window.getErrorMessage(error)
+                    : ((error && error.message) || String(error || 'Không xác định'));
+                debugLog('StartRepair.html: Lỗi khi ghi nhận bắt đầu sửa chữa: ' + errorMessage, 'error', 'startMessage');
+                showMessage(startMessageDiv.id, 'Lỗi khi ghi nhận bắt đầu sửa chữa: ' + errorMessage, 'error');
+            } finally {
+                isSubmittingStartRepair = false;
+                window.setLoadingState(submitStartRepairBtn.id, startMessageDiv.id, false);
             }
         };
 

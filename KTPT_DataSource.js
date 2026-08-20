@@ -38,7 +38,7 @@ function KTPT_resolveOperationalSpreadsheetId(baseSheetName, dateOrYear) {
 
 function KTPT_getCachedRowsSafe_(sheetName) {
   try {
-    return getCachedSheetData(sheetName) || [];
+    return getCachedSheetData_(sheetName) || [];
   } catch (e) {
     return [];
   }
@@ -90,11 +90,11 @@ function KTPT_appendOperationalRow(baseSheetName, rowData, recordDate) {
   if (targetSheetName !== baseSheetName) {
     throw new Error('Chỉ ghi mới vào sheet hiện hành: ' + baseSheetName);
   }
-  return appendRowToSheet(baseSheetName, rowData);
+  return appendRowToSheet_(baseSheetName, rowData);
 }
 
 function KTPT_updateOperationalRecord(baseSheetName, idColumn, idValue, updateFields) {
-  return updateRowInSheet(baseSheetName, idColumn, idValue, updateFields);
+  return updateRowInSheet_(baseSheetName, idColumn, idValue, updateFields);
 }
 
 /**
@@ -144,13 +144,13 @@ function KTPT_commitPlanEntriesAtomic_(transaction) {
 
   try {
     lock.waitLock(30000);
-    const ss = getSS();
+    const ss = getSS_();
     tauSheet = ss.getSheetByName(SHEET_NAMES.KH_TAU);
     boTriSheet = ss.getSheetByName(SHEET_NAMES.BO_TRI_PT);
     if (!tauSheet || !boTriSheet) throw new Error('Khong tim thay sheet KH_Tau hoac Bo_Tri_PT.');
 
-    const tauHeaders = getSheetHeaders(SHEET_NAMES.KH_TAU);
-    const boTriHeaders = getSheetHeaders(SHEET_NAMES.BO_TRI_PT);
+    const tauHeaders = getSheetHeaders_(SHEET_NAMES.KH_TAU);
+    const boTriHeaders = getSheetHeaders_(SHEET_NAMES.BO_TRI_PT);
     tauStartRow = tauSheet.getLastRow();
     boTriStartRow = boTriSheet.getLastRow();
 
@@ -221,8 +221,8 @@ function KTPT_commitPlanEntriesAtomic_(transaction) {
       boTriInserted = values.length;
     }
 
-    invalidateSheetCaches(SHEET_NAMES.KH_TAU);
-    invalidateSheetCaches(SHEET_NAMES.BO_TRI_PT);
+    invalidateSheetCaches_(SHEET_NAMES.KH_TAU);
+    invalidateSheetCaches_(SHEET_NAMES.BO_TRI_PT);
     return { success: true, tauInserted: tauInserted, boTriInserted: boTriInserted };
   } catch (error) {
     const rollbackErrors = [];
@@ -238,8 +238,8 @@ function KTPT_commitPlanEntriesAtomic_(transaction) {
       rollbackErrors.push('KH_Tau: ' + rollbackTauError.message);
     }
     try {
-      invalidateSheetCaches(SHEET_NAMES.KH_TAU);
-      invalidateSheetCaches(SHEET_NAMES.BO_TRI_PT);
+      invalidateSheetCaches_(SHEET_NAMES.KH_TAU);
+      invalidateSheetCaches_(SHEET_NAMES.BO_TRI_PT);
     } catch (ignoreCacheError) {}
     const suffix = rollbackErrors.length ? ' Loi hoan tac: ' + rollbackErrors.join('; ') : '';
     throw new Error('Khong luu du lieu vi giao dich bi loi: ' + error.message + suffix);
@@ -254,7 +254,7 @@ function KTPT_deleteOperationalRows_(baseSheetName, predicate) {
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    const sheet = getSS().getSheetByName(baseSheetName);
+    const sheet = getSS_().getSheetByName(baseSheetName);
     if (!sheet) throw new Error('Khong tim thay sheet: ' + baseSheetName + '.');
     const lastRow = sheet.getLastRow();
     const lastColumn = sheet.getLastColumn();
@@ -268,7 +268,7 @@ function KTPT_deleteOperationalRows_(baseSheetName, predicate) {
       if (predicate(record)) rowsToDelete.push(index + 4);
     });
     rowsToDelete.sort(function(a, b) { return b - a; }).forEach(function(rowNumber) { sheet.deleteRow(rowNumber); });
-    if (rowsToDelete.length && typeof invalidateSheetCaches === 'function') invalidateSheetCaches(baseSheetName);
+    if (rowsToDelete.length && typeof invalidateSheetCaches === 'function') invalidateSheetCaches_(baseSheetName);
     return { success: true, deleted: rowsToDelete.length };
   } finally {
     lock.releaseLock();

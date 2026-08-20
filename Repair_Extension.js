@@ -5,16 +5,17 @@
  * Đã hiệu chỉnh để hiển thị Mã PT trong dropdown NK.
  */
 function getPlannedRepairsForExtension() {
+  requireManagerSession_();
   const PLANNED_REPAIR_TYPES = ["Sửa chữa có kế hoạch", "Kế hoạch từ Chủ động", "Kế hoạch từ Đột xuất"];
-  const plannedActiveRepairs = getCachedSheetData(SHEET_NAMES.NK_SC)
+  const plannedActiveRepairs = getCachedSheetData_(SHEET_NAMES.NK_SC)
     .filter(nk => PLANNED_REPAIR_TYPES.includes(String(nk.Loai_SC).trim()) && normalizeStatusToken_(nk.Trang_Thai) === "dangsuachua");
 
-  const allPhuongTienList = getCachedSheetData(SHEET_NAMES.DM_PT).map(pt => ({ maPt: String(pt.Ma_PT).trim(), tenPt: `${String(pt.Ma_PT).trim()} - ${String(pt.Ten_PT).trim()}` })); // SỬ DỤNG CACHE
+  const allPhuongTienList = getCachedSheetData_(SHEET_NAMES.DM_PT).map(pt => ({ maPt: String(pt.Ma_PT).trim(), tenPt: `${String(pt.Ma_PT).trim()} - ${String(pt.Ten_PT).trim()}` })); // SỬ DỤNG CACHE
   const phuongTienMap = {};
   allPhuongTienList.forEach(pt => {
     phuongTienMap[pt.maPt] = pt.tenPt;
   });
-  const lsGhData = getCachedSheetData(SHEET_NAMES.LS_GH);
+  const lsGhData = getCachedSheetData_(SHEET_NAMES.LS_GH);
   const latestExtensionByNk = {};
   lsGhData.forEach(ls => {
     const maNkRef = String(ls.Ma_NK_Ref || '').trim();
@@ -62,8 +63,9 @@ function getPlannedRepairsForExtension() {
  * @returns {object} Kết quả thành công/thất bại.
  */
 function submitExtendRepair(extensionData) {
+  requireManagerSession_();
   const maNk = String(extensionData.maNk).trim();
-  const lsGhData = getSheetDataOptimized(SHEET_NAMES.LS_GH).filter(ls => String(ls.Ma_NK_Ref).trim() === maNk);
+  const lsGhData = getSheetDataOptimized_(SHEET_NAMES.LS_GH).filter(ls => String(ls.Ma_NK_Ref).trim() === maNk);
   const lanGiaHanThu = lsGhData.length + 1;
 
   // THAY ĐỔI: Sử dụng hàm sinh mã mới
@@ -98,8 +100,8 @@ function submitExtendRepair(extensionData) {
   };
 
   try {
-    appendRowToSheet(SHEET_NAMES.LS_GH, rowToAdd);
-    logAuditActionToSheet('CREATE', SHEET_NAMES.LS_GH, newMaLSGH, `Ma_NK_Ref: ${maNk}, Ngay_KT_Moi: ${extensionData.ngayKT_Moi}`); // THÊM AUDIT LOG: TẠO
+    appendRowToSheet_(SHEET_NAMES.LS_GH, rowToAdd);
+    logAuditActionToSheet_('CREATE', SHEET_NAMES.LS_GH, newMaLSGH, `Ma_NK_Ref: ${maNk}, Ngay_KT_Moi: ${extensionData.ngayKT_Moi}`); // THÊM AUDIT LOG: TẠO
     Logger.log(`Code.gs: Extended repair ${maNk}, new end date ${extensionData.ngayKT_Moi}.`);
     return { success: true, message: 'Đã ghi nhận gia hạn sửa chữa.' };
   } catch (e) {
@@ -120,7 +122,7 @@ function getExtensionsForEdit(maNk) {
     }
     
     const maNkTrimmed = String(maNk).trim();
-    const lsGhData = getSheetDataOptimized(SHEET_NAMES.LS_GH);
+    const lsGhData = getSheetDataOptimized_(SHEET_NAMES.LS_GH);
     
     const filteredData = lsGhData.filter(row => {
         const maNkRef = row.Ma_NK_Ref ? String(row.Ma_NK_Ref).trim() : '';
@@ -165,10 +167,18 @@ function getExtensionsForEdit(maNk) {
  * Quy tắc: Tự xác định n, kiểm tra tính liên tục, cập nhật hàng liên quan (n-1, n+1, NK_SC).
  */
 function updateExtensionChain(maNk, maLsGh, ngayKTCuMoi, ngayKTMoiMoi, thoiGianGHMoi, lyDoMoi) {
-    const lock = LockService.getScriptLock();
+    requireManagerSession_();
     try {
-        lock.waitLock(30000); 
+        return runSheetWriteTransaction_(function() {
+            return updateExtensionChainTransactional_(maNk, maLsGh, ngayKTCuMoi, ngayKTMoiMoi, thoiGianGHMoi, lyDoMoi);
+        });
+    } catch (error) {
+        return { success: false, message: 'Không ghi dữ liệu vì giao dịch gia hạn bị lỗi: ' + error.message };
+    }
+}
 
+function updateExtensionChainTransactional_(maNk, maLsGh, ngayKTCuMoi, ngayKTMoiMoi, thoiGianGHMoi, lyDoMoi) {
+    try {
         const LS_GH_SHEET_NAME = "LS_GH";
         const NK_SC_SHEET_NAME = "NK_SC";
         
@@ -265,6 +275,9 @@ function updateExtensionChain(maNk, maLsGh, ngayKTCuMoi, ngayKTMoiMoi, thoiGianG
                 .filter(v => !isNaN(v) && v >= 0)
                 .sort((a, b) => a - b);
             if (colIndexes.length === 0) return;
+            const transactionSheetName = sheet === lsGhSheet ? SHEET_NAMES.LS_GH : SHEET_NAMES.NK_SC;
+            const transactionWidth = sheet.getDataRange().getNumColumns();
+            snapshotTransactionRow_(sheet, transactionSheetName, rowNum, transactionWidth);
             const minCol = colIndexes[0];
             const maxCol = colIndexes[colIndexes.length - 1];
             const range = sheet.getRange(rowNum, minCol + 1, 1, maxCol - minCol + 1);
@@ -339,18 +352,14 @@ function updateExtensionChain(maNk, maLsGh, ngayKTCuMoi, ngayKTMoiMoi, thoiGianG
             }
             applyRowPatch(nkScSheet, nkRow, nkPatch);
         }
-        invalidateSheetCaches(SHEET_NAMES.LS_GH);
-        invalidateSheetCaches(SHEET_NAMES.NK_SC);
-        logAuditActionToSheet('UPDATE', SHEET_NAMES.LS_GH, maLsGh, `Ma_NK_Ref: ${maNk}, Ngay_KT_Moi: ${ngayKTMoiMoi}`); // THÊM AUDIT LOG: CẬP NHẬT
+        invalidateSheetCaches_(SHEET_NAMES.LS_GH);
+        invalidateSheetCaches_(SHEET_NAMES.NK_SC);
+        logAuditActionToSheet_('UPDATE', SHEET_NAMES.LS_GH, maLsGh, `Ma_NK_Ref: ${maNk}, Ngay_KT_Moi: ${ngayKTMoiMoi}`); // THÊM AUDIT LOG: CẬP NHẬT
         return { success: true, message: "Cập nhật thành công và chuỗi gia hạn đã được đồng bộ." };
 
     } catch (e) {
         Logger.log(`Lỗi updateExtensionChain: ${e.message}`);
-        return { success: false, message: e.message };
-    } finally {
-        if (lock.hasLock()) {
-            lock.releaseLock();
-        }
+        throw e;
     }
 }
 
@@ -362,7 +371,7 @@ function updateExtensionChain(maNk, maLsGh, ngayKTCuMoi, ngayKTMoiMoi, thoiGianG
 function _getRepairSheetByName(sheetName) {
     // Giả định rằng bạn muốn thao tác trên Spreadsheet đang hoạt động
     //const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const ss = getSS();
+    const ss = getSS_();
     const sheet = ss.getSheetByName(sheetName);
     if (!sheet) {
         Logger.log(`Lỗi: Không tìm thấy Sheet có tên: ${sheetName}`);
@@ -440,10 +449,10 @@ function deleteExtension(maLsGh) {
         throw new Error("Bạn không có quyền thực hiện chức năng này.");
     }
     
-    const result = deleteRowFromSheet(SHEET_NAMES.LS_GH, 'Ma_LSGH', String(maLsGh).trim());
+    const result = deleteRowFromSheet_(SHEET_NAMES.LS_GH, 'Ma_LSGH', String(maLsGh).trim());
     
     if (result.success) {
-        logAuditActionToSheet('DELETE', SHEET_NAMES.LS_GH, maLsGh); // THÊM AUDIT LOG: XÓA
+        logAuditActionToSheet_('DELETE', SHEET_NAMES.LS_GH, maLsGh); // THÊM AUDIT LOG: XÓA
         return { success: true, message: `Đã xóa Gia hạn ${maLsGh} thành công.` };
     } else {
         throw new Error(`Không tìm thấy hoặc không thể xóa Gia hạn ${maLsGh}.`);

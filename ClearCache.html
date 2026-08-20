@@ -4,7 +4,17 @@
     <style>
         .clearcache-modern-page .page-head { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:14px; }
         .clearcache-modern-page .page-head .message { margin:0; flex:0 0 auto; margin-left:auto; font-size:12px; padding:5px 10px; }
-    </style>
+        .clearcache-modern-page .diag-cards { display:grid; grid-template-columns:repeat(4, minmax(150px, 1fr)); gap:10px; }
+        .clearcache-modern-page .diag-card { border:1px solid #d9e2ec; border-left:4px solid #6c757d; border-radius:6px; padding:9px 11px; background:#fff; }
+        .clearcache-modern-page .diag-card.ok { border-left-color:#198754; background:#f3fbf7; }
+        .clearcache-modern-page .diag-card.warning { border-left-color:#d49b22; background:#fffaf0; }
+        .clearcache-modern-page .diag-card.error { border-left-color:#c83f49; background:#fff5f5; }
+        .clearcache-modern-page .diag-label { color:#64748b; font-size:11px; }
+        .clearcache-modern-page .diag-value { color:#1f2937; font-size:13px; font-weight:600; margin-top:2px; }
+        .clearcache-modern-page .diag-details { font-size:13px; margin:10px 0 0; padding-left:20px; }
+        .clearcache-modern-page .diag-meta { color:#64748b; font-size:12px; margin-top:8px; }
+        @media (max-width: 900px) { .clearcache-modern-page .diag-cards { grid-template-columns:repeat(2, minmax(140px, 1fr)); } }
+        @media (max-width: 520px) { .clearcache-modern-page .diag-cards { grid-template-columns:1fr; } }
     </style>
     <div class="page-head">
         <h2 class="section-header mb-0">Xóa Cache Dữ liệu Danh mục & Cấu hình Phiên</h2>
@@ -50,13 +60,49 @@
             </button>
         </div>
     </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-info text-dark fw-bold d-flex justify-content-between align-items-center gap-2 flex-wrap">
+            <span>3. Kiểm tra nhanh tình trạng hệ thống</span>
+            <div class="d-flex gap-2 flex-wrap">
+                <button class="btn btn-sm btn-outline-secondary" id="refreshKpiBaselineBtn" title="Tạo lại mốc sau khi đã xác nhận thay đổi số liệu là hợp lệ">
+                    <i class="fas fa-bookmark me-1"></i> Tạo lại mốc KPI
+                </button>
+                <button class="btn btn-sm btn-outline-primary" id="runKpiRegressionBtn">
+                    <i class="fas fa-balance-scale me-1"></i> Đối chiếu KPI
+                </button>
+                <button class="btn btn-sm btn-outline-dark" id="runDiagnosticsBtn">
+                    <i class="fas fa-stethoscope me-1"></i> Kiểm tra hệ thống
+                </button>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="diag-cards" id="diagnosticCards">
+                <div class="diag-card"><div class="diag-label">Trạng thái</div><div class="diag-value">Chưa kiểm tra</div></div>
+            </div>
+            <ul class="diag-details d-none" id="diagnosticDetails"></ul>
+            <div class="diag-meta" id="diagnosticMeta">Kiểm tra chỉ chạy khi bấm nút; lần đối chiếu KPI đầu tiên sẽ tạo mốc của tháng đã kết thúc gần nhất.</div>
+        </div>
+    </div>
 </div>
 
 <script>
     function initClearCachePage() {
         const clearCacheBtn = document.getElementById('clearCacheBtn');
         const saveConfigBtn = document.getElementById('saveConfigBtn');
+        const runDiagnosticsBtn = document.getElementById('runDiagnosticsBtn');
+        const runKpiRegressionBtn = document.getElementById('runKpiRegressionBtn');
+        const refreshKpiBaselineBtn = document.getElementById('refreshKpiBaselineBtn');
         const messageDiv = document.getElementById('cacheMessage');
+        const diagnosticCards = document.getElementById('diagnosticCards');
+        const diagnosticDetails = document.getElementById('diagnosticDetails');
+        const diagnosticMeta = document.getElementById('diagnosticMeta');
+        const diagnosticEscapeHtml = value => String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
         
         const opTimeoutInput = document.getElementById('opTimeout');
         const managerTimeoutInput = document.getElementById('managerTimeout');
@@ -138,8 +184,102 @@
             }
         };
 
+        const diagnosticCard = (label, value, status) => `
+            <div class="diag-card ${status || ''}">
+                <div class="diag-label">${diagnosticEscapeHtml(label)}</div>
+                <div class="diag-value">${diagnosticEscapeHtml(value)}</div>
+            </div>`;
+
+        const formatDiagnosticTime = value => value ? window.formatDisplayDateTime(value) : 'Chưa có';
+
+        const handleRunDiagnostics = async silent => {
+            if (runDiagnosticsBtn.disabled) return;
+            window.setLoadingState(runDiagnosticsBtn.id, messageDiv.id, true, 'Đang kiểm tra hệ thống...');
+            diagnosticDetails.classList.add('d-none');
+            try {
+                const result = await window.googleScriptRunPromise('getSystemDiagnostics');
+                const sheetStatus = !result.spreadsheet.accessible
+                    ? ['Không kết nối', 'error']
+                    : result.spreadsheet.missingSheetCount
+                        ? [`Thiếu ${result.spreadsheet.missingSheetCount} sheet`, 'error']
+                        : ['Đủ ' + result.spreadsheet.requiredSheetCount + ' sheet', 'ok'];
+                const headerStatus = result.spreadsheet.invalidHeaderCount
+                    ? [`${result.spreadsheet.invalidHeaderCount} sheet thiếu cột`, 'error']
+                    : ['Đúng cột lõi', 'ok'];
+                const regressionStatus = result.lastChecks.kpiRegressionPassed === false ? 'error' : (result.lastChecks.kpiRegressionPassed === true ? 'ok' : 'warning');
+                const regressionLabel = result.lastChecks.kpiRegressionPassed === true
+                    ? 'Đạt'
+                    : (result.lastChecks.kpiRegressionPassed === false
+                        ? 'Có thay đổi'
+                        : (result.lastChecks.kpiBaselineAvailable ? 'Đã có mốc' : 'Chưa tạo mốc'));
+                diagnosticCards.innerHTML = [
+                    diagnosticCard('Kết nối dữ liệu', sheetStatus[0], sheetStatus[1]),
+                    diagnosticCard('Cấu trúc sheet', headerStatus[0], headerStatus[1]),
+                    diagnosticCard('Cấu hình phiên', result.sessionConfig.valid ? 'Hợp lệ' : 'Cần kiểm tra', result.sessionConfig.valid ? 'ok' : 'error'),
+                    diagnosticCard('Đối chiếu KPI', regressionLabel, regressionStatus),
+                    diagnosticCard('Checklist chờ xác nhận', String(result.lastChecks.checklistPendingMeterCount || 0), result.lastChecks.checklistPendingMeterCount > 0 ? 'warning' : 'ok')
+                ].join('');
+
+                const details = (result.problems || []).concat(result.warnings || []);
+                diagnosticDetails.innerHTML = details.map(item => `<li>${diagnosticEscapeHtml(item)}</li>`).join('');
+                diagnosticDetails.classList.toggle('d-none', details.length === 0);
+                diagnosticMeta.textContent = `Kiểm tra lúc ${formatDiagnosticTime(result.checkedAt)} · Benchmark báo cáo: ${formatDiagnosticTime(result.lastChecks.reportBenchmarkAt)} · Phiên bản ${result.version}`;
+                if (!silent) {
+                    showMessage(messageDiv.id, result.success ? 'Hệ thống đã vượt qua kiểm tra nhanh.' : 'Phát hiện nội dung cần kiểm tra.', result.success ? 'success' : 'error');
+                }
+            } catch (error) {
+                showMessage(messageDiv.id, 'Lỗi khi kiểm tra hệ thống: ' + getErrorMessage(error), 'error');
+            } finally {
+                window.setLoadingState(runDiagnosticsBtn.id, messageDiv.id, false);
+            }
+        };
+
+        const regressionRangeText = result => {
+            const range = result && result.range;
+            return range ? `${window.formatDisplayDate(range.startDate)} đến ${window.formatDisplayDate(range.endDate)}` : '';
+        };
+
+        const handleRunKpiRegression = async () => {
+            if (runKpiRegressionBtn.disabled) return;
+            window.setLoadingState(runKpiRegressionBtn.id, messageDiv.id, true, 'Đang đối chiếu KPI, vui lòng chờ...');
+            try {
+                const result = await window.googleScriptRunPromise('runKpiRegressionBaselineCheck');
+                await handleRunDiagnostics(true);
+                if (result.mode === 'BASELINE_CREATED') {
+                    showMessage(messageDiv.id, `Đã tạo mốc KPI cho kỳ ${regressionRangeText(result)}. Lần sau bấm Đối chiếu KPI để so sánh.`, 'info');
+                } else if (result.passed) {
+                    showMessage(messageDiv.id, `Đối chiếu KPI đạt cho kỳ ${regressionRangeText(result)}.`, 'success');
+                } else {
+                    const changed = (result.changedSections || []).join(', ') || 'KPI chưa xác định';
+                    showMessage(messageDiv.id, `KPI có thay đổi tại: ${diagnosticEscapeHtml(changed)}. Hãy kiểm tra trước khi tạo lại mốc.`, 'error');
+                }
+            } catch (error) {
+                showMessage(messageDiv.id, 'Lỗi khi đối chiếu KPI: ' + getErrorMessage(error), 'error');
+            } finally {
+                window.setLoadingState(runKpiRegressionBtn.id, messageDiv.id, false);
+            }
+        };
+
+        const handleRefreshKpiBaseline = async () => {
+            if (refreshKpiBaselineBtn.disabled) return;
+            if (!confirm('Chỉ tạo lại mốc sau khi bạn đã xác nhận thay đổi số liệu là đúng. Tiếp tục?')) return;
+            window.setLoadingState(refreshKpiBaselineBtn.id, messageDiv.id, true, 'Đang tạo lại mốc KPI...');
+            try {
+                const result = await window.googleScriptRunPromise('refreshKpiRegressionBaseline');
+                await handleRunDiagnostics(true);
+                showMessage(messageDiv.id, `Đã tạo lại mốc KPI cho kỳ ${regressionRangeText(result)}.`, 'success');
+            } catch (error) {
+                showMessage(messageDiv.id, 'Lỗi khi tạo lại mốc KPI: ' + getErrorMessage(error), 'error');
+            } finally {
+                window.setLoadingState(refreshKpiBaselineBtn.id, messageDiv.id, false);
+            }
+        };
+
         clearCacheBtn.onclick = handleClearCache;
         saveConfigBtn.onclick = handleSaveConfig;
+        runDiagnosticsBtn.onclick = () => handleRunDiagnostics(false);
+        runKpiRegressionBtn.onclick = handleRunKpiRegression;
+        refreshKpiBaselineBtn.onclick = handleRefreshKpiBaseline;
         loadConfig();
     }
 

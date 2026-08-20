@@ -75,6 +75,7 @@
         let allNhomPt = [];
         let allEquipment = [];
         let hasBuiltIndividualPtOptions = false;
+        let isSubmittingHourLogs = false;
 
         const now = new Date();
         // SỬA ĐỔI 1: Đặt giá trị mặc định là ngày hiện tại
@@ -270,6 +271,7 @@
         };
 
         const handleSubmitHourLog = async () => {
+            if (isSubmittingHourLogs) return;
             const ngayGhiNhan = ngayGhiNhanInput.value;
             const loaiGhiNhan = loaiGhiNhanSelect.value;
             if (!ngayGhiNhan) { showMessage(messageDiv.id, 'Vui lòng chọn Ngày Ghi nhận Chỉ số.', 'error'); return; }
@@ -329,22 +331,31 @@
             if (logData.length === 0) { showMessage(messageDiv.id, 'Không có chỉ số nào được nhập.', 'error'); return; }
 
             const submitBtn = document.getElementById('submitHourLogBtn');
+            isSubmittingHourLogs = true;
             window.setLoadingState(submitBtn.id, messageDiv.id, true, '<i class="fas fa-spinner fa-spin me-2"></i> Đang ghi nhận chỉ số...');
 
             try {
                 const response = await window.googleScriptRunPromise('submitHourLog', logData); // SỬ DỤNG AWAIT
-                
-                window.setLoadingState(submitBtn.id, messageDiv.id, false);
+
                 messageDiv.innerHTML = ''; 
                 showMessage(messageDiv.id, response.message, response.success ? 'success' : 'error');
                 if (response.success) {
                     tableAreaDiv.innerHTML = ''; 
-                    loadPtTable(); 
+                    try {
+                        await loadPtTable();
+                    } catch (refreshError) {
+                        showMessage(messageDiv.id, 'Đã lưu chỉ số nhưng chưa tải lại được danh sách. Vui lòng bấm Tải Phương tiện.', 'warn');
+                    }
                 }
             } catch (e) {
-                window.setLoadingState(submitBtn.id, messageDiv.id, false);
                 messageDiv.innerHTML = ''; 
-                showMessage(messageDiv.id, 'Lỗi khi ghi nhận: ' + e.message, 'error');
+                const errorMessage = typeof window.getErrorMessage === 'function'
+                    ? window.getErrorMessage(e)
+                    : ((e && e.message) || String(e || 'Không xác định'));
+                showMessage(messageDiv.id, 'Lỗi khi ghi nhận: ' + errorMessage, 'error');
+            } finally {
+                isSubmittingHourLogs = false;
+                window.setLoadingState(submitBtn.id, messageDiv.id, false);
             }
         };
 

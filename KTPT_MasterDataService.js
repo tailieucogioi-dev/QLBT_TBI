@@ -12,7 +12,7 @@ function KTPT_migrateBoTriHeader_(sheet) {
   const newIndex = headers.indexOf('Ngay_Ca');
   if (oldIndex !== -1 && newIndex === -1) {
     sheet.getRange(KTPT_HEADER_ROW, oldIndex + 1).setValue('Ngay_Ca');
-    invalidateSheetCaches(SHEET_NAMES.BO_TRI_PT);
+    invalidateSheetCaches_(SHEET_NAMES.BO_TRI_PT);
     return true;
   }
   return false;
@@ -131,13 +131,13 @@ function KTPT_backfillBoTriPlanningMeta_(sheet) {
 
   if (updatedRows) {
     range.setValues(values);
-    invalidateSheetCaches(SHEET_NAMES.BO_TRI_PT);
+    invalidateSheetCaches_(SHEET_NAMES.BO_TRI_PT);
   }
   return { updatedRows: updatedRows, reassignedMaBt: reassignedMaBt };
 }
 
 function KTPT_createSheetIfMissing_(definition) {
-  const ss = getSS();
+  const ss = getSS_();
   let sheet = ss.getSheetByName(definition.sheetName);
   if (!sheet) {
     sheet = ss.insertSheet(definition.sheetName);
@@ -151,7 +151,7 @@ function KTPT_createSheetIfMissing_(definition) {
 
   if (existingHeaders.filter(Boolean).length === 0) {
     sheet.getRange(KTPT_HEADER_ROW, 1, 1, definition.headers.length).setValues([definition.headers]);
-    invalidateSheetCaches(definition.sheetName);
+    invalidateSheetCaches_(definition.sheetName);
     return { sheetName: definition.sheetName, created: true, addedColumns: definition.headers };
   }
 
@@ -164,19 +164,19 @@ function KTPT_createSheetIfMissing_(definition) {
 function KTPT_seedDefaultsIfEmpty_(definitionKey, definition) {
   const defaults = KTPT_getDefaultMasterRows_()[definitionKey] || [];
   if (!defaults.length) return 0;
-  const sheet = getSS().getSheetByName(definition.sheetName);
+  const sheet = getSS_().getSheetByName(definition.sheetName);
   if (!sheet) return 0;
   if (sheet.getLastRow() >= KTPT_DATA_START_ROW) return 0;
   defaults.forEach(function(row) {
-    appendRowToSheet(definition.sheetName, row);
+    appendRowToSheet_(definition.sheetName, row);
   });
   return defaults.length;
 }
 
 function KTPT_migrateTauPlannedTimes_() {
-  const sheet = getSS().getSheetByName(SHEET_NAMES.KH_TAU);
+  const sheet = getSS_().getSheetByName(SHEET_NAMES.KH_TAU);
   if (!sheet || sheet.getLastRow() < KTPT_DATA_START_ROW) return { updatedRows: 0 };
-  const headers = getSheetHeaders(SHEET_NAMES.KH_TAU).map(function(h) { return String(h || '').trim(); });
+  const headers = getSheetHeaders_(SHEET_NAMES.KH_TAU).map(function(h) { return String(h || '').trim(); });
   const indexes = {};
   ['TG_CC', 'TG_RC', 'TG_CC_Du_Kien', 'TG_RC_Du_Kien', 'Thoi_Diem_Xac_Nhan'].forEach(function(name) {
     indexes[name] = headers.indexOf(name);
@@ -199,15 +199,15 @@ function KTPT_migrateTauPlannedTimes_() {
   });
   if (updatedRows) {
     range.setValues(values);
-    invalidateSheetCaches(SHEET_NAMES.KH_TAU);
+    invalidateSheetCaches_(SHEET_NAMES.KH_TAU);
   }
   return { updatedRows: updatedRows };
 }
 
 function KTPT_migrateBoTriConfirmation_() {
-  const sheet = getSS().getSheetByName(SHEET_NAMES.BO_TRI_PT);
+  const sheet = getSS_().getSheetByName(SHEET_NAMES.BO_TRI_PT);
   if (!sheet || sheet.getLastRow() < KTPT_DATA_START_ROW) return { updatedRows: 0 };
-  const headers = getSheetHeaders(SHEET_NAMES.BO_TRI_PT).map(function(h) { return String(h || '').trim(); });
+  const headers = getSheetHeaders_(SHEET_NAMES.BO_TRI_PT).map(function(h) { return String(h || '').trim(); });
   const statusIndex = headers.indexOf('Trang_Thai_Xac_Nhan');
   const timeIndex = headers.indexOf('Thoi_Diem_Xac_Nhan_Thuc_Te');
   if (statusIndex < 0 || timeIndex < 0) return { updatedRows: 0 };
@@ -225,7 +225,7 @@ function KTPT_migrateBoTriConfirmation_() {
   });
   if (updatedRows) {
     range.setValues(values);
-    invalidateSheetCaches(SHEET_NAMES.BO_TRI_PT);
+    invalidateSheetCaches_(SHEET_NAMES.BO_TRI_PT);
   }
   return { updatedRows: updatedRows };
 }
@@ -240,9 +240,9 @@ function KTPT_migrateContainerUnit_() {
   ];
   let updatedRows = 0;
   targets.forEach(function(target) {
-    const sheet = getSS().getSheetByName(target.sheetName);
+    const sheet = getSS_().getSheetByName(target.sheetName);
     if (!sheet || sheet.getLastRow() < KTPT_DATA_START_ROW) return;
-    const headers = getSheetHeaders(target.sheetName).map(function(h) { return String(h || '').trim(); });
+    const headers = getSheetHeaders_(target.sheetName).map(function(h) { return String(h || '').trim(); });
     const goodsIndex = headers.indexOf(target.goodsColumn);
     const unitIndex = headers.indexOf(target.unitColumn);
     if (goodsIndex < 0 || unitIndex < 0) return;
@@ -261,7 +261,7 @@ function KTPT_migrateContainerUnit_() {
     });
     if (changed) {
       range.setValues(values);
-      invalidateSheetCaches(target.sheetName);
+      invalidateSheetCaches_(target.sheetName);
     }
   });
   return { updatedRows: updatedRows };
@@ -279,7 +279,7 @@ function KTPT_setupFoundationSheets() {
     setup.seededRows = seeded;
     result.push(setup);
   });
-  const boTriSheet = getSS().getSheetByName(SHEET_NAMES.BO_TRI_PT);
+  const boTriSheet = getSS_().getSheetByName(SHEET_NAMES.BO_TRI_PT);
   const migration = KTPT_backfillBoTriPlanningMeta_(boTriSheet);
   const tauTimeMigration = KTPT_migrateTauPlannedTimes_();
   const allocationConfirmationMigration = KTPT_migrateBoTriConfirmation_();
@@ -298,11 +298,11 @@ function KTPT_setupFoundationSheets() {
 
 function KTPT_getFoundationStatus() {
   const defs = KTPT_getSheetDefinitions();
-  const ss = getSS();
+  const ss = getSS_();
   return Object.keys(defs).map(function(key) {
     const def = defs[key];
     const sheet = ss.getSheetByName(def.sheetName);
-    const headers = sheet ? getSheetHeaders(def.sheetName).map(function(h) { return String(h || '').trim(); }) : [];
+    const headers = sheet ? getSheetHeaders_(def.sheetName).map(function(h) { return String(h || '').trim(); }) : [];
     const missing = def.headers.filter(function(h) { return headers.indexOf(h) === -1; });
     return {
       key: key,

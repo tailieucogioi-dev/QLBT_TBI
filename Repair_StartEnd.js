@@ -33,26 +33,26 @@ function isRepairRecordOpen_(nk) {
  * Lấy dữ liệu khởi tạo cho form bắt đầu sửa chữa (dropdown PT, HH,...)
  */
 function getInitialStartRepairData() {
-  const allPhuongTien = getCachedSheetData(SHEET_NAMES.DM_PT); // SỬ DỤNG CACHE
+  const userSession = requireAuthenticatedSession_([ROLE_MANAGER, ROLE_OPERATOR]);
+  const allPhuongTien = getCachedSheetData_(SHEET_NAMES.DM_PT); // SỬ DỤNG CACHE
   const phuongTienList = allPhuongTien.map(pt => ({
     maPt: String(pt.Ma_PT).trim(), 
     tenPt: `${String(pt.Ma_PT).trim()} - ${String(pt.Ten_PT).trim()}`,
     nhomPt: String(pt.Nhom_PT).trim() // THÊM NHÓM PT` 
   }));
-  const allHuHong = getCachedSheetData(SHEET_NAMES.DM_HU_HONG); // SỬ DỤNG CACHE
+  const allHuHong = getCachedSheetData_(SHEET_NAMES.DM_HU_HONG); // SỬ DỤNG CACHE
   const huHongList = allHuHong.map(hh => ({ 
     maHh: String(hh.Ma_HH).trim(), 
     tenHh: `${String(hh.Ma_HH).trim()} - ${String(hh.Ten_HH).trim()}`,
     nhomHh: String(hh.Nhom_HH).trim() // THÊM NHÓM HH (nếu cần)
   }));
 
-  const userSession = getCurrentUserSession();
   const userRole = userSession.role;
   const currentUserMaNV = userSession.maNv;
   let assignedPhuongTien = [];
 
   if (userRole === ROLE_OPERATOR) {
-    const pcPtData = getCachedSheetData(SHEET_NAMES.PHAN_CONG_PT);
+    const pcPtData = getCachedSheetData_(SHEET_NAMES.PHAN_CONG_PT);
     const assignedMaPts = new Set();
     for (const pc of pcPtData) {
       if (String(pc.Ma_NV_Ref).trim() == currentUserMaNV) {
@@ -85,14 +85,15 @@ function getInitialStartRepairData() {
  */
 
 function getInitialEndRepairData(tempMaPt = null) {
-  const allHuHong = getCachedSheetData(SHEET_NAMES.DM_HU_HONG); // SỬ DỤNG CACHE
+  const userSession = requireAuthenticatedSession_([ROLE_MANAGER, ROLE_OPERATOR]);
+  const allHuHong = getCachedSheetData_(SHEET_NAMES.DM_HU_HONG); // SỬ DỤNG CACHE
   const huHongList = allHuHong.map(hh => ({ 
     maHh: String(hh.Ma_HH).trim(), 
     tenHh: `${String(hh.Ma_HH).trim()} - ${String(hh.Ten_HH).trim()}`,
     nhomHh: String(hh.Nhom_HH).trim() // THÊM NHÓM HH (nếu cần)
   }));
   
-  const allPhuongTienList = getCachedSheetData(SHEET_NAMES.DM_PT).map(pt => ({ 
+  const allPhuongTienList = getCachedSheetData_(SHEET_NAMES.DM_PT).map(pt => ({
     maPt: String(pt.Ma_PT).trim(), 
     tenPt: String(pt.Ten_PT).trim(),
     nhomPt: String(pt.Nhom_PT).trim() // THÊM NHÓM PT
@@ -103,20 +104,19 @@ function getInitialEndRepairData(tempMaPt = null) {
     phuongTienMap[pt.maPt] = pt.tenPt;
   });
 
-  const userSession = getCurrentUserSession();
   const userRole = userSession.role;
   const currentUserMaNV = userSession.maNv;
 
   Logger.log(`Code.gs: getInitialEndRepairData - User Role: ${userRole}, Current User MaNV: '${currentUserMaNV}'`);
 
-  const allNkScData = getSheetDataOptimized(SHEET_NAMES.NK_SC);
+  const allNkScData = getSheetDataOptimized_(SHEET_NAMES.NK_SC);
   Logger.log(`Code.gs: getInitialEndRepairData - Total NK_SC entries from sheet: ${allNkScData.length}`);
   
    // THÊM: Lấy danh sách PT được phân công cho người điều khiển
   let assignedMaPts = new Set();
   if (userRole === ROLE_OPERATOR) {
     // Đọc PHAN_CONG_PT MỚI NHẤT (không dùng cache)
-    const pcPtData = getSheetDataOptimized(SHEET_NAMES.PHAN_CONG_PT); 
+    const pcPtData = getSheetDataOptimized_(SHEET_NAMES.PHAN_CONG_PT);
     for (const pc of pcPtData) {
       if (String(pc.Ma_NV_Ref).trim() == currentUserMaNV) {
         assignedMaPts.add(String(pc.Ma_PT_Ref).trim());
@@ -173,12 +173,12 @@ function getInitialEndRepairData(tempMaPt = null) {
  */
 
 function getActiveRepairData(tempMaPt = null) {
-  const userSession = getCurrentUserSession();
+  const userSession = requireAuthenticatedSession_([ROLE_MANAGER, ROLE_OPERATOR]);
   const userRole = userSession.role;
   const currentUserMaNV = userSession.maNv;
 
-  const allNkScData = getCachedSheetData(SHEET_NAMES.NK_SC);
-  const allPhuongTienList = getCachedSheetData(SHEET_NAMES.DM_PT);
+  const allNkScData = getCachedSheetData_(SHEET_NAMES.NK_SC);
+  const allPhuongTienList = getCachedSheetData_(SHEET_NAMES.DM_PT);
   const phuongTienMap = {};
   allPhuongTienList.forEach(pt => {
     phuongTienMap[String(pt.Ma_PT).trim()] = String(pt.Ten_PT).trim();
@@ -227,8 +227,19 @@ function getActiveRepairData(tempMaPt = null) {
  */
 
 function submitStartRepair(repairData) {
+  requireAuthenticatedSession_([ROLE_MANAGER, ROLE_OPERATOR]);
+  try {
+    return runSheetWriteTransaction_(function() {
+      return submitStartRepairTransactional_(repairData);
+    });
+  } catch (error) {
+    return { success: false, message: 'Không ghi dữ liệu vì giao dịch bắt đầu sửa chữa bị lỗi: ' + error.message };
+  }
+}
+
+function submitStartRepairTransactional_(repairData) {
   const loaiSC = String(repairData.loaiSC).trim();
-  const userSession = getCurrentUserSession();
+  const userSession = requireAuthenticatedSession_([ROLE_MANAGER, ROLE_OPERATOR]);
   const userRole = userSession.role;
   //const newMaNK = generateMaNK(loaiSC); 
   const maPt = String(repairData.maPt).trim();
@@ -251,7 +262,7 @@ function submitStartRepair(repairData) {
   }
 
   // Lấy trạng thái hiện tại của phương tiện từ DM_PT
-  const dmPtData = getCachedSheetData(SHEET_NAMES.DM_PT); // S? D?NG CACHE
+  const dmPtData = getCachedSheetData_(SHEET_NAMES.DM_PT); // S? D?NG CACHE
   const phuongTien = dmPtData.find(pt => String(pt.Ma_PT).trim() === maPt);
 
   if (!phuongTien) {
@@ -304,17 +315,16 @@ function submitStartRepair(repairData) {
   Logger.log(`Code.gs: Dữ liệu chuẩn bị ghi vào NK_SC: ${JSON.stringify(rowToAdd)}`);
 
   try {
-    appendRowToSheet(SHEET_NAMES.NK_SC, rowToAdd);
+    appendRowToSheet_(SHEET_NAMES.NK_SC, rowToAdd);
     Logger.log(`Code.gs: Started repair ${newMaNK} for PT ${maPt}.`);
   } catch (e) {
         Logger.log(`Code.gs: Lỗi khi ghi nhận bắt đầu sửa chữa: (Ma_NK: ${newMaNK}): ${e.message}`);
-        // Nếu một bản ghi lỗi, vẫn cố gắng ghi các bản ghi khác và trả về lỗi chung
-        return { success: false, message: 'Lỗi khi ghi nhận bắt đầu sửa chữa: ' + e.message };
+        throw e;
       }
   }
     // CẬP NHẬT TRẠNG THÁI TRONG DM_PT (CHỈ CẦN THỰC HIỆN 1 LẦN)
     if (!isPtRepairingStatus_(currentTrangThai)) {
-        const updateDmPtResult = updateRowInSheet(
+        const updateDmPtResult = updateRowInSheet_(
             SHEET_NAMES.DM_PT,
             'Ma_PT',
             maPt,
@@ -326,14 +336,14 @@ function submitStartRepair(repairData) {
         if (updateDmPtResult.success) {
             Logger.log(`Code.gs: Updated DM_PT status for '${maPt}' to 'Đang sửa chữa'. Previous status: '${currentTrangThai}'.`);
         } else {
-            Logger.log(`Code.gs: FAILED to update DM_PT status for '${maPt}'.`);
+            throw new Error(`Không cập nhật được trạng thái phương tiện ${maPt} trong DM_PT.`);
         }
     } else {
         Logger.log(`Code.gs: DM_PT status for '${maPt}' remains ' Đang sửa chữa' (Phiếu bổ sung).`);
     }
      // THÊM CỐT LÕI: GHI AUDIT LOG CHO TẤT CẢ CÁC PHIẾU NK ĐÃ TẠO
      const maNkListString = maNkList.join(', ');
-     logAuditActionToSheet('CREATE', SHEET_NAMES.NK_SC, maNkListString, `Loai_SC: ${loaiSC}, PT: ${maPt}`);
+     logAuditActionToSheet_('CREATE', SHEET_NAMES.NK_SC, maNkListString, `Loai_SC: ${loaiSC}, PT: ${maPt}`);
      return { success: true, message: 'Đã ghi nhận yêu cầu sửa chữa bắt đầu.', maNk: lastNewMaNK, maNkList: maNkList };
   
 }
@@ -345,6 +355,7 @@ function submitStartRepair(repairData) {
  */
 
 function checkEquipmentStatusAndActiveRepair(maPt) {
+    requireAuthenticatedSession_([ROLE_MANAGER, ROLE_OPERATOR]);
     const maPtTrimmed = String(maPt).trim();
     const debugCheck = {
       checkedAt: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm:ss"),
@@ -360,7 +371,7 @@ function checkEquipmentStatusAndActiveRepair(maPt) {
     };
     
     // 1. Lấy trạng thái PT từ DM_PT
-    const dmPtData = getCachedSheetData(SHEET_NAMES.DM_PT);
+    const dmPtData = getCachedSheetData_(SHEET_NAMES.DM_PT);
     const phuongTien = dmPtData.find(pt => String(pt.Ma_PT).trim() === maPtTrimmed);
 
     if (!phuongTien) {
@@ -384,8 +395,8 @@ function checkEquipmentStatusAndActiveRepair(maPt) {
     const nkByPt = typeof getNkIndexByMaPt_ === 'function'
       ? (getNkIndexByMaPt_(true)[maPtTrimmed] || [])
       : (typeof buildNkIndexByMaPt_ === 'function'
-          ? (buildNkIndexByMaPt_(getCachedSheetData(SHEET_NAMES.NK_SC))[maPtTrimmed] || [])
-          : getCachedSheetData(SHEET_NAMES.NK_SC).filter(nk => String(nk.Ma_PT_Ref).trim() === maPtTrimmed));
+          ? (buildNkIndexByMaPt_(getCachedSheetData_(SHEET_NAMES.NK_SC))[maPtTrimmed] || [])
+          : getCachedSheetData_(SHEET_NAMES.NK_SC).filter(nk => String(nk.Ma_PT_Ref).trim() === maPtTrimmed));
     debugCheck.nkTotalForPt = nkByPt.length;
     debugCheck.nkTop3 = nkByPt.slice(0, 3).map(nk => ({
       maNk: String(nk.Ma_NK || '').trim(),
@@ -457,9 +468,10 @@ function checkEquipmentStatusAndActiveRepair(maPt) {
  * @returns {object}
  */
 function debugCheckStartRepairState(maPt) {
+    requireManagerSession_();
   const maPtTrimmed = String(maPt || '').trim();
-  const dmPtData = getSheetDataOptimized(SHEET_NAMES.DM_PT);
-  const nkData = getSheetDataOptimized(SHEET_NAMES.NK_SC);
+  const dmPtData = getSheetDataOptimized_(SHEET_NAMES.DM_PT);
+  const nkData = getSheetDataOptimized_(SHEET_NAMES.NK_SC);
 
   const pt = dmPtData.find(r => String(r.Ma_PT || '').trim() === maPtTrimmed) || null;
   const nkByPt = nkData.filter(r => String(r.Ma_PT_Ref || '').trim() === maPtTrimmed);
@@ -508,6 +520,18 @@ function debugCheckStartRepairState(maPt) {
  */
 
 function submitEndRepair(repairData) {
+  requireAuthenticatedSession_([ROLE_MANAGER, ROLE_OPERATOR]);
+  try {
+    return runSheetWriteTransaction_(function() {
+      return submitEndRepairTransactional_(repairData);
+    });
+  } catch (error) {
+    return { success: false, message: 'Không ghi dữ liệu vì giao dịch kết thúc sửa chữa bị lỗi: ' + error.message };
+  }
+}
+
+function submitEndRepairTransactional_(repairData) {
+  requireAuthenticatedSession_([ROLE_MANAGER, ROLE_OPERATOR]);
   const maNk = String(repairData.maNk).trim();
   const maPt = String(repairData.maPt).trim();
 
@@ -525,7 +549,7 @@ function submitEndRepair(repairData) {
   }
 
   // 1. Lấy Ngày giờ Bắt đầu gốc từ NK_SC
-  const allNkScData = getCachedSheetData(SHEET_NAMES.NK_SC);
+  const allNkScData = getCachedSheetData_(SHEET_NAMES.NK_SC);
   const originalRepair = allNkScData.find(nk => String(nk.Ma_NK).trim() === maNk);
 
   if (!originalRepair || !originalRepair.Ngay_Gio_BD) {
@@ -552,7 +576,7 @@ function submitEndRepair(repairData) {
   Logger.log(`Code.gs: submitEndRepair - Attempting to update Ma_NK: ${maNk} with Ngay_Gio_HT: ${ngayGioHTDate}, Ket_Qua_SC: '${ketQuaSC_Trimmed}'`);
 
   // 2. Ghi nhận Hoàn Thành cho phiếu này
-  const updateResult = updateRowInSheet(
+  const updateResult = updateRowInSheet_(
     SHEET_NAMES.NK_SC,
     'Ma_NK',
     maNk,
@@ -564,7 +588,7 @@ function submitEndRepair(repairData) {
   );
 
   if (updateResult.success) {
-    logAuditActionToSheet('UPDATE', SHEET_NAMES.NK_SC, maNk, `Trang_Thai: Hoàn Thành, PT: ${maPt}`);
+    logAuditActionToSheet_('UPDATE', SHEET_NAMES.NK_SC, maNk, `Trang_Thai: Hoàn Thành, PT: ${maPt}`);
     Logger.log(`Code.gs: submitEndRepair - Successfully ended repair ${maNk}.`);
 
     // =====================================================================
@@ -587,7 +611,7 @@ function submitEndRepair(repairData) {
       Logger.log(`Code.gs: submitEndRepair - Updating Ngay_Gio_BD for ${remainingOpenSameBatch.length} remaining NK(s) of same batch (PT: ${maPt}).`);
       for (const nk of remainingOpenSameBatch) {
         const maNkOther = String(nk.Ma_NK).trim();
-        const bdUpdateResult = updateRowInSheet(
+        const bdUpdateResult = updateRowInSheet_(
           SHEET_NAMES.NK_SC,
           'Ma_NK',
           maNkOther,
@@ -596,7 +620,7 @@ function submitEndRepair(repairData) {
         if (bdUpdateResult.success) {
           Logger.log(`Code.gs: submitEndRepair - Updated Ngay_Gio_BD of NK ${maNkOther} to ${ngayGioHTDate}.`);
         } else {
-          Logger.log(`Code.gs: submitEndRepair - FAILED to update Ngay_Gio_BD of NK ${maNkOther}: ${bdUpdateResult.message}`);
+          throw new Error(`Không cập nhật được thời gian bắt đầu của phiếu ${maNkOther}.`);
         }
       }
     } else {
@@ -612,11 +636,11 @@ function submitEndRepair(repairData) {
       : allNkScData.filter(nk => String(nk.Ma_PT_Ref).trim() === maPt && String(nk.Ma_NK).trim() !== maNk && isRepairRecordOpen_(nk));
 
     if (activeRepairsForThisPt.length === 0) {
-      const dmPtData = getSheetDataOptimized(SHEET_NAMES.DM_PT);
+      const dmPtData = getSheetDataOptimized_(SHEET_NAMES.DM_PT);
       const phuongTien = dmPtData.find(pt => String(pt.Ma_PT).trim() === maPt);
       if (phuongTien) {
         const previousTrangThai = String(phuongTien.Trang_thai_Truoc_SC).trim();
-        const updateDmPtResult = updateRowInSheet(
+        const updateDmPtResult = updateRowInSheet_(
           SHEET_NAMES.DM_PT,
           'Ma_PT',
           maPt,
@@ -628,7 +652,7 @@ function submitEndRepair(repairData) {
         if (updateDmPtResult.success) {
           Logger.log(`Code.gs: Updated DM_PT status for '${maPt}' to '${previousTrangThai || 'Hoạt động'}' (restored from previous).`);
         } else {
-          Logger.log(`Code.gs: FAILED to restore DM_PT status for '${maPt}'.`);
+          throw new Error(`Không khôi phục được trạng thái phương tiện ${maPt} trong DM_PT.`);
         }
       }
     } else {
@@ -658,6 +682,18 @@ function submitEndRepair(repairData) {
  * @returns {object} Kết quả xử lý batch.
  */
 function submitEndRepairBatch(batchData) {
+  requireAuthenticatedSession_([ROLE_MANAGER, ROLE_OPERATOR]);
+  try {
+    return runSheetWriteTransaction_(function() {
+      return submitEndRepairBatchTransactional_(batchData);
+    });
+  } catch (error) {
+    return { success: false, message: 'Không ghi dữ liệu vì giao dịch kết thúc nhiều phiếu bị lỗi: ' + error.message };
+  }
+}
+
+function submitEndRepairBatchTransactional_(batchData) {
+  requireAuthenticatedSession_([ROLE_MANAGER, ROLE_OPERATOR]);
   const maPt = String(batchData.maPt || '').trim();
   if (!maPt) {
     return { success: false, message: 'Lỗi: Thiếu mã phương tiện.' };
@@ -689,7 +725,7 @@ function submitEndRepairBatch(batchData) {
     return { success: false, message: 'Lỗi: Chưa chọn phiếu sửa chữa để kết thúc.' };
   }
 
-  const allNkScData = getCachedSheetData(SHEET_NAMES.NK_SC);
+  const allNkScData = getCachedSheetData_(SHEET_NAMES.NK_SC);
   const validated = [];
   const now = new Date();
 
@@ -838,12 +874,13 @@ function submitEndRepairBatch(batchData) {
     const needsBDUpdate = Math.abs(item.newBD.getTime() - originalBDMs) > 1000; // sai lệch > 1 giây mới cập nhật
 
     if (needsBDUpdate) {
-      updateRowInSheet(SHEET_NAMES.NK_SC, 'Ma_NK', item.maNk, { Ngay_Gio_BD: item.newBD });
+      const bdResult = updateRowInSheet_(SHEET_NAMES.NK_SC, 'Ma_NK', item.maNk, { Ngay_Gio_BD: item.newBD });
+      if (!bdResult.success) throw new Error(`Không cập nhật được thời gian bắt đầu của phiếu ${item.maNk}.`);
       Logger.log(`Code.gs: submitEndRepairBatch - Updated Ngay_Gio_BD of NK ${item.maNk} to ${item.newBD}.`);
     }
 
     // Ghi HT + Hoàn Thành
-    const updateResult = updateRowInSheet(
+    const updateResult = updateRowInSheet_(
       SHEET_NAMES.NK_SC,
       'Ma_NK',
       item.maNk,
@@ -855,7 +892,7 @@ function submitEndRepairBatch(batchData) {
     );
 
     if (updateResult.success) {
-      logAuditActionToSheet('UPDATE', SHEET_NAMES.NK_SC, item.maNk, `Trang_Thai: Hoàn Thành, PT: ${maPt}`);
+      logAuditActionToSheet_('UPDATE', SHEET_NAMES.NK_SC, item.maNk, `Trang_Thai: Hoàn Thành, PT: ${maPt}`);
       done.push(item.maNk);
       lastHT = item.newHT;
     } else {
@@ -864,12 +901,7 @@ function submitEndRepairBatch(batchData) {
   }
 
   if (failed.length > 0) {
-    return {
-      success: false,
-      message: `Đã xử lý ${done.length}/${validated.length} phiếu. Vui lòng kiểm tra lại các phiếu lỗi.`,
-      completedNkList: done,
-      failed: failed
-    };
+    throw new Error(`Không cập nhật được phiếu ${failed[0].maNk}: ${failed[0].message}`);
   }
 
   // =====================================================================
@@ -891,7 +923,7 @@ function submitEndRepairBatch(batchData) {
       Logger.log(`Code.gs: submitEndRepairBatch - Updating Ngay_Gio_BD for ${remainingOpenSameBatch.length} remaining NK(s) (PT: ${maPt}) to ${lastHT}.`);
       for (const nk of remainingOpenSameBatch) {
         const maNkOther = String(nk.Ma_NK).trim();
-        const bdUpdateResult = updateRowInSheet(
+        const bdUpdateResult = updateRowInSheet_(
           SHEET_NAMES.NK_SC,
           'Ma_NK',
           maNkOther,
@@ -900,7 +932,7 @@ function submitEndRepairBatch(batchData) {
         if (bdUpdateResult.success) {
           Logger.log(`Code.gs: submitEndRepairBatch - Updated Ngay_Gio_BD of NK ${maNkOther} to ${lastHT}.`);
         } else {
-          Logger.log(`Code.gs: submitEndRepairBatch - FAILED to update Ngay_Gio_BD of NK ${maNkOther}: ${bdUpdateResult.message}`);
+          throw new Error(`Không cập nhật được thời gian bắt đầu của phiếu ${maNkOther}.`);
         }
       }
     } else {
@@ -917,11 +949,11 @@ function submitEndRepairBatch(batchData) {
     : allNkScData.filter(nk => String(nk.Ma_PT_Ref).trim() === maPt && !done.includes(String(nk.Ma_NK).trim()) && isRepairRecordOpen_(nk));
 
   if (activeRepairsForThisPt.length === 0) {
-    const dmPtData = getSheetDataOptimized(SHEET_NAMES.DM_PT);
+    const dmPtData = getSheetDataOptimized_(SHEET_NAMES.DM_PT);
     const phuongTien = dmPtData.find(pt => String(pt.Ma_PT).trim() === maPt);
     if (phuongTien) {
       const previousTrangThai = String(phuongTien.Trang_thai_Truoc_SC).trim();
-      updateRowInSheet(
+      const dmPtResult = updateRowInSheet_(
         SHEET_NAMES.DM_PT,
         'Ma_PT',
         maPt,
@@ -930,6 +962,7 @@ function submitEndRepairBatch(batchData) {
           Trang_thai_Truoc_SC: ''
         }
       );
+      if (!dmPtResult.success) throw new Error(`Không khôi phục được trạng thái phương tiện ${maPt} trong DM_PT.`);
     }
   }
 
@@ -950,9 +983,10 @@ function submitEndRepairBatch(batchData) {
  */
 
 function getPlannedActiveRepairsForDailyLog() {
+ requireManagerSession_();
  try {
       const PLANNED_REPAIR_TYPES = ["Sửa chữa có kế hoạch", "Kế hoạch từ Chủ động", "Kế hoạch từ Đột xuất"];
-      const allRates = getCachedSheetData(SHEET_NAMES.NK_SC);
+      const allRates = getCachedSheetData_(SHEET_NAMES.NK_SC);
                   
       const loaiScNfcList = PLANNED_REPAIR_TYPES.map(t => t.normalize('NFC'));
       const statusNfc = 'dangsuachua';
@@ -974,7 +1008,7 @@ function getPlannedActiveRepairsForDailyLog() {
             return isTypeMatch && isStatusMatch;
         });
       
-      const ptList = getCachedSheetData(SHEET_NAMES.DM_PT) || [];
+      const ptList = getCachedSheetData_(SHEET_NAMES.DM_PT) || [];
       const phuongTienMap = {};
       ptList.forEach(pt => {
         if (pt && pt.Ma_PT) {
@@ -1054,8 +1088,8 @@ function submitDailyRepairWork(dailyWorkData) {
   };
 
   try {
-    appendRowToSheet(SHEET_NAMES.LS_CV_SC, rowToAdd);
-    logAuditActionToSheet('CREATE', SHEET_NAMES.LS_CV_SC, newMaLS_CV, `Ma_NK_Ref: ${dailyWorkData.maNk}`); // THÊM AUDIT LOG: TẠO
+    appendRowToSheet_(SHEET_NAMES.LS_CV_SC, rowToAdd);
+    logAuditActionToSheet_('CREATE', SHEET_NAMES.LS_CV_SC, newMaLS_CV, `Ma_NK_Ref: ${dailyWorkData.maNk}`); // THÊM AUDIT LOG: TẠO
     Logger.log(`Code.gs: submitDailyRepairWork - Recorded daily work for NK ${dailyWorkData.maNk} on ${dailyWorkData.ngayGhiNhan}.`);
     return { success: true, message: 'Đã ghi nhận công việc hàng ngày.' };
   } catch (e) {
@@ -1079,7 +1113,7 @@ function getDailyRepairWork(maNk) {
    }
    Logger.log(`Code.gs: getDailyRepairWork - Fetching daily work for Ma_NK: '${maNk}'`);
 
-   const lsCvScData = getSheetDataOptimized(SHEET_NAMES.LS_CV_SC) || [];
+   const lsCvScData = getSheetDataOptimized_(SHEET_NAMES.LS_CV_SC) || [];
    const filteredData = lsCvScData.filter(row => {
       const maNkRef = row.Ma_NK_Ref ? String(row.Ma_NK_Ref).trim() : '';
       return maNkRef === String(maNk).trim();
@@ -1119,8 +1153,8 @@ function getRepairsForEditByDateRange(startDateString, endDateString) {
     throw new Error("Bạn không có quyền truy cập dữ liệu này.");
   }
 
-  const allNkScData = getSheetDataOptimized(SHEET_NAMES.NK_SC);
-  const allPhuongTienList = getCachedSheetData(SHEET_NAMES.DM_PT).map(pt => ({ maPt: String(pt.Ma_PT).trim(), tenPt: String(pt.Ten_PT).trim(), nhomPt: String(pt.Nhom_PT).trim() }));
+  const allNkScData = getSheetDataOptimized_(SHEET_NAMES.NK_SC);
+  const allPhuongTienList = getCachedSheetData_(SHEET_NAMES.DM_PT).map(pt => ({ maPt: String(pt.Ma_PT).trim(), tenPt: String(pt.Ten_PT).trim(), nhomPt: String(pt.Nhom_PT).trim() }));
   const phuongTienMap = {};
   allPhuongTienList.forEach(pt => {
     phuongTienMap[pt.maPt] = { tenPt: pt.tenPt, nhomPt: pt.nhomPt };
@@ -1185,7 +1219,7 @@ function getRepairDetailsForEdit(maNk) {
   }
 
   // THAY  ?I C?T L I 1: T m b?n ghi v  s? h ng (row index) tr n T?T C? c c sheet
-  const result = findRecordInMainAndArchives(SHEET_NAMES.NK_SC, 'Ma_NK', maNk);
+  const result = findRecordInMainAndArchives_(SHEET_NAMES.NK_SC, 'Ma_NK', maNk);
   
   if (!result) {
     throw new Error(`Không tìm thấy Nhật ký Sửa chữa với Mã NK: ${maNk}.`);
@@ -1196,14 +1230,14 @@ function getRepairDetailsForEdit(maNk) {
   const targetSheetName = result.sheetName;
 
   // THAY ĐỔI CỐT LÕI 3: Kiểm tra LS_GH (Cần cho Ràng buộc R3) - Tìm xuyên xuốt các năm
-  const allLsGhData = getCombinedDataByRange(SHEET_NAMES.LS_GH, '2024-01-01', Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd"), 'Ngay_Gio_Ghi_Nhan');
+  const allLsGhData = getCombinedDataByRange_(SHEET_NAMES.LS_GH, '2024-01-01', Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd"), 'Ngay_Gio_Ghi_Nhan');
   const hasExtensions = allLsGhData.some(ls => String(ls.Ma_NK_Ref).trim() === String(maNk).trim());
   // THAY ĐỔI CỐT LÕI 4: Lấy dữ liệu Kế hoạch và HD_Truoc_SC
   const ngayKhBdSc = repair.Ngay_KH_BD_SC || '';
   const ngayKhKtScBd = repair.Ngay_KH_KT_SC_BD || '';
   const hdTruocSc = repair.HD_Truoc_SC ? String(repair.HD_Truoc_SC).trim() : '';
 
-  const allPhuongTienList = getCachedSheetData(SHEET_NAMES.DM_PT).map(pt => ({ 
+  const allPhuongTienList = getCachedSheetData_(SHEET_NAMES.DM_PT).map(pt => ({
     maPt: String(pt.Ma_PT).trim(), 
     tenPt: String(pt.Ten_PT).trim(), 
     nhomPt: String(pt.Nhom_PT).trim() 
@@ -1221,7 +1255,7 @@ function getRepairDetailsForEdit(maNk) {
   const nhomPt = nhomPtRaw ? String(nhomPtRaw).trim() : ''; 
     
   // THÊM CỐT LÕI: Lấy dữ liệu cho dropdown Mã HH
-  const allHuHong = getCachedSheetData(SHEET_NAMES.DM_HU_HONG).map(hh => ({ 
+  const allHuHong = getCachedSheetData_(SHEET_NAMES.DM_HU_HONG).map(hh => ({
     maHh: String(hh.Ma_HH).trim(), 
     tenHh: `${String(hh.Ma_HH).trim()} - ${String(hh.Ten_HH).trim()}`,
     nhomHh: String(hh.Nhom_HH).trim()
@@ -1304,7 +1338,7 @@ function updateRepairDetails(maNk, newMoTaHH, newKetQuaSC, newMaHHRef, newNgayGi
     Mo_Ta_HH: String(newMoTaHH).trim()
   };
   /// 1. Lấy dữ liệu gốc để kiểm tra ràng buộc - Tìm xuyên xuốt các sheet
-  const result = findRecordInMainAndArchives(SHEET_NAMES.NK_SC, 'Ma_NK', maNk);
+  const result = findRecordInMainAndArchives_(SHEET_NAMES.NK_SC, 'Ma_NK', maNk);
   if (!result) throw new Error(`Không tìm thấy phiếu gốc với Mã NK: ${maNk}.`);
   
   const originalRepair = result.record;
@@ -1363,7 +1397,7 @@ function updateRepairDetails(maNk, newMoTaHH, newKetQuaSC, newMaHHRef, newNgayGi
   
   // 3. ÁP DỤNG RÀNG BUỘC NGÀY KẾ HOẠCH (R3, R4)
   if (isPlannedRepair) {
-      const allLsGhData = getCombinedDataByRange(SHEET_NAMES.LS_GH, '2024-01-01', Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd"), 'Ngay_Gio_Ghi_Nhan');
+      const allLsGhData = getCombinedDataByRange_(SHEET_NAMES.LS_GH, '2024-01-01', Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd"), 'Ngay_Gio_Ghi_Nhan');
       const hasExtensions = allLsGhData.some(ls => String(ls.Ma_NK_Ref).trim() === String(maNk).trim());
       
       if (newNgayKhBdSc || newNgayKhKtScBd) {
@@ -1404,14 +1438,14 @@ function updateRepairDetails(maNk, newMoTaHH, newKetQuaSC, newMaHHRef, newNgayGi
      updateData.Ma_HH_Ref = String(newMaHHRef).trim();
   }
 
-  const updateResult = updateRowInSheet(
+  const updateResult = updateRowInSheet_(
     targetSheetName,
     'Ma_NK',
     String(maNk).trim(),
     updateData
   );
   if (updateResult.success && (updateData.Trang_Thai === 'Hoàn Thành' || updateData.Trang_Thai === 'Đang Sửa Chữa')) {
-      logAuditActionToSheet('UPDATE', SHEET_NAMES.NK_SC, maNk, `MoTaHH, KetQuaSC, NgayGioBD/HT`);  // THÊM AUDIT LOG: CẬP NHẬT
+      logAuditActionToSheet_('UPDATE', SHEET_NAMES.NK_SC, maNk, `MoTaHH, KetQuaSC, NgayGioBD/HT`);  // THÊM AUDIT LOG: CẬP NHẬT
       Logger.log(`Code.gs: Updated Mo_Ta_HH, Ket_Qua_SC, and Ma_HH_Ref for NK ${maNk}.`);
   } else {
       Logger.log(`Code.gs: Failed to update details for NK ${maNk}: ${updateResult.message}`);
@@ -1425,13 +1459,24 @@ function updateRepairDetails(maNk, newMoTaHH, newKetQuaSC, newMaHHRef, newNgayGi
  * @returns {object} Kết quả thành công/thất bại.
  */
 function deleteRepairRecord(maNk, deleteReason = '') {
+    requireAuthenticatedSession_([ROLE_MANAGER, ROLE_OPERATOR]);
+    try {
+        return runSheetWriteTransaction_(function() {
+            return deleteRepairRecordTransactional_(maNk, deleteReason);
+        });
+    } catch (error) {
+        return { success: false, message: 'Không xóa dữ liệu vì giao dịch xóa phiếu bị lỗi: ' + error.message };
+    }
+}
+
+function deleteRepairRecordTransactional_(maNk, deleteReason = '') {
     const maNkTrimmed = String(maNk).trim();
-    const userSession = getCurrentUserSession();
+    const userSession = requireAuthenticatedSession_([ROLE_MANAGER, ROLE_OPERATOR]);
     const userRole = userSession.role;
     const userMaNv = String(userSession.maNv || '').trim();
     
     // 1. TÌM BẢN GHI TRONG CẢ SHEET CHÍNH VÀ ARCHIVE
-    const result = findRecordInMainAndArchives(SHEET_NAMES.NK_SC, 'Ma_NK', maNk);
+    const result = findRecordInMainAndArchives_(SHEET_NAMES.NK_SC, 'Ma_NK', maNk);
     
     if (!result) {
         return { success: false, message: `Không tìm thấy Nhật ký Sửa chữa: ${maNk}.` };
@@ -1475,24 +1520,26 @@ function deleteRepairRecord(maNk, deleteReason = '') {
         Logger.log(`Code.gs: Xóa phiếu Kế hoạch ${maNk}. Tiến hành xóa ràng buộc...`);
         
         // Xóa LS_GH liên quan
-        const lsGhData = getSheetDataOptimized(SHEET_NAMES.LS_GH);
+        const lsGhData = getSheetDataOptimized_(SHEET_NAMES.LS_GH);
         const lsGhToDelete = lsGhData.filter(ls => String(ls.Ma_NK_Ref).trim() === maNkTrimmed);
         lsGhToDelete.forEach(ls => {
-            deleteRowFromSheet(SHEET_NAMES.LS_GH, 'Ma_LSGH', String(ls.Ma_LSGH).trim());
+            const childDeleteResult = deleteRowFromSheet_(SHEET_NAMES.LS_GH, 'Ma_LSGH', String(ls.Ma_LSGH).trim());
+            if (!childDeleteResult.success) throw new Error(`Không xóa được gia hạn ${String(ls.Ma_LSGH).trim()}.`);
         });
         Logger.log(`Code.gs: Đã xóa ${lsGhToDelete.length} bản ghi LS_GH liên quan.`);
 
         // Xóa LS_CV_SC liên quan
-        const lsCvScData = getSheetDataOptimized(SHEET_NAMES.LS_CV_SC);
+        const lsCvScData = getSheetDataOptimized_(SHEET_NAMES.LS_CV_SC);
         const lsCvScToDelete = lsCvScData.filter(lscv => String(lscv.Ma_NK_Ref).trim() === maNkTrimmed);
         lsCvScToDelete.forEach(lscv => {
-            deleteRowFromSheet(SHEET_NAMES.LS_CV_SC, 'Ma_LS_CV', String(lscv.Ma_LS_CV).trim());
+            const childDeleteResult = deleteRowFromSheet_(SHEET_NAMES.LS_CV_SC, 'Ma_LS_CV', String(lscv.Ma_LS_CV).trim());
+            if (!childDeleteResult.success) throw new Error(`Không xóa được công việc sửa chữa ${String(lscv.Ma_LS_CV).trim()}.`);
         });
         Logger.log(`Code.gs: Đã xóa ${lsCvScToDelete.length} bản ghi LS_CV_SC liên quan.`);
     }
     
     // 3. XÓA BẢN GHI NK_SC CHÍNH (Từ đúng sheet)
-    const deleteResult = deleteRowFromSheet(targetSheetName, 'Ma_NK', maNkTrimmed);
+    const deleteResult = deleteRowFromSheet_(targetSheetName, 'Ma_NK', maNkTrimmed);
     
     if (deleteResult.success) {
         const auditDetails = [
@@ -1502,25 +1549,25 @@ function deleteRepairRecord(maNk, deleteReason = '') {
         if (String(deleteReason || '').trim()) {
             auditDetails.push(`Ly_Do_Xoa: ${String(deleteReason).trim()}`);
         }
-        logAuditActionToSheet('DELETE', SHEET_NAMES.NK_SC, maNkTrimmed, auditDetails.join(', ')); // THÊM AUDIT LOG: XÓA
+        logAuditActionToSheet_('DELETE', SHEET_NAMES.NK_SC, maNkTrimmed, auditDetails.join(', ')); // THÊM AUDIT LOG: XÓA
         Logger.log(`Code.gs: Đã xóa thành công NK: ${maNk} (${loaiSC}).`);
         
         // THAY ĐỔI CỐT LÕI 1: CẬP NHẬT TRẠNG THÁI DM_PT
         if (wasRepairing) {
             const remainingActiveRepairs = typeof getOpenRepairsForPt_ === 'function'
-                ? getOpenRepairsForPt_(maPt, getCachedSheetData(SHEET_NAMES.NK_SC), new Set([maNkTrimmed]))
-                : getCachedSheetData(SHEET_NAMES.NK_SC)
+                ? getOpenRepairsForPt_(maPt, getCachedSheetData_(SHEET_NAMES.NK_SC), new Set([maNkTrimmed]))
+                : getCachedSheetData_(SHEET_NAMES.NK_SC)
                     .filter(nk => String(nk.Ma_PT_Ref).trim() === maPt && String(nk.Ma_NK).trim() !== maNkTrimmed && isRepairRecordOpen_(nk));
 
             if (remainingActiveRepairs.length === 0) {
                 // Không còn phiếu nào đang sửa chữa -> Khôi phục trạng thái
-                const dmPtData = getSheetDataOptimized(SHEET_NAMES.DM_PT);
+                const dmPtData = getSheetDataOptimized_(SHEET_NAMES.DM_PT);
                 const phuongTien = dmPtData.find(pt => String(pt.Ma_PT).trim() === maPt);
                 
                 if (phuongTien) {
                     const previousTrangThai = String(phuongTien.Trang_thai_Truoc_SC).trim();
                     
-                    updateRowInSheet(
+                    const dmPtResult = updateRowInSheet_(
                         SHEET_NAMES.DM_PT,
                         'Ma_PT',
                         maPt,
@@ -1529,6 +1576,7 @@ function deleteRepairRecord(maNk, deleteReason = '') {
                             Trang_thai_Truoc_SC: '' // Xóa trạng thái cũ đã lưu
                         }
                     );
+                    if (!dmPtResult.success) throw new Error(`Không khôi phục được trạng thái phương tiện ${maPt} trong DM_PT.`);
                     Logger.log(`Code.gs: Khôi phục trạng thái DM_PT ${maPt} về '${previousTrangThai || 'Hoạt động'}'.`);
                 }
             } else {
@@ -1539,7 +1587,7 @@ function deleteRepairRecord(maNk, deleteReason = '') {
         return { success: true, message: ` Đã xóa thành công Nhật ký Sửa chữa: ${maNk} (${loaiSC}).` };
     } else {
         Logger.log(`Code.gs: Xóa NK ${maNk} thất bại: ${deleteResult.message}`);
-        return { success: false, message: `Lỗi khi xóa: ${deleteResult.message}` };
+        throw new Error(`Không xóa được phiếu ${maNkTrimmed}: ${deleteResult.message}`);
     }
 }
 // ====================================================================
@@ -1568,7 +1616,7 @@ function getRepairDetailsForQuickEditByMaNk(maNk, maPtExpected) {
     const now = new Date(); // Lấy thời điểm hiện tại
     const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000; // 24 giờ tính bằng milliseconds
 
-    const originalNkScData = getSheetDataOptimized(SHEET_NAMES.NK_SC);
+    const originalNkScData = getSheetDataOptimized_(SHEET_NAMES.NK_SC);
     
     // 1. Tìm phiếu sửa chữa theo Mã NK
     let repair = null;
@@ -1609,7 +1657,7 @@ function getRepairDetailsForQuickEditByMaNk(maNk, maPtExpected) {
         const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
         const nkSheet = ss.getSheetByName(SHEET_NAMES.NK_SC);
         if (nkSheet && nkSheet.getLastRow() >= 4) {
-            const headers = getSheetHeaders(SHEET_NAMES.NK_SC).map(h => String(h).trim());
+            const headers = getSheetHeaders_(SHEET_NAMES.NK_SC).map(h => String(h).trim());
             const rows = nkSheet.getRange(4, 1, nkSheet.getLastRow() - 3, nkSheet.getLastColumn()).getValues();
             const maNkCol = headers.indexOf('Ma_NK');
             if (maNkCol !== -1) {
@@ -1689,7 +1737,7 @@ function getRepairDetailsForQuickEditByMaNk(maNk, maPtExpected) {
     
     // Lấy tên PT
     const maPtTrimmed = String(repair.Ma_PT_Ref).trim();
-    const dmPtData = getCachedSheetData(SHEET_NAMES.DM_PT);
+    const dmPtData = getCachedSheetData_(SHEET_NAMES.DM_PT);
     const phuongTien = dmPtData.find(pt => String(pt.Ma_PT).trim() === maPtTrimmed);
     const tenPt = phuongTien ? String(phuongTien.Ten_PT).trim() : maPtTrimmed;
     const serializeDateForClient = (val) => {
@@ -1720,6 +1768,17 @@ function getRepairDetailsForQuickEditByMaNk(maNk, maPtExpected) {
  */
 
 function submitQuickEdit(updateData) {
+  requireAuthenticatedSession_([ROLE_OPERATOR]);
+  try {
+    return runSheetWriteTransaction_(function() {
+      return submitQuickEditTransactional_(updateData);
+    });
+  } catch (error) {
+    return { success: false, message: 'Không ghi dữ liệu vì giao dịch cập nhật nhanh bị lỗi: ' + error.message };
+  }
+}
+
+function submitQuickEditTransactional_(updateData) {
     const userSession = getCurrentUserSession();
     if (!userSession.isLoggedIn || userSession.role !== ROLE_OPERATOR) {
         throw new Error("Bạn không có quyền thực hiện chức năng này.");
@@ -1734,7 +1793,7 @@ function submitQuickEdit(updateData) {
     // 1. Kiểm tra lại Ràng buộc Thời gian (An toàn Server-side)
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const nkScSheet = ss.getSheetByName(SHEET_NAMES.NK_SC);
-    const headers = getSheetHeaders(SHEET_NAMES.NK_SC);
+    const headers = getSheetHeaders_(SHEET_NAMES.NK_SC);
     const bdColIndex = headers.indexOf('Ngay_Gio_BD') + 1;
     const htColIndex = headers.indexOf('Ngay_Gio_HT') + 1;
     const statusColIndex = headers.indexOf('Trang_Thai') + 1;
@@ -1785,8 +1844,11 @@ function submitQuickEdit(updateData) {
         updateFields.Ket_Qua_SC = '';
     }
 
-    // 3. Cập nhật hàng trong NK_SC (Sử dụng updateRowByNumber vì đã có rowNum)
-    const updateResult = updateRowByNumber(SHEET_NAMES.NK_SC, rowNum, updateFields);
+    // Đối chiếu lại Ma_NK tại đúng dòng trước khi ghi để tránh cập nhật nhầm
+    // nếu sheet đã bị chèn/xóa dòng sau lúc người dùng mở modal.
+    const updateResult = updateRowByNumberChecked_(SHEET_NAMES.NK_SC, rowNum, 'Ma_NK', maNk, updateFields);
+
+    if (!updateResult.success) return updateResult;
 
     if (updateResult.success) {
         Logger.log(`Code.gs: Quick Edit successful for NK ${maNk}. New Status: ${updateFields.Trang_Thai}`);
@@ -1795,18 +1857,18 @@ function submitQuickEdit(updateData) {
         if (isNkCompletedStatus_(updateFields.Trang_Thai)) {
             // Kiểm tra xem PT này còn sửa chữa nào đang "Đang Sửa Chữa" không
             const activeRepairsForThisPt = typeof getOpenRepairsForPt_ === 'function'
-                ? getOpenRepairsForPt_(maPt, getCachedSheetData(SHEET_NAMES.NK_SC), new Set([maNk]))
-                : getCachedSheetData(SHEET_NAMES.NK_SC)
+                ? getOpenRepairsForPt_(maPt, getCachedSheetData_(SHEET_NAMES.NK_SC), new Set([maNk]))
+                : getCachedSheetData_(SHEET_NAMES.NK_SC)
                     .filter(nk => String(nk.Ma_PT_Ref).trim() === maPt && String(nk.Ma_NK).trim() !== maNk && isRepairRecordOpen_(nk));
 
             if (activeRepairsForThisPt.length === 0) {
                 // Không còn sửa chữa nào đang hoạt động -> Khôi phục trạng thái
-                const dmPtData = getSheetDataOptimized(SHEET_NAMES.DM_PT);
+                const dmPtData = getSheetDataOptimized_(SHEET_NAMES.DM_PT);
                 const phuongTien = dmPtData.find(pt => String(pt.Ma_PT).trim() === maPt);
 
                 if (phuongTien) {
                     const previousTrangThai = String(phuongTien.Trang_thai_Truoc_SC).trim();
-                    updateRowInSheet(
+                    const dmPtResult = updateRowInSheet_(
                         SHEET_NAMES.DM_PT,
                         'Ma_PT',
                         maPt,
@@ -1815,6 +1877,7 @@ function submitQuickEdit(updateData) {
                             Trang_thai_Truoc_SC: ''
                         }
                     );
+                    if (!dmPtResult.success) throw new Error(`Không khôi phục được trạng thái phương tiện ${maPt} trong DM_PT.`);
                     Logger.log(`Code.gs: Restored DM_PT status for '${maPt}' to '${previousTrangThai || 'Hoạt động'}'.`);
                 }
             }
@@ -1827,13 +1890,24 @@ function submitQuickEdit(updateData) {
  */
 
 function convertRepairToPlanned(maNkGoc, ngayChuyenDoi, ngayKTMoi, lyDo) {
+    requireManagerSession_();
+    try {
+        return runSheetWriteTransaction_(function() {
+            return convertRepairToPlannedTransactional_(maNkGoc, ngayChuyenDoi, ngayKTMoi, lyDo);
+        });
+    } catch (error) {
+        return { success: false, message: 'Không ghi dữ liệu vì giao dịch chuyển đổi phiếu bị lỗi: ' + error.message };
+    }
+}
+
+function convertRepairToPlannedTransactional_(maNkGoc, ngayChuyenDoi, ngayKTMoi, lyDo) {
     const userSession = getCurrentUserSession();
     if (!userSession.isLoggedIn || userSession.role !== ROLE_MANAGER) {
         throw new Error("Bạn không có quyền thực hiện chức năng này.");
     }
     
     const maNkGocTrimmed = String(maNkGoc).trim();
-    const nkScData = getSheetDataOptimized(SHEET_NAMES.NK_SC);
+    const nkScData = getSheetDataOptimized_(SHEET_NAMES.NK_SC);
     const originalRepair = nkScData.find(nk => String(nk.Ma_NK).trim() === maNkGocTrimmed);
 
     if (!originalRepair) {
@@ -1850,7 +1924,7 @@ function convertRepairToPlanned(maNkGoc, ngayChuyenDoi, ngayKTMoi, lyDo) {
      const ngayChuyenDoiDate = new Date(ngayChuyenDoi);
     
     // 1. Cập nhật Phiếu Gốc (Đóng phiếu gốc tại thời điểm chuyển đổi)
-    const updateOriginalResult = updateRowInSheet(
+    const updateOriginalResult = updateRowInSheet_(
         SHEET_NAMES.NK_SC,
         'Ma_NK',
         maNkGocTrimmed,
@@ -1880,7 +1954,7 @@ function convertRepairToPlanned(maNkGoc, ngayChuyenDoi, ngayKTMoi, lyDo) {
         Ma_NK_Goc_Ref: maNkGocTrimmed // Liên kết với phiếu gốc
     };
     
-    appendRowToSheet(SHEET_NAMES.NK_SC, rowToAdd);
+    appendRowToSheet_(SHEET_NAMES.NK_SC, rowToAdd);
     
     // 3. Cập nhật trạng thái DM_PT (Không cần thiết vì trạng thái vẫn là 'Đang sửa chữa' hoặc 'Hư hỏng')
     
@@ -1920,7 +1994,7 @@ function getConvertibleRepairs() {
     const THRESHOLD_MS = THRESHOLD_HOURS * 36e5;
     const now = new Date().getTime();
     
-    const allNkScData = getCachedSheetData(SHEET_NAMES.NK_SC);
+    const allNkScData = getCachedSheetData_(SHEET_NAMES.NK_SC);
     
     const convertibleRepairs = allNkScData.filter(nk => {
         const loaiSC = String(nk.Loai_SC).trim();
@@ -1959,6 +2033,7 @@ function getConvertibleRepairs() {
 }
 
 function getConvertibleRepairPageData() {
+    requireManagerSession_();
     const threshold = getConversionThreshold();
     const rows = getConvertibleRepairs();
     return {

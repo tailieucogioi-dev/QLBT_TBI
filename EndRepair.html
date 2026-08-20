@@ -488,6 +488,8 @@
     let allPhuongTien = [];
     let groupedRepairsByPt = {};
     let multiCurrentMaPt = '';
+    let isSubmittingSingleRepair = false;
+    let isSubmittingMultipleRepairs = false;
 
     const maNkEndSelect = document.getElementById('maNkEnd');
     const ngayGioHTInput = document.getElementById('ngayGioHT');
@@ -827,6 +829,7 @@
     };
 
     const handleSubmitSingle = async () => {
+      if (isSubmittingSingleRepair) return;
       const maNk = String(maNkEndSelect.value || '').trim();
       if (!maNk) {
         showMessage(endMessageDiv.id, 'Vui lòng chọn Mã Nhật ký sửa chữa.', 'error');
@@ -847,6 +850,7 @@
         return;
       }
 
+      isSubmittingSingleRepair = true;
       window.setLoadingState(submitEndRepairBtn.id, endMessageDiv.id, true, 'Đang ghi nhận hoàn thành...');
       try {
         const response = await window.googleScriptRunPromise('submitEndRepair', {
@@ -855,7 +859,6 @@
           ngayGioHT: ngayGioHT,
           ketQuaSC: ketQuaSC
         });
-        window.setLoadingState(submitEndRepairBtn.id, endMessageDiv.id, false);
         if (response && response.success) {
           showMessage(endMessageDiv.id, response.message || 'Đã ghi nhận hoàn thành.', 'success');
           removeCompletedFromLocal([maNk]);
@@ -863,12 +866,18 @@
           showMessage(endMessageDiv.id, (response && response.message) || 'Không thể ghi nhận hoàn thành.', 'error');
         }
       } catch (error) {
+        const errorMessage = typeof window.getErrorMessage === 'function'
+          ? window.getErrorMessage(error)
+          : ((error && error.message) || String(error || 'Không xác định'));
+        showMessage(endMessageDiv.id, 'Lỗi khi ghi nhận hoàn thành: ' + errorMessage, 'error');
+      } finally {
+        isSubmittingSingleRepair = false;
         window.setLoadingState(submitEndRepairBtn.id, endMessageDiv.id, false);
-        showMessage(endMessageDiv.id, 'Lỗi khi ghi nhận hoàn thành: ' + error.message, 'error');
       }
     };
 
     const handleSubmitMulti = async () => {
+      if (isSubmittingMultipleRepairs) return;
       const rows = isMobileViewport()
         ? Array.from(multiEndMobileList.querySelectorAll('.mobile-modal-card[data-mank]'))
         : Array.from(multiEndTableBody.querySelectorAll('tr[data-mank]'));
@@ -922,14 +931,13 @@
         }
       }
 
+      isSubmittingMultipleRepairs = true;
       window.setLoadingState(multiSubmitBtn.id, endMessageDiv.id, true, 'Đang ghi nhận hoàn thành nhiều mã...');
       try {
         const response = await window.googleScriptRunPromise('submitEndRepairBatch', {
           maPt: multiCurrentMaPt,
           items: items.map(it => ({ maNk: it.maNk, ngayGioHT: it.ngayGioHT, ketQuaSC: it.ketQuaSC }))
         });
-        window.setLoadingState(multiSubmitBtn.id, endMessageDiv.id, false);
-
         const completed = (response && response.completedNkList) ? response.completedNkList : [];
         if (completed.length > 0) {
           removeCompletedFromLocal(completed);
@@ -941,8 +949,13 @@
           showMessage(endMessageDiv.id, (response && response.message) || 'Có lỗi khi xử lý nhiều mã.', 'error');
         }
       } catch (error) {
+        const errorMessage = typeof window.getErrorMessage === 'function'
+          ? window.getErrorMessage(error)
+          : ((error && error.message) || String(error || 'Không xác định'));
+        showMessage(endMessageDiv.id, 'Lỗi khi kết thúc nhiều mã: ' + errorMessage, 'error');
+      } finally {
+        isSubmittingMultipleRepairs = false;
         window.setLoadingState(multiSubmitBtn.id, endMessageDiv.id, false);
-        showMessage(endMessageDiv.id, 'Lỗi khi kết thúc nhiều mã: ' + error.message, 'error');
       }
     };
 

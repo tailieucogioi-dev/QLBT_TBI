@@ -27,17 +27,17 @@ const context = {
     Object.assign(row, update);
     return { success: true };
   },
-  appendRowToSheet: (name, row) => {
+  appendRowToSheet_: (name, row) => {
     if (name === 'Bo_Tri_PT') appendBoTriCount++;
     rows[name] = rows[name] || [];
     rows[name].push(Object.assign({}, row));
   },
-  invalidateSheetCaches: () => {},
+  invalidateSheetCaches_: () => {},
   KTPT_toClientValue_: value => value,
   KTPT_checkAllocationOverlap: () => ({ level: 'ALLOW', conflicts: [] }),
   KTPT_getSheetDefinitions: () => ({ XAC_NHAN_KTPT: { sheetName: 'KTPT_Xac_Nhan_KTPT', headers: [] } }),
   KTPT_createSheetIfMissing_: () => ({}),
-  getSS: () => ({ getSheetByName: name => name === 'KTPT_Xac_Nhan_Thoi_Gian_Tau' ? null : {}, deleteSheet: () => {} }),
+  getSS_: () => ({ getSheetByName: name => name === 'KTPT_Xac_Nhan_Thoi_Gian_Tau' ? null : {}, deleteSheet: () => {} }),
   LockService: { getScriptLock: () => ({ waitLock: () => {}, releaseLock: () => {} }) },
   ScriptApp: { getProjectTriggers: () => [{ getHandlerFunction: () => 'KTPT_scanPendingConfirmations' }, { getHandlerFunction: () => 'KTPT_scanPendingConfirmations' }] },
   KTPT_getAllocationAdjustmentTypes: () => [],

@@ -5,8 +5,9 @@
  * @param {string} pkValue Giá trị khóa chính của bản ghi (Ma_NV cho Login/Logout).
  * @param {string} [details=''] Chi tiết bổ sung.
  */
-function logAuditActionToSheet(action, sheetName, pkValue, details = '') {
-  const lock = LockService.getScriptLock();
+function logAuditActionToSheet_(action, sheetName, pkValue, details = '') {
+  const inWriteTransaction = typeof ACTIVE_SHEET_WRITE_TRANSACTION_ !== 'undefined' && ACTIVE_SHEET_WRITE_TRANSACTION_;
+  const lock = inWriteTransaction ? null : LockService.getScriptLock();
   
   // THAY ĐỔI CỐT LÕI: Xác định người thực hiện mà không gây ra vòng lặp vô tận
   let maNv = 'SYSTEM';
@@ -35,7 +36,7 @@ function logAuditActionToSheet(action, sheetName, pkValue, details = '') {
   }
 
   try {
-    lock.waitLock(30000); 
+    if (lock) lock.waitLock(30000);
 
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const sheet = ss.getSheetByName(SHEET_NAMES.LS_AUDIT_LOG);
@@ -106,13 +107,16 @@ function logAuditActionToSheet(action, sheetName, pkValue, details = '') {
       newRow[colIndex.sheetAnhHuong] = 'SYSTEM'; 
       newRow[colIndex.chiTiet] = `LOGIN: ${role}`;
       
-      sheet.appendRow(newRow);
+      const targetRow = sheet.getLastRow() + 1;
+      sheet.getRange(targetRow, 1, 1, newRow.length).setValues([newRow]);
+      recordTransactionAppend_(sheet, SHEET_NAMES.LS_AUDIT_LOG, targetRow);
       
     } else if (action === 'LOGOUT') {
       // CẬP NHẬT DÒNG ĐANG HOẠT ĐỘNG
       if (activeRowIndex !== -1) {
         const rowRange = sheet.getRange(activeRowIndex, 1, 1, headers.length);
         const rowValues = rowRange.getValues();
+        snapshotTransactionRow_(sheet, SHEET_NAMES.LS_AUDIT_LOG, activeRowIndex, headers.length);
         rowValues[0][colIndex.ngayOut] = new Date();
         rowRange.setValues(rowValues);
         Logger.log(`[DEBUG_AUDIT_LOGOUT] LOGOUT SUCCESS: Updated Row ${activeRowIndex} (Ngay_Gio_OUT).`);
@@ -146,18 +150,19 @@ function logAuditActionToSheet(action, sheetName, pkValue, details = '') {
       // 3. Thực hiện cập nhật
       const rowRange = sheet.getRange(rowNum, 1, 1, headers.length);
       const rowValues = rowRange.getValues();
+      snapshotTransactionRow_(sheet, SHEET_NAMES.LS_AUDIT_LOG, rowNum, headers.length);
       rowValues[0][colIndex.sheetAnhHuong] = newSheetList;
       rowValues[0][colIndex.chiTiet] = newChiTiet;
       rowRange.setValues(rowValues);
     }
     
-    invalidateSheetCaches(SHEET_NAMES.LS_AUDIT_LOG);
-    Logger.log(`AUDIT: [${maNv} - ${role}] - ${action} - Sheet: ${sheetName} - PK: ${PkValue} - Details: ${details}`);
+    invalidateSheetCaches_(SHEET_NAMES.LS_AUDIT_LOG);
+    Logger.log(`AUDIT: [${maNv} - ${role}] - ${action} - Sheet: ${sheetName} - PK: ${pkValue} - Details: ${details}`);
     
   } catch (e) {
     Logger.log(`CRITICAL ERROR: Lỗi khi ghi Audit Log vào Sheet: ${e.message}`);
   } finally {
-    if (lock.hasLock()) {
+    if (lock && lock.hasLock()) {
       lock.releaseLock();
     }
   }

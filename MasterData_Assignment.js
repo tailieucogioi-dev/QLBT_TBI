@@ -1,15 +1,17 @@
 function getAssignmentList() {
+    requireManagerSession_();
   Logger.log("Code.gs: getAssignmentList called.");
-  return getSheetDataOptimized(SHEET_NAMES.PHAN_CONG_PT);
+  return getSheetDataOptimized_(SHEET_NAMES.PHAN_CONG_PT);
 }
 /**
  * Lấy tất cả dữ liệu liên quan đến phân công (nhân viên, phương tiện, phân công hiện tại)
  * để cung cấp cho giao diện quản lý phân công
  */
 function getAssignmentRelatedData() {
+    requireManagerSession_();
   ensureLifecycleColumns_();
   Logger.log("Code.gs: getAssignmentRelatedData called.");
-  const equipmentList = getCachedSheetData(SHEET_NAMES.DM_PT); // SỬ DỤNG CACHE
+  const equipmentList = getCachedSheetData_(SHEET_NAMES.DM_PT); // SỬ DỤNG CACHE
   
   // THÊM: Lấy danh sách nhóm PT duy nhất
   const nhomPtSet = new Set();
@@ -20,19 +22,20 @@ function getAssignmentRelatedData() {
   const nhomPtList = Array.from(nhomPtSet).sort();
   
   return {
-    staffList: getCachedSheetData(SHEET_NAMES.DM_NV), 
-    equipmentList: getCachedSheetData(SHEET_NAMES.DM_PT),
-    activeStaffList: getCachedSheetData(SHEET_NAMES.DM_NV).filter(isStaffAvailable_),
-    assignableEquipmentList: getCachedSheetData(SHEET_NAMES.DM_PT).filter(isEquipmentAssignable_),
-    assignmentList: getCachedSheetData(SHEET_NAMES.PHAN_CONG_PT), // SỬ DỤNG CACHE
+    staffList: getCachedSheetData_(SHEET_NAMES.DM_NV),
+    equipmentList: getCachedSheetData_(SHEET_NAMES.DM_PT),
+    activeStaffList: getCachedSheetData_(SHEET_NAMES.DM_NV).filter(isStaffAvailable_),
+    assignableEquipmentList: getCachedSheetData_(SHEET_NAMES.DM_PT).filter(isEquipmentAssignable_),
+    assignmentList: getCachedSheetData_(SHEET_NAMES.PHAN_CONG_PT), // SỬ DỤNG CACHE
     nhomPtList: getUniqueNhomPtList()
   };
 }
 
 function generateMaPC(maPtRef) {
+    requireManagerSession_();
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   
-  const dmPtData = getCachedSheetData(SHEET_NAMES.DM_PT); // SỬ DỤNG CACHE
+  const dmPtData = getCachedSheetData_(SHEET_NAMES.DM_PT); // SỬ DỤNG CACHE
   const phuongTien = dmPtData.find(pt => String(pt.Ma_PT).trim() === String(maPtRef).trim());
 
   if (!phuongTien) {
@@ -48,7 +51,7 @@ function generateMaPC(maPtRef) {
     throw new Error(`Không tìm thấy tiền tố phân công cho nhóm phương tiện: ${nhomPt}`);
   }
 
-  const pcPtData = getSheetDataOptimized(SHEET_NAMES.PHAN_CONG_PT);
+  const pcPtData = getSheetDataOptimized_(SHEET_NAMES.PHAN_CONG_PT);
 
   let maxSequence = 0;
   for (const pc of pcPtData) {
@@ -69,6 +72,7 @@ function generateMaPC(maPtRef) {
 }
 
 function addAssignment(assignmentData) {
+    requireManagerSession_();
     ensureLifecycleColumns_();
     const maNvRef = assignmentData.Ma_NV_Ref ? String(assignmentData.Ma_NV_Ref).trim() : '';
     const maPtRefs = Array.isArray(assignmentData.Ma_PT_Ref) ? assignmentData.Ma_PT_Ref : [assignmentData.Ma_PT_Ref];
@@ -77,15 +81,15 @@ function addAssignment(assignmentData) {
         return { success: false, message: 'Vui lòng điền đầy đủ Mã NV và Mã PT.' };
     }
 
-    const existingAssignments = getCachedSheetData(SHEET_NAMES.PHAN_CONG_PT);
-    const staff = getCachedSheetData(SHEET_NAMES.DM_NV).find(function(nv) {
+    const existingAssignments = getCachedSheetData_(SHEET_NAMES.PHAN_CONG_PT);
+    const staff = getCachedSheetData_(SHEET_NAMES.DM_NV).find(function(nv) {
         return String(nv.Ma_NV || '').trim() === maNvRef;
     });
     if (!staff || !isStaffAvailable_(staff)) {
         return { success: false, message: 'Không thể phân công cho nhân viên đã nghỉ việc hoặc chuyển công tác.' };
     }
     const equipmentByMaPt = {};
-    getCachedSheetData(SHEET_NAMES.DM_PT).forEach(function(pt) {
+    getCachedSheetData_(SHEET_NAMES.DM_PT).forEach(function(pt) {
         equipmentByMaPt[String(pt.Ma_PT || '').trim()] = pt;
     });
     const rowsToAdd = [];
@@ -129,16 +133,16 @@ function addAssignment(assignmentData) {
     if (rowsToAdd.length > 0) {
         const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
         const sheet = ss.getSheetByName(SHEET_NAMES.PHAN_CONG_PT);
-        const headers = getSheetHeaders(SHEET_NAMES.PHAN_CONG_PT);
+        const headers = getSheetHeaders_(SHEET_NAMES.PHAN_CONG_PT);
         
         rowsToAdd.forEach(rowData => {
-            appendRowToSheet(SHEET_NAMES.PHAN_CONG_PT, rowData);
+            appendRowToSheet_(SHEET_NAMES.PHAN_CONG_PT, rowData);
         });
         // THÊM AUDIT LOG: TẠO
         const maPtList = rowsToAdd.map(r => r.Ma_PT_Ref).join(', ');
-        logAuditActionToSheet('CREATE', SHEET_NAMES.PHAN_CONG_PT, assignmentData.Ma_NV_Ref, `PTs: ${maPtList}`);
+        logAuditActionToSheet_('CREATE', SHEET_NAMES.PHAN_CONG_PT, assignmentData.Ma_NV_Ref, `PTs: ${maPtList}`);
 
-        clearAssignmentCache(); // BUỘC XÓA CACHE SAU KHI GHI
+        clearAssignmentCache_(); // BUỘC XÓA CACHE SAU KHI GHI
         return { success: true, message: `Thêm thành công ${successCount} phân công.` };
     } else if (skippedUnavailable > 0 && skippedUnavailable === maPtRefs.length) {
         return { success: false, message: 'Tất cả PT đã chọn không thể phân công vì đã thanh lý/chuyển đơn vị hoặc không tồn tại.' };
@@ -149,17 +153,18 @@ function addAssignment(assignmentData) {
     }
 }
 function updateAssignment(maPc, updateData) {
+    requireManagerSession_();
     ensureLifecycleColumns_();
     const maPcTrimmed = String(maPc).trim();
     const maNvRef = updateData.Ma_NV_Ref ? String(updateData.Ma_NV_Ref).trim() : '';
     const maPtRef = updateData.Ma_PT_Ref ? String(updateData.Ma_PT_Ref).trim() : '';
-    const staff = getCachedSheetData(SHEET_NAMES.DM_NV).find(function(nv) {
+    const staff = getCachedSheetData_(SHEET_NAMES.DM_NV).find(function(nv) {
         return String(nv.Ma_NV || '').trim() === maNvRef;
     });
     if (!staff || !isStaffAvailable_(staff)) {
         return { success: false, message: 'Không thể phân công cho nhân viên đã nghỉ việc hoặc chuyển công tác.' };
     }
-    const equipment = getCachedSheetData(SHEET_NAMES.DM_PT).find(function(pt) {
+    const equipment = getCachedSheetData_(SHEET_NAMES.DM_PT).find(function(pt) {
         return String(pt.Ma_PT || '').trim() === maPtRef;
     });
     if (!equipment || !isEquipmentAssignable_(equipment)) {
@@ -167,11 +172,11 @@ function updateAssignment(maPc, updateData) {
     }
     if (updateData.Ngay_Phan_Cong) updateData.Ngay_Phan_Cong = new Date(updateData.Ngay_Phan_Cong);
     if (updateData.Ngay_Ket_Thuc_Phan_Cong) updateData.Ngay_Ket_Thuc_Phan_Cong = new Date(updateData.Ngay_Ket_Thuc_Phan_Cong);
-    const result = updateRowInSheet(SHEET_NAMES.PHAN_CONG_PT, 'Ma_PC', maPcTrimmed, updateData);
+    const result = updateRowInSheet_(SHEET_NAMES.PHAN_CONG_PT, 'Ma_PC', maPcTrimmed, updateData);
     
     if (result.success) {
-        logAuditActionToSheet('UPDATE', SHEET_NAMES.PHAN_CONG_PT, maPcTrimmed, `Ngay_KT: ${updateData.Ngay_Ket_Thuc_Phan_Cong || 'N/A'}`);  // THÊM AUDIT LOG: CẬP NHẬT
-        clearAssignmentCache(); // BUỘC XÓA CACHE SAU KHI GHI
+        logAuditActionToSheet_('UPDATE', SHEET_NAMES.PHAN_CONG_PT, maPcTrimmed, `Ngay_KT: ${updateData.Ngay_Ket_Thuc_Phan_Cong || 'N/A'}`);  // THÊM AUDIT LOG: CẬP NHẬT
+        clearAssignmentCache_(); // BUỘC XÓA CACHE SAU KHI GHI
         Logger.log(`Code.gs: Updated assignment '${maPcTrimmed}'.`);
     } else {
         Logger.log(`Code.gs: Failed to update assignment '${maPcTrimmed}': ${result.message}`);
@@ -179,15 +184,16 @@ function updateAssignment(maPc, updateData) {
     return result;
 }
 function deleteAssignment(maPc) {
+    requireManagerSession_();
     const maPcTrimmed = maPc ? String(maPc).trim() : '';
     if (!maPcTrimmed) {
         return { success: false, message: 'Mã Phân công không hợp lệ để xóa.' };
     }
     try {
-        const result = deleteRowFromSheet(SHEET_NAMES.PHAN_CONG_PT, 'Ma_PC', maPcTrimmed);
+        const result = deleteRowFromSheet_(SHEET_NAMES.PHAN_CONG_PT, 'Ma_PC', maPcTrimmed);
         if (result.success) {
-            logAuditActionToSheet('DELETE', SHEET_NAMES.PHAN_CONG_PT, maPcTrimmed); // THÊM AUDIT LOG: XÓA
-            clearAssignmentCache(); // BUỘC XÓA CACHE SAU KHI GHI
+            logAuditActionToSheet_('DELETE', SHEET_NAMES.PHAN_CONG_PT, maPcTrimmed); // THÊM AUDIT LOG: XÓA
+            clearAssignmentCache_(); // BUỘC XÓA CACHE SAU KHI GHI
             Logger.log(`Code.gs: Deleted assignment '${maPcTrimmed}'.`);
         } else {
             Logger.log(`Code.gs: Failed to delete assignment '${maPcTrimmed}': ${result.message}`);

@@ -1,6 +1,7 @@
 function getDamageTypeList() {
+    requireManagerSession_();
   Logger.log("Code.gs: getDamageTypeList called.");
-  const data = getCachedSheetData(SHEET_NAMES.DM_HU_HONG); // SỬ DỤNG CACHE
+  const data = getCachedSheetData_(SHEET_NAMES.DM_HU_HONG); // SỬ DỤNG CACHE
   return data.map(row => ({
       STT: row.STT,
       Ma_HH: String(row.Ma_HH).trim(),
@@ -10,8 +11,9 @@ function getDamageTypeList() {
   }));
 }
 function addDamageType(damageTypeData) {
+    requireManagerSession_();
     const maHh = String(damageTypeData.Ma_HH).trim();
-    const existingDamageType = getCachedSheetData(SHEET_NAMES.DM_HU_HONG).find(hh => String(hh.Ma_HH).trim() === maHh); // SỬ DỤNG CACHE
+    const existingDamageType = getCachedSheetData_(SHEET_NAMES.DM_HU_HONG).find(hh => String(hh.Ma_HH).trim() === maHh); // SỬ DỤNG CACHE
     if (existingDamageType) {
         Logger.log(`Code.gs: Add damage type failed, Ma_HH '${maHh}' already exists.`);
         return { success: false, message: 'Mã Hư hỏng đã tồn tại.' };
@@ -23,8 +25,8 @@ function addDamageType(damageTypeData) {
             Ten_HH: String(damageTypeData.Ten_HH).trim(),
             Mo_Ta_Chi_Tiet: String(damageTypeData.Mo_Ta_Chi_Tiet).trim()
         };
-        appendRowToSheet(SHEET_NAMES.DM_HU_HONG, rowToAdd);
-        logAuditActionToSheet('CREATE', SHEET_NAMES.DM_HU_HONG, maHh, `Ten_HH: ${rowToAdd.Ten_HH}`); // THÊM AUDIT LOG: TẠO
+        appendRowToSheet_(SHEET_NAMES.DM_HU_HONG, rowToAdd);
+        logAuditActionToSheet_('CREATE', SHEET_NAMES.DM_HU_HONG, maHh, `Ten_HH: ${rowToAdd.Ten_HH}`); // THÊM AUDIT LOG: TẠO
         Logger.log(`Code.gs: Added damage type '${maHh}'.`);
         return { success: true, message: 'Thêm hạng mục hư hỏng thành công.' };
     } catch (e) {
@@ -33,15 +35,16 @@ function addDamageType(damageTypeData) {
     }
 }
 function updateDamageType(maHh, updateData) {
+    requireManagerSession_();
     const maHhTrimmed = String(maHh).trim();
     const trimmedUpdateData = {
         Nhom_HH: String(updateData.Nhom_HH).trim(),
         Ten_HH: String(updateData.Ten_HH).trim(),
         Mo_Ta_Chi_Tiet: String(updateData.Mo_Ta_Chi_Tiet).trim()
     };
-    const result = updateRowInSheet(SHEET_NAMES.DM_HU_HONG, 'Ma_HH', maHhTrimmed, trimmedUpdateData);
+    const result = updateRowInSheet_(SHEET_NAMES.DM_HU_HONG, 'Ma_HH', maHhTrimmed, trimmedUpdateData);
     if (result.success) {
-        logAuditActionToSheet('UPDATE', SHEET_NAMES.DM_HU_HONG, maHhTrimmed, `Nhom_HH: ${trimmedUpdateData.Nhom_HH}`); // THÊM AUDIT LOG: CẬP NHẬT
+        logAuditActionToSheet_('UPDATE', SHEET_NAMES.DM_HU_HONG, maHhTrimmed, `Nhom_HH: ${trimmedUpdateData.Nhom_HH}`); // THÊM AUDIT LOG: CẬP NHẬT
         Logger.log(`Code.gs: Updated damage type '${maHhTrimmed}'.`);
     } else {
         Logger.log(`Code.gs: Failed to update damage type '${maHhTrimmed}': ${result.message}`);
@@ -54,9 +57,9 @@ function updateDamageType(maHh, updateData) {
  * @param {string} maHh Giá trị Ma_HH cần kiểm tra.
  * @returns {boolean} True nếu đang được tham chiếu, False nếu không.
  */
-function isDamageTypeReferenced(maHh) {
+function isDamageTypeReferenced_(maHh) {
   const maHhTrimmed = String(maHh).trim();
-  const nkScData = getSheetDataOptimized(SHEET_NAMES.NK_SC);
+  const nkScData = getSheetDataOptimized_(SHEET_NAMES.NK_SC);
   for (const nk of nkScData) {
     if (String(nk.Ma_HH_Ref).trim() === maHhTrimmed) {
       Logger.log(`Code.gs: Ma_HH '${maHhTrimmed}' đang được tham chiếu trong NK_SC (Ma_NK: ${nk.Ma_NK}).`);
@@ -68,15 +71,16 @@ function isDamageTypeReferenced(maHh) {
 }
 
 function deleteDamageType(maHh) {
+    requireManagerSession_();
     const maHhTrimmed = String(maHh).trim();
-    if (isDamageTypeReferenced(maHhTrimmed)) {
+    if (isDamageTypeReferenced_(maHhTrimmed)) {
         Logger.log(`Code.gs: Attempted to delete Ma_HH '${maHhTrimmed}' but it is referenced.`);
         return { success: false, message: 'Không thể xóa hạng mục hư hỏng này vì nó đang được sử dụng trong Nhật ký sửa chữa.' };
     }
     try {
-        const result = deleteRowFromSheet(SHEET_NAMES.DM_HU_HONG, 'Ma_HH', maHhTrimmed);
+        const result = deleteRowFromSheet_(SHEET_NAMES.DM_HU_HONG, 'Ma_HH', maHhTrimmed);
         if (result.success) {
-            logAuditActionToSheet('DELETE', SHEET_NAMES.DM_HU_HONG, maHhTrimmed); // THÊM AUDIT LOG: XÓA
+            logAuditActionToSheet_('DELETE', SHEET_NAMES.DM_HU_HONG, maHhTrimmed); // THÊM AUDIT LOG: XÓA
             Logger.log(`Code.gs: Deleted damage type '${maHhTrimmed}'.`);
         } else Logger.log(`Code.gs: Failed to delete damage type '${maHhTrimmed}': ${result.message}`);
         return result;
@@ -90,8 +94,9 @@ function deleteDamageType(maHh) {
  * @returns {object} Chứa danh sách Nhom_PT, Nhom_HH và Map lọc.
  */
 function getDamageTypeRelatedDataForAdd() {
-    const allPhuongTien = getCachedSheetData(SHEET_NAMES.DM_PT);
-    const allHuHong = getCachedSheetData(SHEET_NAMES.DM_HU_HONG);
+    requireManagerSession_();
+    const allPhuongTien = getCachedSheetData_(SHEET_NAMES.DM_PT);
+    const allHuHong = getCachedSheetData_(SHEET_NAMES.DM_HU_HONG);
     
     // 1. Lấy danh sách Nhom_PT duy nhất
     const nhomPtSet = new Set();
@@ -123,7 +128,8 @@ function getDamageTypeRelatedDataForAdd() {
  * @returns {object} Chứa allHuHong và phuongTienPrefixMap.
  */
 function getDamageTypeFilterData() {
-    const allHuHong = getCachedSheetData(SHEET_NAMES.DM_HU_HONG).map(hh => ({ 
+    requireAuthenticatedSession_([ROLE_MANAGER, ROLE_OPERATOR]);
+    const allHuHong = getCachedSheetData_(SHEET_NAMES.DM_HU_HONG).map(hh => ({
         maHh: String(hh.Ma_HH).trim(), 
         tenHh: `${String(hh.Ma_HH).trim()} - ${String(hh.Ten_HH).trim()}`,
         nhomHh: String(hh.Nhom_HH).trim()

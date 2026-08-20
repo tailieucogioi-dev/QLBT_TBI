@@ -27,7 +27,7 @@ function KTPT_isContainerVessel_(row) {
 }
 
 function KTPT_migrateUnifiedConfirmationQueue_() {
-  const ss = getSS();
+  const ss = getSS_();
   const legacy = ss.getSheetByName(KTPT_LEGACY_VESSEL_QUEUE_SHEET_);
   if (!legacy) return { migratedRows: 0, removedLegacySheet: false };
   const definition = KTPT_getSheetDefinitions().XAC_NHAN_KTPT;
@@ -51,7 +51,7 @@ function KTPT_migrateUnifiedConfirmationQueue_() {
       const maCc = String(valuesRow[maCcIndex] || '').replace(/^'/, '').trim();
       const objectKey = KTPT_confirmationObjectKey_(KTPT_CONFIRMATION_TYPE_.VESSEL_TIME, maCc);
       if (!maCc || existing[objectKey]) return;
-      appendRowToSheet(definition.sheetName, {
+      appendRowToSheet_(definition.sheetName, {
         Loai_Xac_Nhan: KTPT_CONFIRMATION_TYPE_.VESSEL_TIME,
         Ma_Doi_Tuong: objectKey,
         Noi_Dung_Can_Xac_Nhan: missingIndex >= 0 ? valuesRow[missingIndex] : '',
@@ -63,7 +63,7 @@ function KTPT_migrateUnifiedConfirmationQueue_() {
       migratedRows++;
     });
   }
-  invalidateSheetCaches(definition.sheetName);
+  invalidateSheetCaches_(definition.sheetName);
   ss.deleteSheet(legacy);
   return { migratedRows: migratedRows, removedLegacySheet: true };
 }
@@ -96,14 +96,14 @@ function KTPT_upsertConfirmation_(type, objectId, content, now, status) {
     if (!updatedDuplicates) KTPT_updateOperationalRecord(KTPT_CONFIRMATION_QUEUE_SHEET_, 'Ma_Doi_Tuong', objectKey, fields);
   } else {
     fields.Lan_Dau_Phat_Hien = now || new Date();
-    appendRowToSheet(KTPT_CONFIRMATION_QUEUE_SHEET_, fields);
+    appendRowToSheet_(KTPT_CONFIRMATION_QUEUE_SHEET_, fields);
   }
-  invalidateSheetCaches(KTPT_CONFIRMATION_QUEUE_SHEET_);
+  invalidateSheetCaches_(KTPT_CONFIRMATION_QUEUE_SHEET_);
 }
 
 function KTPT_updateAllConfirmationRows_(objectKey, fields) {
   try {
-    const sheet = getSS().getSheetByName(KTPT_CONFIRMATION_QUEUE_SHEET_);
+    const sheet = getSS_().getSheetByName(KTPT_CONFIRMATION_QUEUE_SHEET_);
     if (!sheet || sheet.getLastRow() < KTPT_DATA_START_ROW) return 0;
     const columnCount = Math.max(sheet.getLastColumn(), 1);
     const headers = sheet.getRange(KTPT_HEADER_ROW, 1, 1, columnCount).getValues()[0].map(function(value) {
@@ -342,7 +342,7 @@ function KTPT_markAllocationChainConfirmed_(root, outcome) {
     KTPT_updateOperationalRecord(SHEET_NAMES.BO_TRI_PT, 'Ma_BT', row.Ma_BT, update);
   });
   KTPT_upsertConfirmation_(KTPT_CONFIRMATION_TYPE_.ALLOCATION, root, '', confirmedAt, KTPT_CONFIRMATION_STATUS_.CONFIRMED);
-  invalidateSheetCaches(SHEET_NAMES.BO_TRI_PT);
+  invalidateSheetCaches_(SHEET_NAMES.BO_TRI_PT);
 }
 
 function KTPT_confirmAllocationDispatch(input) {
@@ -362,7 +362,7 @@ function KTPT_confirmAllocationDispatch(input) {
 
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
-  const sheet = getSS().getSheetByName(SHEET_NAMES.BO_TRI_PT);
+  const sheet = getSS_().getSheetByName(SHEET_NAMES.BO_TRI_PT);
   const beforeRows = sheet.getLastRow();
   const beforeCols = sheet.getLastColumn();
   const snapshot = sheet.getRange(1, 1, beforeRows, beforeCols).getValues();
@@ -386,7 +386,7 @@ function KTPT_confirmAllocationDispatch(input) {
         Nhu_Cau_Khai_Thac: event.Nhu_Cau_Khai_Thac,
         Ghi_Chu: event.Ghi_Chu || 'Cap nhat tu hang doi xac nhan sau ca'
       });
-      invalidateSheetCaches(SHEET_NAMES.BO_TRI_PT);
+      invalidateSheetCaches_(SHEET_NAMES.BO_TRI_PT);
     });
     KTPT_markAllocationChainConfirmed_(root, 'CAP_NHAT_DIEU_CHUYEN');
   } catch (error) {
@@ -394,7 +394,7 @@ function KTPT_confirmAllocationDispatch(input) {
     const currentCols = Math.max(sheet.getLastColumn(), beforeCols);
     sheet.getRange(1, 1, currentRows, currentCols).clearContent();
     sheet.getRange(1, 1, beforeRows, beforeCols).setValues(snapshot);
-    invalidateSheetCaches(SHEET_NAMES.BO_TRI_PT);
+    invalidateSheetCaches_(SHEET_NAMES.BO_TRI_PT);
     throw new Error('Khong luu duoc chuoi dieu dong; du lieu cu da duoc khoi phuc. ' + String(error.message || error));
   } finally {
     lock.releaseLock();

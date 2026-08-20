@@ -1,4 +1,6 @@
 const KPI_REGRESSION_LAST_RESULT_KEY = 'KPI_REGRESSION_LAST_RESULT_JSON';
+const KPI_REGRESSION_BASELINE_V2_KEY = 'KPI_REGRESSION_BASELINE_V2_JSON';
+const KPI_REGRESSION_LAST_COMPARE_V2_KEY = 'KPI_REGRESSION_LAST_COMPARE_V2_JSON';
 const REPORT_SUMMARY_BASELINE_KEY = 'REPORT_SUMMARY_BASELINE_V1_JSON';
 const CALC_STATS_BASELINE_KEY = 'CALC_STATS_BASELINE_V1_JSON';
 
@@ -45,8 +47,10 @@ function fingerprintBreakdownData_(data) {
   return hashStringSimple_(stableStringify_(payload));
 }
 
-function fingerprintPerformanceSummaryData_(rows) {
-  var list = Array.isArray(rows) ? rows : [];
+function fingerprintPerformanceSummaryData_(rowsOrResult) {
+  var list = Array.isArray(rowsOrResult)
+    ? rowsOrResult
+    : (rowsOrResult && Array.isArray(rowsOrResult.reportData) ? rowsOrResult.reportData : []);
   var totals = {
     count: list.length,
     totalDxRepairs: 0,
@@ -61,7 +65,7 @@ function fingerprintPerformanceSummaryData_(rows) {
   return hashStringSimple_(stableStringify_(totals));
 }
 
-function runKpiRegressionSuite(iterations, startDateString, endDateString) {
+function runKpiRegressionSuite_(iterations, startDateString, endDateString) {
   var userSession = getCurrentUserSession();
   if (!userSession.isLoggedIn || userSession.role !== ROLE_MANAGER) {
     throw new Error('Bạn cần là Quản lý để chạy regression KPI.');
@@ -117,13 +121,124 @@ function runKpiRegressionSuite(iterations, startDateString, endDateString) {
 }
 
 function getLastKpiRegressionSuiteResult() {
+  requireManagerSession_();
   var raw = PropertiesService.getScriptProperties().getProperty(KPI_REGRESSION_LAST_RESULT_KEY);
   if (!raw) return null;
   try { return JSON.parse(raw); } catch (e) { return null; }
 }
 
+function getPreviousCompletedMonthRange_() {
+  var now = new Date();
+  var firstDayThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  var lastDayPreviousMonth = new Date(firstDayThisMonth.getTime() - 1);
+  var firstDayPreviousMonth = new Date(lastDayPreviousMonth.getFullYear(), lastDayPreviousMonth.getMonth(), 1);
+  var tz = Session.getScriptTimeZone();
+  return {
+    startDate: Utilities.formatDate(firstDayPreviousMonth, tz, 'yyyy-MM-dd'),
+    endDate: Utilities.formatDate(lastDayPreviousMonth, tz, 'yyyy-MM-dd')
+  };
+}
+
+function buildKpiRegressionBaselineSnapshot_(startDate, endDate) {
+  var dashboard = getDashboardData(startDate, endDate);
+  var breakdown = getBreakdownReportData(startDate, endDate, 'ALL', '', false);
+  var performance = generatePerformanceSummary(startDate, endDate, '');
+  var performanceRows = performance && Array.isArray(performance.reportData) ? performance.reportData : [];
+  return {
+    fingerprints: {
+      dashboard: fingerprintDashboardData_(dashboard),
+      breakdown: fingerprintBreakdownData_(breakdown),
+      performance: fingerprintPerformanceSummaryData_(performance)
+    },
+    summary: {
+      dashboardTotalPt: Number(dashboard && dashboard.statusSummary && dashboard.statusSummary.total || 0),
+      breakdownTotalSc: Number(breakdown && breakdown.summary && breakdown.summary.totalSC || 0),
+      performanceRowCount: performanceRows.length
+    }
+  };
+}
+
+function captureKpiRegressionBaseline_(userSession, range) {
+  var selectedRange = range || getPreviousCompletedMonthRange_();
+  var snapshot = buildKpiRegressionBaselineSnapshot_(selectedRange.startDate, selectedRange.endDate);
+  var payload = {
+    capturedAt: new Date().toISOString(),
+    role: userSession.role,
+    maNv: userSession.maNv,
+    range: selectedRange,
+    fingerprints: snapshot.fingerprints,
+    summary: snapshot.summary
+  };
+  var properties = PropertiesService.getScriptProperties();
+  properties.setProperty(KPI_REGRESSION_BASELINE_V2_KEY, JSON.stringify(payload));
+  properties.deleteProperty(KPI_REGRESSION_LAST_COMPARE_V2_KEY);
+  return {
+    mode: 'BASELINE_CREATED',
+    passed: null,
+    capturedAt: payload.capturedAt,
+    range: payload.range,
+    summary: payload.summary,
+    message: 'Đã tạo mốc KPI cho kỳ đã kết thúc gần nhất.'
+  };
+}
+
+function compareKpiRegressionBaseline_(userSession, baseline) {
+  var current = buildKpiRegressionBaselineSnapshot_(baseline.range.startDate, baseline.range.endDate);
+  var definitions = [
+    { key: 'dashboard', label: 'Dashboard' },
+    { key: 'breakdown', label: 'Báo cáo thời gian sửa chữa' },
+    { key: 'performance', label: 'Báo cáo hiệu suất phương tiện' }
+  ];
+  var checks = definitions.map(function(definition) {
+    return {
+      key: definition.key,
+      label: definition.label,
+      passed: String((baseline.fingerprints || {})[definition.key] || '') === String(current.fingerprints[definition.key] || '')
+    };
+  });
+  var changedSections = checks.filter(function(item) { return !item.passed; }).map(function(item) { return item.label; });
+  var result = {
+    mode: 'COMPARED',
+    checkedAt: new Date().toISOString(),
+    baselineCapturedAt: baseline.capturedAt || null,
+    role: userSession.role,
+    maNv: userSession.maNv,
+    range: baseline.range,
+    passed: changedSections.length === 0,
+    changedSections: changedSections,
+    checks: checks,
+    baselineSummary: baseline.summary || null,
+    currentSummary: current.summary
+  };
+  PropertiesService.getScriptProperties().setProperty(KPI_REGRESSION_LAST_COMPARE_V2_KEY, JSON.stringify(result));
+  return result;
+}
+
+function runKpiRegressionBaselineCheck() {
+  var userSession = requireManagerSession_();
+  var properties = PropertiesService.getScriptProperties();
+  var raw = properties.getProperty(KPI_REGRESSION_BASELINE_V2_KEY);
+  if (!raw) return captureKpiRegressionBaseline_(userSession);
+  var baseline;
+  try {
+    baseline = JSON.parse(raw);
+  } catch (e) {
+    throw new Error('Mốc KPI đã lưu không hợp lệ. Hãy tạo lại mốc KPI.');
+  }
+  if (!baseline || !baseline.range || !baseline.range.startDate || !baseline.range.endDate || !baseline.fingerprints) {
+    throw new Error('Mốc KPI chưa đủ thông tin. Hãy tạo lại mốc KPI.');
+  }
+  return compareKpiRegressionBaseline_(userSession, baseline);
+}
+
+function refreshKpiRegressionBaseline() {
+  var userSession = requireManagerSession_();
+  return captureKpiRegressionBaseline_(userSession);
+}
+
 function runQuickRegressionToday() {
-  return runKpiRegressionSuite(3);
+  requireManagerSession_();
+  return runKpiRegressionSuite_(3);
 }
 
 function defaultReportRanges_() {
@@ -200,7 +315,7 @@ function buildSummaryOnlyMatrix_(ranges) {
   });
 }
 
-function captureReportSummaryBaselineMuc3() {
+function captureReportSummaryBaselineMuc3_() {
   var userSession = getCurrentUserSession();
   if (!userSession.isLoggedIn || userSession.role !== ROLE_MANAGER) {
     throw new Error('Bạn cần là Quản lý để chụp baseline đối chiếu báo cáo.');
@@ -218,14 +333,14 @@ function captureReportSummaryBaselineMuc3() {
   return payload;
 }
 
-function compareReportSummaryAfterMuc3() {
+function compareReportSummaryAfterMuc3_() {
   var userSession = getCurrentUserSession();
   if (!userSession.isLoggedIn || userSession.role !== ROLE_MANAGER) {
     throw new Error('Bạn cần là Quản lý để so sánh trước/sau báo cáo.');
   }
   var raw = PropertiesService.getScriptProperties().getProperty(REPORT_SUMMARY_BASELINE_KEY);
   if (!raw) {
-    throw new Error('Chưa có baseline. Hãy chạy captureReportSummaryBaselineMuc3() trước.');
+    throw new Error('Chưa có baseline. Hãy chạy captureReportSummaryBaselineMuc3_() trước.');
   }
   var baseline = JSON.parse(raw);
   var currentMatrix = buildSummaryOnlyMatrix_(baseline.ranges || defaultReportRanges_());
@@ -267,16 +382,16 @@ function runCalculateStatisticsCompat_(startDate, endDate, allNkScData, allLsGhD
   }
   // Tương thích cả chữ ký cũ (6 tham số) và chữ ký mới (4 tham số).
   if (calculateStatistics.length >= 6) {
-    return calculateStatistics(startDate, endDate, allNkScData, allLsGhData, dmHhData, filteredPhuongTien);
+    return calculateStatistics_(startDate, endDate, allNkScData, allLsGhData, dmHhData, filteredPhuongTien);
   }
-  return calculateStatistics(startDate, endDate, allNkScData, filteredPhuongTien);
+  return calculateStatistics_(startDate, endDate, allNkScData, filteredPhuongTien);
 }
 
 function buildCalcStatsSnapshot_(startDate, endDate) {
-  var allNkScData = getCombinedDataByRange(SHEET_NAMES.NK_SC, startDate, endDate, 'Ngay_Gio_BD');
-  var allLsGhData = getCombinedDataByRange(SHEET_NAMES.LS_GH, startDate, endDate, 'Ngay_Gio_Ghi_Nhan');
-  var dmHhData = getCachedSheetData(SHEET_NAMES.DM_HU_HONG);
-  var allPhuongTien = getCachedSheetData(SHEET_NAMES.DM_PT);
+  var allNkScData = getCombinedDataByRange_(SHEET_NAMES.NK_SC, startDate, endDate, 'Ngay_Gio_BD');
+  var allLsGhData = getCombinedDataByRange_(SHEET_NAMES.LS_GH, startDate, endDate, 'Ngay_Gio_Ghi_Nhan');
+  var dmHhData = getCachedSheetData_(SHEET_NAMES.DM_HU_HONG);
+  var allPhuongTien = getCachedSheetData_(SHEET_NAMES.DM_PT);
   var stats = runCalculateStatisticsCompat_(startDate, endDate, allNkScData, allLsGhData, dmHhData, allPhuongTien) || {};
   var breakdownChartData = Array.isArray(stats.breakdownChartData) ? stats.breakdownChartData : [];
   var topRows = breakdownChartData.slice(1, 6);
@@ -293,7 +408,7 @@ function buildCalcStatsSnapshot_(startDate, endDate) {
   };
 }
 
-function captureCalculateStatisticsBaselineMuc4() {
+function captureCalculateStatisticsBaselineMuc4_() {
   var userSession = getCurrentUserSession();
   if (!userSession.isLoggedIn || userSession.role !== ROLE_MANAGER) {
     throw new Error('Bạn cần là Quản lý để chụp baseline kiểm thử mục 4.');
@@ -314,14 +429,14 @@ function captureCalculateStatisticsBaselineMuc4() {
   return payload;
 }
 
-function compareCalculateStatisticsAfterMuc4() {
+function compareCalculateStatisticsAfterMuc4_() {
   var userSession = getCurrentUserSession();
   if (!userSession.isLoggedIn || userSession.role !== ROLE_MANAGER) {
     throw new Error('Bạn cần là Quản lý để so sánh kiểm thử mục 4.');
   }
   var raw = PropertiesService.getScriptProperties().getProperty(CALC_STATS_BASELINE_KEY);
   if (!raw) {
-    throw new Error('Chưa có baseline mục 4. Hãy chạy captureCalculateStatisticsBaselineMuc4() trước.');
+    throw new Error('Chưa có baseline mục 4. Hãy chạy captureCalculateStatisticsBaselineMuc4_() trước.');
   }
   var baseline = JSON.parse(raw);
   var ranges = baseline.ranges || defaultReportRanges_();

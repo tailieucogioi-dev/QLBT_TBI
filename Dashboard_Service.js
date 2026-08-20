@@ -12,7 +12,7 @@ function getActiveVesselsForDashboard_(nowValue) {
     const rangeEnd = new Date(now.getTime() + 24 * 60 * 60 * 1000);
     const rows = typeof KTPT_reportReadRows_ === 'function'
         ? KTPT_reportReadRows_(SHEET_NAMES.KH_TAU, rangeStart, rangeEnd, 'Ma_CC')
-        : getCachedSheetData(SHEET_NAMES.KH_TAU);
+        : getCachedSheetData_(SHEET_NAMES.KH_TAU);
     const nowMs = now.getTime();
     const timeZone = Session.getScriptTimeZone();
     const formatDateTime = value => {
@@ -54,13 +54,9 @@ function getActiveVesselsForDashboard_(nowValue) {
  * @returns {object} Dữ liệu Dashboard tổng hợp.
  */
 function getDashboardData(startDateString, endDateString) {
-    const userSession = getCurrentUserSession();
+    const userSession = requireManagerSession_();
     const userMaNV = userSession.maNv;
     const userRole = userSession.role;
-    
-    if (!userSession.isLoggedIn) {
-        throw new Error("Bạn cần đăng nhập để truy cập Dashboard.");
-    }
     
     // THÊM: Kiểm tra Service Cache cho Dashboard (Lưu ngắn hạn để tăng tốc đăng nhập)
     const cache = CacheService.getScriptCache();
@@ -87,12 +83,12 @@ function getDashboardData(startDateString, endDateString) {
     const nowLog = new Date();
     safeLog(`Code.gs: getDashboardData [${nowLog.toISOString()}] - Input: ${startDateString} to ${endDateString}`);
     // 1. Đọc tất cả dữ liệu cần thiết CHỈ MỘT LẦN (Sử dụng EXEC_DATA_CACHE của getCombinedDataByRange)
-    const allNkScData = getCombinedDataByRange(SHEET_NAMES.NK_SC, startDateString, endDateString, 'Ngay_Gio_BD');
-    const allNkScCurrentData = getCachedSheetData(SHEET_NAMES.NK_SC);
-    const allLsGhCurrentData = getCachedSheetData(SHEET_NAMES.LS_GH);
-    const allPhuongTien = getCachedSheetData(SHEET_NAMES.DM_PT); 
-    const dmNvData = getCachedSheetData(SHEET_NAMES.DM_NV); 
-    const pcPtData = getCachedSheetData(SHEET_NAMES.PHAN_CONG_PT); // ĐÃ SỬ DỤNG CACHE
+    const allNkScData = getCombinedDataByRange_(SHEET_NAMES.NK_SC, startDateString, endDateString, 'Ngay_Gio_BD');
+    const allNkScCurrentData = getCachedSheetData_(SHEET_NAMES.NK_SC);
+    const allLsGhCurrentData = getCachedSheetData_(SHEET_NAMES.LS_GH);
+    const allPhuongTien = getCachedSheetData_(SHEET_NAMES.DM_PT);
+    const dmNvData = getCachedSheetData_(SHEET_NAMES.DM_NV);
+    const pcPtData = getCachedSheetData_(SHEET_NAMES.PHAN_CONG_PT); // ĐÃ SỬ DỤNG CACHE
 
     let filteredPhuongTien = allPhuongTien;
     if (userRole === ROLE_OPERATOR) {
@@ -108,10 +104,10 @@ function getDashboardData(startDateString, endDateString) {
     const dashboardOpenRepairMap = typeof buildOpenRepairMapByMaPt_ === 'function'
         ? buildOpenRepairMapByMaPt_(allNkScCurrentData)
         : {};
-    const statusReport = calculateEquipmentStatus(filteredPhuongTien, allNkScCurrentData, dmNvData, dashboardOpenRepairMap);
+    const statusReport = calculateEquipmentStatus_(filteredPhuongTien, allNkScCurrentData, dmNvData, dashboardOpenRepairMap);
 
     // 3. Tính toán Thống kê (30 ngày gần nhất)
-    const stats = calculateStatistics(startDateString, endDateString, allNkScData, filteredPhuongTien);
+    const stats = calculateStatistics_(startDateString, endDateString, allNkScData, filteredPhuongTien);
     const activeVessels = getActiveVesselsForDashboard_(new Date());
     
     // ====================================================================
@@ -267,12 +263,11 @@ function getDashboardData(startDateString, endDateString) {
  * Giúp giảm tải dữ liệu ban đầu cho Dashboard.
  */
 function getBreakdownDetails(maPt, startDate, endDate) {
-    const userSession = getCurrentUserSession();
-    if (!userSession.isLoggedIn) throw new Error("Phiên làm việc hết hạn.");
+    requireManagerSession_();
     
     // Tận dụng getCombinedDataByRange đã có cache
-    const allNkScData = getCombinedDataByRange(SHEET_NAMES.NK_SC, startDate, endDate, 'Ngay_Gio_BD');
-    const allLsGhData = getCombinedDataByRange(SHEET_NAMES.LS_GH, startDate, endDate, 'Ngay_Ghi_Nhan');
+    const allNkScData = getCombinedDataByRange_(SHEET_NAMES.NK_SC, startDate, endDate, 'Ngay_Gio_BD');
+    const allLsGhData = getCombinedDataByRange_(SHEET_NAMES.LS_GH, startDate, endDate, 'Ngay_Ghi_Nhan');
     
     const reportData = getBreakdownReportData(startDate, endDate, 'INDIVIDUAL', maPt, false, { nkScData: allNkScData, lsGhData: allLsGhData });
     
@@ -291,7 +286,7 @@ function getBreakdownDetails(maPt, startDate, endDate) {
  * @param {Array<object>} dmNvData Dữ liệu DM_NV.
  * @returns {object} Dữ liệu báo cáo trạng thái.
  */
-function calculateEquipmentStatus(phuongTienList, allNkScData, dmNvData, precomputedOpenRepairMap) {
+function calculateEquipmentStatus_(phuongTienList, allNkScData, dmNvData, precomputedOpenRepairMap) {
     const reportData = {
         summary: {
             total: phuongTienList.length,
@@ -388,7 +383,7 @@ function calculateEquipmentStatus(phuongTienList, allNkScData, dmNvData, precomp
  * @param {Array<object>} filteredPhuongTien Danh sách PT đã được lọc.
  * @returns {object} Dữ liệu thống kê.
  */
-function calculateStatistics(startDateString, endDateString, allNkScData, filteredPhuongTien) {
+function calculateStatistics_(startDateString, endDateString, allNkScData, filteredPhuongTien) {
     const startDate = parseDateSafe(startDateString);
     const endDate = parseDateSafe(endDateString);
     endDate.setHours(23, 59, 59, 999); 
