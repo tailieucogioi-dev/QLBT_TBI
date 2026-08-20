@@ -1,5 +1,8 @@
 tests/**
+skills/**
+tmp/**
 *.md
 *.docx
 *.xlsx
+outputs/**
 .git/**

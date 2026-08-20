@@ -13,6 +13,27 @@ function KTPT_getAllocationAdjustmentReasons() {
   ];
 }
 
+function KTPT_getAllocationAdjustmentTypes() {
+  return [
+    { value: KTPT_LOAI_DIEU_CHINH.RUT_PT, text: 'Rut bot phuong tien' },
+    { value: KTPT_LOAI_DIEU_CHINH.BO_SUNG_PT, text: 'Bo sung phuong tien' },
+    { value: KTPT_LOAI_DIEU_CHINH.THAY_THE_PT, text: 'Thay the phuong tien' },
+    { value: KTPT_LOAI_DIEU_CHINH.CHUYEN_PT, text: 'Chuyen phuong tien sang ke hoach khac' },
+    { value: KTPT_LOAI_DIEU_CHINH.DIEU_CHINH_NHU_CAU, text: 'Dieu chinh nhu cau' }
+  ];
+}
+
+function KTPT_inferAllocationAdjustmentType_(input, reason) {
+  const requested = String((input || {}).Loai_Dieu_Chinh || '').trim().toUpperCase();
+  if (reason === 'HU_HONG_THAY_THE') return KTPT_LOAI_DIEU_CHINH.THAY_THE_PT;
+  if (reason === 'HET_NHU_CAU') return KTPT_LOAI_DIEU_CHINH.RUT_PT;
+  if (reason === 'DIEU_CHUYEN_HO_TRO') return KTPT_LOAI_DIEU_CHINH.CHUYEN_PT;
+  if (reason === 'BO_SUNG_DAP_UNG_NHU_CAU') return KTPT_LOAI_DIEU_CHINH.BO_SUNG_PT;
+  if (reason === 'DIEU_CHINH_NHU_CAU') return KTPT_LOAI_DIEU_CHINH.DIEU_CHINH_NHU_CAU;
+  if (KTPT_getAllocationAdjustmentTypes().some(function(item) { return item.value === requested; })) return requested;
+  return KTPT_LOAI_DIEU_CHINH.DIEU_CHINH_NHU_CAU;
+}
+
 function KTPT_getBoTriByMaBt_(maBt) {
   const key = String(maBt || '').replace(/^'/, '').trim();
   if (!key) return null;
@@ -59,7 +80,9 @@ function KTPT_updateBoTriPlan(payload) {
     Ma_BT: maBt,
     Ma_CC: original.Ma_CC || '',
     Loai_Bo_Tri: original.Loai_Bo_Tri,
-    Trang_Thai_Dong: original.Trang_Thai_Dong || KTPT_TRANG_THAI_DONG.HIEU_LUC
+    Trang_Thai_Dong: original.Trang_Thai_Dong || KTPT_TRANG_THAI_DONG.HIEU_LUC,
+    Trang_Thai_Xac_Nhan: 'CHO_XAC_NHAN',
+    Thoi_Diem_Xac_Nhan_Thuc_Te: ''
   }), tau);
   const overlap = KTPT_checkAllocationOverlap(built);
   if (overlap.level === KTPT_KIEM_TRA_TRUNG.STRICT && overlap.conflicts.length) {
@@ -94,6 +117,13 @@ function KTPT_adjustAllocation(payload) {
   const adjustAt = KTPT_parseRequiredDate_(input.Thoi_Diem_Dieu_Chinh, 'Thoi diem dieu chinh');
   const oldStart = KTPT_parseRequiredDate_(original.TG_BD, 'TGBD cu');
   const oldEnd = KTPT_parseRequiredDate_(original.TG_KT, 'TGKT cu');
+  const originalEndValue = original.TG_KT;
+  const originalStatusValue = original.Trang_Thai_Dong || KTPT_TRANG_THAI_DONG.HIEU_LUC;
+  const originalConfirmStatusValue = original.Trang_Thai_Xac_Nhan || '';
+  const originalConfirmTimeValue = original.Thoi_Diem_Xac_Nhan_Thuc_Te || '';
+  if (new Date().getTime() < oldStart.getTime()) {
+    throw new Error('Ke hoach chua bat dau. Hay dung chuc nang Sua bo tri phuong tien.');
+  }
   if (adjustAt.getTime() <= oldStart.getTime() || adjustAt.getTime() >= oldEnd.getTime()) {
     throw new Error('Thoi diem dieu chinh phai nam trong khoang hieu luc cua dong cu.');
   }
@@ -101,10 +131,19 @@ function KTPT_adjustAllocation(payload) {
   if (!KTPT_getAllocationAdjustmentReasons().some(function(x) { return x.value === reason; })) {
     throw new Error('Vui long chon ly do dieu chinh hop le.');
   }
+  const adjustmentType = KTPT_inferAllocationAdjustmentType_(input, reason);
 
   const oldCodes = KTPT_parseMaPtList(original.Ma_PT);
   const removeSet = new Set(KTPT_parseMaPtList(input.PT_Rut).map(function(x) { return x.toUpperCase(); }));
   const addCodes = KTPT_parseMaPtList(input.PT_Bo_Sung);
+  const missingRemove = Array.from(removeSet).filter(function(code) { return !oldCodes.some(function(oldCode) { return oldCode.toUpperCase() === code; }); });
+  if (missingRemove.length) throw new Error('PT rut khong co trong dong hien tai: ' + missingRemove.join(', ') + '.');
+  if ((adjustmentType === KTPT_LOAI_DIEU_CHINH.RUT_PT || adjustmentType === KTPT_LOAI_DIEU_CHINH.THAY_THE_PT || adjustmentType === KTPT_LOAI_DIEU_CHINH.CHUYEN_PT) && !removeSet.size) {
+    throw new Error('Vui long nhap it nhat mot PT rut cho loai dieu chinh da chon.');
+  }
+  if ((adjustmentType === KTPT_LOAI_DIEU_CHINH.BO_SUNG_PT || adjustmentType === KTPT_LOAI_DIEU_CHINH.THAY_THE_PT) && !addCodes.length) {
+    throw new Error('Vui long nhap it nhat mot PT bo sung cho loai dieu chinh da chon.');
+  }
   const nextCodes = [];
   oldCodes.forEach(function(code) { if (!removeSet.has(code.toUpperCase())) nextCodes.push(code); });
   addCodes.forEach(function(code) {
@@ -121,16 +160,23 @@ function KTPT_adjustAllocation(payload) {
     Nhu_Cau_Khai_Thac: input.Nhu_Cau_Khai_Thac === '' || input.Nhu_Cau_Khai_Thac === undefined
       ? original.Nhu_Cau_Khai_Thac : input.Nhu_Cau_Khai_Thac,
     Loai_Dong: KTPT_LOAI_DONG.DIEU_CHINH,
+    Loai_Dieu_Chinh: adjustmentType,
     Ma_BT_Goc: rootMaBt,
     Thoi_Diem_Dieu_Chinh: adjustAt,
     Ly_Do_Dieu_Chinh: reason,
     Ma_BT_Lien_Quan: '',
     Trang_Thai_Dong: KTPT_TRANG_THAI_DONG.HIEU_LUC,
+    Trang_Thai_Xac_Nhan: 'CHO_XAC_NHAN',
+    Thoi_Diem_Xac_Nhan_Thuc_Te: '',
     Ghi_Chu: String(input.Ghi_Chu || original.Ghi_Chu || '').trim()
   });
   const nextRow = KTPT_buildBoTriPtRow_(newDraft, tau);
   let relatedRow = null;
   let targetOriginal = null;
+  let targetEndValue = null;
+  let targetStatusValue = null;
+  let targetConfirmStatusValue = null;
+  let targetConfirmTimeValue = null;
   if (reason === 'DIEU_CHUYEN_HO_TRO') {
     const targetMaBt = String(input.Ma_BT_Nhan || '').replace(/^'/, '').trim();
     targetOriginal = KTPT_getBoTriByMaBt_(targetMaBt);
@@ -140,6 +186,10 @@ function KTPT_adjustAllocation(payload) {
     }
     const targetStart = KTPT_parseRequiredDate_(targetOriginal.TG_BD, 'TGBD noi nhan');
     const targetEnd = KTPT_parseRequiredDate_(targetOriginal.TG_KT, 'TGKT noi nhan');
+    targetEndValue = targetOriginal.TG_KT;
+    targetStatusValue = targetOriginal.Trang_Thai_Dong || KTPT_TRANG_THAI_DONG.HIEU_LUC;
+    targetConfirmStatusValue = targetOriginal.Trang_Thai_Xac_Nhan || '';
+    targetConfirmTimeValue = targetOriginal.Thoi_Diem_Xac_Nhan_Thuc_Te || '';
     if (adjustAt.getTime() <= targetStart.getTime() || adjustAt.getTime() >= targetEnd.getTime()) {
       throw new Error('Thoi diem dieu chinh phai nam trong khoang hieu luc cua noi nhan.');
     }
@@ -156,11 +206,14 @@ function KTPT_adjustAllocation(payload) {
       TG_BD: adjustAt,
       TG_KT: targetEnd,
       Loai_Dong: KTPT_LOAI_DONG.DIEU_CHINH,
+      Loai_Dieu_Chinh: adjustmentType,
       Ma_BT_Goc: String(targetOriginal.Ma_BT_Goc || targetOriginal.Ma_BT || '').replace(/^'/, '').trim(),
       Thoi_Diem_Dieu_Chinh: adjustAt,
       Ly_Do_Dieu_Chinh: reason,
       Ma_BT_Lien_Quan: nextRow.Ma_BT,
       Trang_Thai_Dong: KTPT_TRANG_THAI_DONG.HIEU_LUC,
+      Trang_Thai_Xac_Nhan: 'CHO_XAC_NHAN',
+      Thoi_Diem_Xac_Nhan_Thuc_Te: '',
       Ghi_Chu: String(input.Ghi_Chu_Noi_Nhan || input.Ghi_Chu || targetOriginal.Ghi_Chu || '').trim()
     }), targetTau);
     nextRow.Ma_BT_Lien_Quan = relatedRow.Ma_BT;
@@ -181,20 +234,41 @@ function KTPT_adjustAllocation(payload) {
     }
   }
 
-  const cutResult = KTPT_updateOperationalRecord(SHEET_NAMES.BO_TRI_PT, 'Ma_BT', maBt, {
-    TG_KT: adjustAt,
-    Trang_Thai_Dong: KTPT_TRANG_THAI_DONG.HET_HIEU_LUC
-  });
-  if (!cutResult || !cutResult.success) throw new Error('Khong cat duoc dong bo tri cu.');
-  if (targetOriginal) {
-    const targetCut = KTPT_updateOperationalRecord(SHEET_NAMES.BO_TRI_PT, 'Ma_BT', targetOriginal.Ma_BT, {
+  let sourceCut = false, targetCutDone = false, nextAppended = false, relatedAppended = false;
+  try {
+    const cutResult = KTPT_updateOperationalRecord(SHEET_NAMES.BO_TRI_PT, 'Ma_BT', maBt, {
       TG_KT: adjustAt,
-      Trang_Thai_Dong: KTPT_TRANG_THAI_DONG.HET_HIEU_LUC
+      Trang_Thai_Dong: KTPT_TRANG_THAI_DONG.HET_HIEU_LUC,
+      Trang_Thai_Xac_Nhan: 'CHO_XAC_NHAN',
+      Thoi_Diem_Xac_Nhan_Thuc_Te: ''
     });
-    if (!targetCut || !targetCut.success) throw new Error('Khong cat duoc dong bo tri noi nhan.');
+    if (!cutResult || !cutResult.success) throw new Error('Khong cat duoc dong bo tri cu.');
+    sourceCut = true;
+    if (targetOriginal) {
+      const targetCut = KTPT_updateOperationalRecord(SHEET_NAMES.BO_TRI_PT, 'Ma_BT', targetOriginal.Ma_BT, {
+        TG_KT: adjustAt,
+        Trang_Thai_Dong: KTPT_TRANG_THAI_DONG.HET_HIEU_LUC,
+        Trang_Thai_Xac_Nhan: 'CHO_XAC_NHAN',
+        Thoi_Diem_Xac_Nhan_Thuc_Te: ''
+      });
+      if (!targetCut || !targetCut.success) throw new Error('Khong cat duoc dong bo tri noi nhan.');
+      targetCutDone = true;
+    }
+    const appendNext = KTPT_appendOperationalRow(SHEET_NAMES.BO_TRI_PT, nextRow, nextRow.TG_BD);
+    if (appendNext && appendNext.success === false) throw new Error('Khong tao duoc dong dieu chinh moi.');
+    nextAppended = true;
+    if (relatedRow) {
+      const appendRelated = KTPT_appendOperationalRow(SHEET_NAMES.BO_TRI_PT, relatedRow, relatedRow.TG_BD);
+      if (appendRelated && appendRelated.success === false) throw new Error('Khong tao duoc dong dieu chinh noi nhan.');
+      relatedAppended = true;
+    }
+  } catch (error) {
+    if (nextAppended) KTPT_updateOperationalRecord(SHEET_NAMES.BO_TRI_PT, 'Ma_BT', nextRow.Ma_BT, { Trang_Thai_Dong: KTPT_TRANG_THAI_DONG.HUY, Ghi_Chu: 'HUY do rollback dieu chinh: ' + String(error.message || error) });
+    if (relatedAppended && relatedRow) KTPT_updateOperationalRecord(SHEET_NAMES.BO_TRI_PT, 'Ma_BT', relatedRow.Ma_BT, { Trang_Thai_Dong: KTPT_TRANG_THAI_DONG.HUY, Ghi_Chu: 'HUY do rollback dieu chinh: ' + String(error.message || error) });
+    if (targetCutDone && targetOriginal) KTPT_updateOperationalRecord(SHEET_NAMES.BO_TRI_PT, 'Ma_BT', targetOriginal.Ma_BT, { TG_KT: targetEndValue, Trang_Thai_Dong: targetStatusValue, Trang_Thai_Xac_Nhan: targetConfirmStatusValue, Thoi_Diem_Xac_Nhan_Thuc_Te: targetConfirmTimeValue });
+    if (sourceCut) KTPT_updateOperationalRecord(SHEET_NAMES.BO_TRI_PT, 'Ma_BT', maBt, { TG_KT: originalEndValue, Trang_Thai_Dong: originalStatusValue, Trang_Thai_Xac_Nhan: originalConfirmStatusValue, Thoi_Diem_Xac_Nhan_Thuc_Te: originalConfirmTimeValue });
+    throw new Error('Khong luu duoc dieu chinh; du lieu cu da duoc khoi phuc. ' + String(error.message || error));
   }
-  KTPT_appendOperationalRow(SHEET_NAMES.BO_TRI_PT, nextRow, nextRow.TG_BD);
-  if (relatedRow) KTPT_appendOperationalRow(SHEET_NAMES.BO_TRI_PT, relatedRow, relatedRow.TG_BD);
   return KTPT_toClientValue_({
     success: true,
     message: 'Da cat dong ' + maBt + ' va tao dong dieu chinh ' + nextRow.Ma_BT + '.',

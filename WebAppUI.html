@@ -847,6 +847,21 @@
             };
         }
 
+        // Fallback ở shell để các view cũ/mới không phụ thuộc thứ tự cache của _Utils.
+        if (typeof window.formatRepairTypeLabel !== 'function') {
+            window.formatRepairTypeLabel = function(repairType) {
+                const value = String(repairType || '').trim();
+                const displayNames = {
+                    'Sửa chữa có kế hoạch': 'Sửa chữa có KH',
+                    'Kế hoạch từ Đột xuất': 'Kế hoạch từ ĐX',
+                    'Đột xuất (Đang hoạt động)': 'Đột xuất',
+                    'Chủ động (Không hoạt động)': 'Chủ động',
+                    'Kế hoạch từ Chủ động': 'Kế hoạch từ CĐ'
+                };
+                return displayNames[value] || value;
+            };
+        }
+
         if (typeof window.debugLog !== 'function') {
             window.debugLog = function(message, level, elementId) {
                 if (typeof level === 'undefined') level = 'log';
@@ -1275,6 +1290,7 @@
 
         var debugLog = window.debugLog;
         var showMessage = window.showMessage;
+        var formatRepairTypeLabel = window.formatRepairTypeLabel;
         var formatDateTimeLocal = window.formatDateTimeLocal;
         var formatDisplayDateTime = window.formatDisplayDateTime;
         var formatDisplayDate = window.formatDisplayDate;
@@ -1350,7 +1366,7 @@
         let latestNavigationRequestId = 0;
         let isViewLoading = false;
         const VIEW_HTML_CACHE_TTL_MS = 10 * 60 * 1000;
-        const VIEW_CACHE_PREFIX = 'VIEW_HTML_CACHE_20260812_KTPT_REPORT_V15_';
+        const VIEW_CACHE_PREFIX = 'VIEW_HTML_CACHE_20260818_REPORT_FIX_V36_';
         const viewHtmlCache = {};
         let pendingLoginPerfSessionId = null;
         let hasMarkedFirstViewForLogin = false;

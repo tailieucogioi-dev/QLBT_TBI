@@ -197,6 +197,7 @@ function getBreakdownReportData(startDateString, endDateString, filterLevel, fil
       reportData.push({
         maNk: String(row.Ma_NK).trim(),
         maPt: maPt,
+        maHh: String(row.Ma_HH_Ref || '').trim(),
         tenPt: ptDetails.tenPt,
         nhomPt: ptDetails.nhomPt,
         loaiSC: loaiSC,
@@ -1553,7 +1554,7 @@ function exportBreakdownReport(startDateString, endDateString, filterLevel = 'AL
     if (!reportData || reportData.length === 0) return '';
     
     const headers = [
-        'Mã NK', 'Mã PT', 'Loại SC', 'Bắt đầu', 'Hoàn thành', 
+        'Mã NK', 'Mã PT', 'Loại SC', 'Mã hư hỏng', 'Bắt đầu', 'Hoàn thành',
         'Thời gian DK HT', 'Thời gian đã sửa', 'Mô tả HH', 'Trạng thái'
     ];
     
@@ -1575,7 +1576,7 @@ function exportBreakdownReport(startDateString, endDateString, filterLevel = 'AL
         
     reportData.details.forEach(row => {
         const values = [
-            `"${row.maNk}"`, `"${row.maPt}"`, `"${row.loaiSC}"`,
+            `"${row.maNk}"`, `"${row.maPt}"`, `"${getRepairTypeDisplayName_(row.loaiSC)}"`, `"${row.maHh || ''}"`,
             `"${fmtDateTime(row.ngayGioBD)}"`, `"${fmtDateTime(row.ngayGioHT)}"`, `"${fmtDateTime(row.thoiGianDKHT)}"`,
             `"${row.thoiGianDaSua}"`, `"${(row.moTaHh || '').replace(/"/g, '""')}"`, `"${row.trangThai}"`
         ];
@@ -1602,6 +1603,7 @@ function exportEquipmentStatusReport(reportType, nhomPtFilter) {
         'Trạng thái': 'trangThai',
         'Mã NK': 'activeRepairMaNk',
         'Loại SC': 'loaiSC',
+        'Mã hư hỏng': 'maHh',
         'Mô tả HH': 'moTaHh',
         'TG BĐ SC': 'tgBdSc',
         'Người báo cáo': 'nguoiBc'
@@ -1612,7 +1614,7 @@ function exportEquipmentStatusReport(reportType, nhomPtFilter) {
         headers = ['Mã PT', 'Tên PT', 'Nhóm PT', 'Trạng thái'];
     } else if (reportType === 'repairing') {
         dataList = reportData.repairing;
-        headers = ['Mã PT', 'Tên PT', 'Mã NK', 'Loại SC', 'Mô tả HH', 'TG BĐ SC', 'Trạng thái', 'Người báo cáo'];
+        headers = ['Mã PT', 'Tên PT', 'Mã NK', 'Loại SC', 'Mã hư hỏng', 'Mô tả HH', 'TG BĐ SC', 'Trạng thái', 'Người báo cáo'];
     } else if (reportType === 'damaged') {
         dataList = reportData.damaged;
         headers = ['Mã PT', 'Tên PT', 'Nhóm PT', 'Trạng thái'];
@@ -1641,6 +1643,10 @@ function exportEquipmentStatusReport(reportType, nhomPtFilter) {
             
             // Lấy giá trị an toàn
             let value = row[key] !== undefined ? String(row[key]) : '';
+
+            if (header === 'Loại SC') {
+                value = getRepairTypeDisplayName_(value);
+            }
             
             // Xử lý trường hợp đặc biệt: Tên PT trong báo cáo repairing không có
             if (header === 'ên PT' && row.tenPt === undefined) {

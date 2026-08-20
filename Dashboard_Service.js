@@ -3,6 +3,49 @@
 // ====================================================================
 
 /**
+ * Lấy các lượt tàu đang nằm trong khoảng cập/rời cầu tại thời điểm hiện tại.
+ * Chỉ đọc KH_Tau; ưu tiên giờ thực tế và fallback giờ dự kiến theo quy tắc KT_PT.
+ */
+function getActiveVesselsForDashboard_(nowValue) {
+    const now = nowValue instanceof Date ? new Date(nowValue.getTime()) : new Date();
+    const rangeStart = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const rangeEnd = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+    const rows = typeof KTPT_reportReadRows_ === 'function'
+        ? KTPT_reportReadRows_(SHEET_NAMES.KH_TAU, rangeStart, rangeEnd, 'Ma_CC')
+        : getCachedSheetData(SHEET_NAMES.KH_TAU);
+    const nowMs = now.getTime();
+    const timeZone = Session.getScriptTimeZone();
+    const formatDateTime = value => {
+        const date = parseDateSafe(value);
+        return isNaN(date.getTime()) ? '' : Utilities.formatDate(date, timeZone, "yyyy-MM-dd'T'HH:mm:ss");
+    };
+
+    return (rows || []).filter(row => {
+        const tgCc = typeof KTPT_getTauTgCc_ === 'function' ? KTPT_getTauTgCc_(row) : (row.TG_CC || row.TG_CC_Du_Kien);
+        const tgRc = typeof KTPT_getTauTgRc_ === 'function' ? KTPT_getTauTgRc_(row) : (row.TG_RC || row.TG_RC_Du_Kien);
+        const startMs = parseDateSafe(tgCc).getTime();
+        const endMs = parseDateSafe(tgRc).getTime();
+        return !isNaN(startMs) && !isNaN(endMs) && startMs <= nowMs && nowMs < endMs;
+    }).map(row => {
+        const tgCc = row.TG_CC || row.TG_CC_Du_Kien || '';
+        const tgRcDuKien = row.TG_RC_Du_Kien || row.TG_RC || '';
+        return {
+            maCc: String(row.Ma_CC || '').replace(/^'/, '').trim(),
+            tenTau: String(row.Ten_Tau || '').trim(),
+            cauCang: String(row.Cau_Cang || '').trim(),
+            tgCc: formatDateTime(tgCc),
+            tgRcDuKien: formatDateTime(tgRcDuKien),
+            slXd: row.SL_XD === null || row.SL_XD === undefined ? '' : row.SL_XD,
+            donViSl: String(row.Don_Vi_SL || '').trim()
+        };
+    }).sort((a, b) => {
+        return String(a.cauCang).localeCompare(String(b.cauCang), 'vi') ||
+            parseDateSafe(a.tgCc).getTime() - parseDateSafe(b.tgCc).getTime() ||
+            String(a.tenTau).localeCompare(String(b.tenTau), 'vi');
+    });
+}
+
+/**
  * Lấy dữ liệu trạng thái thiết bị và thống kê cho Dashboard.
  * @param {string} startDateString Ngày bắt đầu thống kê (YYYY-MM-DD).
  * @param {string} endDateString Ngày kết thúc thống kê (YYYY-MM-DD).
@@ -22,9 +65,9 @@ function getDashboardData(startDateString, endDateString) {
     // THÊM: Kiểm tra Service Cache cho Dashboard (Lưu ngắn hạn để tăng tốc đăng nhập)
     const cache = CacheService.getScriptCache();
     // THÊM: Sử dụng Phiên bản Cache (v2) để tránh dữ liệu cũ bị lệch mốc thời gian
-    const APP_CACHE_VERSION = "v3_20260429";
+    const APP_CACHE_VERSION = "v4_20260818_active_vessels";
     const dashboardVersionToken = typeof getSheetVersionToken_ === 'function'
-        ? getSheetVersionToken_([SHEET_NAMES.NK_SC, SHEET_NAMES.LS_GH, SHEET_NAMES.DM_HU_HONG, SHEET_NAMES.DM_PT, SHEET_NAMES.DM_NV, SHEET_NAMES.PHAN_CONG_PT])
+        ? getSheetVersionToken_([SHEET_NAMES.NK_SC, SHEET_NAMES.LS_GH, SHEET_NAMES.DM_HU_HONG, SHEET_NAMES.DM_PT, SHEET_NAMES.DM_NV, SHEET_NAMES.PHAN_CONG_PT, SHEET_NAMES.KH_TAU])
         : '0';
     const dashboardCacheKey = `dashboard_${APP_CACHE_VERSION}_${dashboardVersionToken}_${userRole}_${userMaNV}_${startDateString}_${endDateString}`;
     const cachedDashboard = cache.get(dashboardCacheKey);
@@ -69,6 +112,7 @@ function getDashboardData(startDateString, endDateString) {
 
     // 3. Tính toán Thống kê (30 ngày gần nhất)
     const stats = calculateStatistics(startDateString, endDateString, allNkScData, filteredPhuongTien);
+    const activeVessels = getActiveVesselsForDashboard_(new Date());
     
     // ====================================================================
     // 4. TÍNH TOÁN CẢNH BÁO QUÁ HẠN (TÍCH HỢP LOGIC)
@@ -198,6 +242,7 @@ function getDashboardData(startDateString, endDateString) {
             longestRepair: stats.longestRepair,
             breakdownChartData: stats.breakdownChartData
         },
+        activeVessels: activeVessels,
         userRole: userRole,
         preConversionAlerts: preConversionAlerts,
         startDate: startDateString, // THÊM: Gửi lại ngày để Lazy Load sau này
@@ -312,6 +357,7 @@ function calculateEquipmentStatus(phuongTienList, allNkScData, dmNvData, precomp
                 tenPt,
                 activeRepairMaNk: activeRepair ? String(activeRepair.Ma_NK).trim() : 'N/A', 
                 loaiSC: activeRepair ? String(activeRepair.Loai_SC).trim() : 'Lỗi dữ liệu',
+                maHh: activeRepair ? String(activeRepair.Ma_HH_Ref || '').trim() : '',
                 moTaHh: activeRepair ? String(activeRepair.Mo_Ta_HH).trim() : 'Không tìm thấy nhật ký',
                 tgBdSc: activeRepair ? formatDate(activeRepair.Ngay_Gio_BD) : '',
                 trangThai,
@@ -456,7 +502,7 @@ function calculateStatistics(startDateString, endDateString, allNkScData, filter
     });
 
     return {
-        mostFrequentBreakdownEquipment: mostFrequentMaPt ? `${ptNameMap[mostFrequentMaPt]} (${mostFrequentMaPt}) (${maxCount} lần)` : 'Chưa có dữ liệu',
+        mostFrequentBreakdownEquipment: mostFrequentMaPt ? `${mostFrequentMaPt}: ${maxCount} lần` : 'Chưa có dữ liệu',
         mostFrequentBreakdownMaPt: mostFrequentMaPt, 
         longestRepair: longestRepairDisplay, // SỬ DỤNG CHUỖI MỚI
         breakdownChartData: breakdownChartData,

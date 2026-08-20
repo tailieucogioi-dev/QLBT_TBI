@@ -63,7 +63,7 @@ function KTPT_generateMaCC(input) {
   const maHang = hangInfo.maHang;
   if (!maCau) throw new Error('Không xác định được mã cầu cảng.');
   if (!maHang) throw new Error('Không xác định được mã loại hàng hóa.');
-  const datePart = KTPT_formatYYMMDD_(input.TG_CC);
+  const datePart = KTPT_formatYYMMDD_(KTPT_getTauTgCc_(input));
   const prefix = maCau + '-' + maHang + '-' + datePart + '-';
   const seq = KTPT_findNextSequence_(SHEET_NAMES.KH_TAU, 'Ma_CC', prefix, 2);
   return prefix + seq;
@@ -85,9 +85,61 @@ function KTPT_getMaLoaiBoTri_(loaiBoTri) {
 function KTPT_generateMaBT(input) {
   const maLoai = KTPT_getMaLoaiBoTri_(input.Loai_Bo_Tri);
   if (!maLoai) throw new Error('Không xác định được mã loại bố trí.');
-  const datePart = KTPT_formatYYMMDD_(input.Ngay || input.TG_BD || new Date());
+  const datePart = KTPT_formatYYMMDD_(input.Ngay_Ca || input.Ngay || input.TG_BD || new Date());
   const prefix = 'BT-' + maLoai + '-' + datePart + '-';
   const seq = KTPT_findNextSequence_(SHEET_NAMES.BO_TRI_PT, 'Ma_BT', prefix, 3);
   return prefix + seq;
 }
 
+function KTPT_getReservedIds_(columnName) {
+  const used = {};
+  KTPT_getCachedRowsSafe_(SHEET_NAMES.BO_TRI_PT).forEach(function(row) {
+    const value = String(row[columnName] || '').replace(/^'/, '').trim();
+    if (value) used[value] = true;
+  });
+  return used;
+}
+
+function KTPT_nextIdFromUsed_(prefix, width, used) {
+  let maxSeq = 0;
+  Object.keys(used || {}).forEach(function(id) {
+    if (id.indexOf(prefix) !== 0) return;
+    const match = id.slice(prefix.length).match(/^(\d+)$/);
+    if (match) maxSeq = Math.max(maxSeq, Number(match[1]) || 0);
+  });
+  let candidate = '';
+  do {
+    maxSeq += 1;
+    candidate = prefix + KTPT_padNumber_(maxSeq, width);
+  } while (used[candidate]);
+  used[candidate] = true;
+  return candidate;
+}
+
+function KTPT_generateMaKHC(input, reservedIds) {
+  const maLoai = KTPT_getMaLoaiBoTri_(input.Loai_Bo_Tri);
+  if (!maLoai) throw new Error('Không xác định được mã loại kế hoạch ca.');
+  const ca = String(input.Ca_KH || '').trim().toUpperCase();
+  if (ca !== 'DEM' && ca !== 'NGAY') throw new Error('Ca kế hoạch phải là DEM hoặc NGAY.');
+  const datePart = KTPT_formatYYMMDD_(input.Ngay_Ca || input.TG_BD || new Date());
+  const caCode = ca === 'DEM' ? 'D' : 'N';
+  const prefix = 'KH-' + maLoai + '-' + datePart + '-' + caCode + '-';
+  const used = reservedIds || KTPT_getReservedIds_('Ma_KH_Ca');
+  return KTPT_nextIdFromUsed_(prefix, 3, used);
+}
+
+function KTPT_assignUniqueMaBTs(rows) {
+  const used = KTPT_getReservedIds_('Ma_BT');
+  (rows || []).forEach(function(row) {
+    const existing = String(row.Ma_BT || '').replace(/^'/, '').trim();
+    if (existing && !used[existing]) {
+      used[existing] = true;
+      row.Ma_BT = existing;
+      return;
+    }
+    const maLoai = KTPT_getMaLoaiBoTri_(row.Loai_Bo_Tri);
+    const datePart = KTPT_formatYYMMDD_(row.Ngay_Ca || row.Ngay || row.TG_BD || new Date());
+    row.Ma_BT = KTPT_nextIdFromUsed_('BT-' + maLoai + '-' + datePart + '-', 3, used);
+  });
+  return rows;
+}

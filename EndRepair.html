@@ -480,6 +480,9 @@
 
 <script>
   function initEndRepairPage() {
+    const repairTypeLabel = typeof window.formatRepairTypeLabel === 'function'
+      ? window.formatRepairTypeLabel
+      : value => String(value || '').trim();
     let currentActiveRepairs = [];
     let allHuHong = [];
     let allPhuongTien = [];
@@ -635,7 +638,7 @@
           <td>${r.maHHRef || ''}</td>
           <td>${r.moTaHh || ''}</td>
           <td>${formatDisplayDateTime(r.ngayGioBD)}</td>
-          <td>${r.loaiSc || ''}</td>
+          <td>${repairTypeLabel(r.loaiSc)}</td>
           <td>${r.nguoiBc || ''}</td>
           <td><input type="datetime-local" class="form-control form-control-sm mini-input multi-ngaygioht" value="${defaultNgayGioHT}" max="${nowValue}"></td>
           <td><textarea class="form-control form-control-sm mini-text multi-ketquasc" rows="2">${defaultKetQua}</textarea></td>
@@ -659,7 +662,7 @@
             </div>
             <div class="mobile-modal-field">
               <div class="mobile-modal-label">Loại SC</div>
-              <div class="mobile-modal-value">${r.loaiSc || ''}</div>
+              <div class="mobile-modal-value">${repairTypeLabel(r.loaiSc)}</div>
             </div>
             <div class="mobile-modal-field">
               <div class="mobile-modal-label">Người BC</div>
@@ -749,7 +752,7 @@
       repairDetailsSummaryDiv.style.display = 'block';
       repairDetailsSummaryDiv.innerHTML = `
         <strong>Phương tiện:</strong> ${tenPt} (${repair.maPt})<br>
-        <strong>Loại SC:</strong> ${repair.loaiSc}<br>
+        <strong>Loại SC:</strong> ${repairTypeLabel(repair.loaiSc)}<br>
         <strong>Người báo cáo:</strong> ${repair.nguoiBc}<br>
         <strong>Ngày BĐ SC:</strong> ${formatDisplayDateTime(repair.ngayGioBD)}<br>
         <strong>Mã HH ban đầu:</strong> ${repair.maHHRef}${tenHh ? ' - ' + tenHh : ''}<br>

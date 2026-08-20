@@ -46,8 +46,12 @@ function KTPT_getCurrentTauList_() {
         Ma_CC: String(row.Ma_CC || '').replace(/^'/, '').trim(),
         Ten_Tau: row.Ten_Tau || '',
         Loai_Hang_Hoa: row.Loai_Hang_Hoa || '',
-        TG_CC: row.TG_CC || '',
-        TG_RC: row.TG_RC || '',
+        TG_CC: KTPT_getTauTgCc_(row),
+        TG_RC: KTPT_getTauTgRc_(row),
+        TG_CC_Thuc_Te: row.TG_CC || '',
+        TG_RC_Thuc_Te: row.TG_RC || '',
+        TG_CC_Du_Kien: row.TG_CC_Du_Kien || '',
+        TG_RC_Du_Kien: row.TG_RC_Du_Kien || '',
         SL_XD: row.SL_XD || '',
         Don_Vi_SL: row.Don_Vi_SL || '',
         Cau_Cang: row.Cau_Cang || '',
@@ -170,10 +174,14 @@ function KTPT_buildKhTauRow_(input) {
   const hangInfo = KTPT_getLoaiHangInfo_(payload.Loai_Hang_Hoa);
   const row = {
     Ma_CC: String(payload.Ma_CC || '').trim(),
+    Ma_Ke_Hoach: String(payload.Ma_Ke_Hoach || '').replace(/^'/, '').trim(),
+    Trang_Thai_Ke_Hoach: String(payload.Trang_Thai_Ke_Hoach || '').trim().toUpperCase(),
     Ten_Tau: String(payload.Ten_Tau || '').trim(),
     Loai_Hang_Hoa: String(payload.Loai_Hang_Hoa || '').trim(),
-    TG_CC: tgCc,
-    TG_RC: tgRc,
+    TG_CC_Du_Kien: tgCc,
+    TG_RC_Du_Kien: tgRc,
+    TG_CC: '',
+    TG_RC: '',
     SL_XD: payload.SL_XD === '' || payload.SL_XD === null || payload.SL_XD === undefined ? '' : Number(payload.SL_XD),
     Don_Vi_SL: String(payload.Don_Vi_SL || hangInfo.donViSlMacDinh || '').trim(),
     Cau_Cang: String(payload.Cau_Cang || '').trim(),
@@ -300,7 +308,7 @@ function KTPT_savePlanEntry(payload) {
       tauRow = KTPT_buildKhTauRow_(input.Tau || input);
       const existing = KTPT_getExistingTauByMaCc_(tauRow.Ma_CC);
       if (!existing) {
-        KTPT_appendOperationalRow(SHEET_NAMES.KH_TAU, tauRow, tauRow.TG_CC);
+        KTPT_appendOperationalRow(SHEET_NAMES.KH_TAU, tauRow, KTPT_getTauTgCc_(tauRow));
         tauCreated = true;
       } else {
         tauRow = existing;
@@ -362,10 +370,10 @@ function KTPT_getPlanInitData() {
 
 function KTPT_prepareShiftedTauBoTri_(draft, tauRow) {
   const row = Object.assign({}, draft || {});
-  const shiftDate = row.Ngay || KTPT_formatDateForInput_(tauRow.TG_CC);
+  const shiftDate = row.Ngay || KTPT_formatDateForInput_(KTPT_getTauTgCc_(tauRow));
   const range = KTPT_calculateShiftRange_(shiftDate, row.Ca || KTPT_CA_BAI.NGAY.code);
-  const tauStart = KTPT_parseRequiredDate_(tauRow.TG_CC, 'Thoi gian cap cau');
-  const tauEnd = KTPT_parseRequiredDate_(tauRow.TG_RC, 'Thoi gian roi cau');
+  const tauStart = KTPT_parseRequiredDate_(KTPT_getTauTgCc_(tauRow), 'Thoi gian cap cau');
+  const tauEnd = KTPT_parseRequiredDate_(KTPT_getTauTgRc_(tauRow), 'Thoi gian roi cau');
   const start = new Date(Math.max(range.start.getTime(), tauStart.getTime()));
   const end = new Date(Math.min(range.end.getTime(), tauEnd.getTime()));
   if (end.getTime() <= start.getTime()) {
@@ -400,7 +408,7 @@ function KTPT_savePlanEntries(payload) {
       tauRow = KTPT_buildKhTauRow_(input.Tau || input);
       const existing = KTPT_getExistingTauByMaCc_(tauRow.Ma_CC);
       if (existing) tauRow = existing;
-      else { KTPT_appendOperationalRow(SHEET_NAMES.KH_TAU, tauRow, tauRow.TG_CC); tauCreated = true; }
+      else { KTPT_appendOperationalRow(SHEET_NAMES.KH_TAU, tauRow, KTPT_getTauTgCc_(tauRow)); tauCreated = true; }
     }
   }
 
@@ -440,8 +448,8 @@ function KTPT_savePlanEntry(payload) {
 // 05/08/2026: Override luu ke hoach theo TGBD/TGKT, khong dung Ca.
 function KTPT_clampTauBoTriByWindow_(draft, tauRow) {
   const row = Object.assign({}, draft || {});
-  const tauStart = KTPT_parseRequiredDate_(tauRow.TG_CC, 'Thoi gian cap cau');
-  const tauEnd = KTPT_parseRequiredDate_(tauRow.TG_RC, 'Thoi gian roi cau');
+  const tauStart = KTPT_parseRequiredDate_(KTPT_getTauTgCc_(tauRow), 'Thoi gian cap cau');
+  const tauEnd = KTPT_parseRequiredDate_(KTPT_getTauTgRc_(tauRow), 'Thoi gian roi cau');
   const inputStart = KTPT_parseRequiredDate_(row.TG_BD, 'TGBD');
   const inputEnd = KTPT_parseRequiredDate_(row.TG_KT, 'TGKT');
   const start = new Date(Math.max(inputStart.getTime(), tauStart.getTime()));
@@ -451,7 +459,8 @@ function KTPT_clampTauBoTriByWindow_(draft, tauRow) {
   }
   row.TG_BD = start;
   row.TG_KT = end;
-  row.Ngay = KTPT_formatDateForInput_(start);
+  row.Ngay_Ca = row.Ngay_Ca || row.Ngay || KTPT_formatDateForInput_(start);
+  row.Ngay = row.Ngay_Ca;
   row.Khu_Vuc = String(tauRow.Cau_Cang || '').trim();
   return row;
 }
@@ -466,40 +475,74 @@ function KTPT_buildBoTriPtRow_(input, tauRow) {
   let khuVuc = String(payload.Khu_Vuc || '').trim();
   let tgBd;
   let tgKt;
-  let ngay;
+  let ngayCa;
 
   if (loaiBoTri === KTPT_LOAI_BO_TRI.TAU) {
     maCc = maCc || (tauRow && tauRow.Ma_CC) || '';
     if (!maCc) throw new Error('Vui long chon hoac tao ma cap cau.');
     const tau = tauRow || KTPT_getExistingTauByMaCc_(maCc);
     if (!tau) throw new Error('Khong tim thay thong tin tau theo Ma_CC.');
-    const clamped = KTPT_clampTauBoTriByWindow_(payload, tau);
-    tgBd = clamped.TG_BD;
-    tgKt = clamped.TG_KT;
-    ngay = clamped.Ngay;
-    khuVuc = clamped.Khu_Vuc;
+    if (payload.Giu_Nguyen_Thoi_Gian) {
+      tgBd = KTPT_parseRequiredDate_(payload.TG_BD, 'TGBD');
+      tgKt = KTPT_parseRequiredDate_(payload.TG_KT, 'TGKT');
+      const tauStart = KTPT_parseRequiredDate_(KTPT_getTauTgCc_(tau), 'TG cap cau');
+      const tauEnd = KTPT_parseRequiredDate_(KTPT_getTauTgRc_(tau), 'TG roi cau');
+      if (tgBd.getTime() < tauStart.getTime() || tgKt.getTime() > tauEnd.getTime()) {
+        throw new Error('TGBD/TGKT da nhap phai nam trong thoi gian tau o cau.');
+      }
+      ngayCa = payload.Ngay_Ca || payload.Ngay || KTPT_formatDateForInput_(tgBd);
+      khuVuc = String(payload.Khu_Vuc || tau.Cau_Cang || '').trim();
+    } else {
+      const clamped = KTPT_clampTauBoTriByWindow_(payload, tau);
+      tgBd = clamped.TG_BD;
+      tgKt = clamped.TG_KT;
+      ngayCa = payload.Ngay_Ca || payload.Ngay || clamped.Ngay_Ca || clamped.Ngay;
+      khuVuc = String(payload.Khu_Vuc || clamped.Khu_Vuc || tau.Cau_Cang || '').trim();
+    }
   } else {
     tgBd = KTPT_parseRequiredDate_(payload.TG_BD, 'TGBD');
     tgKt = KTPT_parseRequiredDate_(payload.TG_KT, 'TGKT');
-    ngay = KTPT_formatDateForInput_(tgBd);
+    ngayCa = payload.Ngay_Ca || payload.Ngay || KTPT_formatDateForInput_(tgBd);
     if (!khuVuc) throw new Error(loaiBoTri === KTPT_LOAI_BO_TRI.BAI ? 'Vui long nhap khu vuc/bai.' : 'Vui long nhap khu vuc/cong viec.');
   }
 
   if (tgKt.getTime() <= tgBd.getTime()) throw new Error('TGKT phai sau TGBD.');
 
+  const caKh = String(payload.Ca_KH || KTPT_inferCaKh_(tgBd, payload.Ghi_Chu) || '').trim().toUpperCase();
+  if (caKh !== 'DEM' && caKh !== 'NGAY') throw new Error('Vui long chon ca ke hoach DEM hoac NGAY.');
+  const parsedNgayCa = KTPT_parseRequiredDate_(ngayCa, 'Ngay ca');
+  const thoiDiemLapKh = payload.Thoi_Diem_Lap_KH
+    ? KTPT_parseRequiredDate_(payload.Thoi_Diem_Lap_KH, 'Thoi diem lap ke hoach')
+    : KTPT_inferThoiDiemLapKh_(parsedNgayCa, caKh);
+
   const maPtList = KTPT_parseMaPtList(payload.Ma_PT);
   const maPtText = maPtList.join(',');
+  const maPtBoSungList = KTPT_parseMaPtList(payload.Ma_PT_Bo_Sung);
+  const maPtSet = {};
+  maPtList.forEach(function(code) { maPtSet[String(code).toUpperCase()] = true; });
+  maPtBoSungList.forEach(function(code) {
+    if (!maPtSet[String(code).toUpperCase()]) throw new Error('Ma_PT bổ sung ' + code + ' phải nằm trong danh sách Ma_PT của dòng bố trí.');
+  });
   KTPT_validateMaPtListForGroup_(maPtText, payload.Nhom_PT);
 
   let nhuCau = Number(payload.Nhu_Cau_Khai_Thac);
   if ((!isFinite(nhuCau) || nhuCau <= 0) && maPtList.length > 0) nhuCau = maPtList.length;
   if (!isFinite(nhuCau) || nhuCau <= 0) throw new Error('Nhu cau khai thac phai lon hon 0.');
+  if (maPtList.length > nhuCau) {
+    throw new Error('So Ma_PT da chon (' + maPtList.length + ') vuot nhu cau khai thac (' + nhuCau + ') cua nhom ' + String(payload.Nhom_PT || '').trim() + '.');
+  }
 
   const row = {
     Ma_BT: String(payload.Ma_BT || '').trim(),
+    Ma_KH_Ca: String(payload.Ma_KH_Ca || '').trim(),
     Ma_CC: loaiBoTri === KTPT_LOAI_BO_TRI.TAU ? maCc : '',
-    Ngay: KTPT_parseRequiredDate_(ngay, 'Ngay bo tri'),
+    Ma_Ke_Hoach: String(payload.Ma_Ke_Hoach || '').replace(/^'/, '').trim(),
+    Trang_Thai_Ke_Hoach: String(payload.Trang_Thai_Ke_Hoach || '').trim().toUpperCase(),
+    Thoi_Diem_Lap_KH: thoiDiemLapKh,
+    Ngay_Ca: parsedNgayCa,
+    Ca_KH: caKh,
     Ma_PT: maPtText,
+    Ma_PT_Bo_Sung: maPtBoSungList.join(','),
     Nhom_PT: String(payload.Nhom_PT || '').trim(),
     Loai_Bo_Tri: loaiBoTri,
     Khu_Vuc: khuVuc,
@@ -507,11 +550,15 @@ function KTPT_buildBoTriPtRow_(input, tauRow) {
     TG_KT: tgKt,
     Nhu_Cau_Khai_Thac: nhuCau,
     Loai_Dong: payload.Loai_Dong || '',
+    Loai_Dieu_Chinh: String(payload.Loai_Dieu_Chinh || '').trim(),
     Ma_BT_Goc: String(payload.Ma_BT_Goc || '').trim(),
     Thoi_Diem_Dieu_Chinh: payload.Thoi_Diem_Dieu_Chinh ? KTPT_parseRequiredDate_(payload.Thoi_Diem_Dieu_Chinh, 'Thoi diem dieu chinh') : '',
     Ly_Do_Dieu_Chinh: String(payload.Ly_Do_Dieu_Chinh || '').trim(),
     Ma_BT_Lien_Quan: String(payload.Ma_BT_Lien_Quan || '').trim(),
     Trang_Thai_Dong: String(payload.Trang_Thai_Dong || '').trim(),
+    Trang_Thai_Xac_Nhan: String(payload.Trang_Thai_Xac_Nhan || 'CHO_XAC_NHAN').trim().toUpperCase(),
+    Thoi_Diem_Xac_Nhan_Thuc_Te: payload.Thoi_Diem_Xac_Nhan_Thuc_Te
+      ? KTPT_parseRequiredDate_(payload.Thoi_Diem_Xac_Nhan_Thuc_Te, 'Thoi diem xac nhan thuc te') : '',
     Ghi_Chu: String(payload.Ghi_Chu || '').trim()
   };
 
@@ -538,23 +585,37 @@ function KTPT_savePlanEntries(payload) {
       if (!tauRow) throw new Error('Khong tim thay ma cap cau da chon.');
     } else {
       tauRow = KTPT_buildKhTauRow_(input.Tau || input);
+      if (!tauRow.Ma_Ke_Hoach && input.Auto_Ma_Ke_Hoach) {
+        tauRow.Ma_Ke_Hoach = tauRow.Ma_CC;
+        tauRow.Trang_Thai_Ke_Hoach = String(input.Trang_Thai_Ke_Hoach || 'DANG_THUC_HIEN').trim().toUpperCase();
+      }
       const existing = KTPT_getExistingTauByMaCc_(tauRow.Ma_CC);
       if (existing) tauRow = existing;
-      else {
-        KTPT_appendOperationalRow(SHEET_NAMES.KH_TAU, tauRow, tauRow.TG_CC);
-        tauCreated = true;
-      }
+      else tauCreated = true;
     }
   }
 
+  const planningInput = {
+    Loai_Bo_Tri: loaiBoTri,
+    Ma_CC: loaiBoTri === KTPT_LOAI_BO_TRI.TAU ? ((tauRow && tauRow.Ma_CC) || input.Ma_CC) : '',
+    Thoi_Diem_Lap_KH: input.Thoi_Diem_Lap_KH || new Date(),
+    Ngay_Ca: input.Ngay_Ca || input.Ngay || (drafts[0] && (drafts[0].Ngay_Ca || drafts[0].Ngay || drafts[0].TG_BD)),
+    Ca_KH: input.Ca_KH || (drafts[0] && drafts[0].Ca_KH)
+  };
+  const maKhCa = String(input.Ma_KH_Ca || '').replace(/^'/, '').trim() || KTPT_generateMaKHC(planningInput);
   const rows = drafts.map(function(draft) {
     const rowInput = Object.assign({}, draft, {
       Loai_Bo_Tri: loaiBoTri,
       Ma_CC: loaiBoTri === KTPT_LOAI_BO_TRI.TAU ? ((tauRow && tauRow.Ma_CC) || input.Ma_CC) : '',
-      Khu_Vuc: loaiBoTri === KTPT_LOAI_BO_TRI.TAU ? '' : (draft.Khu_Vuc || input.Khu_Vuc || '')
+      Khu_Vuc: loaiBoTri === KTPT_LOAI_BO_TRI.TAU ? '' : (draft.Khu_Vuc || input.Khu_Vuc || ''),
+      Ma_KH_Ca: maKhCa,
+      Thoi_Diem_Lap_KH: planningInput.Thoi_Diem_Lap_KH,
+      Ngay_Ca: planningInput.Ngay_Ca,
+      Ca_KH: planningInput.Ca_KH
     });
     return KTPT_buildBoTriPtRow_(rowInput, tauRow);
   });
+  KTPT_assignUniqueMaBTs(rows);
 
   rows.forEach(function(row) {
     const overlap = KTPT_checkAllocationOverlap(row);
@@ -570,6 +631,7 @@ function KTPT_savePlanEntries(payload) {
     tauCreated: tauCreated,
     tauRow: tauRow,
     boTriRows: rows,
+    Ma_KH_Ca: maKhCa,
     tauList: KTPT_getCurrentTauList_(),
     boTriList: KTPT_getCurrentBoTriList_(30)
   });
@@ -603,20 +665,419 @@ function KTPT_getYesterdayPlanList_() {
     demandByMaCc[maCc] = (demandByMaCc[maCc] || 0) + (isFinite(demand) ? demand : 0);
   });
   return tauRows.filter(function(tau) {
-    return KTPT_isDateInRange_(tau.TG_CC, start, end) || KTPT_isDateInRange_(tau.TG_RC, start, end) || demandByMaCc[tau.Ma_CC] > 0;
+    return KTPT_isDateInRange_(KTPT_getTauTgCc_(tau), start, end) || KTPT_isDateInRange_(KTPT_getTauTgRc_(tau), start, end) || demandByMaCc[tau.Ma_CC] > 0;
   }).map(function(tau) {
     return {
       Ma_CC: tau.Ma_CC,
       Ten_Tau: tau.Ten_Tau,
       Loai_Hang_Hoa: tau.Loai_Hang_Hoa,
       Cau_Cang: tau.Cau_Cang,
-      TG_CC: tau.TG_CC,
-      TG_RC: tau.TG_RC,
+      TG_CC: KTPT_getTauTgCc_(tau),
+      TG_RC: KTPT_getTauTgRc_(tau),
       SL_XD: tau.SL_XD,
       Don_Vi_SL: tau.Don_Vi_SL,
       Ghi_Chu: tau.Ghi_Chu,
       Nhu_Cau: demandByMaCc[tau.Ma_CC] || 0
     };
+  });
+}
+
+// ====================================================================
+// 10/08/2026 - Ban chot ky ke hoach, quan ly/sua/xoa va ho tro nhap lieu.
+// Cac ham override nay dat cuoi file de thay the cac ban tuong thich cu.
+// ====================================================================
+
+function KTPT_savePlanEntriesV3_(payload) {
+  KTPT_setupFoundationSheets();
+  const input = payload || {};
+  const loaiBoTri = String(input.Loai_Bo_Tri || '').trim().toUpperCase();
+  const drafts = (input.Bo_Tris || []).filter(function(row) {
+    return String(row.Nhom_PT || '').trim() && (String(row.Ma_PT || '').trim() || Number(row.Nhu_Cau_Khai_Thac) > 0);
+  });
+  if (!drafts.length) throw new Error('Vui long nhap it nhat mot dong bo tri co nhu cau hoac ma PT.');
+
+  let tauRow = null;
+  let tauCreated = false;
+  let pendingTauUpdate = null;
+  if (loaiBoTri === KTPT_LOAI_BO_TRI.TAU) {
+    const tauMode = String(input.Tau_Mode || 'NEW').trim().toUpperCase();
+    if (tauMode === 'EXISTING') {
+      tauRow = KTPT_getExistingTauByMaCc_(input.Ma_CC);
+      if (!tauRow) throw new Error('Khong tim thay tau da chon. Hay tim theo ten tau, ngay cap hoac Ma_CC.');
+      if (input.Update_Existing_Tau && input.Tau) {
+        const editedTau = KTPT_buildKhTauRow_(Object.assign({}, input.Tau, { Ma_CC: tauRow.Ma_CC }));
+        pendingTauUpdate = {
+          Ten_Tau: editedTau.Ten_Tau,
+          Loai_Hang_Hoa: editedTau.Loai_Hang_Hoa,
+          TG_CC_Du_Kien: editedTau.TG_CC_Du_Kien,
+          TG_RC_Du_Kien: editedTau.TG_RC_Du_Kien,
+          SL_XD: editedTau.SL_XD,
+          Don_Vi_SL: editedTau.Don_Vi_SL,
+          Cau_Cang: editedTau.Cau_Cang,
+          Ghi_Chu: editedTau.Ghi_Chu
+        };
+        tauRow = Object.assign({}, tauRow, pendingTauUpdate);
+      }
+    } else {
+      tauRow = KTPT_buildKhTauRow_(input.Tau || input);
+      const existing = KTPT_getExistingTauByMaCc_(tauRow.Ma_CC);
+      if (existing) tauRow = existing;
+      else tauCreated = true;
+    }
+  }
+
+  const planningInput = {
+    Loai_Bo_Tri: loaiBoTri,
+    Ma_CC: tauRow ? tauRow.Ma_CC : '',
+    Ma_Ke_Hoach: String(input.Ma_Ke_Hoach || (tauRow && tauRow.Ma_Ke_Hoach) || '').replace(/^'/, '').trim(),
+    Trang_Thai_Ke_Hoach: String(input.Trang_Thai_Ke_Hoach || '').trim().toUpperCase(),
+    Thoi_Diem_Lap_KH: input.Thoi_Diem_Lap_KH || new Date(),
+    Ngay_Ca: input.Ngay_Ca || input.Ngay || drafts[0].Ngay_Ca || drafts[0].Ngay || drafts[0].TG_BD,
+    Ca_KH: input.Ca_KH || drafts[0].Ca_KH
+  };
+  const maKhCa = String(input.Ma_KH_Ca || '').replace(/^'/, '').trim() || KTPT_generateMaKHC(planningInput);
+  const rows = drafts.map(function(draft) {
+    return KTPT_buildBoTriPtRow_(Object.assign({}, draft, planningInput, {
+      Ma_KH_Ca: maKhCa,
+      Khu_Vuc: draft.Khu_Vuc || input.Khu_Vuc || (tauRow && tauRow.Cau_Cang) || ''
+    }), tauRow);
+  });
+  KTPT_assignUniqueMaBTs(rows);
+  function formatPlanDateTime_(value) {
+    const date = parseDateSafe(value);
+    if (isNaN(date.getTime())) return String(value || 'không rõ');
+    if (typeof Utilities !== 'undefined' && Utilities.formatDate && typeof Session !== 'undefined') {
+      return Utilities.formatDate(date, Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm');
+    }
+    const pad = function(number) { return String(number).padStart(2, '0'); };
+    return pad(date.getDate()) + '/' + pad(date.getMonth() + 1) + '/' + date.getFullYear() + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+  }
+  rows.forEach(function(row) {
+    const overlap = KTPT_checkAllocationOverlap(row);
+    if (overlap.level === KTPT_KIEM_TRA_TRUNG.STRICT && overlap.conflicts.length) {
+      throw new Error('Phương tiện trùng lịch bố trí: ' + overlap.conflicts.map(function(item) {
+        const owner = item.loaiBoTri === KTPT_LOAI_BO_TRI.TAU
+          ? ('tàu ' + (item.maCc || 'không rõ Ma_CC'))
+          : ((item.loaiBoTri || 'công việc') + ' ' + (item.khuVuc || 'không rõ khu vực'));
+        return item.maPt + ' trùng Ma_BT ' + (String(item.maBt || '').replace(/^'/, '') || 'không rõ') + ' (' + owner + ', ' + formatPlanDateTime_(item.tgBd) + ' - ' + formatPlanDateTime_(item.tgKt) + ')';
+      }).join('; ') + '.');
+    }
+    const supplemental = {};
+    KTPT_parseMaPtList(row.Ma_PT_Bo_Sung).forEach(function(code) { supplemental[String(code).toUpperCase()] = true; });
+    const repairCheckRow = Object.assign({}, row, {
+      Ma_PT: KTPT_parseMaPtList(row.Ma_PT).filter(function(code) {
+        return !supplemental[String(code).toUpperCase()];
+      }).join(',')
+    });
+    const repairOverlap = typeof KTPT_checkEquipmentRepairOverlap === 'function'
+      ? KTPT_checkEquipmentRepairOverlap(repairCheckRow)
+      : { conflicts: [] };
+    if (repairOverlap.conflicts.length) {
+      const repairContext = ' tại thời điểm lập kế hoạch ' + formatPlanDateTime_(repairOverlap.checkAt);
+      throw new Error('Phương tiện đang sửa chữa' + repairContext + ': ' + repairOverlap.conflicts.map(function(item) {
+        return item.maPt + ' trùng Mã NK ' + (item.maNk || 'không rõ') + ' (' + formatPlanDateTime_(item.tgBd) + ' - ' + (item.tgKt ? formatPlanDateTime_(item.tgKt) : 'chưa hoàn thành') + ')';
+      }).join('; ') + '.');
+    }
+  });
+  let finalTauUpdate = pendingTauUpdate ? Object.assign({}, pendingTauUpdate) : null;
+  if (tauRow && planningInput.Ma_Ke_Hoach) {
+    finalTauUpdate = Object.assign({}, finalTauUpdate || {}, {
+      Ma_Ke_Hoach: planningInput.Ma_Ke_Hoach,
+      Trang_Thai_Ke_Hoach: planningInput.Trang_Thai_Ke_Hoach || 'DANG_THUC_HIEN'
+    });
+    tauRow = Object.assign({}, tauRow, finalTauUpdate);
+  }
+  KTPT_commitPlanEntriesAtomic_({
+    maCc: tauRow ? tauRow.Ma_CC : '',
+    tauInsert: tauCreated ? tauRow : null,
+    tauUpdate: tauCreated ? null : finalTauUpdate,
+    boTriRows: rows,
+    planPeriod: tauRow ? {
+      Ma_CC: tauRow.Ma_CC,
+      Ngay_Ca: planningInput.Ngay_Ca,
+      Ca_KH: planningInput.Ca_KH
+    } : null
+  });
+  return KTPT_toClientValue_({
+    success: true,
+    message: 'Da luu ' + rows.length + ' dong bo tri cho ky ' + maKhCa + '.',
+    Ma_KH_Ca: maKhCa,
+    tauCreated: tauCreated,
+    tauRow: tauRow,
+    boTriRows: rows,
+    tauList: KTPT_getCurrentTauList_(),
+    boTriList: KTPT_getCurrentBoTriList_(30),
+    yesterdayPlanList: KTPT_getYesterdayPlanList_()
+  });
+}
+
+function KTPT_savePlanEntryV3_(payload) {
+  const input = payload || {};
+  input.Bo_Tris = [input.Bo_Tri || input];
+  return KTPT_savePlanEntriesV3_(input);
+}
+
+function KTPT_toBoTriClientRow_(row) {
+  return {
+    Ma_BT: String(row.Ma_BT || '').replace(/^'/, '').trim(),
+    Ma_KH_Ca: String(row.Ma_KH_Ca || '').replace(/^'/, '').trim(),
+    Ma_CC: String(row.Ma_CC || '').replace(/^'/, '').trim(),
+    Thoi_Diem_Lap_KH: row.Thoi_Diem_Lap_KH || '',
+    Ngay_Ca: row.Ngay_Ca || row.Ngay || '',
+    Ca_KH: row.Ca_KH || '',
+    Ma_PT: String(row.Ma_PT || '').replace(/^'/, '').trim(),
+    Ma_PT_Bo_Sung: String(row.Ma_PT_Bo_Sung || '').replace(/^'/, '').trim(),
+    Nhom_PT: row.Nhom_PT || '',
+    Loai_Bo_Tri: row.Loai_Bo_Tri || '',
+    Khu_Vuc: row.Khu_Vuc || '',
+    TG_BD: row.TG_BD || '',
+    TG_KT: row.TG_KT || '',
+    Nhu_Cau_Khai_Thac: row.Nhu_Cau_Khai_Thac || 0,
+    Loai_Dong: row.Loai_Dong || KTPT_LOAI_DONG.KE_HOACH,
+    Loai_Dieu_Chinh: row.Loai_Dieu_Chinh || '',
+    Ma_BT_Goc: row.Ma_BT_Goc || '',
+    Thoi_Diem_Dieu_Chinh: row.Thoi_Diem_Dieu_Chinh || '',
+    Ly_Do_Dieu_Chinh: row.Ly_Do_Dieu_Chinh || '',
+    Ma_BT_Lien_Quan: row.Ma_BT_Lien_Quan || '',
+    Trang_Thai_Dong: row.Trang_Thai_Dong || KTPT_TRANG_THAI_DONG.HIEU_LUC,
+    Ghi_Chu: row.Ghi_Chu || ''
+  };
+}
+
+function KTPT_getYesterdayPlanListV3_() {
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+  const yesterdayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 0, 0, 0);
+  const boTriRows = KTPT_getCachedRowsSafe_(SHEET_NAMES.BO_TRI_PT).filter(function(row) {
+    return String(row.Trang_Thai_Dong || KTPT_TRANG_THAI_DONG.HIEU_LUC).trim() !== KTPT_TRANG_THAI_DONG.HUY;
+  });
+  const touched = {};
+  const latest = {};
+  boTriRows.forEach(function(row) {
+    const maCc = String(row.Ma_CC || '').replace(/^'/, '').trim();
+    const group = String(row.Nhom_PT || '').trim();
+    if (!maCc || !group) return;
+    if (KTPT_intervalOverlaps_(row.TG_BD || row.Ngay_Ca || row.Ngay, row.TG_KT || row.TG_BD, yesterdayStart, todayStart)) touched[maCc] = true;
+    const key = maCc + '||' + group;
+    const currentTime = parseDateSafe(row.TG_BD || row.Ngay_Ca || row.Ngay).getTime();
+    const oldTime = latest[key] ? parseDateSafe(latest[key].TG_BD || latest[key].Ngay_Ca).getTime() : -Infinity;
+    if (!latest[key] || currentTime >= oldTime) latest[key] = KTPT_toBoTriClientRow_(row);
+  });
+  const grouped = {};
+  Object.keys(latest).forEach(function(key) {
+    const row = latest[key];
+    if (!grouped[row.Ma_CC]) grouped[row.Ma_CC] = [];
+    grouped[row.Ma_CC].push(row);
+  });
+  return KTPT_getCachedRowsSafe_(SHEET_NAMES.KH_TAU).map(function(row) {
+    return Object.assign({}, row, { Ma_CC: String(row.Ma_CC || '').replace(/^'/, '').trim() });
+  }).filter(function(tau) {
+    return tau.Ma_CC && (KTPT_intervalOverlaps_(KTPT_getTauTgCc_(tau), KTPT_getTauTgRc_(tau), yesterdayStart, todayStart) || touched[tau.Ma_CC]);
+  }).sort(function(a, b) { return parseDateSafe(b.TG_CC).getTime() - parseDateSafe(a.TG_CC).getTime(); }).map(function(tau) {
+    const allocations = grouped[tau.Ma_CC] || [];
+    return Object.assign({}, tau, {
+      Nhu_Cau: allocations.reduce(function(total, row) { return total + Number(row.Nhu_Cau_Khai_Thac || 0); }, 0),
+      Bo_Tris: allocations
+    });
+  });
+}
+
+function KTPT_getPlanManagementDataV3_(filters) {
+  KTPT_setupFoundationSheets();
+  const input = filters || {};
+  const start = input.Tu_Ngay ? KTPT_parseRequiredDate_(input.Tu_Ngay, 'Tu ngay') : new Date(new Date().setHours(0, 0, 0, 0));
+  const end = input.Den_Ngay ? KTPT_parseRequiredDate_(input.Den_Ngay, 'Den ngay') : new Date(new Date().setHours(23, 59, 59, 999));
+  if (input.Den_Ngay && /^\d{4}-\d{2}-\d{2}$/.test(String(input.Den_Ngay))) end.setHours(23, 59, 59, 999);
+  if (end.getTime() < start.getTime()) throw new Error('Den ngay phai lon hon hoac bang Tu ngay.');
+  const keyword = KTPT_normalizeText_(input.Tu_Khoa || '');
+  const loai = String(input.Loai_Bo_Tri || '').trim().toUpperCase();
+  const tauMap = {};
+  KTPT_getCachedRowsSafe_(SHEET_NAMES.KH_TAU).forEach(function(row) {
+    const key = String(row.Ma_CC || '').replace(/^'/, '').trim();
+    if (key) tauMap[key] = row;
+  });
+  const allBoTri = KTPT_getCachedRowsSafe_(SHEET_NAMES.BO_TRI_PT).map(KTPT_toBoTriClientRow_);
+  const boTriRows = allBoTri.filter(function(row) {
+    if (loai && String(row.Loai_Bo_Tri || '').toUpperCase() !== loai) return false;
+    const tgBd = parseDateSafe(row.TG_BD || row.Ngay_Ca).getTime();
+    const tgKt = parseDateSafe(row.TG_KT || row.TG_BD || row.Ngay_Ca).getTime();
+    if (isNaN(tgBd) || isNaN(tgKt) || tgBd > end.getTime() || tgKt < start.getTime()) return false;
+    if (!keyword) return true;
+    const tau = tauMap[row.Ma_CC] || {};
+    return KTPT_normalizeText_([row.Ma_KH_Ca, row.Ma_BT, row.Ma_CC, tau.Ten_Tau, tau.TG_CC, tau.Cau_Cang, row.Ma_PT, row.Nhom_PT, row.Khu_Vuc].join(' ')).indexOf(keyword) !== -1;
+  }).sort(function(a, b) { return parseDateSafe(b.TG_BD || b.Ngay_Ca).getTime() - parseDateSafe(a.TG_BD || a.Ngay_Ca).getTime(); });
+
+  const boTriByMaCc = {};
+  const nonTauMap = {};
+  boTriRows.forEach(function(row) {
+    if (row.Ma_CC) {
+      if (!boTriByMaCc[row.Ma_CC]) boTriByMaCc[row.Ma_CC] = [];
+      boTriByMaCc[row.Ma_CC].push(row);
+    } else {
+      const key = row.Ma_KH_Ca || row.Ma_BT;
+      if (!nonTauMap[key]) nonTauMap[key] = { Ma_KH_Ca: key, Loai_Bo_Tri: row.Loai_Bo_Tri, Khu_Vuc: row.Khu_Vuc, Ngay_Ca: row.Ngay_Ca, Ca_KH: row.Ca_KH, Bo_Tris: [] };
+      nonTauMap[key].Bo_Tris.push(row);
+    }
+  });
+  const tauKeys = {};
+  Object.keys(boTriByMaCc).forEach(function(maCc) { tauKeys[maCc] = true; });
+  if (!loai || loai === KTPT_LOAI_BO_TRI.TAU) {
+    Object.keys(tauMap).forEach(function(maCc) {
+      const tau = tauMap[maCc];
+      const tgCc = parseDateSafe(KTPT_getTauTgCc_(tau)).getTime();
+      const tgRc = parseDateSafe(KTPT_getTauTgRc_(tau)).getTime();
+      const inRange = !isNaN(tgCc) && !isNaN(tgRc) && tgCc <= end.getTime() && tgRc >= start.getTime();
+      const matches = !keyword || KTPT_normalizeText_([tau.Ma_CC, tau.Ten_Tau, tau.TG_CC, tau.Cau_Cang].join(' ')).indexOf(keyword) !== -1;
+      if (inRange && matches) tauKeys[maCc] = true;
+    });
+  }
+  const tauRows = Object.keys(tauKeys).map(function(maCc) {
+    const tau = tauMap[maCc] || { Ma_CC: maCc };
+    return Object.assign({}, tau, { Ma_CC: maCc, Bo_Tris: boTriByMaCc[maCc] || [] });
+  }).filter(function(tau) {
+    if (!keyword) return true;
+    return KTPT_normalizeText_([tau.Ma_CC, tau.Ten_Tau, tau.TG_CC, tau.Cau_Cang].join(' ')).indexOf(keyword) !== -1 || tau.Bo_Tris.length > 0;
+  }).map(function(row) {
+    return Object.assign({}, row, { TG_CC: KTPT_getTauTgCc_(row), TG_RC: KTPT_getTauTgRc_(row) });
+  }).sort(function(a, b) { return parseDateSafe(b.TG_CC).getTime() - parseDateSafe(a.TG_CC).getTime(); });
+  const destinationOptions = allBoTri.filter(function(row) {
+    return row.Trang_Thai_Dong === KTPT_TRANG_THAI_DONG.HIEU_LUC;
+  }).map(function(row) {
+    const tau = tauMap[row.Ma_CC] || {};
+    return {
+      value: row.Ma_BT,
+      text: row.Ma_CC ? [tau.Ten_Tau || row.Ma_CC, tau.TG_CC || '', tau.Cau_Cang || '', row.Nhom_PT, row.Ma_BT].join(' | ') : [row.Khu_Vuc || row.Loai_Bo_Tri, row.Ngay_Ca || '', row.Nhom_PT, row.Ma_BT].join(' | '),
+      Nhom_PT: row.Nhom_PT,
+      TG_BD: row.TG_BD,
+      TG_KT: row.TG_KT
+    };
+  });
+  return KTPT_toClientValue_({
+    success: true,
+    tauRows: tauRows.slice(0, 200),
+    nonTauPlans: Object.keys(nonTauMap).map(function(key) { return nonTauMap[key]; }).slice(0, 200),
+    boTriRows: boTriRows.slice(0, 500),
+    adjustmentReasons: KTPT_getAllocationAdjustmentReasons(),
+    adjustmentTypes: typeof KTPT_getAllocationAdjustmentTypes === 'function' ? KTPT_getAllocationAdjustmentTypes() : [],
+    destinationOptions: destinationOptions.slice(0, 500),
+    serverNow: new Date()
+  });
+}
+
+function KTPT_getPlanDeletePreview(payload) {
+  const input = payload || {};
+  const loai = String(input.Loai_Bo_Tri || '').trim().toUpperCase();
+  const maCc = String(input.Ma_CC || '').replace(/^'/, '').trim();
+  const maKhCa = String(input.Ma_KH_Ca || '').replace(/^'/, '').trim();
+  const tau = maCc ? KTPT_getExistingTauByMaCc_(maCc) : null;
+  const allocations = KTPT_getCachedRowsSafe_(SHEET_NAMES.BO_TRI_PT).filter(function(row) {
+    if (maCc) return String(row.Ma_CC || '').replace(/^'/, '').trim() === maCc;
+    return maKhCa && String(row.Ma_KH_Ca || '').replace(/^'/, '').trim() === maKhCa;
+  }).map(KTPT_toBoTriClientRow_);
+  if (!tau && !allocations.length) throw new Error('Khong tim thay ke hoach can xoa.');
+  const confirmText = maCc || maKhCa;
+  return KTPT_toClientValue_({
+    success: true,
+    Loai_Bo_Tri: loai || (maCc ? KTPT_LOAI_BO_TRI.TAU : (allocations[0] && allocations[0].Loai_Bo_Tri)),
+    Ma_CC: maCc,
+    Ma_KH_Ca: maKhCa,
+    Ten_Tau: tau ? tau.Ten_Tau : '',
+    TG_CC: tau ? KTPT_getTauTgCc_(tau) : '',
+    Cau_Cang: tau ? tau.Cau_Cang : '',
+    allocationCount: allocations.length,
+    allocations: allocations,
+    confirmText: confirmText,
+    warning: maCc ? 'Xoa vat ly thong tin tau va toan bo bo tri PT lien quan.' : 'Xoa vat ly toan bo bo tri PT cua ky ke hoach.'
+  });
+}
+
+function KTPT_deletePlan(payload) {
+  const preview = KTPT_getPlanDeletePreview(payload);
+  const input = payload || {};
+  if (String(input.Confirm_Text || '').trim() !== String(preview.confirmText || '').trim()) {
+    throw new Error('Noi dung xac nhan khong dung. Vui long nhap chinh xac: ' + preview.confirmText);
+  }
+  const maCc = String(preview.Ma_CC || '').trim();
+  const maKhCa = String(preview.Ma_KH_Ca || '').trim();
+  const boTriResult = KTPT_deleteOperationalRows_(SHEET_NAMES.BO_TRI_PT, function(row) {
+    return maCc
+      ? String(row.Ma_CC || '').replace(/^'/, '').trim() === maCc
+      : String(row.Ma_KH_Ca || '').replace(/^'/, '').trim() === maKhCa;
+  });
+  let tauDeleted = 0;
+  if (maCc) {
+    tauDeleted = KTPT_deleteOperationalRows_(SHEET_NAMES.KH_TAU, function(row) {
+      return String(row.Ma_CC || '').replace(/^'/, '').trim() === maCc;
+    }).deleted;
+  }
+  return KTPT_toClientValue_({
+    success: true,
+    message: 'Da xoa vat ly ke hoach ' + (maCc || maKhCa) + ': ' + tauDeleted + ' dong KH_Tau, ' + boTriResult.deleted + ' dong Bo_Tri_PT.',
+    deletedTauRows: tauDeleted,
+    deletedBoTriRows: boTriResult.deleted
+  });
+}
+
+function KTPT_getPlanInitDataV3_() {
+  const setup = KTPT_setupFoundationSheets();
+  return KTPT_toClientValue_({
+    success: true,
+    serverVersion: 'KTPT_CONFIRMATION_QUEUE_V30_20260814',
+    serverCapabilities: {
+      planManagement: true,
+      planningPeriod: true,
+      updateTauPlan: true,
+      updateBoTriPlan: true,
+      adjustAllocation: true,
+      cancelBoTriPlan: true,
+      deletePlan: true,
+      adjustmentType: true,
+      fileImport: true,
+      fileImportV2: false,
+      sourcePlanImport: true,
+      sourcePlanPdf: true,
+      sourcePlanExcel: true,
+      equipmentAvailability: true,
+      unifiedConfirmationQueue: true,
+      allocationDispatchConfirmation: true
+    },
+    setupResult: setup,
+    masterData: KTPT_getMasterDataInit(),
+    foundationStatus: KTPT_getFoundationStatus(),
+    tauList: KTPT_getCurrentTauList_(),
+    boTriList: KTPT_getCurrentBoTriList_(30),
+    yesterdayPlanList: KTPT_getYesterdayPlanList_()
+  });
+}
+
+/** Tra danh sach PT phu hop cung dung logic NK_SC nhu buoc luu. */
+function KTPT_getEquipmentAvailabilityForPlan(payload) {
+  const input = payload || {};
+  const plannedAt = KTPT_parseRequiredDate_(input.Thoi_Diem_Lap_KH, 'Thoi diem lap ke hoach');
+  const masterData = KTPT_getMasterDataInit();
+  const equipment = (masterData.equipmentList || []).filter(function(pt) {
+    const status = KTPT_normalizeText_(pt.Trang_thai || '');
+    return status !== KTPT_normalizeText_('Thanh lý')
+      && status !== KTPT_normalizeText_('Chuyển đơn vị');
+  });
+  const check = KTPT_checkEquipmentRepairOverlap({
+    Ma_PT: equipment.map(function(pt) { return pt.Ma_PT; }).join(','),
+    TG_BD: input.TG_BD,
+    TG_KT: input.TG_KT,
+    Thoi_Diem_Lap_KH: plannedAt
+  });
+  const unavailable = {};
+  (check.conflicts || []).forEach(function(item) {
+    unavailable[String(item.maPt || '').toUpperCase()] = true;
+  });
+  return KTPT_toClientValue_({
+    success: true,
+    mode: check.mode || 'INTERVAL',
+    checkAt: check.checkAt || '',
+    availableCodes: equipment.filter(function(pt) {
+      return !unavailable[String(pt.Ma_PT || '').toUpperCase()];
+    }).map(function(pt) { return pt.Ma_PT; }),
+    unavailable: check.conflicts || []
   });
 }
 
@@ -631,12 +1092,14 @@ function KTPT_getPlanManagementData(filters) {
   const loai = String(input.Loai_Bo_Tri || '').trim().toUpperCase();
 
   const tauRows = KTPT_getCachedRowsSafe_(SHEET_NAMES.KH_TAU).filter(function(row) {
-    const tgCc = parseDateSafe(row.TG_CC).getTime();
-    const tgRc = parseDateSafe(row.TG_RC).getTime();
+    const tgCc = parseDateSafe(KTPT_getTauTgCc_(row)).getTime();
+    const tgRc = parseDateSafe(KTPT_getTauTgRc_(row)).getTime();
     const overlap = !isNaN(tgCc) && !isNaN(tgRc) && tgCc <= end.getTime() && tgRc >= start.getTime();
     if (!overlap) return false;
     if (!keyword) return true;
     return KTPT_normalizeText_([row.Ma_CC, row.Ten_Tau, row.Cau_Cang].join(' ')).indexOf(keyword) !== -1;
+  }).map(function(row) {
+    return Object.assign({}, row, { TG_CC: KTPT_getTauTgCc_(row), TG_RC: KTPT_getTauTgRc_(row) });
   }).sort(function(a, b) { return parseDateSafe(b.TG_CC).getTime() - parseDateSafe(a.TG_CC).getTime(); });
 
   const boTriRows = KTPT_getCachedRowsSafe_(SHEET_NAMES.BO_TRI_PT).filter(function(row) {
@@ -685,8 +1148,8 @@ function KTPT_updateTauPlan(payload) {
   const update = {
     Ten_Tau: String(input.Ten_Tau || '').trim(),
     Loai_Hang_Hoa: String(input.Loai_Hang_Hoa || '').trim(),
-    TG_CC: tgCc,
-    TG_RC: tgRc,
+    TG_CC_Du_Kien: tgCc,
+    TG_RC_Du_Kien: tgRc,
     SL_XD: Number(input.SL_XD || 0),
     Don_Vi_SL: String(input.Don_Vi_SL || '').trim(),
     Cau_Cang: String(input.Cau_Cang || '').trim(),
@@ -743,7 +1206,7 @@ function KTPT_savePlanEntries(payload) {
       const existing = KTPT_getExistingTauByMaCc_(tauRow.Ma_CC);
       if (existing) tauRow = existing;
       else {
-        KTPT_appendOperationalRow(SHEET_NAMES.KH_TAU, tauRow, tauRow.TG_CC);
+        KTPT_appendOperationalRow(SHEET_NAMES.KH_TAU, tauRow, KTPT_getTauTgCc_(tauRow));
         tauCreated = true;
       }
     }
@@ -826,7 +1289,7 @@ function KTPT_getYesterdayPlanList_() {
     }
   });
   return tauRows.filter(function(tau) {
-    return KTPT_isDateInRange_(tau.TG_CC, start, end) || KTPT_isDateInRange_(tau.TG_RC, start, end) || demandByMaCc[tau.Ma_CC] > 0;
+    return KTPT_isDateInRange_(KTPT_getTauTgCc_(tau), start, end) || KTPT_isDateInRange_(KTPT_getTauTgRc_(tau), start, end) || demandByMaCc[tau.Ma_CC] > 0;
   }).sort(function(a, b) {
     return parseDateSafe(b.TG_CC).getTime() - parseDateSafe(a.TG_CC).getTime();
   }).map(function(tau) {
@@ -843,8 +1306,8 @@ function KTPT_getYesterdayPlanList_() {
       Ten_Tau: tau.Ten_Tau,
       Loai_Hang_Hoa: tau.Loai_Hang_Hoa,
       Cau_Cang: tau.Cau_Cang,
-      TG_CC: tau.TG_CC,
-      TG_RC: tau.TG_RC,
+      TG_CC: KTPT_getTauTgCc_(tau),
+      TG_RC: KTPT_getTauTgRc_(tau),
       SL_XD: tau.SL_XD,
       Don_Vi_SL: tau.Don_Vi_SL,
       Ghi_Chu: tau.Ghi_Chu,
@@ -908,7 +1371,7 @@ function KTPT_getYesterdayPlanList_() {
   });
 
   return tauRows.filter(function(tau) {
-    return KTPT_isDateInRange_(tau.TG_CC, start, end) || KTPT_isDateInRange_(tau.TG_RC, start, end) || demandByMaCc[tau.Ma_CC] > 0;
+    return KTPT_isDateInRange_(KTPT_getTauTgCc_(tau), start, end) || KTPT_isDateInRange_(KTPT_getTauTgRc_(tau), start, end) || demandByMaCc[tau.Ma_CC] > 0;
   }).sort(function(a, b) {
     return parseDateSafe(b.TG_CC).getTime() - parseDateSafe(a.TG_CC).getTime();
   }).map(function(tau) {
@@ -917,8 +1380,8 @@ function KTPT_getYesterdayPlanList_() {
       Ten_Tau: tau.Ten_Tau,
       Loai_Hang_Hoa: tau.Loai_Hang_Hoa,
       Cau_Cang: tau.Cau_Cang,
-      TG_CC: tau.TG_CC,
-      TG_RC: tau.TG_RC,
+      TG_CC: KTPT_getTauTgCc_(tau),
+      TG_RC: KTPT_getTauTgRc_(tau),
       SL_XD: tau.SL_XD,
       Don_Vi_SL: tau.Don_Vi_SL,
       Ghi_Chu: tau.Ghi_Chu,
@@ -928,7 +1391,14 @@ function KTPT_getYesterdayPlanList_() {
   });
 }
 
-// 08/08/2026: Override cap nhat ke hoach - lay PT/nhu cau gan nhat theo Ma_CC, khong chi gioi han trong ngay hom qua.
+// Public API Phase 3: wrappers dat cuoi file de cac ban override cu khong che lap.
+function KTPT_savePlanEntries(payload) { return KTPT_savePlanEntriesV3_(payload); }
+function KTPT_savePlanEntry(payload) { return KTPT_savePlanEntryV3_(payload); }
+function KTPT_getYesterdayPlanList_() { return KTPT_getYesterdayPlanListV3_(); }
+function KTPT_getPlanManagementData(filters) { return KTPT_getPlanManagementDataV3_(filters); }
+function KTPT_getPlanInitData() { return KTPT_getPlanInitDataV3_(); }
+
+// 08/08/2026: Ban tuong thich cu - lay PT/nhu cau gan nhat theo Ma_CC.
 function KTPT_intervalOverlaps_(startValue, endValue, rangeStart, rangeEnd) {
   const start = parseDateSafe(startValue);
   const end = parseDateSafe(endValue || startValue);
@@ -951,7 +1421,7 @@ function KTPT_toBoTriClientRow_(row) {
   };
 }
 
-function KTPT_getYesterdayPlanList_() {
+function KTPT_getYesterdayPlanListLegacy20260808_() {
   const now = new Date();
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
   const yesterdayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 0, 0, 0);
@@ -999,7 +1469,7 @@ function KTPT_getYesterdayPlanList_() {
   });
 
   return tauRows.filter(function(tau) {
-    return KTPT_intervalOverlaps_(tau.TG_CC, tau.TG_RC, yesterdayStart, yesterdayEnd) || touchedYesterday[tau.Ma_CC];
+    return KTPT_intervalOverlaps_(KTPT_getTauTgCc_(tau), KTPT_getTauTgRc_(tau), yesterdayStart, yesterdayEnd) || touchedYesterday[tau.Ma_CC];
   }).sort(function(a, b) {
     return parseDateSafe(b.TG_CC).getTime() - parseDateSafe(a.TG_CC).getTime();
   }).map(function(tau) {
@@ -1008,8 +1478,8 @@ function KTPT_getYesterdayPlanList_() {
       Ten_Tau: tau.Ten_Tau,
       Loai_Hang_Hoa: tau.Loai_Hang_Hoa,
       Cau_Cang: tau.Cau_Cang,
-      TG_CC: tau.TG_CC,
-      TG_RC: tau.TG_RC,
+      TG_CC: KTPT_getTauTgCc_(tau),
+      TG_RC: KTPT_getTauTgRc_(tau),
       SL_XD: tau.SL_XD,
       Don_Vi_SL: tau.Don_Vi_SL,
       Ghi_Chu: tau.Ghi_Chu,

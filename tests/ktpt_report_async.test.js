@@ -44,6 +44,7 @@ const vm = require('vm');
     fieldValue(id) { return fields[id].value; },
     localDate() { return '2026-08-12'; },
     populateVessels() { fields.ktptReportVessel.disabled = false; },
+    syncMultiPicker() {},
     showMessage() {},
     reportServerCall() { calls += 1; return Promise.resolve({ success: true, masterData: { vessels: ['TÀU A'] } }); }
   });

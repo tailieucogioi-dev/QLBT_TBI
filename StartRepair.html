@@ -346,9 +346,9 @@
                 <label for="loaiSC" class="form-label">Loại sửa chữa:</label>
                 <select id="loaiSC" class="form-select">
                     <option value="">-- Chọn loại sửa chữa --</option>
-                    <option value="Sửa chữa có kế hoạch">Sửa chữa có kế hoạch</option>
-                    <option value="Đột xuất (Đang hoạt động)">Đột xuất (Đang hoạt động)</option>
-                    <option value="Chủ động (Không hoạt động)">Chủ động (Không hoạt động)</option>
+                    <option value="Sửa chữa có kế hoạch">Sửa chữa có KH</option>
+                    <option value="Đột xuất (Đang hoạt động)">Đột xuất</option>
+                    <option value="Chủ động (Không hoạt động)">Chủ động</option>
                 </select>
             </div>
             <div class="col-md-6">
@@ -713,14 +713,14 @@
             const optionsByRole = isOperatorRole()
                 ? [
                     { value: '', label: '-- Chọn loại sửa chữa --' },
-                    { value: 'Đột xuất (Đang hoạt động)', label: 'Đột xuất (Đang hoạt động)' },
-                    { value: 'Chủ động (Không hoạt động)', label: 'Chủ động (Không hoạt động)' }
+                    { value: 'Đột xuất (Đang hoạt động)', label: 'Đột xuất' },
+                    { value: 'Chủ động (Không hoạt động)', label: 'Chủ động' }
                 ]
                 : [
                     { value: '', label: '-- Chọn loại sửa chữa --' },
-                    { value: 'Sửa chữa có kế hoạch', label: 'Sửa chữa có kế hoạch' },
-                    { value: 'Đột xuất (Đang hoạt động)', label: 'Đột xuất (Đang hoạt động)' },
-                    { value: 'Chủ động (Không hoạt động)', label: 'Chủ động (Không hoạt động)' }
+                    { value: 'Sửa chữa có kế hoạch', label: 'Sửa chữa có KH' },
+                    { value: 'Đột xuất (Đang hoạt động)', label: 'Đột xuất' },
+                    { value: 'Chủ động (Không hoạt động)', label: 'Chủ động' }
                 ];
             loaiSCSelect.innerHTML = optionsByRole
                 .map(o => `<option value="${o.value}">${o.label}</option>`)
@@ -869,7 +869,9 @@
                     width: '100%'
                 });
                 // Mặc định chọn "✦ Tất cả nhóm hư hỏng"
-                $(nhomHHStartSelect).val(['__ALL__']).trigger('change');
+                $(nhomHHStartSelect).val(['__ALL__']);
+                // Dùng setTimeout để đảm bảo maHHRefStartSelect đã init Select2 xong
+                setTimeout(() => { filterDamageTypesBySelectedGroup(); }, 50);
                 // RÀNG BUỘC: Tất cả vs nhóm cụ thể — dùng select2:selecting để bắt trước khi chọn
                 $(nhomHHStartSelect).off('select2:selecting.nhomHH').on('select2:selecting.nhomHH', function(e) {
                     const selecting = e.params.args.data.id;

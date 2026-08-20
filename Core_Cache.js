@@ -132,7 +132,7 @@ function bumpSheetVersion_(sheetName) {
     }
 }
 
-const REPORT_RESULT_CACHE_VERSION = 'v2_20260511_reports';
+const REPORT_RESULT_CACHE_VERSION = 'v3_20260818_report_damage_code';
 const REPORT_RESULT_CACHE_TTL_SECONDS = 600;
 const REPORT_RESULT_CACHE_ENABLED = true;
 const REPORT_RESULT_CACHE_USE_SCRIPT_CACHE = true;

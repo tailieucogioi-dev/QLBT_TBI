@@ -351,7 +351,10 @@
 </div>
 
 <script>
-    function initOperatorBreakdownReportPage() { 
+    function initOperatorBreakdownReportPage() {
+        const repairTypeLabel = typeof window.formatRepairTypeLabel === 'function'
+            ? window.formatRepairTypeLabel
+            : value => String(value || '').trim();
         debugLog("initOperatorBreakdownReportPage: Khởi tạo trang.");
         
         const startDateOpInput         = document.getElementById('startDateOp');
@@ -578,7 +581,7 @@
                 currentSheetRowNumber = details.sheetRowNumber;
                 quickEditMaNkSpan.textContent     = details.maNk;
                 quickEditPtMaTenSpan.textContent   = `${details.tenPt} (${details.maPt})`;
-                quickEditLoaiSCSpan.textContent    = details.loaiSc;
+                quickEditLoaiSCSpan.textContent    = repairTypeLabel(details.loaiSc);
                 quickEditTrangThaiSpan.textContent = details.trangThai;
                 quickEditNgayGioBDInput.value      = details.ngayGioBD ? formatDateTimeLocal(new Date(details.ngayGioBD)) : '';
                 quickEditNgayGioHTInput.value      = details.ngayGioHT ? formatDateTimeLocal(new Date(details.ngayGioHT)) : '';
@@ -835,7 +838,7 @@
                                     </div>
                                     <div class="report-field">
                                         <div class="report-label">Loại SC</div>
-                                        <div class="report-value">${escapeHtml(row.loaiSC)}</div>
+                                        <div class="report-value">${escapeHtml(repairTypeLabel(row.loaiSC))}</div>
                                     </div>
                                     <div class="report-field">
                                         <div class="report-label">Bắt đầu</div>
@@ -864,7 +867,7 @@
                         tableHtml += `<tr>
                             <td>${maNkCellContent}</td>
                             <td><strong>${row.maPt}</strong></td>
-                            <td>${row.loaiSC}</td>
+                            <td>${repairTypeLabel(row.loaiSC)}</td>
                             <td>${row.ngayGioBD ? formatDisplayDateTime(row.ngayGioBD) : ''}</td>
                             <td>${row.ngayGioHT && row.ngayGioHT !== 'Đang sửa chữa' ? formatDisplayDateTime(row.ngayGioHT) : '<span class="badge bg-warning text-dark">Đang sửa chữa</span>'}</td>
                             <td>${row.thoiGianDKHT ? formatDisplayDateTime(row.thoiGianDKHT) : ''}</td>

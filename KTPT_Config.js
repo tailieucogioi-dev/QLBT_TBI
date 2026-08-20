@@ -5,6 +5,7 @@
 const KTPT_SHEET_KEYS = {
   KH_TAU: 'KH_TAU',
   BO_TRI_PT: 'BO_TRI_PT',
+  XAC_NHAN_KTPT: 'XAC_NHAN_KTPT',
   DM_CAU_CANG: 'DM_CAU_CANG',
   DM_LOAI_HANG_HOA: 'DM_LOAI_HANG_HOA',
   DM_LOAI_BO_TRI: 'DM_LOAI_BO_TRI',
@@ -21,6 +22,14 @@ const KTPT_LOAI_DONG = {
   KE_HOACH: 'KE_HOACH',
   PHAN_CONG: 'PHAN_CONG',
   DIEU_CHINH: 'DIEU_CHINH'
+};
+
+const KTPT_LOAI_DIEU_CHINH = {
+  RUT_PT: 'RUT_PT',
+  BO_SUNG_PT: 'BO_SUNG_PT',
+  THAY_THE_PT: 'THAY_THE_PT',
+  CHUYEN_PT: 'CHUYEN_PT',
+  DIEU_CHINH_NHU_CAU: 'DIEU_CHINH_NHU_CAU'
 };
 
 const KTPT_TRANG_THAI_DONG = {
@@ -56,20 +65,32 @@ function KTPT_getSheetDefinitions() {
   return {
     KH_TAU: {
       sheetName: SHEET_NAMES.KH_TAU,
-      archiveDateColumn: 'TG_CC',
+      archiveDateColumn: 'TG_CC_Du_Kien',
       idColumn: 'Ma_CC',
       headers: [
         'STT',
         'Ma_CC',
         'Ten_Tau',
         'Loai_Hang_Hoa',
+        'TG_CC_Du_Kien',
+        'TG_RC_Du_Kien',
         'TG_CC',
         'TG_RC',
+        'TG_Cont_Dau_Tien',
+        'TG_Cont_Cuoi_Cung',
+        'TG_Cho_Hu_Hong_PT_Gio',
+        'TG_Cho_Ly_Do_Khac_Gio',
+        'Thoi_Diem_Xac_Nhan',
         'SL_XD',
         'Don_Vi_SL',
         'Cau_Cang',
         'Ghi_Chu'
       ]
+    },
+    XAC_NHAN_KTPT: {
+      sheetName: 'KTPT_Xac_Nhan_KTPT',
+      idColumn: 'Ma_Doi_Tuong',
+      headers: ['Loai_Xac_Nhan', 'Ma_Doi_Tuong', 'Noi_Dung_Can_Xac_Nhan', 'Lan_Dau_Phat_Hien', 'Lan_Quet_Gan_Nhat', 'Trang_Thai']
     },
     BO_TRI_PT: {
       sheetName: SHEET_NAMES.BO_TRI_PT,
@@ -78,9 +99,13 @@ function KTPT_getSheetDefinitions() {
       headers: [
         'STT',
         'Ma_BT',
+        'Ma_KH_Ca',
         'Ma_CC',
-        'Ngay',
+        'Thoi_Diem_Lap_KH',
+        'Ngay_Ca',
+        'Ca_KH',
         'Ma_PT',
+        'Ma_PT_Bo_Sung',
         'Nhom_PT',
         'Loai_Bo_Tri',
         'Khu_Vuc',
@@ -88,11 +113,14 @@ function KTPT_getSheetDefinitions() {
         'TG_KT',
         'Nhu_Cau_Khai_Thac',
         'Loai_Dong',
+        'Loai_Dieu_Chinh',
         'Ma_BT_Goc',
         'Thoi_Diem_Dieu_Chinh',
         'Ly_Do_Dieu_Chinh',
         'Ma_BT_Lien_Quan',
         'Trang_Thai_Dong',
+        'Trang_Thai_Xac_Nhan',
+        'Thoi_Diem_Xac_Nhan_Thuc_Te',
         'Ghi_Chu'
       ]
     },
@@ -119,6 +147,24 @@ function KTPT_getSheetDefinitions() {
   };
 }
 
+// TG_CC/TG_RC la moc thuc te da xac nhan. Trong thoi gian cho xac nhan,
+// nghiep vu ke hoach va bao cao dung moc du kien theo thu tu fallback nay.
+function KTPT_getTauTgCc_(row) {
+  return row && (row.TG_CC || row.TG_CC_Du_Kien) || '';
+}
+
+function KTPT_getTauTgRc_(row) {
+  return row && (row.TG_RC || row.TG_RC_Du_Kien) || '';
+}
+
+function KTPT_isTauTimeProvisional_(row) {
+  return !!(row && ((!row.TG_CC && row.TG_CC_Du_Kien) || (!row.TG_RC && row.TG_RC_Du_Kien)));
+}
+
+function KTPT_isAllocationProvisional_(row) {
+  return !!(row && String(row.Trang_Thai_Xac_Nhan || '').trim().toUpperCase() !== 'DA_XAC_NHAN');
+}
+
 function KTPT_getDefaultMasterRows_() {
   const dedicated = KTPT_KIEU_CHIEM_DUNG.DEDICATED;
   const shared = KTPT_KIEU_CHIEM_DUNG.SHARED;
@@ -131,8 +177,8 @@ function KTPT_getDefaultMasterRows_() {
       { Cau_Cang: 'T2', Ma_Cau: 'TT2', Ghi_Chu: '' }
     ],
     DM_LOAI_HANG_HOA: [
-      { Loai_Hang_Hoa: 'Container', Ma_Hang: 'CT', Don_Vi_SL_Mac_Dinh: 'TEU', Ghi_Chu: '' },
-      { Loai_Hang_Hoa: 'Cont', Ma_Hang: 'CT', Don_Vi_SL_Mac_Dinh: 'TEU', Ghi_Chu: '' },
+      { Loai_Hang_Hoa: 'Container', Ma_Hang: 'CT', Don_Vi_SL_Mac_Dinh: 'CONT', Ghi_Chu: '' },
+      { Loai_Hang_Hoa: 'Cont', Ma_Hang: 'CT', Don_Vi_SL_Mac_Dinh: 'CONT', Ghi_Chu: '' },
       { Loai_Hang_Hoa: 'Sắt thép', Ma_Hang: 'ST', Don_Vi_SL_Mac_Dinh: 'TAN', Ghi_Chu: '' },
       { Loai_Hang_Hoa: 'Tổng hợp', Ma_Hang: 'TH', Don_Vi_SL_Mac_Dinh: 'TAN', Ghi_Chu: '' }
     ],
@@ -151,4 +197,3 @@ function KTPT_getDefaultMasterRows_() {
     ]
   };
 }
-

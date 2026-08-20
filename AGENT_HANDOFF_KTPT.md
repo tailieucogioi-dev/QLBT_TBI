@@ -1,10 +1,152 @@
 # Agent Handoff - Module Khai Thac Va Bo Tri Phuong Tien
 
-Cap nhat: 10/08/2026
+Cap nhat: 20/08/2026
 Workspace: `D:\ĐỘI TBI\LẬP TRÌNH\Codex\03-08-2026(524)`
 Repository: `https://github.com/tailieucogioi-dev/QLBT_TBI.git`
 Branch: `main`
-Commit KT_PT moi nhat: `36ac5135e523c1e56456c11d90717babdff76662`
+Commit KT_PT moi nhat: xem `HEAD`/`origin/main` sau lan dong bo ngay 20/08/2026
+
+## 77. Nguoi dung test dat va dong bo GitHub ngay 20/08/2026
+
+- Nguoi dung xac nhan test dat sau khi sua formatter Loai_SC, bo cuc modal chi tiet nhom hu hong va vi tri card Tau dang khai thac.
+- Loai_SC trong `NK_SC` tiep tuc giu gia tri day du de bao toan du lieu/logic; ten rut gon chi la nhan hien thi tren app va bao cao.
+- Moc hien tai duoc kiem tra local, commit va push len `origin/main` truoc khi bat dau dot nang cap tiep theo.
+- Khong thuc hien `clasp push` hoac tao deployment Apps Script trong buoc dong bo GitHub nay.
+
+## 76. Sua phan hoi test formatter, modal va vi tri card ngay 18/08/2026
+
+- Test that bao `formatRepairTypeLabel is not defined` o hai bao cao cu. Da them fallback o WebAppUI va alias fallback trong tung view, tranh phu thuoc shell/helper cache cu; khong doi Loai_SC luu trong sheet.
+- Nut quay lai danh sach nhom da chuyen tu body len header modal `Chi tiet nhom hu hong`, cung hang title va truoc nut dong.
+- Card `Tau dang khai thac` chuyen ra ngoai cung ben phai; logic doc KH_Tau va cach dem khong doi.
+- Cache view V36; cap nhat regression UI/contract. Chua clasp push/deploy; can dong bo va Ctrl+F5 test Apps Script lai.
+
+## 75. Ket noi KH_Tau vao Dashboard ngay 18/08/2026
+
+- Dashboard them card `Tau dang khai thac`, dem dong `KH_Tau` theo khoang thoi gian hieu luc `TG_CC <= hien tai < TG_RC`; uu tien moc thuc te, fallback moc du kien.
+- Click card dung modal chi tiet hien Ten tau, Cau cang, TG cap, TG roi du kien va SL_XD kem don vi. Luong nay chi doc KH_Tau, khong sua KT_PT va khong can Bo_Tri_PT.
+- Card `Hu hong nhieu nhat (30 ngay)` doi nhan tu `Ten PT (Ma PT) (n lan)` thanh `Ma_PT: n lan`; phep dem khong doi.
+- Dashboard cache them version token KH_Tau, cache view tang V35. Test `tests/dashboard_vessels.test.js`, test report UI va syntax dat local; chua clasp push/deploy va chua test Apps Script/Google Sheet that.
+
+## 74. Doi chieu ten tau va thoi gian TDR ngay 18/08/2026
+
+- TDR trong `Cong viec cho xac nhan` tiep tuc khoa theo `Ma_CC` dang chon. Server doi chieu them ten tau bang ba cach: chinh xac, viet tat co kiem soat va bang bi danh co dinh. Da ho tro `F.FREIGHTER` voi `FORTUNE FREIGHTER`; alias `DB MARINER` voi `BIEN DONG MARINER`.
+- ATB cung ngay ke hoach duoc chap nhan du lech gio. Neu khac ngay, chi chap nhan qua nua dem khi chenh khong qua 3 gio; qua 3 gio thi chan. ATD khong dung de loai luot tau vi gio roi co the thay doi.
+- Neu ATB/ATD lech ke hoach, UI hien hai ten tau, cach khop, gio ke hoach/thuc te va so phut lech; nguoi dung phai tich xac nhan thoi gian rieng. Xac nhan khac biet nhom cau van la checkbox doc lap.
+- `KTPT_confirmTerminalDepartureReport` doc va doi chieu lai file o server, bat buoc `Xac_Nhan_Thoi_Gian_TDR=true` khi co lech. Client khong the bo qua quy tac chi bang cach sua payload xem truoc.
+- Cache view tang `VIEW_HTML_CACHE_20260818_KTPT_TDR_MATCH_V33_`. Test TDR bo sung ten viet tat, alias, cung ngay lech gio, qua nua dem trong 3 gio va khac ngay qua 3 gio.
+- Thay doi hien chi o local; chua clasp push/deploy va chua test Apps Script/Google Sheet that.
+
+## 73. Chuyen TDR vao Cong viec cho xac nhan ngay 17/08/2026
+
+- Nguoi dung chot TDR la buoc xac nhan nghiep vu cua tau container, khong phai thao tac lap bao cao.
+- `KTPT_getPendingVesselTimeConfirmations` tra them loai hang, don vi va co `La_Tau_Container`. Chon tau container trong tab `Thoi gian tau` moi hien nut `Doc Terminal Departure Report`; tau khac giu luong nhap CC/RC thu cong.
+- Modal TDR da chuyen sang `KTPT_Plan.html`, khoa doi chieu theo chinh `Ma_CC` dang chon. Xem truoc van hien ATB/ATD, cont dau/cuoi, SL_XD CONT, Stop 1-3 va nhom cau; xac nhan van dung hai API parser/ghi trong `KTPT_ReportService.js`.
+- Sau khi ghi thanh cong, client tai lai ca hang doi thoi gian tau va dieu dong PT. Vi vay nhom cau khac ke hoach xuat hien ngay trong tab Dieu dong PT.
+- `KTPT_Report.html` da bo nut/modal va ma goi TDR; Bao cao nang suat chi doc du lieu da xac nhan.
+- Cache view tang `VIEW_HTML_CACHE_20260817_KTPT_TDR_CONFIRM_V32_`; regression confirmation/contract/report UI duoc cap nhat. Chua clasp push/deploy va chua test Apps Script/Google Sheet that.
+
+## 72. Terminal Departure Report va 6 cong thuc nang suat ngay 17/08/2026
+
+- `KH_Tau` bo sung `TG_Cont_Dau_Tien`, `TG_Cont_Cuoi_Cung`, `TG_Cho_Hu_Hong_PT_Gio`, `TG_Cho_Ly_Do_Khac_Gio`. Foundation setup tu them cot thieu, khong xoa/doi vi tri cot cu.
+- Don vi san luong container chot la `CONT` (moves), khong dung TEU. Setup chuyen `TEU -> CONT` chi cho dong loai hang Container/Cont trong `DM_Loai_Hang_Hoa` va `KH_Tau`; cac don vi TAN/khac giu nguyen.
+- `KTPT_ReportService.js` them parser Terminal Departure Report theo nhan nghiep vu, khong khoa vao ten sheet: Vessel, ATB, ATD, Commenced discharge, Completed loading, Grand Total/Total (conts), Stop 1-3 va CRANES PRODUCTIVITY.
+- Anh xa cau: `GC/QC -> Can cau Gantry`, `GW/LB -> Can cau bo di dong`. Moi nhom lay Start som nhat va End tre nhat. File khong co GC/QC thi khong phat sinh nhom Gantry.
+- Khi danh sach cau trung app va khong xung dot, xac nhan TDR cap nhat thoi gian nhom tai cho va danh dau da xac nhan. Neu khac danh sach, co nhieu dong nhom hoac anh huong bo tri khac, khong ghi de; sau xac nhan cua nguoi dung, nhom duoc dua vao `Cong viec cho xac nhan` de xu ly bang luong dieu chinh/dieu chuyen PT hien co.
+- UI Bao cao bo nut/modal `Nhap thoi gian cho`; thay bang `Xac nhan TDR`: chon file -> xem truoc thong so -> xac nhan cap nhat. Stop 1 ghi vao cho hu hong PT; Stop 2 + Stop 3 ghi vao cho ly do khac.
+- Bao cao nang suat mot dong/Ma_CC, hien ATB/ATD, cont dau/cuoi, hai loai cho, tong cho va 6 chi tieu moves/gio: theo CC-RC va theo cont dau-cuoi; moi nhom co khong tru cho, tru Stop 1, tru Stop 1+2+3. Mau so <= 0 hoac thieu moc cont tra rong/bao chua du du lieu.
+- Da doi chieu hai file that: BIEN DONG MARINER (1000 cont, chi GW) va FORTUNE FREIGHTER (487 cont, GC02 + GW02/GW05). Test moi `tests/ktpt_tdr.test.js`; report/UI/contract/TDR va script syntax dat local.
+- Chua clasp push, chua deploy, chua test ghi tren Google Sheet that. Hai test PDF actual/batch can du lieu stdin rieng, nen lenh chay tat ca file test truc tiep bao `Unexpected end of JSON input`; khong lien quan thay doi TDR.
+
+## 71. Hang doi xac nhan chung va xac nhan dieu dong PT ngay 14/08/2026
+
+- Nguoi dung chot phan cong dau ca chi la gia dinh. Neu tong nhu cau vuot so PT hien co, app cho luu thieu/khong gan `Ma_PT`; phan con thieu o trang thai cho dieu dong, khong duoc xem la loi chan luu.
+- Hop nhat queue thoi gian tau va dieu dong PT vao `KTPT_Xac_Nhan_KTPT`: `Loai_Xac_Nhan`, `Ma_Doi_Tuong`, `Noi_Dung_Can_Xac_Nhan`, `Lan_Dau_Phat_Hien`, `Lan_Quet_Gan_Nhat`, `Trang_Thai`. Khoa luu la `Loai_Xac_Nhan|Ma_CC` hoac `Loai_Xac_Nhan|Ma_BT_Goc`.
+- Setup tu dong chuyen dong cu tu `KTPT_Xac_Nhan_Thoi_Gian_Tau` sang queue chung, sau khi ghi thanh cong moi xoa sheet cu. Bo_Tri_PT them `Trang_Thai_Xac_Nhan`, `Thoi_Diem_Xac_Nhan_Thuc_Te`; du lieu lich su duoc backfill `DA_XAC_NHAN`, dong moi la `CHO_XAC_NHAN`.
+- Trigger chung `KTPT_scanPendingConfirmations` luc 07:00/19:00 quet ca TG_CC/TG_RC va ky bo tri da ket thuc. Ten handler cu `KTPT_scanPendingVesselTimes` van la wrapper tuong thich; setup trigger se thay trigger cu bang handler chung.
+- Neu xac nhan TG_CC/TG_RC lam thay doi TG_BD/TG_KT cua Bo_Tri_PT, cac dong bi anh huong duoc dua lai ve `CHO_XAC_NHAN`; lan quet ke tiep se tao viec dieu dong PT de nguoi dung chot dien bien thuc te.
+- UI doi nut thanh `Cong viec cho xac nhan`, mot modal hai tab `Thoi gian tau` va `Dieu dong PT`. Dieu dong co ba ket qua: giu nguyen phan cong gia dinh, cap nhat dieu chuyen thuc te, khong duoc dieu dong bo sung.
+- Khi cap nhat nhieu su kien sau ca, server sap xep theo thoi gian, dung lai `KTPT_adjustAllocation`, va snapshot/rollback toan sheet Bo_Tri_PT neu mot su kien loi. Khong co bo may ghi lich su thu hai.
+- Bao cao dap ung va nang suat them trang thai `Tam tinh: chua xac nhan dieu dong` cho cac dong co bo tri chua xac nhan.
+- Test moi `tests/ktpt_confirmation.test.js`; cap nhat vessel-time/contract/report. Chua GitHub push, chua clasp push, chua test Google Sheet/trigger that.
+
+## 70. Xac nhan TG cap/roi thuc te ngay 14/08/2026
+
+- Nguoi dung chot schema gon: `KH_Tau` them `TG_CC_Du_Kien`, `TG_RC_Du_Kien`, `Thoi_Diem_Xac_Nhan`; queue `KTPT_Xac_Nhan_Thoi_Gian_Tau` co 5 cot. Du lieu cu copy TG thuc te sang du kien va duoc xem da xac nhan.
+- Them `KTPT_VesselTimeService.js`: quet cho xac nhan, trigger 07:00/19:00, API danh sach va API xac nhan. CC muon/RC som cat bien; CC som/RC muon do nguoi dung chon giu hay mo rong. Bo tri cap nhat tai cho, giu Ma_BT; khong append dong Bo_Tri_PT.
+- `KTPT_Plan.html` them modal xac nhan; `KTPT_ReportService.js/KTPT_Report.html` fallback thoi gian du kien, ghi trang thai tam tinh va to vang TG_CC/TG_RC. Import, codegen, quan ly ke hoach dung helper thoi gian hieu luc.
+- Cache view `KTPT_VESSEL_TIME_V29`. Them `tests/ktpt_vessel_time.test.js`, cap nhat contract/import/report/waiting-time. Tat ca test KTPT lien quan va syntax dat local; chua push/deploy/test Sheet that.
+
+## 43. Khoi phuc day du dong nhap PDF/Excel khi thieu TG_CC ngay 13/08/2026
+
+- PDF `KH_03` co cac dong thieu ghi chu gio cap: server van tra plan/canh bao nhung status `CHUA_XAC_DINH`; UI chi hien `TAO_MOI`/`TIEP_TUC`, vi vay 0 dong co nut nhap. Excel `12.8` cung chi hien 2 dong co `3H/4H Cap` va an cac dong con lai.
+- Da them `pendingPlans` va the UI `Can bo sung`; dong thieu TG_CC van hien day du va mo modal duoc. Nguoi dung nhap TG_CC trong o vang, sau do client goi `KTPT_resolveSourcePlanMatch` de phan loai moi/tiep tuc truoc khi sang bo tri.
+- Khong quay lai logic cu lay `D kien lam` lam TG_CC. Parser PDF hai layout va parser Excel multiline van dung chung normalization V4.
+- `WebAppUI.html` cache prefix tang `VIEW_HTML_CACHE_20260813_KTPT_IMPORT_V21_`. Them regression PDF/Excel thieu TG_CC khong mat dong; can dong bo cung luc `KTPT_ImportService.js`, `KTPT_Plan.html`, `WebAppUI.html`.
+- Chua GitHub/clasp push trong thay doi nay.
+
+## 42. Sua parser bo qua header Excel xuong dong ngay 13/08/2026
+
+- Test `/dev` sau khi sua MIME doc duoc file nhung tra 0 ke hoach. Doi chieu truc tiep `12.8.xlsx`, `Sheet1!A1:V47`: header tai dong 6/31 luu `DKIEN\nLAM`, `DKIEN\nROI` trong mot o.
+- Nguyen nhan: parser tim `dkien lam`/`dkien roi` nhung `KTPT_normalizeText_` khong gom ky tu xuong dong thanh dau cach, nen danh dau section khong du cot bat buoc va bo qua.
+- Them `KTPT_importSourceHeaderText_` gom moi whitespace thanh mot dau cach; regression mo phong dung header va vi tri cot A:V cua file that. Contract `KTPT_SOURCE_PLAN_V3_20260813`.
+- Khong sua file Excel nguon. Chua GitHub/clasp push; can dong bo `KTPT_ImportService.js` roi Ctrl+F5 test lai `12.8.xlsx` tren `/dev`.
+
+## 41. Sua ContentType khi giai nen XLSX ngay 13/08/2026
+
+- Anh test `/dev` voi `12.8.xlsx` bao `ContentType phai thuoc loai application/zip`. Nguyen nhan: `KTPT_importReadXlsx_` tao blob MIME Excel roi truyen vao `Utilities.unzip`, trong khi Apps Script chi nhan blob ZIP.
+- Da doi blob tam sang `application/zip`; van bat buoc ten file `.xlsx`, gioi han 5 MB va parse Open XML nhu cu.
+- Them regression trong `tests/ktpt_import.test.js` mo phong `Utilities.unzip` tu choi MIME sai va doc workbook toi thieu; contract test khoa chuoi `application/zip`.
+- Chua push GitHub/clasp trong thay doi nay; can dong bo `KTPT_ImportService.js` truoc khi test lai `/dev`.
+
+## 40. Sua anh xa thoi gian khi doc Ke hoach san xuat ngay 13/08/2026
+
+- `KTPT_ImportService.js` tach dung ba moc: `D kien lam` tao `TG_BD`; `D kien roi` tao `TG_RC`; `TG_CC` chi doc tu ghi chu dang `3H Cap`/`3H30 Cap` (co the kem ngay). Khong con lay nham `D kien lam` lam `TG_CC`.
+- Neu `D kien roi` chi co ngay, app giu gio goi y theo ca, canh bao va danh dau `TG_RC` can kiem tra. Neu khong co ghi chu gio cap, `TG_CC` de trong, canh bao/to vang de nguoi dung nhap trong modal.
+- Ca dem: gio cap sau nua dem duoc chuyen sang ngay ke tiep. Ghi chu `Thay BD Navigator`, `Thay VIMC Pioneer`, `Thay Punta` duoc giu nguyen de doi chieu vi tri cau; khong tao nghiep vu thay PT.
+- Quy tac noi tiep hien hanh van la `Ten_Tau + ngay TG_CC`, khong so gio. Cung ten khac ngay la luot moi; trung nhieu dong thi bao loi thay vi tu doan.
+- Excel va PDF di qua cung parser chuan hoa. Luong van chi preview/dien modal, khong ghi truc tiep; `SL_XD`, `Ma_PT` va cac moc thieu do nguoi dung xac nhan.
+- Contract nguon `KTPT_SOURCE_PLAN_V2_20260813`. `node tests/ktpt_import.test.js`, `node --check KTPT_ImportService.js` va `git diff --check` dat local. Chua commit, GitHub push hay clasp push.
+
+## 39. Sua dropdown luot tau, dieu chinh sau ca va thong bao ngay 12/08/2026
+
+- Anh test `/dev` cho thay dropdown tau hien `[object Object]`: lop select tuy bien da nhan doi tuong `{Ma_CC, Ten_Tau, TG_CC}` nhung co nhanh ep truc tiep doi tuong thanh chuoi. `KTPT_Report.html` nay chuan hoa rieng moi vessel choice, chap nhan object/JSON/du lieu cu, value la `Ma_CC`, label la `Ten_Tau - dd/MM/yyyy HH:mm`; khong con render object truc tiep.
+- Dieu chinh PT duoc phep khi dong `HIEU_LUC` da bat dau, bao gom ca dang chay va ca/tau da ket thuc. Ca chua bat dau dung `Sua bo tri`; dong `HUY` bi chan; dong `HET_HIEU_LUC` da co dong thay the thi yeu cau chon dong dieu chinh moi nhat.
+- Voi ca da ket thuc, form mac dinh `TG_KT - 1 phut` va yeu cau nguoi dung sua ve dung moc phat sinh thuc te trong ca. Server van bat buoc moc nam trong `TG_BD < moc < TG_KT` de giu lich su dung.
+- Menu/nut khong thuc hien duoc khong con im lang: hien ro ly do o menu va message header khi click. Da bo `pointer-events:none` tren menu disabled de click co the phat thong bao.
+- Message KTPT co timer rieng: info/success khoang 4,5 giay; warning/error khoang 7 giay; loading message van do `setLoadingState` quan ly va khong bi timer xoa giua request.
+- Cache view tang V20. Regression report UI/UI behavior/contract/allocation va cac test KTPT lien quan dat local. Chua GitHub push, chua clasp push, chua test Apps Script/Sheet that sau thay doi nay.
+
+## 38. Phan biet luot tau va sua triet de dieu chinh PT trong ca ngay 12/08/2026
+
+- Bo loc tau cua BC1, BC2 va BC4 khong con dung `Ten_Tau` lam gia tri khoa. Server tra tung doi tuong `{Ma_CC, Ten_Tau, TG_CC}`; client hien nhan `Ten tau - Thoi gian cap cau` va gui danh sach `Ma_CC`. Cung mot tau cap lai nhieu lan duoc xem la cac lua chon doc lap.
+- Report service loc `KH_Tau` va `Bo_Tri_PT` theo `Ma_CC`; van chap nhan payload `Ten_Tau` cu de tuong thich. Tieu de dieu kien loc co Ten tau, TG cap cau va Ma_CC.
+- Nguyen nhan chinh cua loi `Dieu chinh PT trong ca` voi ke hoach lich su: form gan thoi diem hien tai, nam ngoai `TG_BD - TG_KT`, nen client/server tu choi. Form nay tu chon moc hop le ben trong dong: hien tai neu dang trong ca, hoac truoc TGKT mot phut neu ca da ket thuc.
+- Click `Ma_BT` da chan event noi bot de context menu khong dong ngay. Ly do dieu chinh quyet dinh loai nghiep vu; server kiem tra PT rut/bo sung, cat dong cu, sinh dong `DIEU_CHINH` va giu `Ma_BT_Goc`.
+- Ghi dieu chinh co rollback: neu tao dong moi loi sau khi da cat dong cu/noi nhan, server khoi phuc `TG_KT` va `Trang_Thai_Dong` ban dau; dong moi da ghi mot phan (neu co) duoc danh dau `HUY`.
+- Regression them cho hai luot cung `Ten_Tau` khac `Ma_CC/TG_CC`, payload loc `Ma_CC`, moc dieu chinh lich su, mapping ly do va rollback. Report V1.8, cache view V19. Chua GitHub push, chua clasp push, chua test Apps Script/Sheet that.
+
+## 37. Dieu chinh bo cuc filter, modal detail va menu Ma_BT ngay 12/08/2026
+
+- Ten tau, Nhom PT va cum nut Xem bao cao/Dat lai cung mot hang tren man hinh rong; cac field can theo dau control, khong bi lech do helper text xuong dong. Da bo panel `Nhap bo loc...` ben duoi.
+- Modal chi tiet BC2/BC3 bo cot Ket qua SC ca tren UI va payload detail. Modal rong toi da 1500px, nam gan dau viewport, bang co gian theo be rong va khong dung scroll ngang tren man hinh desktop.
+- Nguyen nhan click Ma_BT khong hien menu: listener click toan trang dong menu ngay sau listener tren ma. `showKtptContextMenu` nay goi `stopPropagation()` truoc khi mo, menu giu mo de chon `Dieu chinh PT trong ca`.
+- Report V1.8, cache view V19. Syntax HTML/server, report/UI/async, allocation, plan UI va contract tests dat local. Chua GitHub push, chua clasp push.
+
+## 36. Chuan hoa modal chi tiet sua chua va khoi phuc luong dieu chinh PT ngay 12/08/2026
+
+- Message trong modal ket qua Bao cao da dung dung skill: chu 12px nghieng, mau theo trang thai, khong nen/khung lon; header giu ba cot title-message-close va responsive hai dong tren man hinh hep.
+- Repair_Details cua BC2/BC3 them `HD_Truoc_SC`, `Ket_Qua_SC`, `Thoi_Gian_SC_Gio`. Gio sua chua chi tinh khi co TG hoan thanh hop le: `(Ngay_Gio_HT - Ngay_Gio_BD)/3600000`; phieu chua hoan thanh de trong TGHT va gio SC.
+- Ra soat cho thay `Dieu chinh PT trong ca` van co trong local Plan/Allocation nhung nhom file nay chua nam trong commit GitHub report-only gan nhat. Da doi nut thanh `Sua / dieu chinh ke hoach da nhap`, them huong dan click Ma_BT, tu dong goi y loai theo ly do va validate PT rut/bo sung ca client/server.
+- Server van cat dong cu thanh `HET_HIEU_LUC`, tao dong `DIEU_CHINH` moi va giu `Ma_BT_Goc`; test khoa viec phai co thay doi PT that va khong duoc rut ma khong thuoc dong hien tai.
+- Report version V1.6, cache view V17. Syntax client/server va report/UI/async/allocation/plan UI/contract tests dat local. Chua GitHub push, chua clasp push.
+
+## 35. Dieu chinh giao dien va chi tiet Bao cao KT_PT ngay 12/08/2026
+
+- Phan hoi test moi thay the quy tac ket qua nam duoi bo loc: ket qua nay mo trong modal lon co bang cuon noi bo, trang chinh khong bi day dai va khong mat vi tri bo loc.
+- Ten tau va Nhom PT da doi tu select `size=5` liet ke san sang dropdown da chon thu gon. Click moi xo danh sach checkbox; ho tro Tat ca/mot/nhieu va hien tom tat so muc da chon.
+- Bao cao Sua chua PT khi lam tau gom mot dong theo tau + PT. Modal chi tiet co tieu de `Ten tau - Ma PT - Nhom PT` va bang rieng Ma NK, Ma HH, Mo ta hu hong, bat dau/hoan thanh sua chua.
+- Bao cao PT khong bo tri vao tau co tieu de modal `Ma PT - Nhom PT`; hien phieu sua chua va chi tiet bo tri bai neu co. Modal Nang suat tam giu noi dung hien tai theo quyet dinh cua nguoi dung.
+- Da bump report server V1.5 va cache view V16. Syntax client/server, report logic, UI, async, waiting-time va contract tests dat local. Chua GitHub push, chua clasp push.
 
 ## 34. Sua crash khoi tao Bao cao KT_PT ngay 12/08/2026
 
@@ -458,3 +600,62 @@ Skill yeu cau doc file handoff va thiet ke truoc khi hanh dong, giu dung thu tu 
 - Đã tối ưu `KTPT_ReportService.js`: context đọc sheet theo đúng loại báo cáo; năng suất bỏ các nguồn không dùng; giảm đọc archive tàu/bố trí ngoài tháng 1 nhưng vẫn giữ archive `NK_SC` cho sửa chữa dài ngày; response có `loadMs`.
 - `WebAppUI.html` đổi cache prefix để không tái sử dụng HTML report cũ. Thêm `tests/ktpt_report_async.test.js`, cập nhật UI/contract test.
 - Local test đạt; `clasp status` xác nhận ba file app liên quan được theo dõi. Chưa `clasp push`, chưa test `/dev`; cần đồng bộ `KTPT_Report.html`, `KTPT_ReportService.js`, `WebAppUI.html` cùng lúc trước khi người dùng test lại.
+## 44. TG_CC tam lay theo Du kien lam ngay 13/08/2026
+
+- Nguoi dung chot: uu tien ghi chu `xH Cap`; neu khong co, sao chep toan bo thoi diem `D kien lam` sang `TG_CC` nhu gia tri tam, khong suy doan tru 15-30 phut.
+- `TG_CC` tam duoc dien san trong modal va nam trong `reviewFields` de to vang cho den khi nguoi dung xac nhan/sua. PDF va Excel dung chung normalization.
+- Vi da co ngay cap tam, app co the phan loai moi/tiep tuc theo `Ten_Tau + ngay TG_CC`; neu ca `D kien lam` cung khong doc duoc thi van vao `CHUA_XAC_DINH`.
+- Contract nguon tang `KTPT_SOURCE_PLAN_V5_20260813`, cache view tang `KTPT_IMPORT_V22`. Chua GitHub/clasp push trong thay doi nay.
+- Local: 10 bo test KT_PT thuong, test 5 PDF that, test PDF chi tiet, syntax HTML/server, `git diff --check` va `clasp status` deu dat. Chua test `/dev`/Google Sheet that sau thay doi.
+## 45. Sua loi transaction `getSheet is not defined` ngay 13/08/2026
+
+- Test `/dev`: doc Excel/PDF thanh cong nhung bam luu bao `Khong luu du lieu vi giao dich bi loi: getSheet is not defined`.
+- Nguyen nhan: `KTPT_commitPlanEntriesAtomic_` goi `getSheet(...)`, trong khi project chi cung cap `getSS()` va API `Spreadsheet.getSheetByName(...)`. Test cu mock toan bo transaction nen bo sot loi tich hop.
+- Da doi transaction va ham xoa vat ly sang `getSS().getSheetByName(...)`, loai bo toan bo loi goi `getSheet` trong lop du lieu KT_PT; them regression chay truc tiep transaction, kiem tra ghi dong thoi KH_Tau/Bo_Tri_PT va rollback KH_Tau neu ghi Bo_Tri_PT that bai.
+- Chua GitHub/clasp push; can dong bo `KTPT_DataSource.js` truoc khi test lai `/dev`.
+## 46. Quay lai preview file sau khi luu tung tau ngay 13/08/2026
+
+- Phan hoi tich hop: sau khi luu tu file, UI dong modal bo tri va quay ve trang Ke hoach KT_PT, lam nguoi dung phai doc lai file de nhap tau tiep theo.
+- Luong moi giu nguyen `importPreview`: luu thanh cong tu file se dong modal bo tri, mo lai modal `Doc ban Ke hoach san xuat` tai dung tab dang xem va bao chon tau tiep theo. Nhap thu cong van quay ve trang chinh nhu cu.
+- Dong vua luu duoc danh dau `Da nhap`, hien Ma_CC neu server tra ve va khoa nut nhap lai trong phien preview. Tieu de modal bo tri doi thanh `Bo tri phuong tien - <Ten tau>`.
+- Cache view tang `KTPT_IMPORT_V23`. Chua GitHub/clasp push; can dong bo `KTPT_Plan.html` va `WebAppUI.html` cung luc.
+- Syntax HTML, contract modal/import, UI behavior, parser import, transaction save, bo test tong KT_PT, `git diff --check` va `clasp status` deu dat local. Chua test `/dev` sau thay doi.
+
+## 47. KH tiep tuc nap san du lieu va chong trung ngay 13/08/2026
+
+- Preview nay doc ca `KH_Tau` va `Bo_Tri_PT`: ky trung `Ma_CC + Ngay_Ca + Ca_KH` (TAU, khong HUY) duoc gan `DA_NHAP`, loai khoi so the `KH tiep tuc` va khoa thao tac nhap.
+- KH tiep tuc chua nhap lay nguyen thong tin tau tu `KH_Tau`, khong yeu cau xac nhan lai TG_CC/TG_RC/SL_XD; dong bo tri gan nhat truoc do duoc nap theo Nhom_PT, giu Ma_PT/nhu cau/ghi chu de nguoi dung chi sua phan thay doi.
+- Payload import co `Source_Import`; `KTPT_commitPlanEntriesAtomic_` kiem tra lai khoa ky ben trong script lock truoc bat ky ghi nao, ngan ca truong hop preview cu hoac hai request dong thoi.
+- Contract tang `KTPT_SOURCE_PLAN_V6_20260813`, cache view tang `KTPT_IMPORT_V24`. Test import, transaction/rollback/chong trung va contract UI da bo sung. Khong push GitHub/clasp trong luot nay.
+
+## 48. Trung lich chi tiet, PT lich su va ca ngay ke tiep ngay 13/08/2026
+
+- `KTPT_checkAllocationOverlap` chuan hoa Ma_PT va van chi coi hai bo tri trung khi khoang thoi gian giao nhau. Loi save nay neu ro Ma_PT + Ma_BT + tau/bai + khoang gio xung dot.
+- Ghi chu lich su: ban dau `KTPT_checkEquipmentRepairOverlap` doi chieu NK_SC theo TG_BD/TG_KT. Quy tac nay da bi huy va thay the tai muc 49: moi ke hoach chi doi chieu NK_SC tai `Thoi_Diem_Lap_KH`.
+- Sau khi luu ca DEM, UI tao san ca NGAY D+1 va sao chep bo tri ca dem; nguoi dung sua neu can hoac luu ngay. Kiem tra khong tao neu tau da roi truoc ca ngay hoac ky ngay da co. Ho tro ca import va nhap app.
+- Transaction chong trung cho moi ky TAU, khong chi source import, theo Ma_CC + Ngay_Ca + Ca_KH. Server `KTPT_PLAN_TWO_SHIFT_20260813`, cache `KTPT_PLAN_V25`.
+- Can test tich hop voi file ngay 01/08/2026 tren `/dev`, doi chieu Ma_BT neu co loi va xac nhan ca ngay D+1. Chua push GitHub/clasp.
+
+## 49. Kha dung PT tai thoi diem lap ke hoach ngay 13/08/2026
+
+- Quy tac chot ap dung cho moi ky, khong phan biet qua khu/hien tai/tuong lai: PT chi duoc doi chieu NK_SC tai `Thoi_Diem_Lap_KH`. Vi du lap luc 14:00 ngay 13/08 cho ca dem 13/08 va ca ngay 14/08 thi ca hai deu kiem tra PT tai 14:00 ngay 13/08.
+- `TG_BD/TG_KT` khong tham gia kiem tra PT co sua chua; day la khoang lam viec trong tuong lai va chi dung de kiem tra trung lich bo tri. NK_SC bat dau sau thoi diem lap KH khong lam PT bien mat khoi danh sach va khong chan save.
+- Danh sach PT trong modal goi `KTPT_getEquipmentAvailabilityForPlan` va dung cung ham `KTPT_checkEquipmentRepairOverlap` voi buoc save. PT thanh ly/chuyen don vi luon bi loai; trang thai sua chua hien tai khong duoc dung thay lich NK_SC tai moc lap KH.
+- O import to vang da co gia tri duoc xem la xac nhan khi nguoi dung focus/click, khong bat buoc thay doi gia tri roi chon lai. O to vang con trong van bi validate required va bat buoc nhap.
+- Server version `KTPT_PLAN_PLANNED_AT_AVAILABILITY_20260813`, cache `KTPT_PLAN_V27`. Da bo sung test ca dem/ca ngay tuong lai cung dung PLANNED_AT, loc danh sach PT va contract focus/click. Chua GitHub/clasp push.
+
+## 50. Khoi phuc ngoai le Bo sung Ma_PT ngay 13/08/2026
+
+- PT chon tu danh sach tu dong van phai san sang theo NK_SC tai `Thoi_Diem_Lap_KH`. PT nguoi dung chu dong nhap trong `Bo sung Ma_PT` la xac nhan nghiep vu rang PT dang sua se hoan thanh kip khai thac, nen bo qua rieng kiem tra NK_SC.
+- PT bo sung khong bo qua cac kiem tra khac: ma phai ton tai, dung Nhom_PT, tong so ma khong vuot nhu cau va van bi chan neu trung lich bo tri voi Ma_BT khac.
+- Them cot `Ma_PT_Bo_Sung` vao `Bo_Tri_PT` de luu dau vet ngoai le. Setup foundation tu them cot neu sheet hien huu chua co. Client giu truong nay qua save, ca dem -> ca ngay, ke hoach tiep tuc va nap lai bo tri cu.
+- Server chi loai `Ma_PT_Bo_Sung` khoi candidate gui vao `KTPT_checkEquipmentRepairOverlap`; `Ma_PT` luu tren dong van gom day du PT thuong va PT bo sung. Server `KTPT_PLAN_SUPPLEMENTAL_PT_20260813`, cache `KTPT_PLAN_V28`. Chua GitHub/clasp push.
+
+## 51. Chong trung cong viec cho xac nhan ngay 17/08/2026
+
+- Phan hoi test app: danh sach `Thoi gian tau` hien hai dong giong nhau cho cung `Ma_CC`.
+- Nguyen nhan: `KTPT_Plan.html` tai hai hang doi bang `Promise.all`; ca hai endpoint cung goi quet, nhung `KTPT_scanPendingConfirmations` chua dung script lock nen hai request co the cung chen mot khoa doi tuong.
+- `KTPT_scanPendingConfirmations` da dung script lock; danh sach server gom duy nhat theo doi tuong cho ca `THOI_GIAN_TAU` va `DIEU_DONG_PT`.
+- Neu sheet da co ban ghi trung tu truoc, `KTPT_upsertConfirmation_` cap nhat dong thoi moi ban sao. Nho do khi cong viec duoc xac nhan, ban sao con lai khong xuat hien lai.
+- Luong TDR hien tai nam tai `Bao cao KT_PT` -> chon loai `Nang suat khai thac tau` -> nut `Xac nhan TDR`; chua dat trong modal `Cong viec cho xac nhan`.
+- Bo sung regression trong `tests/ktpt_confirmation.test.js`. Chua clasp push/deploy trong luot sua local nay.

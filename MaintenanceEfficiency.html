@@ -364,6 +364,9 @@
 
 <script>
 function initMaintenanceEfficiencyPage() {
+    const repairTypeLabel = typeof window.formatRepairTypeLabel === 'function'
+        ? window.formatRepairTypeLabel
+        : value => String(value || '').trim();
     var startEl = document.getElementById('startDateME');
     var endEl   = document.getElementById('endDateME');
     // Rang buoc khong cho chon ngay tuong lai
@@ -632,7 +635,7 @@ function initMaintenanceEfficiencyPage() {
             d.extDetails.forEach(function(r){
                 var cs=r.soLanGH>=3?'background:#f8d7da;color:#842029':r.soLanGH>=2?'background:#fff3cd;color:#664d03':'background:#d1e7dd;color:#0a3622';
                 html += '<tr><td><strong>'+r.maNk+'</strong></td><td>'+r.maPt+'</td>'
-                     + '<td>'+r.loaiSC+'</td>'
+                     + '<td>'+repairTypeLabel(r.loaiSC)+'</td>'
                      + '<td><span class="me-bx" style="'+cs+'">'+r.soLanGH+' l\u1ea7n</span></td></tr>';
             });
         }

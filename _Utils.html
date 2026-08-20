@@ -39,6 +39,20 @@
         }
     }
     window.showMessage = showMessage;
+
+    // Chỉ rút gọn nhãn hiển thị; không thay đổi giá trị Loai_SC lưu trong dữ liệu.
+    function formatRepairTypeLabel(repairType) {
+        const value = String(repairType || '').trim();
+        const displayNames = {
+            'Sửa chữa có kế hoạch': 'Sửa chữa có KH',
+            'Kế hoạch từ Đột xuất': 'Kế hoạch từ ĐX',
+            'Đột xuất (Đang hoạt động)': 'Đột xuất',
+            'Chủ động (Không hoạt động)': 'Chủ động',
+            'Kế hoạch từ Chủ động': 'Kế hoạch từ CĐ'
+        };
+        return displayNames[value] || value;
+    }
+    window.formatRepairTypeLabel = formatRepairTypeLabel;
     function formatDateTimeLocal(date) {
         const year = date.getFullYear();
         const month = (date.getMonth() + 1).toString().padStart(2, '0');

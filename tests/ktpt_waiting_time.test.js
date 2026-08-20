@@ -14,6 +14,8 @@ const context = {
   console,
   SHEET_NAMES: { KH_TAU: 'KH_Tau' },
   parseDateSafe(value) { return value instanceof Date ? value : new Date(value); },
+  KTPT_getTauTgCc_(row) { return row && (row.TG_CC || row.TG_CC_Du_Kien); },
+  KTPT_getTauTgRc_(row) { return row && (row.TG_RC || row.TG_RC_Du_Kien); },
   KTPT_importReadXlsx_(payload) { return { fileName: payload.fileName, sheets: { THOI_GIAN_CHO: cells } }; },
   KTPT_importCell_(sheetCells, address) { return Object.prototype.hasOwnProperty.call(sheetCells, address) ? sheetCells[address] : ''; },
   KTPT_importExcelDate_(value, fieldName) {

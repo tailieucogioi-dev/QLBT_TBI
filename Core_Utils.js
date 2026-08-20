@@ -53,6 +53,22 @@ function clearExecCache(sheetName = null) {
     }
 }
 
+/**
+ * Trả về tên loại sửa chữa rút gọn để hiển thị/xuất báo cáo.
+ * Giá trị Loai_SC lưu trong NK_SC vẫn được giữ nguyên để không ảnh hưởng nghiệp vụ.
+ */
+function getRepairTypeDisplayName_(repairType) {
+    const value = String(repairType || '').trim();
+    const displayNames = {
+        'Sửa chữa có kế hoạch': 'Sửa chữa có KH',
+        'Kế hoạch từ Đột xuất': 'Kế hoạch từ ĐX',
+        'Đột xuất (Đang hoạt động)': 'Đột xuất',
+        'Chủ động (Không hoạt động)': 'Chủ động',
+        'Kế hoạch từ Chủ động': 'Kế hoạch từ CĐ'
+    };
+    return displayNames[value] || value;
+}
+
 function shouldLogUptimeDebug_() {
     try {
         return PropertiesService.getScriptProperties().getProperty('DEBUG_UPTIME_LOG') === '1';

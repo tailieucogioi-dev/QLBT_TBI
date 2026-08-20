@@ -71,6 +71,9 @@
 
 <script>
     function initConvertRepairPage() {
+        const repairTypeLabel = typeof window.formatRepairTypeLabel === 'function'
+            ? window.formatRepairTypeLabel
+            : value => String(value || '').trim();
         const messageDiv = document.getElementById('convertRepairMessage');
         const listDiv = document.getElementById('convertibleRepairList');
         const thresholdDisplay = document.getElementById('thresholdDisplay');
@@ -106,7 +109,7 @@
             
             conversionMaNkSpan.textContent = row.maNk;
             conversionMaPtSpan.textContent = row.maPt;
-            conversionLoaiSCSpan.textContent = row.loaiSc;
+            conversionLoaiSCSpan.textContent = repairTypeLabel(row.loaiSc);
             conversionNgayBDSpan.textContent = formatDisplayDateTime(row.ngayGioBD);
             conversionNgayChuyenDoiInput.value = formatDateTimeLocal(new Date());
             conversionNgayKTMoiInput.value = '';
@@ -200,7 +203,7 @@
                     tableHtml += `<tr>
                         <td><strong>${row.maNk}</strong></td>
                         <td>${row.maPt}</td>
-                        <td>${row.loaiSc}</td>
+                        <td>${repairTypeLabel(row.loaiSc)}</td>
                         <td>${row.maHh}</td> <!-- THÊM DỮ LIỆU -->
                         <td>${row.moTaHh}</td> <!-- THÊM DỮ LIỆU -->
                         <td>${formatDisplayDateTime(row.ngayGioBD)}</td>

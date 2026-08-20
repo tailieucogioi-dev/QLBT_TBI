@@ -488,6 +488,9 @@
 
 <script>
      function initPlannedRepairStatusPage() {
+        const repairTypeLabel = typeof window.formatRepairTypeLabel === 'function'
+            ? window.formatRepairTypeLabel
+            : value => String(value || '').trim();
         const start = document.getElementById('startDatePR'), end = document.getElementById('endDatePR');
         const btn = document.getElementById('genPRReportBtn'), msg = document.getElementById('prMessage'), res = document.getElementById('prResults');
         // THÊM: DOM cho nút Xuất File
@@ -800,7 +803,7 @@
                 
                 let html = `
                     <h4 class="mb-3 text-primary">Thông tin chính</h4>
-                    <p class="mb-1"><strong>Mã PT:</strong> ${data.main.Ma_PT_Ref} | <strong>Loại SC:</strong> ${data.main.Loai_SC}</p>
+                    <p class="mb-1"><strong>Mã PT:</strong> ${data.main.Ma_PT_Ref} | <strong>Loại SC:</strong> ${repairTypeLabel(data.main.Loai_SC)}</p>
                     <p class="mb-1"><strong>Trạng thái:</strong> ${data.main.Trang_Thai_Trimmed}</p>
                     <p class="mb-1"><strong>Ngày Bắt đầu SC:</strong> ${formatDisplayDateTime(data.main.Ngay_Gio_BD)}</p>                   
                     <p class="mb-1"><strong>Ngày Kết thúc SC:</strong> ${formatDisplayDateTime(data.main.Ngay_Gio_HT_Formatted) || 'Chưa hoàn thành'}</p>
@@ -849,7 +852,7 @@
                     
                     editModalMaNkSpan.textContent = details.maNk;
                     editModalPtMaTenSpan.textContent = `${details.tenPt} (${details.maPt})`;
-                    editModalLoaiSCSpan.textContent = details.loaiSc;
+                    editModalLoaiSCSpan.textContent = repairTypeLabel(details.loaiSc);
                     editModalTrangThaiSpan.textContent = details.trangThai;
                     
                     // THAY ĐỔI CỐT LÕI 1: Điền dữ liệu Kế hoạch và áp dụng R3 (UX)
