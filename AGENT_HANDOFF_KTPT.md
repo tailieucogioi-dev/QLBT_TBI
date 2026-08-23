@@ -1,10 +1,19 @@
 # Agent Handoff - Module Khai Thac Va Bo Tri Phuong Tien
 
-Cap nhat: 20/08/2026
+Cap nhat: 23/08/2026
 Workspace: `D:\ĐỘI TBI\LẬP TRÌNH\Codex\03-08-2026(524)`
 Repository: `https://github.com/tailieucogioi-dev/QLBT_TBI.git`
 Branch: `main`
-Commit KT_PT moi nhat: xem `HEAD`/`origin/main` sau lan dong bo ngay 20/08/2026
+Commit KT_PT moi nhat: xem `HEAD`/`origin/main` sau lan dong bo ngay 23/08/2026
+
+## 88. Chot moc audit va dong bo GitHub buoc 1 ngay 23/08/2026
+
+- Nguoi dung dong y thuc hien buoc 1 cua ke hoach audit: xac dinh ro ban Test/Production, dong bo ma nguon hien tai len GitHub va luu moc khoi phuc Production; khong thay doi Production hay logic nghiep vu.
+- Ma nguon local da doi chieu trung khop 65/65 tep voi Apps Script `HEAD`. Toan bo 27/27 bo test thuong dat; 26 tep JavaScript goc dat kiem tra cu phap; `git diff --check` khong co loi noi dung.
+- Ma nguon va test hien tai da dong bo len `main` tai commit `ed59395d725f53d21b927e2c23c5d3dfe54bbd8c`.
+- Production van la deployment co dinh Apps Script version `528`; Test la deployment `HEAD`. Khong chay `clasp push`, khong tao version/deployment moi va khong ghi du lieu Google Sheet trong buoc nay.
+- Da luu dung 65/65 tep nguon cua Production version 528 tai nhanh `codex/production-v528-baseline`, commit `da122f609eae05c93bfbbe18491cc40f71b799a0`, va tag `apps-script-production-v528`. Muc dich la doi chieu/khoi phuc; khong merge nhanh nay vao `main`.
+- Tai khoan B do nguoi dung cung cap chi danh cho buoc tao ban Test doc lap tiep theo; chua su dung va khong luu dia chi tai khoan vao ma nguon/cau hinh ung dung.
 
 ## 87. Hoan tat cac diem an toan du lieu con lai sau nghiem thu giai doan 7
 
