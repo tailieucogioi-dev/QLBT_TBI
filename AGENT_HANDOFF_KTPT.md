@@ -6,6 +6,27 @@ Repository: `https://github.com/tailieucogioi-dev/QLBT_TBI.git`
 Branch: `main`
 Commit KT_PT moi nhat: xem `HEAD`/`origin/main` sau lan dong bo ngay 23/08/2026
 
+## 90. Hoan tat giai doan 3C va 3D ngay 23/08/2026
+
+- Backup Controller doc lap do tai khoan B so huu: Script ID `1sVAOznJu2C7qIWmekxSytS4cRwnqvAkmObM2-UMpUQYbSKaFxKhv5aOi`.
+- Snapshot dau `QLBT_TBI_BACKUP_20260823_232049_6H` da tao va verify thanh cong; co dung 1 trigger `DR_runScheduledBackup` moi 6 gio.
+- Recovery Sheet ID `1MMHREgiQDemJLZbUdjuRyIhn0C3fTPPKBNf2WYi1Pq0`; Recovery Script ID `15JfoYtkzVEPkwf-l-C1iEwdoGqO4DDdCehIP5EvfTW-Dm7qhipPmLZpQ`.
+- Recovery Web App version 3: `https://script.google.com/macros/s/AKfycbyhBnBVviLGwuTGEcPJUOPabOugzg_vdzgPAl3QMAWhRyaNessYVbvDS63Y0pCnFhBiFA/exec`.
+- Dashboard Recovery dang nhap/tai du lieu dat; Checklist dat 8/8; co dung 2 trigger `KTPT_scanPendingConfirmations`; email, auto-import va archive tu dong van tat.
+- Deployment khoi tao tam da xoa. Production version 529 khong bi push/deploy/sua du lieu, property hay trigger.
+- Chi tiet van hanh va ID tai `DR_RUNBOOK_3C_3D_20260823.md`.
+
+## 89. Hoan tat code va deployment Test giai doan 3B ngay 23/08/2026
+
+- Theo phe duyet cua nguoi dung, da trien khai co che cau hinh moi truong fail-closed; khong thay doi cong thuc, logic nghiep vu, schema sheet hay du lieu.
+- `Code.js` doc ba Script Properties bat buoc `QLBT_ENVIRONMENT`, `QLBT_DATA_SPREADSHEET_ID`, `QLBT_EXPECTED_SCRIPT_ID`; doi chieu Script ID va Spreadsheet ID truoc khi Web App khoi dong. TEST/RECOVERY bi chan neu dung ID Production.
+- `System_Diagnostics.js` version `2026.08.23-stage3b` tra them chan doan moi truong an toan, khong lo ID du lieu ra client.
+- Them `tests/environment_config_stage3b.test.js`, cap nhat `tests/diagnostics_stage5.test.js`; 28/28 bo test thuong va syntax JavaScript goc dat local.
+- Test project tai khoan B da luu dung ba Script Properties va deployment hien co da cap nhat tu version 2 len version 3, giu nguyen deployment ID/URL.
+- Smoke test version 3 dat: trang dang nhap tai thanh cong va hien nhan `MOI TRUONG TEST — KHONG PHAI PRODUCTION`.
+- Production version 529, 47 Script Properties, 9 trigger va du lieu Production khong bi thay doi. Chua dong bo cac thay doi 3B len Production.
+- Nguoi dung da nghiem thu tich hop Test dat; giai doan 3C va 3D sau do cung da hoan tat.
+
 ## 88. Chot moc audit va dong bo GitHub buoc 1 ngay 23/08/2026
 
 - Nguoi dung dong y thuc hien buoc 1 cua ke hoach audit: xac dinh ro ban Test/Production, dong bo ma nguon hien tai len GitHub va luu moc khoi phuc Production; khong thay doi Production hay logic nghiep vu.

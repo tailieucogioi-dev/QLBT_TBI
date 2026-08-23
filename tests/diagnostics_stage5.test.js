@@ -46,6 +46,12 @@ function createContext(options = {}) {
       MANAGER_IDLE_TIMEOUT: 30,
       CACHE_EXPIRATION_SECONDS: 1860
     },
+    getQlbtEnvironmentDiagnostic_: () => ({
+      environment: 'TEST',
+      configured: true,
+      scriptMatched: true,
+      productionIsolationPassed: true
+    }),
     PropertiesService: {
       getScriptProperties: () => ({
         getProperty: key => Object.prototype.hasOwnProperty.call(propertyValues, key) ? propertyValues[key] : null,
@@ -88,6 +94,8 @@ function createContext(options = {}) {
   const result = env.context.getSystemDiagnostics();
   assert.strictEqual(result.success, true);
   assert.strictEqual(result.status, 'ok');
+  assert.strictEqual(result.environment.environment, 'TEST');
+  assert.strictEqual(result.environment.productionIsolationPassed, true);
   assert.strictEqual(result.spreadsheet.requiredSheetCount, 7);
   assert.strictEqual(result.spreadsheet.missingSheetCount, 0);
   assert.strictEqual(result.spreadsheet.invalidHeaderCount, 0);

@@ -5,4 +5,5 @@ tmp/**
 *.docx
 *.xlsx
 outputs/**
+dr/**
 .git/**

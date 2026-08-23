@@ -1,4 +1,4 @@
-const SYSTEM_DIAGNOSTICS_VERSION = '2026.08.20-stage8';
+const SYSTEM_DIAGNOSTICS_VERSION = '2026.08.23-stage3b';
 const SYSTEM_DIAGNOSTICS_HEADER_ROW = 3;
 
 function parseDiagnosticJson_(raw) {
@@ -22,6 +22,7 @@ function getSystemDiagnostics() {
   var warnings = [];
   var properties = PropertiesService.getScriptProperties();
   var config = getSessionConfig_();
+  var environmentDiagnostic = getQlbtEnvironmentDiagnostic_();
   var minimumCacheSeconds = Math.max(config.OPERATOR_IDLE_TIMEOUT, config.MANAGER_IDLE_TIMEOUT) * 60 + 60;
   var configValid = config.CACHE_EXPIRATION_SECONDS >= minimumCacheSeconds;
   if (!configValid) {
@@ -96,6 +97,7 @@ function getSystemDiagnostics() {
     checkedAt: checkedAt,
     version: SYSTEM_DIAGNOSTICS_VERSION,
     session: { maNv: userSession.maNv, role: userSession.role },
+    environment: environmentDiagnostic,
     spreadsheet: {
       accessible: spreadsheetAccessible,
       requiredSheetCount: requiredSheets.length,

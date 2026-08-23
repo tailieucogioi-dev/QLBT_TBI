@@ -1,8 +1,94 @@
 // --- START OF FILE Code.gs (FINAL MIGRATION UPDATE) ---
 
-// ID của Google Sheet QLBT_TBI. Hãy thay bằng ID thực tế của sheet.
-const SPREADSHEET_ID = '1JaVQvyMH1NJLxsiGpbKW8cl3cUyP-3A5AVMi7DiPjuo'; // Đã dùng ID hiện tại
-// const SPREADSHEET_ID = '1Cc63DxOkb4_y0oI69eiadOJZl0shKcIhgDthK2RNLp4'; // Đã dùng ID hiện tại
+// ====================================================================
+// CẤU HÌNH MÔI TRƯỜNG — FAIL CLOSED
+// Script Properties bắt buộc:
+//   QLBT_ENVIRONMENT = PRODUCTION | TEST | RECOVERY
+//   QLBT_DATA_SPREADSHEET_ID = ID file dữ liệu của đúng môi trường
+//   QLBT_EXPECTED_SCRIPT_ID = Script ID của đúng Apps Script project
+// Khi copy project, Script Properties không đi theo nên bản copy sẽ từ chối
+// khởi động cho đến khi được cấu hình rõ ràng. Điều này ngăn Test/Recovery
+// vô tình đọc hoặc ghi vào QLBT_TBI Production.
+// ====================================================================
+const QLBT_ENV_PROPERTY_KEYS_ = Object.freeze({
+  ENVIRONMENT: 'QLBT_ENVIRONMENT',
+  DATA_SPREADSHEET_ID: 'QLBT_DATA_SPREADSHEET_ID',
+  EXPECTED_SCRIPT_ID: 'QLBT_EXPECTED_SCRIPT_ID'
+});
+
+const QLBT_ALLOWED_ENVIRONMENTS_ = Object.freeze(['PRODUCTION', 'TEST', 'RECOVERY']);
+const QLBT_PRODUCTION_SPREADSHEET_ID_ = '1JaVQvyMH1NJLxsiGpbKW8cl3cUyP-3A5AVMi7DiPjuo';
+const QLBT_PRODUCTION_SCRIPT_ID_ = '1UWvzB1ERrP0CR_FKt9j0zjdyXS2fDCYsfkYsdrY0-JPmee1QvLC-wPcN';
+
+function loadQlbtEnvironmentConfig_() {
+  // Hỗ trợ các test Node cũ chỉ nạp riêng Code.js. Apps Script thật luôn có
+  // đồng thời PropertiesService và ScriptApp, nên nhánh này không thể được
+  // dùng để bỏ qua kiểm tra trong Web App.
+  if (typeof PropertiesService === 'undefined' || typeof ScriptApp === 'undefined') {
+    return Object.freeze({
+      environment: 'LOCAL_TEST',
+      spreadsheetId: 'LOCAL_TEST',
+      expectedScriptId: '',
+      currentScriptId: '',
+      validated: true
+    });
+  }
+
+  const properties = PropertiesService.getScriptProperties();
+  const environment = String(properties.getProperty(QLBT_ENV_PROPERTY_KEYS_.ENVIRONMENT) || '')
+    .trim()
+    .toUpperCase();
+  const spreadsheetId = String(properties.getProperty(QLBT_ENV_PROPERTY_KEYS_.DATA_SPREADSHEET_ID) || '').trim();
+  const expectedScriptId = String(properties.getProperty(QLBT_ENV_PROPERTY_KEYS_.EXPECTED_SCRIPT_ID) || '').trim();
+  const currentScriptId = String(ScriptApp.getScriptId() || '').trim();
+
+  if (!QLBT_ALLOWED_ENVIRONMENTS_.includes(environment)) {
+    throw new Error('Môi trường chưa được cấu hình an toàn. Vui lòng thiết lập QLBT_ENVIRONMENT trong Script Properties.');
+  }
+  if (!spreadsheetId || !expectedScriptId) {
+    throw new Error('Thiếu QLBT_DATA_SPREADSHEET_ID hoặc QLBT_EXPECTED_SCRIPT_ID trong Script Properties.');
+  }
+  if (!currentScriptId || currentScriptId !== expectedScriptId) {
+    throw new Error('Script ID hiện tại không khớp cấu hình môi trường. Ứng dụng đã dừng để tránh ghi nhầm dữ liệu.');
+  }
+
+  if (environment === 'PRODUCTION') {
+    if (spreadsheetId !== QLBT_PRODUCTION_SPREADSHEET_ID_ || currentScriptId !== QLBT_PRODUCTION_SCRIPT_ID_) {
+      throw new Error('Cấu hình PRODUCTION không khớp project/file dữ liệu Production đã đăng ký.');
+    }
+  } else {
+    if (spreadsheetId === QLBT_PRODUCTION_SPREADSHEET_ID_ || currentScriptId === QLBT_PRODUCTION_SCRIPT_ID_) {
+      throw new Error('Môi trường TEST/RECOVERY không được phép dùng Spreadsheet hoặc Script ID của Production.');
+    }
+  }
+
+  return Object.freeze({
+    environment: environment,
+    spreadsheetId: spreadsheetId,
+    expectedScriptId: expectedScriptId,
+    currentScriptId: currentScriptId,
+    validated: true
+  });
+}
+
+const QLBT_ENVIRONMENT_CONFIG_ = loadQlbtEnvironmentConfig_();
+const SPREADSHEET_ID = QLBT_ENVIRONMENT_CONFIG_.spreadsheetId;
+
+function getQlbtEnvironmentConfig_() {
+  return QLBT_ENVIRONMENT_CONFIG_;
+}
+
+function getQlbtEnvironmentDiagnostic_() {
+  const config = getQlbtEnvironmentConfig_();
+  return {
+    environment: config.environment,
+    configured: Boolean(config.spreadsheetId && config.expectedScriptId),
+    scriptMatched: config.currentScriptId === config.expectedScriptId,
+    productionIsolationPassed: config.environment === 'PRODUCTION'
+      ? config.spreadsheetId === QLBT_PRODUCTION_SPREADSHEET_ID_
+      : config.spreadsheetId !== QLBT_PRODUCTION_SPREADSHEET_ID_
+  };
+}
 
 // ====================================================================
 // TỐI ƯU HÓA: BỘ NHỚ ĐỆM CẤP ĐỘ THỰC THI (EXECUTION CACHE)
