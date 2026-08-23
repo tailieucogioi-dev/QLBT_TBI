@@ -44,6 +44,18 @@
 .me-badge.g { background:#d4edda; color:#155724; }
 .me-badge.w { background:#fff3cd; color:#856404; }
 .me-badge.d { background:#f8d7da; color:#721c24; }
+.me-badge.n { background:#e9ecef; color:#495057; }
+.me-kpi.is-no-data { border-color:#adb5bd; }
+.me-kpi.is-no-data .me-kpi-val { color:#6c757d; font-size:18px; }
+.me-quick-summary { background:#d1ecf1; border-left:4px solid #0c5460; border-radius:4px; color:#0c5460; padding:8px 14px; margin-bottom:12px; font-size:12px; }
+.me-explain { background:#eef4fb; border:1px solid #b8d0e8; border-left:4px solid #1a5276; border-radius:6px; padding:10px 13px; margin-bottom:12px; color:#24485f; font-size:13px; line-height:1.5; }
+.me-explain-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 18px; }
+.me-explain strong { color:#123f5c; }
+.me-section-label { color:#1a5276; font-size:13px; font-weight:700; margin:12px 0 7px; }
+.me-pt-status { display:inline-block; margin-left:5px; padding:1px 6px; border-radius:8px; font-size:10px; font-weight:600; white-space:nowrap; }
+.me-pt-status.inactive { background:#fff3cd; color:#664d03; border:1px solid #efd486; }
+.me-pt-status.active { background:#d1e7dd; color:#0a3622; }
+.me-pt-status.unknown { background:#e9ecef; color:#495057; }
 
 /* ── Modal table sticky header ── */
 .me-modal-table-wrap { max-height:420px; overflow-y:auto; }
@@ -95,6 +107,8 @@
 /* KPI trend */
 .ma-kpi-row { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:16px; }
 .ma-kpi { background:#f8f9fa; border-radius:8px; padding:16px 12px; min-height:96px; text-align:center; border:1px solid #dee2e6; }
+.ma-kpi { cursor:pointer; transition:border-color .18s, box-shadow .18s, transform .18s; }
+.ma-kpi:hover { border-color:#1a5276; box-shadow:0 2px 9px rgba(26,82,118,.14); transform:translateY(-1px); }
 .ma-kv { font-size:22px; font-weight:700; line-height:1.1; }
 .ma-kv.navy{color:#1a5276} .ma-kv.green{color:#1e8449} .ma-kv.red{color:#c0392b} .ma-kv.amber{color:#b7770d}
 .ma-kl { font-size:11px; color:#888; margin-top:2px; }
@@ -114,9 +128,9 @@
 .ma-click-hint { position:absolute; bottom:7px; right:10px; font-size:10px; color:#aaa; font-style:italic; }
 
 /* Modal chi tiet bieu do */
-.ma-dt-bg { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:1100; align-items:center; justify-content:center; padding:16px; }
+.ma-dt-bg { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:1100; align-items:flex-start; justify-content:center; padding:20px 16px; overflow-y:auto; }
 .ma-dt-bg.show { display:flex; }
-.ma-dt-modal { background:#fff; border-radius:10px; box-shadow:0 8px 32px rgba(0,0,0,0.28); width:100%; max-width:700px; overflow:hidden; }
+.ma-dt-modal { background:#fff; border-radius:10px; box-shadow:0 8px 32px rgba(0,0,0,0.28); width:100%; max-width:700px; overflow:hidden; margin:0 auto auto; }
 .ma-dt-head { padding:12px 18px; color:#fff; display:flex; align-items:center; justify-content:space-between; }
 .ma-dt-head h4 { font-size:14px; font-weight:600; margin:0; }
 .ma-dt-close { background:rgba(255,255,255,0.2); border:none; color:#fff; width:26px; height:26px; border-radius:50%; cursor:pointer; font-size:13px; }
@@ -132,16 +146,46 @@
 .ma-tbd{background:#f8d7da;color:#842029}
 .ma-tmd{background:#fff3cd;color:#664d03}
 
-.dashboard-header-wrapper #meMessage {
-    margin-top: 0 !important;
-    padding: 5px 10px;
-    font-size: 12px;
-    min-height: 30px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
+.me-page-header {
+    display:grid;
+    grid-template-columns:minmax(230px,auto) minmax(0,1fr);
+    align-items:center;
+    gap:12px;
+    margin-bottom:8px;
 }
+.me-page-header .section-header { margin:0; }
+#meMessage.message,
+#meMessage.message-inline {
+    grid-column:2;
+    min-width:0;
+    min-height:18px;
+    margin:0 !important;
+    padding:0 !important;
+    border:0 !important;
+    background:transparent !important;
+    font-size: 12px;
+    font-style:italic;
+    justify-self:end;
+    text-align:right;
+}
+#meMessage.message.info { color:#0c5460; }
+#meMessage.message.success { color:#155724; }
+#meMessage.message.error { color:#721c24; }
+#meMessage.message.warning { color:#8a5a00; }
+
+#meKpiDetailModal > div { margin:12px auto auto !important; }
+
+#maTrendHelp.ma-trend-help {
+    margin:14px 0 0;
+    padding:10px 14px;
+    border-width:1px 1px 1px 5px;
+    box-shadow:0 2px 8px rgba(26,82,118,.12);
+    font-weight:500;
+}
+#maTrendHelp[data-tone="mttr"] { background:#eaf2f8; border-color:#1a5276; color:#123f5c; }
+#maTrendHelp[data-tone="sc"] { background:#e9f7ef; border-color:#1e8449; color:#145a32; }
+#maTrendHelp[data-tone="dx"] { background:#fff4d6; border-color:#d68910; color:#7d4e00; }
+#maTrendHelp[data-tone="kh"] { background:#fdecea; border-color:#c0392b; color:#7b241c; }
 
 #meMucTieuModal .ma-modal { max-width: 1320px; }
 #maTrendModal .ma-modal { max-width: 1320px; min-height: 92vh; }
@@ -188,10 +232,19 @@
 #maintenanceExportModal {
     z-index: 1301;
 }
+@media (max-width: 760px) {
+    .me-explain-grid, .me-row2, .ma-cgrid, .ma-kpi-row { grid-template-columns:1fr; }
+    .ma-mhead { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+    .me-page-header { grid-template-columns:1fr; gap:3px; }
+    #meMessage.message, #meMessage.message-inline { grid-column:1; grid-row:2; justify-self:end; }
+    .ma-dt-bg { padding:10px 8px; }
+    #meKpiDetailModal { padding:8px !important; }
+    #meKpiDetailModal > div { margin:4px auto auto !important; }
+}
 </style>
 
 <div class="container">
-    <div class="dashboard-header-wrapper d-flex justify-content-between align-items-center flex-wrap gap-2" style="margin-bottom:14px;">
+    <div class="me-page-header qlbt-sticky-page-header">
         <h2 class="section-header mb-0">Phân tích Bảo trì</h2>
         <div id="meMessage" class="message-inline"></div>
     </div>
@@ -206,6 +259,7 @@
         </select>
         <select class="form-select" id="maScopeNhom" style="display:none;width:auto;font-size:13px;"></select>
         <select class="form-select" id="maScopePT" style="display:none;width:auto;font-size:13px;"></select>
+        <span style="font-size:11px;color:#52748d;font-style:italic;">Áp dụng cho cả đánh giá mục tiêu và xu hướng.</span>
     </div>
 
     <!-- 2 Tab -->
@@ -254,7 +308,7 @@
 
 <!-- MODAL CHI TIET KPI TAB 1 - z-index 1200, cao hon ma-modal-bg (1050) -->
 <div id="meKpiDetailModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:1200;align-items:flex-start;justify-content:center;padding:16px;overflow-y:auto;">
-<div style="background:#fff;border-radius:12px;border-left:5px solid #1a5276;box-shadow:0 8px 40px rgba(0,0,0,0.32);width:100%;max-width:1100px;margin:auto;">
+<div style="background:#fff;border-radius:12px;border-left:5px solid #1a5276;box-shadow:0 8px 40px rgba(0,0,0,0.32);width:100%;max-width:1100px;margin:12px auto auto;">
     <div id="meKpiDetailHead" style="background:#1a5276;color:#fff;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;border-radius:7px 7px 0 0;">
         <div style="display:flex;align-items:center;gap:10px;">
             <button id="meKpiDetailBackBtn" style="padding:5px 14px;font-size:12px;border-radius:6px;cursor:pointer;background:rgba(255,255,255,0.18);color:#fff;border:1px solid rgba(255,255,255,0.45);font-weight:500;">&#8592; Quay l&#7841;i</button>
@@ -311,7 +365,7 @@
                 <div class="ma-click-hint">Nhấn để xem chi tiết →</div>
             </div>
             <div class="ma-cc c3" id="maChartDX" onclick="maOpenDetail('dx')">
-                <div class="ma-cc-title">Tỷ lệ Đột xuất (%) <span>ngưỡng 50%</span></div>
+                <div class="ma-cc-title">Tỷ lệ Đột xuất (%) <span>mục tiêu &lt; 40%</span></div>
                 <div id="maChartDXDiv" style="height:190px;"></div>
                 <div class="ma-click-hint">Nhấn để xem chi tiết →</div>
             </div>
@@ -321,6 +375,7 @@
                 <div class="ma-click-hint">Nhấn để xem chi tiết →</div>
             </div>
         </div>
+        <div class="me-explain ma-trend-help" id="maTrendHelp" style="display:none;"></div>
     </div>
 </div>
 </div>
@@ -414,14 +469,15 @@ function initMaintenanceEfficiencyPage() {
         var rows = ['\uFEFF"BÁO CÁO PHÂN TÍCH BẢO TRÌ - ĐÁNH GIÁ THEO MỤC TIÊU"'];
         rows.push('"Từ ngày","' + formatDateOnlyVN(startEl.value) + '"');
         rows.push('"Đến ngày","' + formatDateOnlyVN(endEl.value) + '"');
+        rows.push('"Phạm vi","' + String(data.scopeLabel || 'Tất cả phương tiện').replace(/"/g, '') + '"');
         rows.push('');
         rows.push('"Tổng số sửa chữa",' + (data.totalSC || 0));
         rows.push('"Sửa chữa đột xuất",' + (data.countDX || 0));
         rows.push('"Sửa chữa chủ động",' + (data.countCD || 0));
         rows.push('"Sửa chữa kế hoạch",' + (data.countKH || 0));
-        rows.push('"MTTR (giờ)",' + (data.mttr || 0));
-        rows.push('"Tỷ lệ KH đúng hạn (%)",' + (data.pctOnTime || 0));
-        rows.push('"Tỷ lệ đột xuất (%)",' + (data.pctDX || 0));
+        rows.push('"MTTR (giờ)",' + (data.mttr === null || data.mttr === undefined ? '' : data.mttr));
+        rows.push('"Tỷ lệ KH đúng hạn (%)",' + (data.pctOnTime === null || data.pctOnTime === undefined ? '' : data.pctOnTime));
+        rows.push('"Tỷ lệ đột xuất (%)",' + (data.pctDX === null || data.pctDX === undefined ? '' : data.pctDX));
         rows.push('"Tổng số lần gia hạn",' + (data.totalExtensions || 0));
         rows.push('');
         rows.push('"Xu hướng theo tháng"');
@@ -530,7 +586,13 @@ function initMaintenanceEfficiencyPage() {
         }
     }
 
-    function pct(num,den){ if(!den) return '0.0'; return (Math.round(num/den*1000)/10).toFixed(1); }
+    function pct(num,den){ if(!den) return null; return (Math.round(num/den*1000)/10).toFixed(1); }
+    function displayPct(value){ return value === null || value === undefined ? '\u2014' : value + '%'; }
+    function escapeHtml(value) {
+        return String(value === null || value === undefined ? '' : value)
+            .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+            .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
     function fmtDate(v){
         if(!v) return '';
         var dt=new Date(v); if(isNaN(dt.getTime())) return String(v);
@@ -538,18 +600,61 @@ function initMaintenanceEfficiencyPage() {
               +' '+('0'+dt.getHours()).slice(-2)+':'+('0'+dt.getMinutes()).slice(-2);
     }
     function badge(val,good,warn){
+        if(val===null || val===undefined || isNaN(val)) return '<span class="me-badge n">Ch\u01b0a \u0111\u1ee7 d\u1eef li\u1ec7u</span>';
         if(val<=good) return '<span class="me-badge g">\u0110\u1ea1t</span>';
         if(val<=warn) return '<span class="me-badge w">Ch\u00fa \u00fd</span>';
         return '<span class="me-badge d">C\u1ea7n c\u1ea3i thi\u1ec7n</span>';
     }
     function badgeHigh(val,good,warn){
+        if(val===null || val===undefined || isNaN(val)) return '<span class="me-badge n">Ch\u01b0a \u0111\u1ee7 d\u1eef li\u1ec7u</span>';
         if(val>=good) return '<span class="me-badge g">\u0110\u1ea1t</span>';
         if(val>=warn) return '<span class="me-badge w">Ch\u00fa \u00fd</span>';
         return '<span class="me-badge d">C\u1ea7n c\u1ea3i thi\u1ec7n</span>';
     }
+    function badgeRange(val,min,max,warnMargin){
+        if(val===null || val===undefined || isNaN(val)) return '<span class="me-badge n">Ch\u01b0a \u0111\u1ee7 d\u1eef li\u1ec7u</span>';
+        if(val>=min && val<=max) return '<span class="me-badge g">\u0110\u1ea1t</span>';
+        if(val>=min-warnMargin && val<=max+warnMargin) return '<span class="me-badge w">C\u1ea7n theo d\u00f5i</span>';
+        return '<span class="me-badge d">C\u1ea7n c\u1ea3i thi\u1ec7n</span>';
+    }
+    function badgeLessThan(val,good,warn){
+        if(val===null || val===undefined || isNaN(val)) return '<span class="me-badge n">Ch\u01b0a \u0111\u1ee7 d\u1eef li\u1ec7u</span>';
+        if(val<good) return '<span class="me-badge g">\u0110\u1ea1t</span>';
+        if(val<=warn) return '<span class="me-badge w">C\u1ea7n theo d\u00f5i</span>';
+        return '<span class="me-badge d">C\u1ea7n c\u1ea3i thi\u1ec7n</span>';
+    }
+    function badgeGreaterThan(val,good,warn){
+        if(val===null || val===undefined || isNaN(val)) return '<span class="me-badge n">Ch\u01b0a \u0111\u1ee7 d\u1eef li\u1ec7u</span>';
+        if(val>good) return '<span class="me-badge g">\u0110\u1ea1t</span>';
+        if(val>=warn) return '<span class="me-badge w">C\u1ea7n theo d\u00f5i</span>';
+        return '<span class="me-badge d">C\u1ea7n c\u1ea3i thi\u1ec7n</span>';
+    }
+    function equipmentStatusBadge(status){
+        var s=String(status||'').trim();
+        if(!s) return '<span class="me-pt-status unknown">Ch\u01b0a x\u00e1c \u0111\u1ecbnh</span>';
+        var inactive=/thanh l\u00fd|chuy\u1ec3n \u0111\u01a1n v\u1ecb/i.test(s);
+        return '<span class="me-pt-status '+(inactive?'inactive':'active')+'">'+escapeHtml(s)+'</span>';
+    }
+    function ptCell(row){ return escapeHtml(row.maPt)+' '+equipmentStatusBadge(row.trangThaiPt); }
+    function kpiExplanation(key,d){
+        var total=d.totalSC||0;
+        var configs={
+            dx:{meaning:'Cho bi\u1ebft trong 100 phi\u1ebfu s\u1eeda ch\u1eefa c\u00f3 bao nhi\u00eau phi\u1ebfu ph\u00e1t sinh \u0111\u1ed9t xu\u1ea5t.',formula:'S\u1ed1 phi\u1ebfu \u0111\u1ed9t xu\u1ea5t / T\u1ed5ng phi\u1ebfu s\u1eeda ch\u1eefa \u00d7 100.',rule:'D\u01b0\u1edbi 40%: \u0110\u1ea1t; 40\u201355%: C\u1ea7n theo d\u00f5i; tr\u00ean 55%: C\u1ea7n c\u1ea3i thi\u1ec7n.',current:total?d.countDX+'/'+total+' phi\u1ebfu, t\u01b0\u01a1ng \u0111\u01b0\u01a1ng '+displayPct(d.pctDX)+'.':'Kh\u00f4ng c\u00f3 phi\u1ebfu trong k\u1ef3 n\u00ean ch\u01b0a x\u1ebfp lo\u1ea1i.'},
+            cd:{meaning:'Ph\u1ea3n \u00e1nh h\u01b0 h\u1ecfng \u0111\u01b0\u1ee3c ph\u00e1t hi\u1ec7n ch\u1ee7 \u0111\u1ed9ng khi PT kh\u00f4ng ho\u1ea1t \u0111\u1ed9ng.',formula:'S\u1ed1 phi\u1ebfu ch\u1ee7 \u0111\u1ed9ng / T\u1ed5ng phi\u1ebfu s\u1eeda ch\u1eefa \u00d7 100.',rule:'T\u1eeb 15% \u0111\u1ebfn 30%: \u0110\u1ea1t; g\u1ea7n kho\u1ea3ng n\u00e0y: C\u1ea7n theo d\u00f5i.',current:total?d.countCD+'/'+total+' phi\u1ebfu, t\u01b0\u01a1ng \u0111\u01b0\u01a1ng '+displayPct(pct(d.countCD,total))+'.':'Kh\u00f4ng c\u00f3 phi\u1ebfu trong k\u1ef3 n\u00ean ch\u01b0a x\u1ebfp lo\u1ea1i.'},
+            kh:{meaning:'Cho bi\u1ebft t\u1ef7 tr\u1ecdng c\u00f4ng vi\u1ec7c s\u1eeda ch\u1eefa \u0111\u01b0\u1ee3c qu\u1ea3n l\u00fd theo k\u1ebf ho\u1ea1ch.',formula:'Phi\u1ebfu KH g\u1ed1c + phi\u1ebfu chuy\u1ec3n sang KH, chia T\u1ed5ng phi\u1ebfu \u00d7 100.',rule:'Tr\u00ean 40%: \u0110\u1ea1t; 30\u201340%: C\u1ea7n theo d\u00f5i.',current:total?d.countKH+'/'+total+' phi\u1ebfu, t\u01b0\u01a1ng \u0111\u01b0\u01a1ng '+displayPct(pct(d.countKH,total))+'.':'Kh\u00f4ng c\u00f3 phi\u1ebfu trong k\u1ef3 n\u00ean ch\u01b0a x\u1ebfp lo\u1ea1i.'},
+            late:{meaning:'Cho bi\u1ebft bao nhi\u00eau phi\u1ebfu KH ho\u00e0n th\u00e0nh sau th\u1eddi h\u1ea1n k\u1ebf ho\u1ea1ch.',formula:'Phi\u1ebfu KH tr\u1ec5 / Phi\u1ebfu KH \u0111\u00e3 ho\u00e0n th\u00e0nh v\u00e0 c\u00f3 \u0111\u1ee7 th\u1eddi gian \u00d7 100.',rule:'D\u01b0\u1edbi 20%: \u0110\u1ea1t; 20\u201340%: C\u1ea7n theo d\u00f5i.',current:d.plannedDone?d.countLate+'/'+d.plannedDone+' phi\u1ebfu, t\u01b0\u01a1ng \u0111\u01b0\u01a1ng '+displayPct(d.ratioLate)+'.':'Ch\u01b0a c\u00f3 phi\u1ebfu KH ho\u00e0n th\u00e0nh \u0111\u1ee7 d\u1eef li\u1ec7u.'},
+            gh:{meaning:'S\u1ed1 l\u1ea7n trung b\u00ecnh m\u1ed7i phi\u1ebfu KH ph\u1ea3i d\u1eddi th\u1eddi h\u1ea1n.',formula:'T\u1ed5ng l\u1ea7n gia h\u1ea1n / T\u1ed5ng phi\u1ebfu KH trong k\u1ef3.',rule:'D\u01b0\u1edbi 0,5 l\u1ea7n/phi\u1ebfu: \u0110\u1ea1t; 0,5\u20131,5: C\u1ea7n theo d\u00f5i.',current:d.countKH?d.totalExtensions+' l\u1ea7n tr\u00ean '+d.countKH+' phi\u1ebfu KH.':'Kh\u00f4ng c\u00f3 phi\u1ebfu KH trong k\u1ef3.'},
+            conv:{meaning:'Cho bi\u1ebft t\u1ef7 l\u1ec7 phi\u1ebfu \u0111\u1ed9t xu\u1ea5t/ch\u1ee7 \u0111\u1ed9ng sau \u0111\u00f3 ph\u1ea3i chuy\u1ec3n th\u00e0nh k\u1ebf ho\u1ea1ch.',formula:'Phi\u1ebfu chuy\u1ec3n \u0111\u1ed5i / To\u00e0n b\u1ed9 phi\u1ebfu \u0110X, C\u0110 v\u00e0 phi\u1ebfu \u0111\u00e3 chuy\u1ec3n \u0111\u1ed5i \u00d7 100.',rule:'D\u01b0\u1edbi 15%: \u0110\u1ea1t; 15\u201325%: C\u1ea7n theo d\u00f5i.',current:d.conversionBaseCount?d.countConvert+'/'+d.conversionBaseCount+' phi\u1ebfu, t\u01b0\u01a1ng \u0111\u01b0\u01a1ng '+displayPct(d.ratioConvert)+'.':'Ch\u01b0a c\u00f3 d\u1eef li\u1ec7u \u0110X/C\u0110 \u0111\u1ec3 t\u00ednh.'}
+        };
+        var c=configs[key];
+        return '<div class="me-explain"><div class="me-explain-grid"><div><strong>\u00dd ngh\u0129a:</strong> '+c.meaning+'</div><div><strong>C\u00e1ch t\u00ednh:</strong> '+c.formula+'</div><div><strong>C\u00e1ch \u0111\u00e1nh gi\u00e1:</strong> '+c.rule+'</div><div><strong>K\u1ebft qu\u1ea3 hi\u1ec7n t\u1ea1i:</strong> '+c.current+'</div></div></div>';
+    }
     function openModal(title, bodyHtml){
         document.getElementById('meKpiDetailTitle').textContent = title;
-        document.getElementById('meKpiDetailBody').innerHTML = bodyHtml;
+        var detailBody=document.getElementById('meKpiDetailBody');
+        detailBody.innerHTML = bodyHtml;
+        detailBody.scrollTop = 0;
+        kpiDetailModal.scrollTop = 0;
         kpiDetailModal.style.display = 'flex';
     }
     function tableWrap(innerHtml){
@@ -571,14 +676,14 @@ function initMaintenanceEfficiencyPage() {
             html += '<tr><td colspan="6" style="text-align:center;color:#999;">Kh\u00f4ng c\u00f3 d\u1eef li\u1ec7u</td></tr>';
         } else {
             rows.forEach(function(r){
-                html += '<tr><td><strong>'+r.maNk+'</strong></td><td>'+r.maPt+'</td><td>'+r.trangThai+'</td>'
+                html += '<tr><td><strong>'+escapeHtml(r.maNk)+'</strong></td><td>'+ptCell(r)+'</td><td>'+escapeHtml(r.trangThai)+'</td>'
                      + '<td style="white-space:nowrap">'+fmtDate(r.ngayBD)+'</td>'
                      + '<td style="white-space:nowrap">'+(r.ngayKT?fmtDate(r.ngayKT):'\u2014')+'</td>'
-                     + '<td>'+r.moTa+'</td></tr>';
+                     + '<td>'+escapeHtml(r.moTa)+'</td></tr>';
             });
         }
         html += '</tbody></table>';
-        openModal(title+' ('+rows.length+' phi\u1ebfu)', tableWrap(html));
+        openModal(title+' ('+rows.length+' phi\u1ebfu)', kpiExplanation(type.indexOf('\u0110\u1ed9t')!==-1?'dx':'cd',meData)+'<div class="me-section-label">Danh s\u00e1ch d\u1eef li\u1ec7u d\u00f9ng \u0111\u1ec3 t\u00ednh</div>'+tableWrap(html));
     }
 
     function showKH() {
@@ -594,15 +699,15 @@ function initMaintenanceEfficiencyPage() {
                 var tag = isConv
                     ? '<span class="me-bx" style="background:#cfe2ff;color:#084298;">CD</span>'
                     : '<span class="me-bx" style="background:#d1e7dd;color:#0a3622;">G\u1ed1c</span>';
-                html += '<tr><td><strong>'+r.maNk+'</strong></td><td>'+r.maPt+'</td><td>'+tag+'</td>'
-                     + '<td>'+r.trangThai+'</td>'
+                html += '<tr><td><strong>'+escapeHtml(r.maNk)+'</strong></td><td>'+ptCell(r)+'</td><td>'+tag+'</td>'
+                     + '<td>'+escapeHtml(r.trangThai)+'</td>'
                      + '<td style="white-space:nowrap">'+fmtDate(r.ngayBD)+'</td>'
                      + '<td style="white-space:nowrap">'+(r.ngayKT?fmtDate(r.ngayKT):'\u2014')+'</td>'
-                     + '<td>'+r.moTa+'</td></tr>';
+                     + '<td>'+escapeHtml(r.moTa)+'</td></tr>';
             });
         }
         html += '</tbody></table>';
-        openModal('Danh s\u00e1ch phi\u1ebfu SC K\u1ebf ho\u1ea1ch ('+rows.length+' phi\u1ebfu)', tableWrap(html));
+        openModal('S\u1eeda ch\u1eefa K\u1ebf ho\u1ea1ch ('+rows.length+' phi\u1ebfu)', kpiExplanation('kh',meData)+'<div class="me-section-label">Danh s\u00e1ch d\u1eef li\u1ec7u d\u00f9ng \u0111\u1ec3 t\u00ednh</div>'+tableWrap(html));
     }
 
     function showLate() {
@@ -615,13 +720,13 @@ function initMaintenanceEfficiencyPage() {
         } else {
             d.lateDetails.forEach(function(r){
                 var cls=r.treLate>7?'color:#dc3545;font-weight:700':'color:#fd7e14;font-weight:600';
-                html += '<tr><td><strong>'+r.maNk+'</strong></td><td>'+r.maPt+'</td>'
+                html += '<tr><td><strong>'+escapeHtml(r.maNk)+'</strong></td><td>'+ptCell(r)+'</td>'
                      + '<td>'+r.khKt+'</td><td>'+r.htAt+'</td>'
                      + '<td style="'+cls+'">+'+r.treLate+' ng\u00e0y</td></tr>';
             });
         }
         html += '</tbody></table>';
-        openModal('Chi ti\u1ebft phi\u1ebfu KH b\u1ecb tr\u1ec5 ('+d.countLate+'/'+d.plannedDone+')', tableWrap(html));
+        openModal('Phi\u1ebfu KH b\u1ecb tr\u1ec5 ('+d.countLate+'/'+d.plannedDone+')', kpiExplanation('late',d)+'<div class="me-section-label">Danh s\u00e1ch d\u1eef li\u1ec7u d\u00f9ng \u0111\u1ec3 t\u00ednh</div>'+tableWrap(html));
     }
 
     function showGH() {
@@ -634,13 +739,13 @@ function initMaintenanceEfficiencyPage() {
         } else {
             d.extDetails.forEach(function(r){
                 var cs=r.soLanGH>=3?'background:#f8d7da;color:#842029':r.soLanGH>=2?'background:#fff3cd;color:#664d03':'background:#d1e7dd;color:#0a3622';
-                html += '<tr><td><strong>'+r.maNk+'</strong></td><td>'+r.maPt+'</td>'
-                     + '<td>'+repairTypeLabel(r.loaiSC)+'</td>'
+                html += '<tr><td><strong>'+escapeHtml(r.maNk)+'</strong></td><td>'+ptCell(r)+'</td>'
+                     + '<td>'+escapeHtml(repairTypeLabel(r.loaiSC))+'</td>'
                      + '<td><span class="me-bx" style="'+cs+'">'+r.soLanGH+' l\u1ea7n</span></td></tr>';
             });
         }
         html += '</tbody></table>';
-        openModal('Phi\u1ebfu gia h\u1ea1n nhi\u1ec1u nh\u1ea5t ('+d.totalExtensions+' l\u1ea7n / '+d.countKH+' KH)', tableWrap(html));
+        openModal('Gia h\u1ea1n phi\u1ebfu K\u1ebf ho\u1ea1ch', kpiExplanation('gh',d)+'<div class="me-section-label">Phi\u1ebfu gia h\u1ea1n nhi\u1ec1u nh\u1ea5t</div>'+tableWrap(html));
     }
 
     function showConv() {
@@ -652,21 +757,21 @@ function initMaintenanceEfficiencyPage() {
             leftHtml += '<tr><td colspan="5" style="text-align:center;color:#999;">Kh\u00f4ng c\u00f3 d\u1eef li\u1ec7u</td></tr>';
         } else {
             d.convertDetails.forEach(function(r){
-                var dCls=r.daysBefore<2?'color:#dc3545;font-weight:700':r.daysBefore<=7?'color:#fd7e14;font-weight:600':'color:#198754;font-weight:600';
+                var dCls=r.daysBefore===null?'color:#6c757d':r.daysBefore<2?'color:#dc3545;font-weight:700':r.daysBefore<=7?'color:#fd7e14;font-weight:600':'color:#198754;font-weight:600';
                 var tag=r.loaiGoc.indexOf('\u0110\u1ed9t')!==-1
                     ? '<span class="me-bx" style="background:#f8d7da;color:#842029;">\u0110X</span>'
                     : '<span class="me-bx" style="background:#fff3cd;color:#664d03;">C\u0110</span>';
-                leftHtml += '<tr><td><strong>'+r.maNkGoc+'</strong></td><td>'+r.maPt+'</td><td>'+tag+'</td>'
-                          + '<td style="'+dCls+'">'+r.daysBefore+' ng\u00e0y</td>'
-                          + '<td>'+r.lyDo+'</td></tr>';
+                leftHtml += '<tr><td><strong>'+escapeHtml(r.maNkGoc)+'</strong></td><td>'+ptCell(r)+'</td><td>'+tag+'</td>'
+                          + '<td style="'+dCls+'">'+(r.daysBefore===null?'Ch\u01b0a x\u00e1c \u0111\u1ecbnh':r.daysBefore+' ng\u00e0y')+'</td>'
+                          + '<td>'+escapeHtml(r.lyDo)+'</td></tr>';
             });
         }
         leftHtml += '</tbody></table>';
-        leftHtml += '<p style="font-size:12px;color:#666;margin-top:8px;">Th\u1eddi gian TB tr\u01b0\u1edbc khi CD: <strong style="color:#fd7e14;">'+(d.avgConvertDays||0).toFixed(1)+' ng\u00e0y/phi\u1ebfu</strong></p>';
+        leftHtml += '<p style="font-size:12px;color:#666;margin-top:8px;">Th\u1eddi gian TB tr\u01b0\u1edbc khi CD: <strong style="color:#fd7e14;">'+(d.avgConvertDays===null?'Ch\u01b0a \u0111\u1ee7 d\u1eef li\u1ec7u':d.avgConvertDays.toFixed(1)+' ng\u00e0y/phi\u1ebfu')+'</strong></p>';
 
         var rightHtml = '<h6 style="font-weight:600;margin-bottom:10px;">Ph\u00e2n b\u1ed5 th\u1eddi gian tr\u01b0\u1edbc khi chuy\u1ec3n \u0111\u1ed5i</h6>';
         if(d.convertDist){
-            var cd=d.convertDist, mx=Math.max(cd.lt2,cd.range2_7,cd.gt7,1);
+            var cd=d.convertDist, mx=Math.max(cd.lt2,cd.range2_7,cd.gt7,cd.unknown||0,1);
             function dRow(lbl,val,color,hint){
                 var w=Math.round(val/mx*100);
                 return '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:13px;">'
@@ -676,23 +781,21 @@ function initMaintenanceEfficiencyPage() {
                      + '<div style="width:60px;color:'+color+';font-weight:600;">'+val+' phi\u1ebfu</div>'
                      + '<div style="font-size:11px;color:#777;">'+hint+'</div></div>';
             }
-            rightHtml += dRow('&lt; 2 ng\u00e0y',cd.lt2,'#dc3545','Ch\u1ea9n \u0111o\u00e1n sai');
-            rightHtml += dRow('2\u20137 ng\u00e0y',cd.range2_7,'#fd7e14','HH lan r\u1ed9ng / ch\u1edd VT ng\u1eafn');
-            rightHtml += dRow('&gt; 7 ng\u00e0y',cd.gt7,'#198754','Ch\u1edd v\u1eadt t\u01b0 / thi\u1ebfu nh\u00e2n l\u1ef1c');
+            rightHtml += dRow('&lt; 2 ng\u00e0y',cd.lt2,'#dc3545','C\u1ea7n ki\u1ec3m tra nguy\u00ean nh\u00e2n chuy\u1ec3n s\u1edbm');
+            rightHtml += dRow('2\u20137 ng\u00e0y',cd.range2_7,'#fd7e14','C\u1ea7n ki\u1ec3m tra di\u1ec5n bi\u1ebfn/v\u1eadt t\u01b0');
+            rightHtml += dRow('&gt; 7 ng\u00e0y',cd.gt7,'#198754','C\u1ea7n ki\u1ec3m tra th\u1eddi gian ch\u1edd');
+            if(cd.unknown) rightHtml += dRow('Ch\u01b0a r\u00f5',cd.unknown,'#6c757d','Thi\u1ebfu th\u1eddi gian phi\u1ebfu g\u1ed1c');
             rightHtml += '<div style="background:#f8f9fa;border:1px solid #dee2e6;border-radius:6px;padding:8px 12px;margin-top:8px;font-size:13px;">'
-                      + 'Th\u1eddi gian TB: <strong style="color:#fd7e14;">'+(d.avgConvertDays||0).toFixed(1)+' ng\u00e0y/phi\u1ebfu</strong></div>';
+                      + 'Th\u1eddi gian TB: <strong style="color:#fd7e14;">'+(d.avgConvertDays===null?'Ch\u01b0a \u0111\u1ee7 d\u1eef li\u1ec7u':d.avgConvertDays.toFixed(1)+' ng\u00e0y/phi\u1ebfu')+'</strong></div>';
             rightHtml += '<div style="margin-top:12px;font-size:12px;color:#666;border-top:1px solid #eee;padding-top:10px;">'
-                      + '<strong>\u00dd ngh\u0129a:</strong><br>'
-                      + '&lt; 2 ng\u00e0y: Ch\u1ea9n \u0111o\u00e1n ban \u0111\u1ea7u sai<br>'
-                      + '2\u20137 ng\u00e0y: H\u01b0 h\u1ecfng lan r\u1ed9ng / ch\u1edd v\u1eadt t\u01b0 ng\u1eafn<br>'
-                      + '&gt; 7 ng\u00e0y: Ch\u1edd v\u1eadt t\u01b0 / thi\u1ebfu nh\u00e2n l\u1ef1c</div>';
+                      + '<strong>L\u01b0u \u00fd:</strong> C\u00e1c kho\u1ea3ng th\u1eddi gian ch\u1ec9 l\u00e0 d\u1ea5u hi\u1ec7u \u0111\u1ec3 ch\u1ecdn phi\u1ebfu c\u1ea7n xem. Nguy\u00ean nh\u00e2n ch\u1ec9 \u0111\u01b0\u1ee3c x\u00e1c nh\u1eadn khi phi\u1ebfu c\u00f3 n\u1ed9i dung l\u00fd do.</div>';
         }
 
         var bodyHtml = '<div class="me-row2">'
                      + '<div>'+tableWrap(leftHtml)+'</div>'
                      + '<div>'+rightHtml+'</div>'
                      + '</div>';
-        openModal('Ph\u00e2n t\u00edch chuy\u1ec3n \u0111\u1ed5i \u0110X/C\u0110 \u2192 KH ('+d.countConvert+' phi\u1ebfu)', bodyHtml);
+        openModal('Ph\u00e2n t\u00edch chuy\u1ec3n \u0111\u1ed5i \u0110X/C\u0110 \u2192 KH ('+d.countConvert+' phi\u1ebfu)', kpiExplanation('conv',d)+bodyHtml);
     }
 
     // ── Render main ──
@@ -700,9 +803,15 @@ function initMaintenanceEfficiencyPage() {
         var total=d.totalSC;
         var pDX=pct(d.countDX,total), pCD=pct(d.countCD,total), pKH=pct(d.countKH,total);
         var pKHo=pct(d.countKH_orig,total), pKHc=pct(d.countKH_conv,total);
-
-        var html = '<div style="font-size:12px;margin-bottom:12px;padding:7px 14px;background:#d1ecf1;border-left:4px solid #0c5460;border-radius:4px;color:#0c5460;font-weight:500;">'
-                 + 'T\u1ed5ng <strong>'+total+'</strong> phi\u1ebfu SC trong k\u1ef3. Nh\u1ea5p v\u00e0o th\u1ebb KPI \u0111\u1ec3 xem danh s\u00e1ch chi ti\u1ebft.</div>';
+        var issues=[];
+        if(total===0) issues.push('Kh\u00f4ng c\u00f3 phi\u1ebfu s\u1eeda ch\u1eefa trong ph\u1ea1m vi \u0111\u00e3 ch\u1ecdn.');
+        else {
+            if(parseFloat(pDX)>=40) issues.push('T\u1ef7 l\u1ec7 \u0111\u1ed9t xu\u1ea5t '+pDX+'% ch\u01b0a \u0111\u1ea1t m\u1ee5c ti\u00eau d\u01b0\u1edbi 40%.');
+            if(parseFloat(pCD)<15 || parseFloat(pCD)>30) issues.push('T\u1ef7 l\u1ec7 ch\u1ee7 \u0111\u1ed9ng '+pCD+'% n\u1eb1m ngo\u00e0i kho\u1ea3ng 15\u201330%.');
+            if(d.ratioLate!==null && d.ratioLate>=20) issues.push(d.countLate+' phi\u1ebfu KH ho\u00e0n th\u00e0nh tr\u1ec5.');
+            if(!issues.length) issues.push('C\u00e1c ch\u1ec9 s\u1ed1 ch\u00ednh \u0111ang trong m\u1ee5c ti\u00eau; nh\u1ea5p t\u1eebng th\u1ebb \u0111\u1ec3 xem c\u00e1ch t\u00ednh.');
+        }
+        var html = '<div class="me-quick-summary"><strong>K\u1ebft lu\u1eadn nhanh:</strong> '+issues.slice(0,3).join(' ')+' T\u1ed5ng '+total+' phi\u1ebfu trong k\u1ef3.</div>';
 
         // ── 6 KPI cards - Bootstrap grid giống Dashboard ──
         html += '<div class="row g-3 mb-4" id="meKpiGrid">';
@@ -711,54 +820,54 @@ function initMaintenanceEfficiencyPage() {
               + '<div class="card me-kpi cl-danger shadow-sm p-3" id="kpi-dx">'
               + '<div class="me-kpi-header"><p class="me-kpi-name">T\u1ef7 l\u1ec7 SC \u0110\u1ed9t xu\u1ea5t</p>'
               + '<span class="me-kpi-hint">\u2193 Xem chi ti\u1ebft</span></div>'
-              + '<p class="me-kpi-val">'+pDX+'%<span class="me-kpi-cnt">('+d.countDX+' phi\u1ebfu)</span></p>'
+              + '<p class="me-kpi-val">'+displayPct(pDX)+'<span class="me-kpi-cnt">('+d.countDX+'/'+total+' phi\u1ebfu)</span></p>'
               + '<div class="me-kpi-footer"><span class="me-kpi-target">M\u1ee5c ti\u00eau &lt; 40%</span>'
-              + badge(parseFloat(pDX),40,55) + '</div>'
+              + badgeLessThan(pDX===null?null:parseFloat(pDX),40,55) + '</div>'
               + '</div></div>';
 
         html += '<div class="col-lg-4 col-md-6">'
               + '<div class="card me-kpi cl-warning shadow-sm p-3" id="kpi-cd">'
               + '<div class="me-kpi-header"><p class="me-kpi-name">T\u1ef7 l\u1ec7 SC Ch\u1ee7 \u0111\u1ed9ng</p>'
               + '<span class="me-kpi-hint">\u2193 Xem chi ti\u1ebft</span></div>'
-              + '<p class="me-kpi-val">'+pCD+'%<span class="me-kpi-cnt">('+d.countCD+' phi\u1ebfu)</span></p>'
+              + '<p class="me-kpi-val">'+displayPct(pCD)+'<span class="me-kpi-cnt">('+d.countCD+'/'+total+' phi\u1ebfu)</span></p>'
               + '<div class="me-kpi-footer"><span class="me-kpi-target">M\u1ee5c ti\u00eau 15\u201330%</span>'
-              + badge(Math.abs(parseFloat(pCD)-22.5),0,8) + '</div>'
+              + badgeRange(pCD===null?null:parseFloat(pCD),15,30,8) + '</div>'
               + '</div></div>';
 
         html += '<div class="col-lg-4 col-md-6">'
               + '<div class="card me-kpi cl-success shadow-sm p-3" id="kpi-kh">'
               + '<div class="me-kpi-header"><p class="me-kpi-name">T\u1ef7 l\u1ec7 SC K\u1ebf ho\u1ea1ch</p>'
               + '<span class="me-kpi-hint">\u2193 Xem chi ti\u1ebft</span></div>'
-              + '<p class="me-kpi-val">'+pKH+'%<span class="me-kpi-cnt">('+d.countKH_orig+' g\u1ed1c+'+d.countKH_conv+' CD)</span></p>'
+              + '<p class="me-kpi-val">'+displayPct(pKH)+'<span class="me-kpi-cnt">('+d.countKH+'/'+total+' phi\u1ebfu)</span></p>'
               + '<div class="me-kpi-footer"><span class="me-kpi-target">M\u1ee5c ti\u00eau &gt; 40%</span>'
-              + badgeHigh(parseFloat(pKH),40,30) + '</div>'
+              + badgeGreaterThan(pKH===null?null:parseFloat(pKH),40,30) + '</div>'
               + '</div></div>';
 
         html += '<div class="col-lg-4 col-md-6">'
               + '<div class="card me-kpi cl-warning shadow-sm p-3" id="kpi-late">'
               + '<div class="me-kpi-header"><p class="me-kpi-name">T\u1ef7 l\u1ec7 KH b\u1ecb tr\u1ec5</p>'
               + '<span class="me-kpi-hint">\u2193 Xem chi ti\u1ebft</span></div>'
-              + '<p class="me-kpi-val">'+d.ratioLate.toFixed(1)+'%<span class="me-kpi-cnt">('+d.countLate+'/'+d.plannedDone+' phi\u1ebfu)</span></p>'
+              + '<p class="me-kpi-val">'+displayPct(d.ratioLate===null?null:d.ratioLate.toFixed(1))+'<span class="me-kpi-cnt">('+d.countLate+'/'+d.plannedDone+' phi\u1ebfu)</span></p>'
               + '<div class="me-kpi-footer"><span class="me-kpi-target">M\u1ee5c ti\u00eau &lt; 20%</span>'
-              + badge(d.ratioLate,20,40) + '</div>'
+              + badgeLessThan(d.ratioLate,20,40) + '</div>'
               + '</div></div>';
 
         html += '<div class="col-lg-4 col-md-6">'
               + '<div class="card me-kpi cl-success shadow-sm p-3" id="kpi-gh">'
               + '<div class="me-kpi-header"><p class="me-kpi-name">Gia h\u1ea1n TB / phi\u1ebfu KH</p>'
               + '<span class="me-kpi-hint">\u2193 Xem chi ti\u1ebft</span></div>'
-              + '<p class="me-kpi-val">'+d.avgExtensions.toFixed(2)+'<span class="me-kpi-cnt">('+d.totalExtensions+' l\u1ea7n/'+d.countKH+' KH)</span></p>'
+              + '<p class="me-kpi-val">'+(d.avgExtensions===null?'\u2014':d.avgExtensions.toFixed(2))+'<span class="me-kpi-cnt">('+d.totalExtensions+' l\u1ea7n/'+d.countKH+' KH)</span></p>'
               + '<div class="me-kpi-footer"><span class="me-kpi-target">M\u1ee5c ti\u00eau &lt; 0.5</span>'
-              + badge(d.avgExtensions,0.5,1.5) + '</div>'
+              + badgeLessThan(d.avgExtensions,0.5,1.5) + '</div>'
               + '</div></div>';
 
         html += '<div class="col-lg-4 col-md-6">'
               + '<div class="card me-kpi cl-danger shadow-sm p-3" id="kpi-conv">'
               + '<div class="me-kpi-header"><p class="me-kpi-name">T\u1ef7 l\u1ec7 chuy\u1ec3n \u0111\u1ed5i \u0110X/C\u0110\u2192KH</p>'
               + '<span class="me-kpi-hint">\u2193 Ph\u00e2n t\u00edch</span></div>'
-              + '<p class="me-kpi-val">'+d.ratioConvert.toFixed(1)+'%<span class="me-kpi-cnt">('+d.countConvert+'/'+(d.countDX+d.countCD)+' phi\u1ebfu)</span></p>'
+              + '<p class="me-kpi-val">'+displayPct(d.ratioConvert===null?null:d.ratioConvert.toFixed(1))+'<span class="me-kpi-cnt">('+d.countConvert+'/'+d.conversionBaseCount+' phi\u1ebfu)</span></p>'
               + '<div class="me-kpi-footer"><span class="me-kpi-target">M\u1ee5c ti\u00eau &lt; 15%</span>'
-              + badge(d.ratioConvert,15,25) + '</div>'
+              + badgeLessThan(d.ratioConvert,15,25) + '</div>'
               + '</div></div>';
 
         html += '</div>'; // row KPI
@@ -772,10 +881,10 @@ function initMaintenanceEfficiencyPage() {
               + '<div class="card-body d-flex flex-column justify-content-center">'
               + '<div id="meDonut" style="width:100%;height:260px;"></div>'
               + '<div style="font-size:12px;line-height:1.8;margin-top:8px;">'
-              + '<div><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#E24B4A;margin-right:6px;"></span>\u0110\u1ed9t xu\u1ea5t '+pDX+'% ('+d.countDX+') \u2014 ch\u01b0a chuy\u1ec3n \u0111\u1ed5i</div>'
-              + '<div><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#EF9F27;margin-right:6px;"></span>Ch\u1ee7 \u0111\u1ed9ng '+pCD+'% ('+d.countCD+') \u2014 ch\u01b0a chuy\u1ec3n \u0111\u1ed5i</div>'
-              + '<div><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#3B6D11;margin-right:6px;"></span>KH g\u1ed1c '+pKHo+'% ('+d.countKH_orig+')</div>'
-              + '<div><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#97C459;margin-right:6px;"></span>KH t\u1eeb chuy\u1ec3n \u0111\u1ed5i '+pKHc+'% ('+d.countKH_conv+')</div>'
+              + '<div><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#E24B4A;margin-right:6px;"></span>\u0110\u1ed9t xu\u1ea5t '+displayPct(pDX)+' ('+d.countDX+') \u2014 ch\u01b0a chuy\u1ec3n \u0111\u1ed5i</div>'
+              + '<div><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#EF9F27;margin-right:6px;"></span>Ch\u1ee7 \u0111\u1ed9ng '+displayPct(pCD)+' ('+d.countCD+') \u2014 ch\u01b0a chuy\u1ec3n \u0111\u1ed5i</div>'
+              + '<div><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#3B6D11;margin-right:6px;"></span>KH g\u1ed1c '+displayPct(pKHo)+' ('+d.countKH_orig+')</div>'
+              + '<div><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#97C459;margin-right:6px;"></span>KH t\u1eeb chuy\u1ec3n \u0111\u1ed5i '+displayPct(pKHc)+' ('+d.countKH_conv+')</div>'
               + '</div></div></div></div>';
 
         html += '<div class="col-lg-6 mb-4">'
@@ -867,9 +976,17 @@ function initMaintenanceEfficiencyPage() {
         var today = new Date().toISOString().split('T')[0];
         if (endDate > today) { showMessage(msg.id,'Ng\u00e0y k\u1ebft th\u00fac kh\u00f4ng \u0111\u01b0\u1ee3c v\u01b0\u1ee3t qu\u00e1 h\u00f4m nay.','error'); return; }
         if (startDate > endDate) { showMessage(msg.id,'Ng\u00e0y b\u1eaft \u0111\u1ea7u kh\u00f4ng \u0111\u01b0\u1ee3c sau ng\u00e0y k\u1ebft th\u00fac.','error'); return; }
+        var scopeType=document.getElementById('maScopeType').value;
+        var scopeParams={
+            scopeType:scopeType,
+            maNhom:scopeType==='nhom'?document.getElementById('maScopeNhom').value:'',
+            maPt:scopeType==='pt'?document.getElementById('maScopePT').value:''
+        };
+        if(scopeType==='nhom' && !scopeParams.maNhom) { showMessage(msg.id,'Vui l\u00f2ng ch\u1ecdn nh\u00f3m PT.','error'); return; }
+        if(scopeType==='pt' && !scopeParams.maPt) { showMessage(msg.id,'Vui l\u00f2ng ch\u1ecdn m\u00e3 PT.','error'); return; }
         window.setLoadingState(btn.id, msg.id, true, 'Đang tính toán...');
         try {
-            var d = await window.googleScriptRunPromise('getMaintenanceEfficiencyData', startDate, endDate);
+            var d = await window.googleScriptRunPromise('getMaintenanceEfficiencyData', startDate, endDate, scopeParams);
             window.setLoadingState(btn.id, msg.id, false);
             showMessage(msg.id, '', '');
             meData = d;
@@ -879,7 +996,8 @@ function initMaintenanceEfficiencyPage() {
             var endDisplay = endDate.split('-').reverse().join('/');
             document.getElementById('meMucTieuModalTitle').textContent =
                 'Đánh giá theo Mục tiêu từ ' + startDisplay + ' đến ' + endDisplay;
-            document.getElementById('meMucTieuModalSub').textContent = '';
+            d.scopeLabel = scopeType==='all'?'T\u1ea5t c\u1ea3 ph\u01b0\u01a1ng ti\u1ec7n':scopeType==='nhom'?'Nh\u00f3m: '+scopeParams.maNhom:'PT: '+scopeParams.maPt;
+            document.getElementById('meMucTieuModalSub').textContent = d.scopeLabel;
             // FIX BUG 1: Chi xoa NOI DUNG cua #meResults, KHONG dung modalBody.innerHTML=''
             // vi modalBody.innerHTML='' se detach #meResults khoi DOM khien renderResults()
             // ghi vao orphan element va document.getElementById('meDonut') tra ve null
@@ -910,6 +1028,25 @@ function normalizePeriodLabel(label) {
         .replace(/\s*\?\s*/g, ' đến ')
         .replace(/\s*→\s*/g, ' đến ')
         .replace(/\s*-\s*/g, ' - ');
+}
+function maEscapeHtml(value) {
+    return String(value === null || value === undefined ? '' : value)
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+        .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function maShowTrendHelp(key) {
+    var help=document.getElementById('maTrendHelp');
+    if(!help) return;
+    var cfg={
+        mttr:'<strong>MTTR \u2014 Th\u1eddi gian s\u1eeda ch\u1eefa trung b\u00ecnh:</strong> T\u1ed5ng th\u1eddi gian t\u1eeb b\u1eaft \u0111\u1ea7u \u0111\u1ebfn ho\u00e0n th\u00e0nh c\u1ee7a c\u00e1c phi\u1ebfu h\u1ee3p l\u1ec7, chia s\u1ed1 phi\u1ebfu. Th\u1ea5p h\u01a1n th\u01b0\u1eddng t\u1ed1t h\u01a1n; m\u1ee5c ti\u00eau \u226424 gi\u1edd.',
+        sc:'<strong>S\u1ed1 phi\u1ebfu s\u1eeda ch\u1eefa:</strong> Cho bi\u1ebft kh\u1ed1i l\u01b0\u1ee3ng c\u00f4ng vi\u1ec7c ph\u00e1t sinh theo k\u1ef3. T\u0103ng hay gi\u1ea3m ch\u1ec9 l\u00e0 xu h\u01b0\u1edbng, kh\u00f4ng t\u1ef1 \u0111\u1ed9ng k\u1ebft lu\u1eadn t\u1ed1t/x\u1ea5u; c\u1ea7n xem c\u01a1 c\u1ea5u \u0110X, C\u0110 v\u00e0 KH.',
+        dx:'<strong>T\u1ef7 l\u1ec7 s\u1eeda ch\u1eefa \u0111\u1ed9t xu\u1ea5t:</strong> S\u1ed1 phi\u1ebfu \u0110X chia t\u1ed5ng phi\u1ebfu trong k\u1ef3 \u00d7 100. D\u01b0\u1edbi 40% l\u00e0 \u0111\u1ea1t m\u1ee5c ti\u00eau.',
+        kh:'<strong>K\u1ebf ho\u1ea1ch \u0111\u00fang h\u1ea1n:</strong> Phi\u1ebfu KH ho\u00e0n th\u00e0nh kh\u00f4ng sau th\u1eddi h\u1ea1n, chia s\u1ed1 phi\u1ebfu KH ho\u00e0n th\u00e0nh c\u00f3 \u0111\u1ee7 d\u1eef li\u1ec7u \u00d7 100. M\u1ee5c ti\u00eau \u226580%.'
+    };
+    help.innerHTML=(cfg[key]||'')+' <span style="color:#52748d;">Nh\u1ea5n bi\u1ec3u \u0111\u1ed3 \u0111\u1ec3 xem s\u1ed1 li\u1ec7u t\u1eebng k\u1ef3.</span>';
+    help.setAttribute('data-tone', key);
+    help.style.display='block';
+    if (typeof help.scrollIntoView === 'function') help.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 
     // ================================================================
@@ -993,6 +1130,14 @@ function normalizePeriodLabel(label) {
     // Nut Xem bao cao Tab 2
     document.getElementById('genTrendBtn').onclick = async function() {
         var params = maBuildTrendParams();
+        if (params.scopeType === 'nhom' && !params.maNhom) {
+            showMessage('meMessage', 'Vui l\u00f2ng ch\u1ecdn nh\u00f3m PT.', 'error');
+            return;
+        }
+        if (params.scopeType === 'pt' && !params.maPt) {
+            showMessage('meMessage', 'Vui l\u00f2ng ch\u1ecdn m\u00e3 PT.', 'error');
+            return;
+        }
         window.setLoadingState('genTrendBtn', 'meMessage', true, 'Đang tính toán...');
         try {
             var d = await window.googleScriptRunPromise('getTrendData', params);
@@ -1012,7 +1157,7 @@ function normalizePeriodLabel(label) {
         // Sub title
         var scopeLabel = params.scopeType === 'all' ? 'T\u1EA5t c\u1EA3 PT'
             : params.scopeType === 'nhom' ? 'Nh\u00F3m: ' + params.maNhom
-            : params.maPt;
+            : params.maPt + (d.scopePtStatus ? ' [' + d.scopePtStatus + ']' : '');
         var perLabel = {
             '1T':'Th\u00E1ng', '1Q':'Qu\u00FD', '6T':'6 th\u00E1ng', '12T':'12 th\u00E1ng'
         }[params.period] || params.period;
@@ -1046,28 +1191,30 @@ function normalizePeriodLabel(label) {
         var labelNay   = periodDisplay[n-1] || 'Kỳ này';
         var labelTruoc = periodDisplay[n-2] || 'Kỳ trước';
         var kpis = [
-            { lbl:'MTTR \u2014 '+labelNay,    val:kyNay.mttr,   prev:kyTruoc.mttr,   unit:'h',  good:'dn' },
-            { lbl:'SC ph\u00e1t sinh \u2014 '+labelNay, val:kyNay.sc, prev:kyTruoc.sc, unit:'', good:'dn' },
-            { lbl:'T\u1ef7 l\u1ec7 \u0110X \u2014 '+labelNay, val:kyNay.dx, prev:kyTruoc.dx, unit:'%', good:'dn' },
-            { lbl:'KH \u0111\u00fang h\u1ea1n \u2014 '+labelNay, val:kyNay.kh, prev:kyTruoc.kh, unit:'%', good:'up' }
+            { key:'mttr', lbl:'MTTR \u2014 '+labelNay,    val:kyNay.mttr,   prev:kyTruoc.mttr,   unit:'h',  good:'dn' },
+            { key:'sc', lbl:'SC ph\u00e1t sinh \u2014 '+labelNay, val:kyNay.sc, prev:kyTruoc.sc, unit:'', good:'neutral' },
+            { key:'dx', lbl:'T\u1ef7 l\u1ec7 \u0110X \u2014 '+labelNay, val:kyNay.dx, prev:kyTruoc.dx, unit:'%', good:'dn' },
+            { key:'kh', lbl:'KH \u0111\u00fang h\u1ea1n \u2014 '+labelNay, val:kyNay.kh, prev:kyTruoc.kh, unit:'%', good:'up' }
         ];
         var colors = ['navy','navy','amber','green'];
         document.getElementById('maTrendKpi').innerHTML = kpis.map(function(k,i){
             if (k.val === null) {
-                return '<div class="ma-kpi"><div class="ma-kv ' + colors[i] + '">\u2014</div>'
+                return '<div class="ma-kpi" onclick="maShowTrendHelp(\''+k.key+'\')"><div class="ma-kv ' + colors[i] + '">\u2014</div>'
                     + '<div class="ma-kl">' + k.lbl + '</div>'
                     + '<div class="ma-kd">(kh\u00F4ng c\u00F3 d\u1EEF li\u1EC7u)</div></div>';
             }
             var delta = k.prev !== null ? Math.round((k.val - k.prev)*10)/10 : null;
             var dSign = delta !== null && delta > 0 ? '+' : '';
-            var isBetter = delta !== null && ((k.good==='dn' && delta < 0) || (k.good==='up' && delta > 0));
-            var dCls = delta === null ? '' : (delta === 0 ? '' : (isBetter ? 'ma-d-dn' : 'ma-d-up'));
-            return '<div class="ma-kpi">'
+            var isNeutral = k.good==='neutral';
+            var isBetter = delta !== null && !isNeutral && ((k.good==='dn' && delta < 0) || (k.good==='up' && delta > 0));
+            var dCls = delta === null || delta === 0 || isNeutral ? '' : (isBetter ? 'ma-d-dn' : 'ma-d-up');
+            return '<div class="ma-kpi" onclick="maShowTrendHelp(\''+k.key+'\')">'
                 + '<div class="ma-kv ' + colors[i] + '">' + k.val + k.unit + '</div>'
                 + '<div class="ma-kl">' + k.lbl + '</div>'
-                + '<div class="ma-kd ' + dCls + '">' + (delta===null ? '' : delta!==0 ? dSign+delta+k.unit+' so v\u1EDBi '+labelTruoc : '\u1ED4n \u0111\u1ECBnh') + '</div>'
+                + '<div class="ma-kd ' + dCls + '">' + (delta===null ? '' : delta!==0 ? (isNeutral?'Thay \u0111\u1ed5i ':'')+dSign+delta+k.unit+' so v\u1EDBi '+labelTruoc : '\u1ED4n \u0111\u1ECBnh') + '</div>'
                 + '</div>';
         }).join('');
+        document.getElementById('maTrendHelp').style.display='none';
 
         // Ve bieu do bang Google Charts
         google.charts.setOnLoadCallback(function(){
@@ -1085,7 +1232,7 @@ function normalizePeriodLabel(label) {
     function maDrawTrendCharts(d) {
         var periods = d._periodDisplay || d.periods || [];
         // MTTR - Line chart
-        var mttrRows = periods.map(function(p,i){ return [p, d.mttr[i]||0, 24]; });
+        var mttrRows = periods.map(function(p,i){ return [p, d.mttr[i]===null?null:d.mttr[i], 24]; });
         var mttrData = new google.visualization.DataTable();
         mttrData.addColumn('string', 'K\u1EF3');
         mttrData.addColumn('number', 'MTTR (gi\u1EDD)');
@@ -1117,7 +1264,7 @@ function normalizePeriodLabel(label) {
             });
 
         // DX% - Line chart
-        var dxRows = periods.map(function(p,i){ return [p, d.dxPct[i]||0, 50]; });
+        var dxRows = periods.map(function(p,i){ return [p, d.dxPct[i]===null?null:d.dxPct[i], 40]; });
         var dxData = new google.visualization.DataTable();
         dxData.addColumn('string','K\u1EF3');
         dxData.addColumn('number','T\u1EF7 l\u1EC7 \u0110X (%)');
@@ -1131,7 +1278,7 @@ function normalizePeriodLabel(label) {
             });
 
         // KH% - Line chart
-        var khRows = periods.map(function(p,i){ return [p, d.khPct[i]||0, 80]; });
+        var khRows = periods.map(function(p,i){ return [p, d.khPct[i]===null?null:d.khPct[i], 80]; });
         var khData = new google.visualization.DataTable();
         khData.addColumn('string','K\u1EF3');
         khData.addColumn('number','KH \u0111\u00FAng h\u1EA1n (%)');
@@ -1174,28 +1321,28 @@ function normalizePeriodLabel(label) {
                 headers: ['K\u1EF3','T\u1ED5ng','\u0110\u1ED9t xu\u1EA5t','Ch\u1EE7 \u0111\u1ED9ng','K\u1EBF ho\u1EA1ch','T\u1EF7 l\u1EC7 \u0110X'],
                 rows: periods.map(function(p,i){
                     var total = d.scTotal[i]||0;
-                    var pct = total > 0 ? Math.round((d.scDX[i]||0)/total*100) : 0;
+                    var pct = total > 0 ? Math.round((d.scDX[i]||0)/total*100) : null;
                     return '<td>' + p + '</td>'
                         + '<td><strong>' + total + '</strong></td>'
                         + '<td><span style="color:#c0392b;font-weight:600">' + (d.scDX[i]||0) + '</span></td>'
                         + '<td><span style="color:#e67e22;font-weight:600">' + (d.scCD[i]||0) + '</span></td>'
                         + '<td><span style="color:#1e8449;font-weight:600">' + (d.scKH[i]||0) + '</span></td>'
-                        + '<td><span class="ma-tag ' + (pct>=50?'ma-tbd':pct>=35?'ma-tmd':'ma-tok') + '">' + pct + '%</span></td>';
+                        + '<td><span class="ma-tag ' + (pct===null?'':pct>=55?'ma-tbd':pct>=40?'ma-tmd':'ma-tok') + '">' + (pct===null?'\u2014':pct+'%') + '</span></td>';
                 })
             },
             dx: {
                 title: 'Chi ti\u1EBFt T\u1EF7 l\u1EC7 \u0110X theo k\u1EF3', color: '#b7770d',
-                headers: ['K\u1EF3','T\u1EF7 l\u1EC7 \u0110X','S\u1ED1 \u0110X','T\u1ED5ng SC','vs Ng\u01B0\u1EE1ng 50%','Xu h\u01B0\u1EDBng'],
+                headers: ['K\u1EF3','T\u1EF7 l\u1EC7 \u0110X','S\u1ED1 \u0110X','T\u1ED5ng SC','vs M\u1EE5c ti\u00EAu 40%','Xu h\u01B0\u1EDBng'],
                 rows: periods.map(function(p,i){
                     var pct = d.dxPct[i];
-                    var ok = pct !== null && pct < 50;
+                    var ok = pct !== null && pct < 40;
                     var trend = i > 0 && pct!==null && d.dxPct[i-1]!==null
                         ? (pct < d.dxPct[i-1]
                             ? '<span class="ma-d-dn">\u25BC T\u1ED1t l\u00EAn</span>'
                             : '<span class="ma-d-up">\u25B2 X\u1EA5u \u0111i</span>')
                         : '\u2014';
                     return '<td>' + p + '</td>'
-                        + '<td><span class="ma-tag ' + (pct!==null?(pct<50?'ma-tok':pct<70?'ma-tmd':'ma-tbd'):'') + '">' + (pct!==null?pct+'%':'\u2014') + '</span></td>'
+                        + '<td><span class="ma-tag ' + (pct!==null?(pct<40?'ma-tok':pct<=55?'ma-tmd':'ma-tbd'):'') + '">' + (pct!==null?pct+'%':'\u2014') + '</span></td>'
                         + '<td>' + (d.scDX[i]||0) + '</td>'
                         + '<td>' + (d.scTotal[i]||0) + '</td>'
                         + '<td><span class="ma-tag ' + (pct!==null?(ok?'ma-tok':'ma-tbd'):'') + '">' + (pct!==null?(ok?'Trong ng\u01B0\u1EE1ng':'V\u01B0\u1EE3t ng\u01B0\u1EE1ng'):'\u2014') + '</span></td>'
@@ -1227,8 +1374,16 @@ function normalizePeriodLabel(label) {
         var th = cfg.headers.map(function(h){ return '<th style="background:'+cfg.color+'">'+h+'</th>'; }).join('');
         var tbody = cfg.rows.map(function(r){ return '<tr>'+r+'</tr>'; }).join('');
         document.getElementById('maDtBody').innerHTML =
-            '<table class="ma-dt"><thead><tr>'+th+'</tr></thead><tbody>'+tbody+'</tbody></table>';
-        document.getElementById('maDtModal').classList.add('show');
+            '<div class="me-explain">'+({
+                mttr:'<strong>MTTR:</strong> Th\u1eddi gian s\u1eeda ch\u1eefa trung b\u00ecnh tr\u00ean m\u1ed7i phi\u1ebfu ho\u00e0n th\u00e0nh h\u1ee3p l\u1ec7. M\u1ee5c ti\u00eau \u226424 gi\u1edd.',
+                sc:'<strong>S\u1ed1 phi\u1ebfu SC:</strong> D\u00f9ng \u0111\u1ec3 xem kh\u1ed1i l\u01b0\u1ee3ng v\u00e0 c\u01a1 c\u1ea5u c\u00f4ng vi\u1ec7c; t\u0103ng/gi\u1ea3m kh\u00f4ng t\u1ef1 \u0111\u1ed9ng l\u00e0 t\u1ed1t/x\u1ea5u.',
+                dx:'<strong>T\u1ef7 l\u1ec7 \u0110X:</strong> S\u1ed1 phi\u1ebfu \u0111\u1ed9t xu\u1ea5t / t\u1ed5ng phi\u1ebfu \u00d7 100. M\u1ee5c ti\u00eau d\u01b0\u1edbi 40%.',
+                kh:'<strong>KH \u0111\u00fang h\u1ea1n:</strong> Phi\u1ebfu KH ho\u00e0n th\u00e0nh \u0111\u00fang h\u1ea1n / phi\u1ebfu KH ho\u00e0n th\u00e0nh c\u00f3 \u0111\u1ee7 th\u1eddi gian \u00d7 100. M\u1ee5c ti\u00eau \u226580%.'
+            }[key]||'')+'</div><table class="ma-dt"><thead><tr>'+th+'</tr></thead><tbody>'+tbody+'</tbody></table>';
+        var detailModal=document.getElementById('maDtModal');
+        document.getElementById('maDtBody').scrollTop=0;
+        detailModal.scrollTop=0;
+        detailModal.classList.add('show');
     }
 
     function maCloseDtModal() {
@@ -1241,9 +1396,15 @@ function normalizePeriodLabel(label) {
         var ptEl   = document.getElementById('maScopePT');
         if (window.PROJECT_CACHE) {
             var nhomList = window.PROJECT_CACHE.nhomPtList || [];
-            nhomEl.innerHTML = nhomList.map(function(n){ return '<option value="'+n+'">'+n+'</option>'; }).join('');
-            var ptList = (window.PROJECT_CACHE.phuongTienList || []);
-            ptEl.innerHTML = ptList.map(function(p){ return '<option value="'+p.maPt+'">'+p.maPt+' \u2014 '+p.tenPt+'</option>'; }).join('');
+            nhomEl.innerHTML = nhomList.map(function(n){ return '<option value="'+maEscapeHtml(n)+'">'+maEscapeHtml(n)+'</option>'; }).join('');
+            var ptList = (window.PROJECT_CACHE.equipment || []);
+            ptEl.innerHTML = ptList.map(function(p){
+                var maPt=String(p.Ma_PT||p.maPt||'').trim();
+                var tenPt=String(p.Ten_PT||p.tenPt||'').trim();
+                var status=String(p.Trang_thai||'').trim();
+                var statusText=status?' ['+status+']':'';
+                return '<option value="'+maEscapeHtml(maPt)+'">'+maEscapeHtml(maPt+(tenPt?' \u2014 '+tenPt:'')+statusText)+'</option>';
+            }).join('');
         }
     }
 

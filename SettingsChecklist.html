@@ -911,22 +911,22 @@
       }
 
       showLoading(true);
-      google.script.run.withSuccessHandler((data) => {
+      window.googleScriptRunPromise('getFilterDataForAnalysis').then((data) => {
         showLoading(false);
         const list = Array.isArray(data && data.nhomPtList) ? data.nhomPtList : [];
         settingsChecklistNhomPtList = list.map(item => String(item || '').trim()).filter(Boolean).sort();
         if (window.PROJECT_CACHE) window.PROJECT_CACHE.nhomPtList = settingsChecklistNhomPtList;
         populateNhomPtSelect('addNhom');
-      }).withFailureHandler((error) => {
+      }).catch((error) => {
         showLoading(false);
         showAlert('error', 'Lỗi tải nhóm PT: ' + error.message, false);
-      }).getFilterDataForAnalysis();
+      });
     }
 
     // ========== LOAD CONFIGS ==========
     function loadChecklistConfigs() {
       showLoading(true);
-      google.script.run.withSuccessHandler((result) => {
+      window.googleScriptRunPromise('getChecklistConfigList').then((result) => {
         showLoading(false);
         if (result.success) {
           renderConfigTable(result.configs);
@@ -935,10 +935,10 @@
         } else {
           showAlert('error', 'Lỗi tải dữ liệu: ' + result.message, false);
         }
-      }).withFailureHandler((error) => {
+      }).catch((error) => {
         showLoading(false);
         showAlert('error', 'Lỗi kết nối: ' + error.message, false);
-      }).getChecklistConfigList();
+      });
     }
 
     // ========== RENDER TABLE ==========
@@ -1022,7 +1022,7 @@
       const shouldValidate = document.getElementById('validateOnSave').checked;
 
       showLoading(true);
-      google.script.run.withSuccessHandler((result) => {
+      window.googleScriptRunPromise('saveChecklistConfig', updatedConfig, shouldValidate).then((result) => {
         showLoading(false);
         if (result.success) {
           showAlert('success', 'Lưu cấu hình thành công');
@@ -1031,10 +1031,10 @@
         } else {
           showAlert('error', result.message);
         }
-      }).withFailureHandler((error) => {
+      }).catch((error) => {
         showLoading(false);
         showAlert('error', 'Lỗi: ' + error.message);
-      }).saveChecklistConfig(updatedConfig, shouldValidate);
+      });
     }
 
     // ========== ADD MODAL ==========
@@ -1066,7 +1066,7 @@
       const shouldValidate = document.getElementById('addValidateOnSave').checked;
 
       showLoading(true);
-      google.script.run.withSuccessHandler((result) => {
+      window.googleScriptRunPromise('addChecklistConfig', newConfig, shouldValidate).then((result) => {
         showLoading(false);
         if (result.success) {
           showAlert('success', 'Thêm file thành công');
@@ -1075,10 +1075,10 @@
         } else {
           showAlert('error', result.message);
         }
-      }).withFailureHandler((error) => {
+      }).catch((error) => {
         showLoading(false);
         showAlert('error', 'Lỗi: ' + error.message);
-      }).addChecklistConfig(newConfig, shouldValidate);
+      });
     }
 
     // ========== VALIDATE CONFIG ==========
@@ -1091,13 +1091,13 @@
         const cfg = typeof cfgInput === 'string' ? JSON.parse(cfgInput) : normalizeConfigForClient(cfgInput);
         showLoading(true);
 
-        google.script.run.withSuccessHandler((result) => {
+        window.googleScriptRunPromise('validateChecklistHeaderForSettings', cfg.ssid, cfg.sheet_name, cfg.col_mapt, cfg.col_gio, cfg.col_ngay, cfg.headers_mapt, cfg.headers_gio, cfg.headers_ngay).then((result) => {
           showLoading(false);
           showValidateResult(result, cfg.nhom);
-        }).withFailureHandler((error) => {
+        }).catch((error) => {
           showLoading(false);
           showAlert('error', 'Lỗi validate: ' + error.message);
-        }).validateChecklistHeaderForSettings(cfg.ssid, cfg.sheet_name, cfg.col_mapt, cfg.col_gio, cfg.col_ngay, cfg.headers_mapt, cfg.headers_gio, cfg.headers_ngay);
+        });
       } catch (e) {
         showAlert('error', 'Lỗi: ' + e.message);
       }
@@ -1168,7 +1168,7 @@
     function reloadConfig() {
       showAlert('', '');
       showLoading(true);
-      google.script.run.withSuccessHandler((result) => {
+      window.googleScriptRunPromise('reloadChecklistConfig').then((result) => {
         showLoading(false);
         if (result && result.success === false) {
           showAlert('error', result.message || 'Không thể tải lại config', false);
@@ -1176,25 +1176,25 @@
         }
         showAlert('success', (result && result.message) || 'Tải lại config thành công');
         loadChecklistConfigs();
-      }).withFailureHandler((error) => {
+      }).catch((error) => {
         showLoading(false);
         showAlert('error', 'Lỗi tải lại config: ' + error.message, false);
-      }).reloadChecklistConfig();
+      });
     }
 
     function showHistory() {
       showLoading(true);
-      google.script.run.withSuccessHandler((result) => {
+      window.googleScriptRunPromise('getChecklistConfigHistory').then((result) => {
         showLoading(false);
         if (!result || result.success === false) {
           showAlert('error', (result && result.message) || 'Không thể tải lịch sử', false);
           return;
         }
         renderHistoryModal(result.history || []);
-      }).withFailureHandler((error) => {
+      }).catch((error) => {
         showLoading(false);
         showAlert('error', 'Lỗi tải lịch sử: ' + error.message, false);
-      }).getChecklistConfigHistory();
+      });
     }
 
     function renderHistoryModal(history) {

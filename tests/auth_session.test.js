@@ -92,28 +92,63 @@ function makeContext() {
   };
   vm.createContext(context);
   vm.runInContext(authSource, context, { filename: 'Auth_Session.js' });
-  return { context, cacheValues, userProps, staff };
+  return { context, cacheValues, userProps, scriptProps, staff };
 }
 
-(function testLoginConflictClaimAndRoleValidation() {
-  const { context, cacheValues } = makeContext();
+(function testLatestLoginWinsAndDifferentUsersRemainIndependent() {
+  const { context, scriptProps } = makeContext();
   const first = context.login('NV01');
   assert.strictEqual(first.success, true, 'valid manager must log in');
+  assert.ok(first.sessionToken, 'login must issue a browser session token');
 
-  const conflict = context.login('NV01');
-  assert.strictEqual(conflict.isSessionConflict, true, 'second login must report conflict');
-  assert.ok(conflict.conflictToken, 'conflict must return a short-lived claim token');
+  const second = context.login('NV01');
+  assert.strictEqual(second.success, true, 'same employee may log in again on another device');
+  assert.notStrictEqual(second.sessionToken, first.sessionToken, 'later login must replace the previous token');
   assert.throws(
-    () => context.forceLogoutSession('NV01', 'wrong-token'),
-    /không hợp lệ|hết hạn/,
-    'arbitrary callers must not terminate a session'
+    () => context.validateBrowserSessionToken_(first.sessionToken, { touch: false }),
+    /SESSION_REPLACED/,
+    'the older browser token must be rejected'
   );
-  assert.ok(cacheValues.has('active_session_NV01'), 'invalid claim must preserve active session');
+  assert.strictEqual(context.validateBrowserSessionToken_(second.sessionToken, { touch: false }).maNv, 'NV01');
 
-  const forced = context.forceLogoutSession('NV01', conflict.conflictToken);
-  assert.strictEqual(forced.success, true);
-  assert.ok(!cacheValues.has('active_session_NV01'), 'valid claim must terminate only the conflicted session');
+  const otherUser = context.login('NV02');
+  assert.strictEqual(otherUser.success, true, 'a different employee must have an independent session');
+  assert.strictEqual(context.validateBrowserSessionToken_(second.sessionToken, { touch: false }).maNv, 'NV01');
+  assert.strictEqual(context.validateBrowserSessionToken_(otherUser.sessionToken, { touch: false }).maNv, 'NV02');
+  assert.ok(scriptProps.getProperty(context.getSessionPropertyKey_('NV01')));
+  assert.ok(scriptProps.getProperty(context.getSessionPropertyKey_('NV02')));
   assert.strictEqual(context.login('NV03').success, false, 'unsupported staff role must not log in');
+})();
+
+(function testOlderDeviceCannotLogoutTheLatestSession() {
+  const { context } = makeContext();
+  const oldLogin = context.login('NV01');
+  const latestLogin = context.login('NV01');
+  assert.strictEqual(context.logout(oldLogin.sessionToken).success, true);
+  assert.strictEqual(
+    context.validateBrowserSessionToken_(latestLogin.sessionToken, { touch: false }).maNv,
+    'NV01',
+    'logging out from an older device must not remove the latest session'
+  );
+})();
+
+(function testAuthenticatedDispatcherRequiresCurrentTokenAndAllowListedMethod() {
+  const { context } = makeContext();
+  context.getEquipmentList = () => 'protected-result';
+  const oldLogin = context.login('NV01');
+  assert.strictEqual(
+    context.authenticatedApiCall(oldLogin.sessionToken, 'getEquipmentList', []),
+    'protected-result'
+  );
+  assert.throws(
+    () => context.authenticatedApiCall(oldLogin.sessionToken, 'notAnAllowedRpc', []),
+    /không hợp lệ|chưa được cấp quyền/
+  );
+  context.login('NV01');
+  assert.throws(
+    () => context.authenticatedApiCall(oldLogin.sessionToken, 'getEquipmentList', []),
+    /SESSION_REPLACED/
+  );
 })();
 
 (function testViewAllowListAndRoleBoundary() {
@@ -129,22 +164,24 @@ function makeContext() {
 })();
 
 (function testLogoutAlwaysClearsSessionWhenAuditFails() {
-  const { context, cacheValues, userProps } = makeContext();
-  assert.strictEqual(context.login('NV02').success, true);
+  const { context, scriptProps } = makeContext();
+  const loginResult = context.login('NV02');
+  assert.strictEqual(loginResult.success, true);
   context.logAuditActionToSheet_ = () => { throw new Error('audit unavailable'); };
-  assert.strictEqual(context.logout().success, true);
-  assert.strictEqual(userProps.getProperty('currentUserMaNV'), null);
-  assert.ok(!cacheValues.has('active_session_NV02'));
+  assert.strictEqual(context.logout(loginResult.sessionToken).success, true);
+  assert.strictEqual(scriptProps.getProperty(context.getSessionPropertyKey_('NV02')), null);
 })();
 
 (function testCurrentRoleIsRefreshedFromStaffMaster() {
-  const { context, staff, userProps } = makeContext();
-  assert.strictEqual(context.login('NV01').role, 'Quản lý');
+  const { context, staff, scriptProps } = makeContext();
+  const loginResult = context.login('NV01');
+  assert.strictEqual(loginResult.role, 'Quản lý');
   staff[0].Vai_Tro = 'Điều khiển';
   context.clearCachedCurrentSessionInExec_();
-  const current = context.getCurrentUserSession();
+  const current = context.getCurrentUserSession(loginResult.sessionToken);
   assert.strictEqual(current.role, 'Điều khiển');
-  assert.strictEqual(userProps.getProperty('currentUserRole'), 'Điều khiển');
+  const stored = JSON.parse(scriptProps.getProperty(context.getSessionPropertyKey_('NV01')));
+  assert.strictEqual(stored.role, 'Điều khiển');
 })();
 
 (function testSessionConfigurationIsManagerOnlyAndValidated() {
@@ -159,12 +196,38 @@ function makeContext() {
   assert.strictEqual(invalid.success, false, 'cache TTL shorter than idle timeout must be rejected');
 })();
 
-(function testClientRendersConflictWithoutInterpolatedHtml() {
-  assert.match(webUiSource, /renderSessionConflict\(response\.conflictDetails \|\| \{\}, response\.conflictToken \|\| ''\)/);
-  assert.match(webUiSource, /loginMessageDiv\.replaceChildren\(\)/);
-  assert.match(webUiSource, /\.forceLogoutSession\(maNv, conflictToken\)/);
-  assert.doesNotMatch(webUiSource, /const conflictMessage = `/);
+(function testClientUsesBrowserTokenAndLatestLoginWinsFlow() {
+  assert.match(webUiSource, /const CLIENT_SESSION_TOKEN_KEY = 'qlbt_session_token_v2'/);
+  assert.match(webUiSource, /\.authenticatedApiCall\(sessionToken, functionName, args\)/);
+  assert.match(webUiSource, /sessionStorage\.setItem\(CLIENT_SESSION_TOKEN_KEY, response\.sessionToken\)/);
+  assert.match(webUiSource, /\.checkSessionStatus\(sessionToken\)/);
+  assert.match(webUiSource, /\.logout\(sessionToken\)/);
+  assert.match(webUiSource, /SESSION_REPLACED/);
+  assert.doesNotMatch(webUiSource, /renderSessionConflict/);
+  assert.doesNotMatch(webUiSource, /\.forceLogoutSession\(/);
   assert.doesNotMatch(webUiSource, /type="email"[^>]*id="ma_nv"/);
+  assert.match(webUiSource, /let suppressSessionExpiredMessageUntilNextLogin = false/);
+  assert.match(webUiSource, /function handleLogout\(\) \{\s*suppressSessionExpiredMessageUntilNextLogin = true;/);
+  assert.match(webUiSource, /function handleLogin\(\) \{\s*suppressSessionExpiredMessageUntilNextLogin = false;/);
+  assert.match(webUiSource, /if \(suppressSessionExpiredMessageUntilNextLogin\) return true;/);
+})();
+
+(function testEveryLiteralClientRpcIsServerAllowListed() {
+  const htmlSources = fs.readdirSync(root)
+    .filter(file => file.endsWith('.html'))
+    .map(file => fs.readFileSync(path.join(root, file), 'utf8'))
+    .join('\n');
+  const usedMethods = [...htmlSources.matchAll(/googleScriptRunPromise\(\s*['"]([^'"]+)['"]/g)]
+    .map(match => match[1]);
+  const allowListBlock = (authSource.match(/const AUTHENTICATED_RPC_METHODS = Object\.freeze\(\[([\s\S]*?)\]\);/) || [])[1] || '';
+  const allowedMethods = new Set([...allowListBlock.matchAll(/'([^']+)'/g)].map(match => match[1]));
+  const missing = [...new Set(usedMethods)].filter(name => !allowedMethods.has(name));
+  assert.deepStrictEqual(missing, [], `client RPC methods missing from authenticated allow-list: ${missing.join(', ')}`);
+  [
+    'KTPT_adjustAllocation', 'KTPT_cancelBoTriPlan', 'KTPT_confirmTerminalDepartureReport',
+    'KTPT_getReportData', 'KTPT_previewTerminalDepartureReport',
+    'KTPT_updateBoTriPlan', 'KTPT_updateTauPlan'
+  ].forEach(name => assert.ok(allowedMethods.has(name), `${name} must pass through the authenticated dispatcher`));
 })();
 
 (function testEverySidebarViewIsServerAllowListed() {

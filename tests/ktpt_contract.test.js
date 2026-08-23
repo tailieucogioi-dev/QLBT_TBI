@@ -70,7 +70,7 @@ assert.ok(reportHtml.includes("function resetFilters(){state.vesselRequest++;sta
 assert.ok(reportHtml.includes('function reportServerCall(name,payload,timeoutMs)'));
 assert.ok(reportHtml.includes("reportServerCall('KTPT_getReportData',collectFilters(),60000)"));
 const webAppHtml = fs.readFileSync('WebAppUI.html', 'utf8');
-assert.ok(webAppHtml.includes("VIEW_HTML_CACHE_20260820_DAMAGE_EXPORT_V43_"), 'Cache view chua duoc doi phien ban sau khi bo sung xuat bao cao nhom hu hong.');
+assert.ok(webAppHtml.includes("VIEW_HTML_CACHE_20260822_PERFORMANCE_FIX_V49_"), 'Cache view chua duoc doi phien ban sau khi sua bieu do va loc trang thai PT.');
 assert.ok(reportHtml.includes("p.Ma_CC=(s.vessels||[]).slice()"), 'Bo loc tau phai gui Ma_CC de phan biet tung lan cap.');
 assert.ok(reportHtml.includes("function vesselChoice(item)") && reportHtml.includes("item?[item.Ten_Tau,item.TG_CC?reportDateTime(item.TG_CC)"), 'Nhan chon tau phai gan Ten tau voi TG cap cau.');
 const configSource = fs.readFileSync('KTPT_Config.js', 'utf8');

@@ -5,12 +5,16 @@
 const SESSION_CONFIG_CACHE_KEY = 'SESSION_CONFIG_CACHE_V1';
 const SESSION_CONFIG_CACHE_TTL_SECONDS = 300;
 const SESSION_CONFIG_EXEC_TTL_MS = 30000;
-const VIEW_HTML_CACHE_VERSION = 'v16_20260820_damage_group_export';
+const VIEW_HTML_CACHE_VERSION = 'v22_20260822_performance_fix';
 const VIEW_HTML_CACHE_TTL_SECONDS = 600;
 const SESSION_VERBOSE_LOG = false;
-const SESSION_CONFLICT_TOKEN_PREFIX = 'session_conflict_claim_';
-const SESSION_CONFLICT_TOKEN_TTL_SECONDS = 180;
 const SESSION_LOGIN_LOCK_WAIT_MS = 5000;
+const APP_SESSION_VERSION = 'QLBT_SESSION_V2';
+const APP_SESSION_PROPERTY_PREFIX = APP_SESSION_VERSION + '_USER_';
+const APP_SESSION_TOKEN_SEPARATOR = '.';
+const SESSION_ERROR_REQUIRED = 'SESSION_REQUIRED';
+const SESSION_ERROR_EXPIRED = 'SESSION_EXPIRED';
+const SESSION_ERROR_REPLACED = 'SESSION_REPLACED';
 const MANAGER_VIEW_NAMES = Object.freeze(['ExtendPlannedRepair', 'ManageEquipment', 'ManageStaff', 'ManageDamageTypes', 'ManageAssignment', 'BreakdownReport', 'DamageGroupReport', 'DailyRepairLog', 'EquipmentStatusReport', 'EquipmentHoursReport', 'LogEquipmentHours', 'PerformanceSummary', 'PlannedRepairStatus', 'GeneralStatistics', 'ArchivingSettings', 'AuditLogReport', 'RecurrentFailureAnalysis', 'ConfigAgeFactors', 'ConfigRepairAlerts', 'ConvertRepair', 'ClearCache', 'MaintenanceEfficiency', 'ImportData', 'ChecklistImportManager', 'Dashboard', 'EmailConfig', 'InactiveStaffReport', 'LiquidatedEquipmentReport', 'SettingsChecklist', 'KTPT_Plan', 'KTPT_Report', 'KTPT_MasterData']);
 const OPERATOR_VIEW_NAMES = Object.freeze(['OperatorBreakdownReport', 'StartRepair', 'EndRepair', 'OperatorStatus']);
 
@@ -25,32 +29,133 @@ function isSupportedUserRole_(role) {
     return normalizedRole === ROLE_MANAGER || normalizedRole === ROLE_OPERATOR;
 }
 
-function createSessionConflictToken_(maNv) {
-    const token = Utilities.getUuid();
-    CacheService.getScriptCache().put(
-        SESSION_CONFLICT_TOKEN_PREFIX + token,
-        JSON.stringify({ maNv: String(maNv || '').trim(), createdAt: Date.now() }),
-        SESSION_CONFLICT_TOKEN_TTL_SECONDS
-    );
-    return token;
+function getSessionPropertyKey_(maNv) {
+    return APP_SESSION_PROPERTY_PREFIX + encodeURIComponent(String(maNv || '').trim());
 }
 
-function consumeSessionConflictToken_(maNv, token) {
-    const normalizedToken = String(token || '').trim();
-    if (!normalizedToken) return false;
-    const cache = CacheService.getScriptCache();
-    const key = SESSION_CONFLICT_TOKEN_PREFIX + normalizedToken;
-    const raw = cache.get(key);
-    if (!raw) return false;
+function createBrowserSessionToken_(maNv) {
+    return encodeURIComponent(String(maNv || '').trim()) + APP_SESSION_TOKEN_SEPARATOR + Utilities.getUuid();
+}
+
+function getMaNvFromSessionToken_(token) {
+    const normalized = String(token || '').trim();
+    const separatorIndex = normalized.indexOf(APP_SESSION_TOKEN_SEPARATOR);
+    if (separatorIndex <= 0) return '';
     try {
-        const claim = JSON.parse(raw);
-        if (String(claim.maNv || '').trim() !== String(maNv || '').trim()) return false;
-        cache.remove(key);
-        return true;
+        return normalizeLoginMaNv_(decodeURIComponent(normalized.slice(0, separatorIndex)));
     } catch (e) {
-        cache.remove(key);
-        return false;
+        return '';
     }
+}
+
+function readRegisteredSession_(maNv) {
+    const key = getSessionPropertyKey_(maNv);
+    const raw = PropertiesService.getScriptProperties().getProperty(key);
+    if (!raw) return null;
+    try {
+        return JSON.parse(raw);
+    } catch (e) {
+        PropertiesService.getScriptProperties().deleteProperty(key);
+        return null;
+    }
+}
+
+function writeRegisteredSession_(sessionData) {
+    const maNv = String(sessionData && sessionData.maNv || '').trim();
+    if (!maNv) throw new Error('Không thể lưu phiên không có Mã NV.');
+    PropertiesService.getScriptProperties().setProperty(
+        getSessionPropertyKey_(maNv),
+        JSON.stringify(sessionData)
+    );
+}
+
+function deleteRegisteredSessionIfTokenMatches_(maNv, token) {
+    const current = readRegisteredSession_(maNv);
+    if (!current || String(current.token || '') !== String(token || '')) return false;
+    PropertiesService.getScriptProperties().deleteProperty(getSessionPropertyKey_(maNv));
+    return true;
+}
+
+function touchRegisteredSessionIfCurrent_(sessionData) {
+    const lock = LockService.getScriptLock();
+    try {
+        lock.waitLock(SESSION_LOGIN_LOCK_WAIT_MS);
+        const latest = readRegisteredSession_(sessionData.maNv);
+        if (!latest || String(latest.token || '') !== String(sessionData.token || '')) {
+            throw new Error(SESSION_ERROR_REPLACED + ': Tài khoản đã đăng nhập trên thiết bị khác.');
+        }
+        writeRegisteredSession_(sessionData);
+    } finally {
+        try {
+            if (lock.hasLock()) lock.releaseLock();
+        } catch (e) {}
+    }
+}
+
+function validateBrowserSessionToken_(token, options) {
+    const opts = options || {};
+    const normalizedToken = String(token || '').trim();
+    const maNv = getMaNvFromSessionToken_(normalizedToken);
+    if (!maNv) {
+        throw new Error(SESSION_ERROR_REQUIRED + ': Bạn cần đăng nhập để thực hiện chức năng này.');
+    }
+
+    const registered = readRegisteredSession_(maNv);
+    if (!registered) {
+        throw new Error(SESSION_ERROR_EXPIRED + ': Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.');
+    }
+    if (String(registered.token || '') !== normalizedToken) {
+        throw new Error(SESSION_ERROR_REPLACED + ': Tài khoản đã đăng nhập trên thiết bị khác.');
+    }
+
+    const config = getSessionConfig_();
+    const timeoutMinutes = String(registered.role || '').trim() === ROLE_MANAGER
+        ? config.MANAGER_IDLE_TIMEOUT
+        : config.OPERATOR_IDLE_TIMEOUT;
+    const lastActivityMs = new Date(registered.lastActivityAt || registered.loginAt || 0).getTime();
+    if (isNaN(lastActivityMs) || Date.now() - lastActivityMs > timeoutMinutes * 60 * 1000) {
+        deleteRegisteredSessionIfTokenMatches_(maNv, normalizedToken);
+        throw new Error(SESSION_ERROR_EXPIRED + ': Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.');
+    }
+
+    const currentUser = getStaffMapByMaNv_()[maNv] || null;
+    if (!currentUser || !isStaffAvailable_(currentUser)) {
+        deleteRegisteredSessionIfTokenMatches_(maNv, normalizedToken);
+        throw new Error(SESSION_ERROR_EXPIRED + ': Tài khoản không còn hoạt động.');
+    }
+    const authoritativeRole = String(currentUser.Vai_Tro || '').trim();
+    if (!isSupportedUserRole_(authoritativeRole)) {
+        deleteRegisteredSessionIfTokenMatches_(maNv, normalizedToken);
+        throw new Error(SESSION_ERROR_EXPIRED + ': Tài khoản chưa được phân quyền hợp lệ.');
+    }
+
+    const nowMs = Date.now();
+    const refreshThresholdMs = Math.min(
+        SESSION_ACTIVITY_REFRESH_THROTTLE_MS,
+        Math.max(10000, timeoutMinutes * 60 * 1000 / 2)
+    );
+    const shouldTouch = opts.touch !== false &&
+        (nowMs - lastActivityMs >= refreshThresholdMs || authoritativeRole !== registered.role);
+    const session = {
+        isLoggedIn: true,
+        maNv: maNv,
+        role: authoritativeRole,
+        tenNV: String(currentUser.Ten_NV || maNv).trim() || maNv,
+        sessionToken: normalizedToken,
+        loginAt: registered.loginAt,
+        lastActivityAt: shouldTouch ? new Date(nowMs).toISOString() : registered.lastActivityAt
+    };
+    if (shouldTouch) {
+        touchRegisteredSessionIfCurrent_({
+            maNv: session.maNv,
+            role: session.role,
+            tenNV: session.tenNV,
+            token: normalizedToken,
+            loginAt: session.loginAt,
+            lastActivityAt: session.lastActivityAt
+        });
+    }
+    return session;
 }
 
 function requireAuthenticatedSession_(allowedRoles) {
@@ -68,6 +173,75 @@ function requireAuthenticatedSession_(allowedRoles) {
 
 function requireManagerSession_() {
   return requireAuthenticatedSession_([ROLE_MANAGER]);
+}
+
+// Chỉ các hàm thực sự được giao diện gọi mới được phép đi qua cổng RPC có token.
+// Các hàm nội bộ, trigger tự động và hàm bảo trì không nằm trong danh sách này.
+const AUTHENTICATED_RPC_METHODS = Object.freeze([
+    'KTPT_adjustAllocation', 'KTPT_cancelBoTriPlan', 'KTPT_confirmAllocationDispatch',
+    'KTPT_confirmTerminalDepartureReport', 'KTPT_confirmVesselTimes', 'KTPT_deletePlan',
+    'KTPT_getEquipmentAvailabilityForPlan', 'KTPT_getPendingAllocationConfirmations',
+    'KTPT_getPendingVesselTimeConfirmations', 'KTPT_getPlanDeletePreview', 'KTPT_getPlanInitData',
+    'KTPT_getPlanManagementData', 'KTPT_getReportData', 'KTPT_getReportFilterData',
+    'KTPT_getReportInitData', 'KTPT_previewImportFile', 'KTPT_previewTerminalDepartureReport',
+    'KTPT_resolveSourcePlanMatch', 'KTPT_savePlanEntries',
+    'KTPT_setupFoundationSheets',
+    'KTPT_updateBoTriPlan', 'KTPT_updateTauPlan',
+    'addAssignment', 'addChecklistConfig', 'addDamageType', 'addEquipment', 'addStaff',
+    'archiveSpecificYear', 'checkEquipmentStatusAndActiveRepair', 'clearStaticCache',
+    'convertRepairToPlanned', 'deleteAssignment', 'deleteDamageType', 'deleteEquipment',
+    'deleteExtension', 'deleteHourLog', 'deleteRepairRecord', 'deleteStaff', 'deleteWorkLog',
+    'diagnoseExportToLog', 'exportAuditLogReport', 'exportBreakdownReport',
+    'exportDamageGroupReport', 'exportEquipmentHoursReport', 'exportEquipmentStatusReport',
+    'exportPerformanceSummary', 'exportPlannedRepairStatus', 'generateNewMaHH',
+    'generatePerformanceSummary', 'getActiveRepairData', 'getAgeFactorConfig',
+    'getAssignmentRelatedData', 'getAuditLogReportData', 'getAutoImportStatus',
+    'getBreakdownDetails', 'getBreakdownReportData', 'getChecklistConfigHistory',
+    'getChecklistConfigList', 'getChecklistImportStatus', 'getConversionThreshold',
+    'getConvertibleRepairPageData', 'getConvertibleRepairs', 'getDailyRepairWork',
+    'getDamageGroupReportData', 'getDamageGroupReportInitData', 'getDamageTypeFilterData',
+    'getDamageTypeList', 'getDamageTypeRelatedDataForAdd', 'getDashboardData',
+    'getDeepArchiveConfig', 'getEmailConfig', 'getEquipmentHoursChartData',
+    'getEquipmentHoursReportData', 'getEquipmentList', 'getEquipmentStatusReportData',
+    'getExtensionsForEdit', 'getFailureDetailsByPtAndHh', 'getFilterDataForAnalysis',
+    'getGeneralStatisticsBundle', 'getGeneralStatisticsPtDetails', 'getGlobalInitData',
+    'getInactiveStaffReportData', 'getIndividualHoursReportData', 'getInitialStartRepairData',
+    'getLastHourLog', 'getLiquidatedEquipmentReportData', 'getMaintenanceEfficiencyData',
+    'getMissingHourLogsDashboardData', 'getOperatorBreakdownReportData',
+    'getOperatorStatusData', 'getPendingHourMeterConfirmations',
+    'getPlannedActiveRepairsForDailyLog', 'getPlannedRepairStatusData',
+    'getPlannedRepairsForExtension', 'getRecurrentFailureAnalysis',
+    'getRepairDetailsForContextMenu', 'getRepairDetailsForEdit',
+    'getRepairDetailsForQuickEditByMaNk', 'getSessionConfig', 'getStaffList',
+    'getSystemDiagnostics', 'getTrendData', 'getUniqueNhomPtList',
+    'importAssignmentBatch', 'importDamageTypeBatch', 'importEquipmentBatch',
+    'importHourLogBatch', 'importStaffBatch', 'loadView', 'quickSearchRepair',
+    'recordLoginAuditEvent', 'refreshKpiRegressionBaseline', 'reloadChecklistConfig',
+    'removeAutoImportTrigger', 'resetChecklistImportCheckpoint',
+    'resolveChecklistHourMeterConfirmations', 'restoreEquipmentFromTransfer',
+    'runAutoImportNow', 'runKpiRegressionBaselineCheck', 'saveAgeFactorConfig',
+    'saveChecklistConfig', 'saveConversionThreshold', 'saveDeepArchiveConfig',
+    'saveEmailConfig', 'saveSessionConfig', 'setTempViewParams', 'setupArchivingTrigger',
+    'setupAutoImportTrigger', 'setupEmailTriggers', 'submitDailyRepairWork',
+    'submitEndRepair', 'submitEndRepairBatch', 'submitExtendRepair', 'submitHourLog',
+    'submitQuickEdit', 'submitStartRepair', 'testSendEmail', 'updateAssignment',
+    'updateDamageType', 'updateEquipment', 'updateExtensionChain', 'updateHourLogsBatch',
+    'updateLastActivity', 'updateRepairDetails', 'updateStaff', 'updateWorkLog',
+    'validateChecklistHeaderForSettings'
+]);
+
+function authenticatedApiCall(sessionToken, functionName, args) {
+    const normalizedName = String(functionName || '').trim();
+    if (!AUTHENTICATED_RPC_METHODS.includes(normalizedName)) {
+        throw new Error('Chức năng yêu cầu không hợp lệ hoặc chưa được cấp quyền gọi từ giao diện.');
+    }
+    const session = validateBrowserSessionToken_(sessionToken, { touch: true });
+    setCachedCurrentSessionToExec_(session);
+    const handler = globalThis[normalizedName];
+    if (typeof handler !== 'function') {
+        throw new Error('Hàm máy chủ không tồn tại: ' + normalizedName);
+    }
+    return handler.apply(null, Array.isArray(args) ? args : []);
 }
 
 /**
@@ -244,40 +418,19 @@ function saveSessionConfig(configData) {
  * @returns {object} { isActive: boolean, sessionInfo: object | null }
  */
 function isMaNvActive_(ma_nv) {
+    const maNv = normalizeLoginMaNv_(ma_nv);
+    const session = maNv ? readRegisteredSession_(maNv) : null;
+    if (!session) return { isActive: false, sessionInfo: null };
     const config = getSessionConfig_();
-    const cache = CacheService.getScriptCache();
-    const cacheKey = ACTIVE_SESSION_CACHE_KEY + ma_nv;
-    const cachedData = cache.get(cacheKey);
-    
-    if (!cachedData) {
+    const timeoutMinutes = String(session.role || '').trim() === ROLE_MANAGER
+        ? config.MANAGER_IDLE_TIMEOUT
+        : config.OPERATOR_IDLE_TIMEOUT;
+    const lastActivityMs = new Date(session.lastActivityAt || session.loginAt || 0).getTime();
+    if (isNaN(lastActivityMs) || Date.now() - lastActivityMs > timeoutMinutes * 60 * 1000) {
+        deleteRegisteredSessionIfTokenMatches_(maNv, session.token);
         return { isActive: false, sessionInfo: null };
     }
-    
-    try {
-        const session = JSON.parse(cachedData);
-        const lastActivityTime = new Date(session.timestamp_last_activity).getTime();
-        const now = new Date().getTime();
-        
-        const timeoutMinutes = session.role === 'Quản lý' ? config.MANAGER_IDLE_TIMEOUT : config.OPERATOR_IDLE_TIMEOUT;
-        const idleTimeMs = timeoutMinutes * 60 * 1000;
-        
-        // Kiểm tra Idle Timeout
-        if (now - lastActivityTime > idleTimeMs) {
-            // Phiên đã hết hạn (Idle Timeout)
-            cache.remove(cacheKey);
-            Logger.log(`Code.gs: Session for ${ma_nv} timed out (${timeoutMinutes}m). Auto-cleared cache.`);
-            return { isActive: false, sessionInfo: null };
-        }
-        
-        // Phiên vẫn đang hoạt động
-        return { isActive: true, sessionInfo: session };
-        
-    } catch (e) {
-        // Lỗi parse cache (dữ liệu hỏng) -> Xóa và coi là không hoạt động
-        cache.remove(cacheKey);
-        Logger.log(`Code.gs: Error parsing cache for ${ma_nv}. Cleared cache. Error: ${e.message}`);
-        return { isActive: false, sessionInfo: null };
-    }
+    return { isActive: true, sessionInfo: session };
 }
 
 /**
@@ -286,32 +439,39 @@ function isMaNvActive_(ma_nv) {
  * @param {string} role Vai trò của nhân viên.
  */
 function registerActiveSession_(ma_nv, role, tenNv = '') {
-    const config = getSessionConfig_(); // <--- LẤY CẤU HÌNH MỚI
-    const cache = CacheService.getScriptCache();
-    const cacheKey = ACTIVE_SESSION_CACHE_KEY + ma_nv;
     const now = new Date().toISOString();
-    
+    const token = createBrowserSessionToken_(ma_nv);
     const sessionData = {
-        ma_nv: ma_nv,
+        maNv: ma_nv,
         role: role,
-        ten_nv: String(tenNv || '').trim(),
-        timestamp_login: now,
-        timestamp_last_activity: now
+        tenNV: String(tenNv || '').trim(),
+        token: token,
+        loginAt: now,
+        lastActivityAt: now
     };
-    
-    // Lưu Mã NV với dữ liệu phiên trong 1 giờ
-    cache.put(cacheKey, JSON.stringify(sessionData), config.CACHE_EXPIRATION_SECONDS);
-    Logger.log(`Code.gs: Registered active session for Ma_NV: ${ma_nv} with role: ${role}`);
+    // Ghi đè phiên hiện hành của cùng Mã NV: thiết bị đăng nhập trước sẽ mất quyền.
+    writeRegisteredSession_(sessionData);
+    Logger.log(`Code.gs: Registered token session for Ma_NV: ${ma_nv} with role: ${role}`);
+    return {
+        isLoggedIn: true,
+        maNv: ma_nv,
+        role: role,
+        tenNV: sessionData.tenNV,
+        sessionToken: token,
+        loginAt: now,
+        lastActivityAt: now
+    };
 }
 
 /**
  * Xóa phiên hoạt động của Mã NV.
  * @param {string} ma_nv Mã nhân viên.
  */
-function unregisterActiveSession_(ma_nv) {
-    const cache = CacheService.getScriptCache();
-    cache.remove(ACTIVE_SESSION_CACHE_KEY + ma_nv);
-    Logger.log(`Code.gs: Unregistered active session for Ma_NV: ${ma_nv}`);
+function unregisterActiveSession_(ma_nv, sessionToken) {
+    const token = String(sessionToken || '').trim();
+    const removed = token ? deleteRegisteredSessionIfTokenMatches_(ma_nv, token) : false;
+    Logger.log(`Code.gs: Unregister token session for Ma_NV ${ma_nv}: ${removed}`);
+    return removed;
 }
 
 /**
@@ -325,63 +485,27 @@ function updateLastActivity(ma_nv) {
     if (!requestedMaNv || requestedMaNv !== currentMaNv) {
         throw new Error('Không thể cập nhật hoạt động cho phiên của nhân viên khác.');
     }
-    updateLastActivity_(requestedMaNv);
     return { success: true };
 }
 
 function updateLastActivity_(ma_nv) {
-    const config = getSessionConfig_(); // <--- LẤY CẤU HÌNH MỚI
-    const cache = CacheService.getScriptCache();
-    const cacheKey = ACTIVE_SESSION_CACHE_KEY + ma_nv;
-    const cachedData = cache.get(cacheKey);
-    
-    if (cachedData) {
-        try {
-            const session = JSON.parse(cachedData);
-            session.timestamp_last_activity = new Date().toISOString();
-            // Lưu lại với thời gian hết hạn ban đầu (3600s)
-            cache.put(cacheKey, JSON.stringify(session), config.CACHE_EXPIRATION_SECONDS); // <--- SỬ DỤNG config.CACHE_EXPIRATION_SECONDS
-        } catch (e) {
-            Logger.log(`Code.gs: Failed to update last activity for ${ma_nv}. Error: ${e.message}`);
-        }
-    }
+    const execSession = getCachedCurrentSessionFromExec_();
+    if (!execSession || String(execSession.maNv || '') !== String(ma_nv || '') || !execSession.sessionToken) return;
+    validateBrowserSessionToken_(execSession.sessionToken, { touch: true });
 }
 
 function updateActiveSessionIdentity_(maNv, role, tenNv) {
-    const cache = CacheService.getScriptCache();
-    const key = ACTIVE_SESSION_CACHE_KEY + String(maNv || '').trim();
-    const raw = cache.get(key);
-    if (!raw) return;
-    try {
-        const session = JSON.parse(raw);
-        session.role = String(role || '').trim();
-        session.ten_nv = String(tenNv || '').trim();
-        cache.put(key, JSON.stringify(session), getSessionConfig_().CACHE_EXPIRATION_SECONDS);
-    } catch (e) {
-        cache.remove(key);
-    }
+    const current = readRegisteredSession_(maNv);
+    if (!current) return;
+    current.role = String(role || '').trim();
+    current.tenNV = String(tenNv || '').trim();
+    writeRegisteredSession_(current);
 }
 
 const SESSION_ACTIVITY_REFRESH_THROTTLE_MS = 120000; // 2 phút
 
 function maybeRefreshSessionActivity_(ma_nv, sessionInfo) {
-    if (!ma_nv) return;
-
-    const userProperties = PropertiesService.getUserProperties();
-    const props = userProperties.getProperties();
-    const nowMs = Date.now();
-    const lastTouchMs = parseInt(props.currentUserLastActivityTouchMs || '0', 10);
-
-    if (!isNaN(lastTouchMs) && lastTouchMs > 0 && (nowMs - lastTouchMs) < SESSION_ACTIVITY_REFRESH_THROTTLE_MS) {
-        return;
-    }
-
     updateLastActivity_(ma_nv);
-    userProperties.setProperty('currentUserLastActivityTouchMs', String(nowMs));
-
-    if (sessionInfo && sessionInfo.ten_nv && !props.currentUserTenNV) {
-        userProperties.setProperty('currentUserTenNV', String(sessionInfo.ten_nv).trim());
-    }
 }
 
 /**
@@ -390,14 +514,8 @@ function maybeRefreshSessionActivity_(ma_nv, sessionInfo) {
  * @param {string} conflictToken Mã xác nhận ngắn hạn do chính lần đăng nhập xung đột tạo ra.
  * @returns {object} Kết quả.
  */
-function forceLogoutSession(ma_nv, conflictToken) {
-    const maNvTrimmed = normalizeLoginMaNv_(ma_nv);
-    if (!maNvTrimmed || !consumeSessionConflictToken_(maNvTrimmed, conflictToken)) {
-        throw new Error('Yêu cầu ngắt phiên không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.');
-    }
-    unregisterActiveSession_(maNvTrimmed);
-    clearCachedCurrentSessionInExec_();
-    return { success: true, message: `Phiên của Mã NV ${maNvTrimmed} đã bị ngắt.` };
+function forceLogoutSession() {
+    throw new Error('Chức năng ngắt phiên cũ đã được thay bằng cơ chế đăng nhập sau có hiệu lực.');
 }
 
 /**
@@ -414,20 +532,9 @@ function doGet(e) {
 
   const htmlOutput = HtmlService.createTemplateFromFile('WebAppUI');
   
-  // THAY ĐỔI CỐT LÕI: Đọc tham số chuyển hướng và truyền vào template
-  const userProperties = PropertiesService.getUserProperties();
-  const tempParams = userProperties.getProperty('tempViewParams');
-  
-  if (tempParams) {
-      const params = JSON.parse(tempParams);
-      if (params.targetView) {
-          htmlOutput.targetView = params.targetView; // Truyền tên view đích
-          userProperties.deleteProperty('tempViewParams'); // Xóa tham số sau khi đọc
-          Logger.log(`Code.gs: Redirecting to ${params.targetView} after login.`);
-      }
-  } else {
-      htmlOutput.targetView = null; // Đảm bảo biến tồn tại
-  }
+  // Không dùng User Properties cho điều hướng: khi web app chạy dưới
+  // tài khoản chủ sở hữu, nhiều người dùng có thể dùng chung vùng này.
+  htmlOutput.targetView = null;
 
   return htmlOutput.evaluate()
       .setTitle('Hệ thống Quản lý Bảo trì Phương tiện');
@@ -525,41 +632,18 @@ function login(ma_nv) {
   const loginLock = LockService.getScriptLock();
   try {
       loginLock.waitLock(SESSION_LOGIN_LOCK_WAIT_MS);
-      const activeCheck = isMaNvActive_(maNvTrimmed);
-      if (activeCheck.isActive) {
-          const session = activeCheck.sessionInfo || {};
-          const loginTime = new Date(session.timestamp_login);
-          const formattedTime = isNaN(loginTime.getTime())
-              ? 'không xác định'
-              : Utilities.formatDate(loginTime, Session.getScriptTimeZone(), 'HH:mm \'ngày\' dd/MM/yyyy');
-          const conflictToken = createSessionConflictToken_(maNvTrimmed);
-          sessionLog_(`Code.gs: Login failed for Ma_NV: '${maNvTrimmed}'. Already active.`);
-          return {
-              success: false,
-              message: `Mã NV: ${maNvTrimmed} đang có phiên hoạt động.`,
-              isSessionConflict: true,
-              conflictToken: conflictToken,
-              conflictDetails: {
-                  maNv: maNvTrimmed,
-                  role: String(session.role || '').trim(),
-                  loginTime: formattedTime
-              }
-          };
-      }
-
-      const nowMs = Date.now();
-      const userProperties = PropertiesService.getUserProperties();
-      userProperties.setProperties({
-          currentUserMaNV: maNvTrimmed,
-          currentUserRole: userRole,
-          currentUserTenNV: tenNV,
-          currentUserLastActivityTouchMs: String(nowMs)
-      }, false);
-      registerActiveSession_(maNvTrimmed, userRole, tenNV);
-      const sessionPayload = { isLoggedIn: true, maNv: maNvTrimmed, role: userRole, tenNV: tenNV };
+      const hadPreviousSession = Boolean(readRegisteredSession_(maNvTrimmed));
+      const sessionPayload = registerActiveSession_(maNvTrimmed, userRole, tenNV);
       setCachedCurrentSessionToExec_(sessionPayload);
       sessionLog_(`Code.gs: User '${maNvTrimmed}' logged in with role '${userRole}'.`);
-      return { success: true, maNv: maNvTrimmed, role: userRole, tenNV: tenNV };
+      return {
+          success: true,
+          maNv: maNvTrimmed,
+          role: userRole,
+          tenNV: tenNV,
+          sessionToken: sessionPayload.sessionToken,
+          replacedPreviousSession: hadPreviousSession
+      };
   } catch (e) {
       sessionLog_(`Code.gs: Login lock/error for '${maNvTrimmed}': ${e.message}`);
       return { success: false, message: 'Hệ thống đang xử lý một đăng nhập khác. Vui lòng thử lại.' };
@@ -610,74 +694,23 @@ function recordLoginAuditEvent() {
  * Lấy thông tin session hiện tại của người dùng.
  * @returns {object} Mã NV, Vai trò, hoặc null nếu chưa đăng nhập.
  */
-function getCurrentUserSession() {
+function getCurrentUserSession(sessionToken) {
   const cachedSession = getCachedCurrentSessionFromExec_();
-  if (cachedSession && typeof cachedSession.isLoggedIn === 'boolean') {
+  if (cachedSession && cachedSession.isLoggedIn === true &&
+      (!sessionToken || cachedSession.sessionToken === String(sessionToken || '').trim())) {
       return cachedSession;
   }
-
-  const userProperties = PropertiesService.getUserProperties();
-  const userProps = userProperties.getProperties();
-  const maNv = String(userProps.currentUserMaNV || '').trim();
-  let role = String(userProps.currentUserRole || '').trim();
-  let tenNV = String(userProps.currentUserTenNV || '').trim();
-  let activeSessionInfo = null;
-  // THAY ĐỔI CỐT LÕI: KIỂM TRA PHIÊN HOẠT ĐỘNG NGAY LẬP TỨC
-  if (maNv) {
-      const activeCheck = isMaNvActive_(maNv);
-          if (!activeCheck.isActive) {
-              // Phien het han (CacheService expired hoac Idle Timeout)
-              sessionLog_(`Code.gs: Session for ${maNv} is expired or cache cleared. Returning isLoggedIn:false.`);
-              // KHONG throw - tra ve false de client hien login form binh thuong
-              logout();
-              const expiredSession = { isLoggedIn: false };
-              setCachedCurrentSessionToExec_(expiredSession);
-              return expiredSession;
-          }
-      activeSessionInfo = activeCheck.sessionInfo || null;
-      if (!tenNV && activeSessionInfo && activeSessionInfo.ten_nv) {
-          tenNV = String(activeSessionInfo.ten_nv).trim();
-      }
+  if (!sessionToken) return { isLoggedIn: false };
+  try {
+      const currentSession = validateBrowserSessionToken_(sessionToken, { touch: true });
+      setCachedCurrentSessionToExec_(currentSession);
+      return currentSession;
+  } catch (e) {
+      return {
+          isLoggedIn: false,
+          reason: String(e && e.message || '').split(':')[0] || SESSION_ERROR_REQUIRED
+      };
   }
-  
-  if (maNv) {
-    const currentUser = getStaffMapByMaNv_()[String(maNv).trim()] || null;
-    if (!currentUser || !isStaffAvailable_(currentUser)) {
-        sessionLog_("Code.gs: Current user missing/inactive/transferred. Forcing logout.");
-        logout();
-        const inactiveSession = { isLoggedIn: false };
-        setCachedCurrentSessionToExec_(inactiveSession);
-        return inactiveSession;
-    }
-    const authoritativeRole = String(currentUser.Vai_Tro || '').trim();
-    if (!isSupportedUserRole_(authoritativeRole)) {
-        sessionLog_("Code.gs: Current user has an unsupported role. Forcing logout.");
-        logout();
-        const invalidRoleSession = { isLoggedIn: false };
-        setCachedCurrentSessionToExec_(invalidRoleSession);
-        return invalidRoleSession;
-    }
-    const authoritativeName = String(currentUser.Ten_NV || maNv).trim() || String(maNv).trim();
-    if (role !== authoritativeRole || tenNV !== authoritativeName) {
-        role = authoritativeRole;
-        tenNV = authoritativeName;
-        userProperties.setProperties({
-            currentUserRole: role,
-            currentUserTenNV: tenNV
-        }, false);
-        updateActiveSessionIdentity_(maNv, role, tenNV);
-        sessionLog_("Code.gs: Updated session identity from DM_NV.");
-    }
-    maybeRefreshSessionActivity_(maNv, activeSessionInfo);
-    sessionLog_(`Code.gs: Current session found: '${String(maNv).trim()}' ('${String(role).trim()}').`);
-    const currentSession = { isLoggedIn: true, maNv: String(maNv).trim(), role: String(role).trim(), tenNV: tenNV };
-    setCachedCurrentSessionToExec_(currentSession);
-    return currentSession;
-  }
-  sessionLog_("Code.gs: No active user session found.");
-  const noSession = { isLoggedIn: false };
-  setCachedCurrentSessionToExec_(noSession);
-  return noSession;
 }
 
 /**
@@ -685,21 +718,18 @@ function getCurrentUserSession() {
  * Dùng cho cơ chế Heartbeat từ Client.
  * @returns {object} Trạng thái đăng nhập.
  */
-function checkSessionStatus() {
-  const maNv = PropertiesService.getUserProperties().getProperty('currentUserMaNV');
-  if (!maNv) return { isLoggedIn: false };
-  
-  const activeCheck = isMaNvActive_(maNv);
-  if (!activeCheck.isActive) {
-      // Nếu hết hạn, thực hiện logout để ghi log và xóa sạch properties
-      Logger.log(`Code.gs: checkSessionStatus detect expired session for ${maNv}. Forcing logout.`);
-      logout();
-      return { isLoggedIn: false };
+function checkSessionStatus(sessionToken) {
+  try {
+      const session = validateBrowserSessionToken_(sessionToken, { touch: false });
+      return { isLoggedIn: true, maNv: session.maNv };
+  } catch (e) {
+      const message = String(e && e.message || '');
+      return {
+          isLoggedIn: false,
+          reason: message.split(':')[0] || SESSION_ERROR_REQUIRED,
+          message: message.replace(/^[A-Z_]+:\s*/, '')
+      };
   }
-  // maybeRefreshSessionActivity_(maNv, activeCheck.sessionInfo || null);
-  // Heartbeat chỉ kiểm tra hạn phiên, không được gia hạn phiên.
-  // Việc gia hạn chỉ diễn ra khi người dùng thật sự thao tác qua các request nghiệp vụ.
-  return { isLoggedIn: true, maNv: maNv };
 }
 
 /**
@@ -707,21 +737,19 @@ function checkSessionStatus() {
  * Ghi lại hành động LOGOUT vào Audit Log. 
  * @returns {object} Kết quả đăng xuất. 
  */
-function logout() {
-  const userProperties = PropertiesService.getUserProperties();
-  const maNv = userProperties.getProperty('currentUserMaNV');
+function logout(sessionToken) {
+  const token = String(sessionToken || '').trim();
+  const execSession = getCachedCurrentSessionFromExec_();
+  const maNv = getMaNvFromSessionToken_(token) || String(execSession && execSession.maNv || '').trim();
+  const effectiveToken = token || String(execSession && execSession.sessionToken || '').trim();
   try {
       if (maNv) logAuditActionToSheet_('LOGOUT', 'SYSTEM', maNv);
   } catch (auditError) {
       Logger.log(`Code.gs: Logout audit warning for ${maNv}: ${auditError.message}`);
   }
   try {
-      if (maNv) unregisterActiveSession_(maNv);
+      if (maNv && effectiveToken) unregisterActiveSession_(maNv, effectiveToken);
   } finally {
-      userProperties.deleteProperty('currentUserMaNV');
-      userProperties.deleteProperty('currentUserRole');
-      userProperties.deleteProperty('currentUserTenNV');
-      userProperties.deleteProperty('currentUserLastActivityTouchMs');
       clearCachedCurrentSessionInExec_();
   }
   Logger.log("Code.gs: User logged out, session cleared.");

@@ -600,7 +600,7 @@
         const now = Date.now();
         if (now - window.lastActivityUpdateTime > ACTIVITY_UPDATE_THROTTLE_MS) {
             window.lastActivityUpdateTime = now;
-            google.script.run.withFailureHandler(console.error).updateLastActivity(maNv);
+            window.googleScriptRunPromise('updateLastActivity', maNv).catch(console.error);
             debugLog("UTIL: Đã gửi yêu cầu updateLastActivity (Throttled).");
         }
     };

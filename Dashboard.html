@@ -58,6 +58,17 @@
   color: #555;
   line-height: 1.2;
   text-align: center;
+  white-space: normal;
+}
+
+.card-subtitle-dashboard {
+  margin: 2px 0 0;
+  color: #6c4a4a;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  white-space: normal;
 }
 
 .card-value-dashboard {
@@ -211,8 +222,9 @@
         <!-- THAY THẾ CARD ĐANG DỪNG MÁY BẰNG CARD CẢNH BÁO QUÁ HẠN -->
         <div class="col-lg-3 col-md-6 col-sm-6">
             <div class="card card-dashboard card-warning shadow-sm p-3 h-100" id="cardPreAlert" data-context-type="PRE_ALERT">
-                <p class="card-title-dashboard">Cảnh báo SC Quá hạn (ĐX/CĐ/KH)</p>
-                <p class="card-value-dashboard" id="valPreAlert"></p>
+                <p class="card-title-dashboard">Cảnh báo SC quá hạn</p>
+                <p class="card-value-dashboard mb-0" id="valPreAlert"></p>
+                <p class="card-subtitle-dashboard">ĐX / CĐ / KH</p>
             </div>
         </div>
         <!-- ĐANG SỬA CHỮA -->

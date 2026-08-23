@@ -194,8 +194,8 @@ function initEmailConfigPage() {
 
     // Load config
     showMessage(msg.id, '<i class="fas fa-spinner fa-spin me-1"></i> \u0110ang t\u1EA3i...', 'info');
-    google.script.run
-        .withSuccessHandler(function(cfg) {
+    window.googleScriptRunPromise('getEmailConfig')
+        .then(function(cfg) {
             showMessage(msg.id, '', '');
             document.getElementById('ecRecipients').value = cfg.recipients || '';
             document.getElementById('ecScHours').value    = cfg.scQuaLauHours || 36;
@@ -203,10 +203,9 @@ function initEmailConfigPage() {
             document.getElementById('ecDxPct').value      = cfg.dxNguongPhanTram || 50;
             updateToggleUI(cfg.enabled === true);
         })
-        .withFailureHandler(function(e) {
+        .catch(function(e) {
             showMessage(msg.id, 'L\u1ED7i t\u1EA3i c\u1EA5u h\u00ECnh: ' + e.message, 'error');
-        })
-        .getEmailConfig();
+        });
 
     // Save + setup triggers
     ecSaveBtn.onclick = async function() {

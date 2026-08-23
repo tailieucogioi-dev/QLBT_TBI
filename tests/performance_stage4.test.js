@@ -11,18 +11,16 @@ function between(startText, endText) {
   return source.slice(start, end);
 }
 
-const loginBlock = between('function handleLogin()', 'function handleForceLogin');
-const forceLoginBlock = between('function handleForceLogin', 'function handleLogout');
+const loginBlock = between('function handleLogin()', 'function handleLogout');
 const prefetchBlock = between('function prefetchViewsInBackground()', 'function prewarmManageRepairDataInBackground');
 
-// Trạng thái chờ chỉ nằm trên nút; vùng message dành cho lỗi/xung đột phiên.
+// Trạng thái chờ chỉ nằm trên nút; vùng message dành cho lỗi đăng nhập.
 assert.match(source, /#loginMessage:empty\s*\{\s*display:\s*none;/);
 assert.match(loginBlock, /setLoginPending\(true, 'Đang đăng nhập\.\.\.'\)/);
 assert.match(loginBlock, /loginMessageDiv\.replaceChildren\(\)/);
 assert.doesNotMatch(loginBlock, /loginMessageDiv\.innerHTML\s*=\s*['"`][\s\S]*Đang đăng nhập/);
 assert.doesNotMatch(loginBlock, /loginMessageDiv\.className\s*=\s*'message info'/);
-assert.match(forceLoginBlock, /loginMessageDiv\.replaceChildren\(\)/);
-assert.doesNotMatch(forceLoginBlock, /Đang buộc đăng xuất phiên cũ/);
+assert.doesNotMatch(source, /function handleForceLogin/);
 
 // Giai đoạn 4: không bắn nhiều request nền cạnh tranh với màn hình đầu tiên.
 assert.match(source, /const ENABLE_BACKGROUND_DATA_PREWARM = false;/);

@@ -4,6 +4,7 @@ const path = require('path');
 const vm = require('vm');
 
 const source = fs.readFileSync(path.resolve(__dirname, '..', 'Dashboard_Service.js'), 'utf8');
+const dashboardHtml = fs.readFileSync(path.resolve(__dirname, '..', 'Dashboard.html'), 'utf8');
 const rows = [
   { Ma_CC: 'CC2', Ten_Tau: 'TAU B', Cau_Cang: 'K12', TG_CC_Du_Kien: '2026-08-18T09:00:00', TG_RC_Du_Kien: '2026-08-18T11:00:00', SL_XD: 200, Don_Vi_SL: 'CONT' },
   { Ma_CC: 'CC1', Ten_Tau: 'TAU A', Cau_Cang: 'K10', TG_CC_Du_Kien: '2026-08-18T07:00:00', TG_RC_Du_Kien: '2026-08-18T12:00:00', TG_CC: '2026-08-18T08:00:00', SL_XD: 1000, Don_Vi_SL: 'TAN' },
@@ -51,4 +52,7 @@ assert(!result.some(row => row.maCc === 'CC3'));
 assert(!result.some(row => row.maCc === 'CC4'));
 
 assert(source.includes('`${mostFrequentMaPt}: ${maxCount} lần`'));
+assert(dashboardHtml.includes('Cảnh báo SC quá hạn'));
+assert(dashboardHtml.includes('<p class="card-subtitle-dashboard">ĐX / CĐ / KH</p>'));
+assert(!dashboardHtml.includes('Cảnh báo SC Quá hạn (ĐX/CĐ/KH)'));
 console.log('dashboard_vessels.test.js: OK');

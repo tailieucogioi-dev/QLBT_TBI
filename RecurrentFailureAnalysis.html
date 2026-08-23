@@ -1,14 +1,30 @@
 <style>
-    .header-wrapper #rfaMessage {
-        margin-top: 0 !important;
-        padding: 5px 10px;
-        font-size: 12px;
-        min-height: 30px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-    }
+    .rfa-header { display:grid;grid-template-columns:minmax(260px,auto) minmax(0,1fr);align-items:center;gap:12px;margin-bottom:8px; }
+    .rfa-header .section-header { margin:0; }
+    #rfaMessage.message,#rfaMessage.message-inline { grid-column:2;min-width:0;min-height:18px;margin:0!important;padding:0!important;border:0!important;background:transparent!important;font-size:12px;font-style:italic;justify-self:end;text-align:right; }
+    #rfaMessage.message.info{color:#0c5460} #rfaMessage.message.success{color:#155724} #rfaMessage.message.error{color:#721c24} #rfaMessage.message.warning{color:#8a5a00}
+    .rfa-intro{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;background:linear-gradient(135deg,#eaf3fa 0%,#f8fbfd 100%);border:1px solid #bad0e3;border-left:5px solid #1a5276;border-radius:10px;padding:11px 14px;margin-bottom:12px}
+    .rfa-intro-icon{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#1a5276;color:#fff;font-size:18px;box-shadow:0 3px 8px rgba(26,82,118,.18)}
+    .rfa-intro-title{font-size:15px;font-weight:700;color:#174c70;margin-bottom:2px}.rfa-intro-text{font-size:12px;color:#526778;line-height:1.45}
+    .rfa-intro-steps{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.rfa-intro-step{border:1px solid #b8cfe1;background:#fff;color:#315d78;border-radius:14px;padding:4px 8px;font-size:10px;white-space:nowrap}.rfa-intro-step strong{color:#1a5276}
+    .rfa-filter-panel{background:#fff;border:1px solid #d5e1eb;border-radius:10px;box-shadow:0 3px 12px rgba(32,72,102,.08);padding:11px 13px;margin-bottom:12px}
+    .rfa-filter-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.rfa-filter-head strong{display:block;color:#174c70;font-size:13px}.rfa-filter-head span{display:block;color:#6b7d89;font-size:11px;margin-top:1px}
+    .rfa-filter-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:"start end scope secondary" "days type type action";gap:10px 12px;align-items:end;padding:12px 14px}
+    .rfa-filter-grid.rfa-no-secondary{grid-template-areas:"start end scope scope" "days type type action"}
+    .rfa-start{grid-area:start}.rfa-end{grid-area:end}.rfa-scope{grid-area:scope}.rfa-secondary{grid-area:secondary}.rfa-days{grid-area:days}.rfa-type{grid-area:type}.rfa-action{grid-area:action}
+    .rfa-filter-grid .form-label{font-size:12px;margin-bottom:4px;min-height:18px}.rfa-filter-grid .form-control,.rfa-filter-grid .form-select,.rfa-filter-grid .btn{height:36px;font-size:13px}
+    .rfa-check-field{height:36px;display:flex;align-items:center;padding:0 10px;border:1px solid #ced4da;border-radius:6px;background:#fff;font-size:12px;gap:7px}
+    .rfa-help-link{border:0;background:none;color:#0b6f88;font-size:12px;font-weight:600;text-decoration:underline dotted;padding:5px 0;cursor:pointer}
+    .rfa-help-panel{background:#d1ecf1;border:1px solid #9fd3df;border-left:4px solid #0c5460;border-radius:6px;color:#0c5460;font-size:12px;line-height:1.5;margin:8px 0 12px;padding:9px 12px}
+    .rfa-modal-head{display:grid;grid-template-columns:minmax(260px,auto) minmax(0,1fr) auto;align-items:center;gap:12px;margin-bottom:12px}
+    .rfa-modal-head h3{margin:0}.rfa-modal-hint{font-size:12px;font-style:italic;text-align:right;color:#52748d}
+    .rfa-modal-actions{display:flex;align-items:center;gap:7px}.rfa-modal-actions .close-button{position:static;line-height:26px}
+    .rfa-summary-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;margin-bottom:12px}.rfa-summary-cards{display:flex;gap:8px;flex-wrap:wrap;margin:0}.rfa-summary-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;white-space:nowrap}.rfa-summary-actions .btn{height:34px;font-size:13px;padding:4px 12px}.rfa-summary-card{border:1px solid #cbdbe8;border-left:4px solid #1a5276;border-radius:7px;background:#f6f9fc;padding:6px 11px;min-width:125px;cursor:pointer}.rfa-summary-card.active{background:#dcecf8;box-shadow:0 0 0 1px #1a5276}.rfa-summary-card .label{display:block;color:#52748d;font-size:10px}.rfa-summary-card strong{font-size:16px;color:#173f5f}.rfa-summary-card.danger{border-left-color:#c0392b}.rfa-summary-card.warning{border-left-color:#d68910}.rfa-summary-card.gray{border-left-color:#6c757d}
+    .rfa-priority{display:inline-block;border-radius:9px;font-size:10px;font-weight:700;padding:2px 7px}.rfa-priority.high{background:#f8d7da;color:#842029}.rfa-priority.watch{background:#fff3cd;color:#664d03}.rfa-priority.review{background:#e9ecef;color:#495057}
+    .rfa-pt-status{display:block;font-size:10px;color:#7a5a00;margin-top:2px}.failure-detail-trigger{color:#087b90;font-weight:700;text-decoration:underline dotted;cursor:pointer}
+    .rfa-table-wrap{height:100%;min-height:0;overflow:auto;overscroll-behavior:contain}.rfa-table-wrap thead th{position:sticky;top:0;z-index:3;background:#1a5276;color:#fff;font-size:12px;white-space:nowrap;box-shadow:0 2px 0 rgba(0,0,0,.12)}.rfa-table-wrap td{font-size:12px;vertical-align:top}
+    .rfa-timeline{display:grid;gap:10px}.rfa-event{border:1px solid #cbdbe8;border-left:5px solid #1a5276;border-radius:7px;background:#fff;padding:9px 12px}.rfa-event.recurrent{border-left-color:#c0392b;background:#fff7f7}.rfa-event.overlap{border-left-color:#d68910;background:#fffaf0}.rfa-event-head{display:flex;justify-content:space-between;gap:10px;align-items:center}.rfa-event-title{font-weight:700;color:#174c70}.rfa-event-meta{font-size:11px;color:#667}.rfa-event-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 15px;margin-top:7px;font-size:12px}.rfa-gap{font-size:11px;font-weight:700;margin:2px 0 2px 18px;color:#526778}
+    .rfa-result-grid{display:grid;grid-template-columns:minmax(300px,.8fr) minmax(600px,1.7fr);gap:14px;align-items:stretch}.rfa-result-grid.single{grid-template-columns:1fr}.rfa-result-grid>div{min-width:0;margin-bottom:12px}.rfa-chart-legend{display:flex;gap:7px 12px;flex-wrap:wrap;justify-content:center;padding:0 12px 10px;font-size:10px;color:#526778}.rfa-chart-key{display:inline-flex;align-items:center;gap:4px}.rfa-chart-dot{width:9px;height:9px;border-radius:50%;display:inline-block}
     /* Tăng bề rộng cột cho bảng chi tiết trong Modal Top 5 */
     #topTable table th:nth-child(1) { width: 5%; } /* Hạng */
     #topTable table th:nth-child(2) { width: 8%; } /* Mã PT */
@@ -19,14 +35,22 @@
     #topTable table th:nth-child(7) { width: 20%; } /* Mô tả HH */
     #topTable table th:nth-child(8) { width: 18%; } /* Kết quả SC */
     /* Căn chỉnh Modal Chi tiết lên Top */
-    .modal-content {
+    #topFailureModal .modal-content,
+    #failureDetailModal .modal-content,
+    #rfaExportModal .modal-content {
         margin-top: 50px; /* Đẩy Modal lên trên */
     }
+    #topFailureModal,#failureDetailModal{overflow:hidden;padding:14px 0;box-sizing:border-box}
+    #topFailureModal .modal-content,#failureDetailModal .modal-content{margin-top:0;margin-bottom:0;max-height:calc(100vh - 28px);overflow:hidden;display:flex;flex-direction:column}
+    #topFailureModal .modal-content{height:calc(100vh - 28px)}
+    #topFailureModal .rfa-modal-head,#failureDetailModal .rfa-modal-head,#topFailureModal .rfa-summary-toolbar,#topFailureModal #rfaRankingHelp{flex:0 0 auto}
+    #topFailureModal .rfa-result-grid{flex:1 1 auto;min-height:0;margin-bottom:0}
+    #topFailureModal #topChartCard,#topFailureModal #topTableCol{height:100%;min-height:0;margin-bottom:0;overflow:hidden}
+    #topFailureModal #topChartCard>.card,#topFailureModal #topTableCol>.card{height:100%;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+    #topFailureModal #topTableCol>.card>.d-flex{flex:0 0 auto;padding:10px 12px 0}
+    #topFailureModal #topTable{flex:1 1 auto;min-height:0;overflow:hidden;box-shadow:none!important}
+    #failureDetailModal #modalFailureDetails{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding-right:4px}
     /* THAY ĐỔI CỐT LÕI: Buộc các cột không co lại và chiếm đúng tỷ lệ */
-    #topFailureModal .row.d-flex.flex-nowrap > div {
-        flex-shrink: 0; /* Không co lại */
-        flex-grow: 1;   /* Cho phép mở rộng */
-    }
     #topFailureModal .modal-content {
         padding-top: 20px; /* Giữ padding-top nhỏ */
     }
@@ -70,77 +94,104 @@
         padding: 5px 10px !important; /* Giảm padding từ 10px xuống 5px */
         font-size: 0.85rem; /* Giữ font size nhỏ */
     }
+    @media(max-width:1200px){.rfa-modal-head{grid-template-columns:minmax(220px,1fr) auto}.rfa-modal-hint{grid-column:1/-1;grid-row:2}.rfa-modal-actions{grid-column:2;grid-row:1}.rfa-event-grid{grid-template-columns:1fr}.rfa-result-grid{grid-template-columns:1fr}}
+    @media(max-width:820px){.rfa-intro{grid-template-columns:auto minmax(0,1fr)}.rfa-intro-steps{grid-column:1/-1;justify-content:flex-start}.rfa-summary-toolbar{grid-template-columns:1fr}.rfa-summary-actions{justify-content:flex-end}}
+    @media(max-width:900px){.rfa-filter-grid,.rfa-filter-grid.rfa-no-secondary{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"start end" "scope secondary" "days type" "action action"}.rfa-action .btn{max-width:260px;margin-left:auto}}
+    @media(max-width:680px){.rfa-header{grid-template-columns:1fr}.rfa-filter-grid,.rfa-filter-grid.rfa-no-secondary{grid-template-columns:1fr;grid-template-areas:"start" "end" "scope" "secondary" "days" "type" "action"}.rfa-header #rfaMessage{grid-column:1;grid-row:2}.rfa-modal-head{grid-template-columns:1fr auto}.rfa-summary-card{flex:1 1 120px}.rfa-filter-head{align-items:flex-start}.rfa-action .btn{max-width:none}}
     
 </style>
 <div class="container">
-    <div class="header-wrapper">
-        <h2 class="section-header top-header mb-0">Phân tích Lỗi Lặp lại (Top 5)</h2>
+    <div class="rfa-header qlbt-sticky-page-header">
+        <h2 class="section-header top-header mb-0">Phân tích Lỗi Lặp lại</h2>
         <div id="rfaMessage" class="message-inline header-alert-wrapper"></div>
     </div>
     
-    <div class="report-filter-area row g-3 align-items-end mb-4">
-        <div class="col-md-3 col-sm-6">
+    <div class="rfa-intro">
+        <div class="rfa-intro-icon"><i class="fas fa-redo-alt"></i></div>
+        <div><div class="rfa-intro-title">Tìm lỗi quay lại sau sửa chữa</div><div class="rfa-intro-text">Chương trình nối các phiếu cùng Mã PT và Mã hư hỏng thành diễn biến để nhận biết lỗi thực sự tái diễn.</div></div>
+        <div class="rfa-intro-steps"><span class="rfa-intro-step"><strong>1.</strong> Chọn phạm vi</span><span class="rfa-intro-step"><strong>2.</strong> Chọn ngưỡng ngày</span><span class="rfa-intro-step"><strong>3.</strong> Xem diễn biến</span></div>
+    </div>
+    <div class="rfa-filter-panel">
+      <div class="rfa-filter-head"><div><strong>Điều kiện phân tích</strong><span>Chọn khoảng thời gian và nhấn Tạo phân tích.</span></div><button type="button" class="rfa-help-link" id="rfaHelpBtn">Lỗi lặp lại được tính thế nào?</button></div>
+      <div class="report-filter-area rfa-filter-grid rfa-no-secondary mb-0" id="rfaFilterGrid">
+        <div class="rfa-start">
             <label for="startDateRFA" class="form-label fw-bold">Từ ngày:</label>
             <input type="date" id="startDateRFA" class="form-control">
         </div>
-        <div class="col-md-3 col-sm-6">
+        <div class="rfa-end">
             <label for="endDateRFA" class="form-label fw-bold">Đến ngày:</label>
             <input type="date" id="endDateRFA" class="form-control">
         </div>
-        
-        <!-- CẤP ĐỘ LỌC -->
-        <div class="col-md-3 col-sm-6">
-            <label for="filterLevelRFA" class="form-label fw-bold">Cấp độ Lọc PT:</label>
+        <div class="rfa-scope">
+            <label for="filterLevelRFA" class="form-label fw-bold">Phạm vi PT:</label>
             <select id="filterLevelRFA" class="form-select">
-                <option value="ALL">-- Tất cả Phương tiện --</option>
+                <option value="ALL">Tất cả Phương tiện</option>
                 <option value="GROUP">Theo Nhóm Phương tiện</option>
                 <option value="INDIVIDUAL">Từng Phương tiện</option>
             </select>
         </div>
-        
-        <!-- LỌC THEO NHÓM (Ẩn mặc định) -->
-        <div class="col-md-2 col-sm-6 hidden" id="groupFilterDivRFA">
+        <div class="rfa-secondary hidden" id="groupFilterDivRFA">
             <label for="nhomPtSelectRFA" class="form-label fw-bold">Chọn Nhóm PT:</label>
             <select id="nhomPtSelectRFA" class="form-select"></select>
         </div>
-        
-        <!-- LỌC THEO PT (Ẩn mặc định) -->
-        <div class="col-md-2 col-sm-6 hidden" id="ptFilterDivRFA">
+        <div class="rfa-secondary hidden" id="ptFilterDivRFA">
             <label for="ptSelectRFA" class="form-label fw-bold">Chọn Mã PT:</label>
             <select id="ptSelectRFA" class="form-select"></select>
         </div>
-        
-        <div class="col-md-3 col-sm-6">
+        <div class="rfa-days">
+            <label for="recurrenceDaysRFA" class="form-label fw-bold">Tái diễn trong:</label>
+            <select id="recurrenceDaysRFA" class="form-select">
+                <option value="7">7 ngày</option>
+                <option value="30" selected>30 ngày</option>
+                <option value="90">90 ngày</option>
+            </select>
+        </div>
+        <div class="rfa-type">
+            <label class="form-label fw-bold">Loại sửa chữa:</label>
+            <label class="rfa-check-field"><input type="checkbox" id="includePlannedRFA"> Bao gồm SC kế hoạch</label>
+        </div>
+        <div class="rfa-action">
             <button class="btn btn-primary w-100 mt-auto" id="genRFAReportBtn">
                 <i class="fas fa-search me-2"></i> Tạo Phân tích
             </button>
         </div>
+      </div>
+      <div class="rfa-help-panel hidden" id="rfaHelpPanel"><strong>Xuất hiện nhiều lần</strong> là cùng Mã PT và Mã hư hỏng có từ 2 phiếu. <strong>Tái diễn đã xác nhận</strong> là lần sau bắt đầu sau khi lần trước hoàn thành và khoảng cách không vượt ngưỡng ngày đã chọn. <strong>Chồng thời gian</strong> chỉ là dấu hiệu cần kiểm tra dữ liệu, không được tự tính là lỗi tái diễn.</div>
     </div>
     <!-- HTML cho Modal Xếp hạng TOP 5 (Chế độ "Tất cả Phương tiện") -->
 <div id="topFailureModal" class="modal hidden">
     <div class="modal-content" style="max-width: 1600px; width: 98%;">
-        <span class="close-button" id="closeTopModalBtn">&times;</span>
-        <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-            <h3 class="mb-0"><span id="topModalTitle">Bảng xếp hạng Lỗi Lặp lại (Top 5)</span></h3>
-            <button class="btn btn-success btn-sm" id="rfaExportBtn" style="display:none;margin-right:40px;">
-                <i class="fas fa-file-export me-1"></i> Xuất file
-            </button>
+        <div class="rfa-modal-head">
+            <h3><span id="topModalTitle">Phân tích Lỗi Lặp lại</span></h3>
+            <button type="button" class="rfa-help-link rfa-modal-hint" id="rfaModalHint">Xếp hạng được tính thế nào?</button>
+            <div class="rfa-modal-actions">
+            <span class="close-button" id="closeTopModalBtn">&times;</span>
+            </div>
         </div>
+        <div class="rfa-summary-toolbar">
+            <div class="rfa-summary-cards" id="rfaSummaryCards"></div>
+            <div class="rfa-summary-actions">
+                <button class="btn btn-outline-primary btn-sm" id="rfaToggleAllBtn" style="display:none;">Xem tất cả</button>
+                <button class="btn btn-success btn-sm" id="rfaExportBtn" style="display:none;"><i class="fas fa-file-export me-1"></i> Xuất file</button>
+            </div>
+        </div>
+        <div class="rfa-help-panel hidden" id="rfaRankingHelp"><strong>Cần ưu tiên:</strong> có lỗi tái diễn trong 7 ngày hoặc có ít nhất 2 lần tái diễn đã xác nhận trong kỳ. <strong>Theo dõi:</strong> có 1 lần tái diễn đã xác nhận trong ngưỡng ngày đã chọn. <strong>Chưa xác nhận:</strong> mã lỗi xuất hiện nhiều lần nhưng chưa đủ căn cứ thời gian để kết luận tái diễn. <strong>Cách nhau ngắn nhất:</strong> khoảng ngắn nhất từ khi hoàn thành lần sửa trước đến khi cùng lỗi xuất hiện lại. <strong>Đang sửa:</strong> số phiếu chưa có thời gian hoàn thành. Phiếu chồng thời gian được thống kê riêng để kiểm tra dữ liệu.</div>
         
-        <div class="row g-3 d-flex flex-nowrap">
-            <div class="col-md-4 mb-4" id="topChartCard">
+        <div class="rfa-result-grid" id="rfaResultGrid">
+            <div id="topChartCard">
                 <div class="card shadow-sm h-100">
-                    <div class="card-header bg-primary text-white">Top 5 Những Phương tiện có Mã hư hỏng lặp lại</div>
+                    <div class="card-header bg-primary text-white">Top 5 cặp PT – Mã hư hỏng</div>
                     <div class="card-body d-flex justify-content-center align-items-center">
                         <div id="topChart" style="width: 100%; height: 350px;"></div>
                     </div>
+                    <div id="rfaChartLegend" class="rfa-chart-legend"></div>
                 </div>
             </div>
-            <div class="col-md-7 mb-4" id="topTableCol">
+            <div id="topTableCol">
               <div class="card shadow-sm h-100">
                  <div class="d-flex justify-content-between align-items-end mb-2">
                     <h4 class="mt-0 mb-0">Chi tiết Bảng xếp hạng</h4>
-                    <div class="alert alert-info small mb-0 alert-compact">Click trái vào Mã HH, xem chi tiết.</div>
+                     <div class="small text-info mb-0">Nhấn Mã HH để xem diễn biến.</div>
                  </div>
                  <div id="topTable" class="table-responsive shadow">
                      <!-- Bảng chi tiết sẽ được điền vào đây -->
@@ -155,15 +206,13 @@
 <div id="failureDetailModal" class="modal hidden">
     <div class="modal-content" style="max-width: 1200px;">
         
-        <!-- NÚT ĐÓNG VÀ QUAY LẠI GỘP LẠI -->
-        <button class="btn btn-info btn-sm" id="backToTopModalBtn" title="Quay lại Danh sách Lỗi Lặp lại" style="position: absolute; top: 10px; right: 15px; z-index: 1002;">
-            <i class="fas fa-arrow-left"></i> 
-        </button>
-        
-        <!-- KHỐI TIÊU ĐỀ -->
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h3 class="mb-0">Chi tiết Lỗi Lặp lại: <span id="modalPtHhTitle"></span></h3>
-            <!-- XÓA NÚT QUAY LẠI TRONG KHỐI NÀY -->
+        <div class="rfa-modal-head">
+            <h3>Diễn biến lỗi: <span id="modalPtHhTitle"></span></h3>
+            <span class="rfa-modal-hint">Đường thời gian được sắp xếp từ lần đầu đến lần gần nhất.</span>
+            <div class="rfa-modal-actions">
+                <button class="btn btn-outline-primary btn-sm" id="backToTopModalBtn"><i class="fas fa-arrow-left me-1"></i>Quay lại</button>
+                <button class="btn btn-secondary btn-sm" id="closeFailureDetailBtn">Đóng</button>
+            </div>
         </div>
         
         <div id="modalFailureDetails" class="table-responsive">
@@ -208,6 +257,11 @@
         const ptFilterDiv = document.getElementById('ptFilterDivRFA');
         const nhomPtSelect = document.getElementById('nhomPtSelectRFA');
         const ptSelect = document.getElementById('ptSelectRFA');
+        const recurrenceDaysSelect = document.getElementById('recurrenceDaysRFA');
+        const includePlannedCheckbox = document.getElementById('includePlannedRFA');
+        const rfaFilterGrid = document.getElementById('rfaFilterGrid');
+        const rfaHelpBtn = document.getElementById('rfaHelpBtn');
+        const rfaHelpPanel = document.getElementById('rfaHelpPanel');
 
         const btn = document.getElementById('genRFAReportBtn'), msg = document.getElementById('rfaMessage');
         // THÊM: DOM Modal TOP 5
@@ -216,7 +270,13 @@
         const topTableDiv = document.getElementById('topTable');
         const topChartCard = document.getElementById('topChartCard'); 
         const topTableCol = document.getElementById('topTableCol'); 
+        const rfaResultGrid = document.getElementById('rfaResultGrid');
+        const rfaChartLegend = document.getElementById('rfaChartLegend');
         const topModalTitle = document.getElementById('topModalTitle');
+        const rfaSummaryCards = document.getElementById('rfaSummaryCards');
+        const rfaToggleAllBtn = document.getElementById('rfaToggleAllBtn');
+        const rfaModalHint = document.getElementById('rfaModalHint');
+        const rfaRankingHelp = document.getElementById('rfaRankingHelp');
         document.getElementById('closeTopModalBtn').onclick = () => topFailureModal.classList.add('hidden');
         const rfaExportModal = document.getElementById('rfaExportModal');
         const rfaFileNameInput = document.getElementById('rfaFileNameInput');
@@ -232,7 +292,17 @@
                 
         // THÊM: KHAI BÁO DOM CHO NÚT QUAY LẠI
         const backToTopModalBtn = document.getElementById('backToTopModalBtn');
+        const closeFailureDetailBtn = document.getElementById('closeFailureDetailBtn');
         let exportSuccessTimer = null;
+        const escapeHtml = value => String(value === null || value === undefined ? '' : value)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        const analysisOptions = () => ({
+            recurrenceDays: Number(recurrenceDaysSelect.value || 30),
+            includePlanned: includePlannedCheckbox.checked === true
+        });
+        if (rfaHelpBtn) rfaHelpBtn.onclick = () => rfaHelpPanel.classList.toggle('hidden');
+        if (rfaModalHint) rfaModalHint.onclick = () => rfaRankingHelp.classList.toggle('hidden');
        
         window.initializeReportFilters(start, end);
         const todayISO = new Date().toISOString().split('T')[0];
@@ -246,7 +316,10 @@
                     s:  start.value,
                     e:  end.value,
                     fl: filterLevelSelect ? filterLevelSelect.value : 'ALL',
-                    np: nhomPtSelect      ? nhomPtSelect.value      : ''
+                    np: nhomPtSelect      ? nhomPtSelect.value      : '',
+                    pt: ptSelect          ? ptSelect.value          : '',
+                    rd: recurrenceDaysSelect ? recurrenceDaysSelect.value : '30',
+                    ip: includePlannedCheckbox ? includePlannedCheckbox.checked : false
                 }));
             } catch(err) {}
         };
@@ -255,6 +328,8 @@
             if (_saved_rf) {
                 if (_saved_rf.s) start.value = _saved_rf.s;
                 if (_saved_rf.e) end.value   = _saved_rf.e;
+                if (_saved_rf.rd) recurrenceDaysSelect.value = _saved_rf.rd;
+                includePlannedCheckbox.checked = _saved_rf.ip === true;
             }
         } catch(err) {}
         start.addEventListener('change', saveFilters);
@@ -268,7 +343,7 @@
                 allEquipment = data.equipmentList;
                 
                 const nhomPtOptions = [{ value: '', text: '-- Chọn Nhóm PT --' }, ...data.nhomPtList.map(np => ({ value: np, text: np }))];
-                const ptOptions = [{ value: '', text: '-- Chọn Mã PT --' }, ...allEquipment.map(pt => ({ value: pt.Ma_PT, text: `${pt.Ma_PT} - ${pt.Ten_PT}` }))];
+                const ptOptions = [{ value: '', text: '-- Chọn Mã PT --' }, ...allEquipment.map(pt => ({ value: pt.Ma_PT, text: `${pt.Ma_PT} - ${pt.Ten_PT}${pt.Trang_thai ? ' ['+pt.Trang_thai+']' : ''}` }))];
                 
                 populateDropdown(nhomPtSelect, nhomPtOptions, 'value', 'text');
                 populateDropdown(ptSelect, ptOptions, 'value', 'text');
@@ -284,6 +359,7 @@
                         }
                         setTimeout(function() {
                             if (_sv.np && nhomPtSelect) nhomPtSelect.value = _sv.np;
+                            if (_sv.pt && ptSelect) ptSelect.value = _sv.pt;
                         }, 50);
                     }
                 } catch(err) {}
@@ -296,6 +372,7 @@
           const level = filterLevelSelect.value;
           groupFilterDiv.classList.add('hidden');
           ptFilterDiv.classList.add('hidden');
+          if (rfaFilterGrid) rfaFilterGrid.classList.toggle('rfa-no-secondary', level === 'ALL');
         
           if (level === 'GROUP') {
             groupFilterDiv.classList.remove('hidden');
@@ -312,18 +389,22 @@
         const drawChart = (data, chartDiv) => { 
             google.charts.load('current', {'packages':['corechart']});
             google.charts.setOnLoadCallback(() => {
-                const chartData = [['Cặp PT - HH', 'Số lần lặp lại', { role: 'style' }]];
-                const colors = ['#dc3545', '#ffc107', '#17a2b8', '#28a745', '#007bff']; // Màu sắc đa dạng
-                data.forEach((row, index) => {
+                const chartData = [['Cặp PT - HH', 'Số lần xuất hiện', { role: 'style' }]];
+                const palette = ['#1a5276','#c0392b','#d68910','#1e8449','#7d3c98','#117a8b','#af601a','#2e86c1'];
+                const colorByPt = {};
+                let colorIndex = 0;
+                data.forEach((row) => {
                     const label = `${row.maPt}-${row.maHh}`; 
-                    chartData.push([label, row.count, colors[index % colors.length]]);
+                    if (!colorByPt[row.maPt]) colorByPt[row.maPt] = palette[colorIndex++ % palette.length];
+                    chartData.push([label, row.count, colorByPt[row.maPt]]);
                 });
+                if (rfaChartLegend) rfaChartLegend.innerHTML = Object.keys(colorByPt).map(maPt => `<span class="rfa-chart-key"><span class="rfa-chart-dot" style="background:${colorByPt[maPt]}"></span>${escapeHtml(maPt)}</span>`).join('');
                 
                 if (chartData.length > 1) {
                     const dataTable = google.visualization.arrayToDataTable(chartData);
                     const options = {
-                        title: 'Top 5 Lỗi Lặp lại (>= 2 lần)',
-                        vAxis: {title: 'Số lần lặp lại', minValue: 0},
+                        title: 'Số lần cùng mã hư hỏng xuất hiện trên từng PT',
+                        vAxis: {title: 'Số lần xuất hiện', minValue: 0, format:'0'},
                         hAxis: {
                          title: 'Cặp PT - HH',
                          slantedText: true, // Nghiêng chữ để tránh chồng chéo
@@ -343,107 +424,100 @@
         const loadFailureDetailsModal = async (maPt, maHh) => {
             modalPtHhTitle.textContent = `${maPt} - ${maHh}`;
             modalFailureDetailsDiv.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Đang tải chi tiết...';
+            failureDetailModal.scrollTop = 0;
             failureDetailModal.classList.remove('hidden');
-            
-            
             try {
-                const details = await window.googleScriptRunPromise('getFailureDetailsByPtAndHh', maPt, maHh, start.value, end.value);
-                let tableHtml = `
-                    <table class="table table-striped table-bordered table-hover align-middle">
-                        <thead class="table-primary">
-                            <tr>
-                                <th>Mã NK</th>
-                                <th>Ngày BĐ</th>
-                                <th>Ngày KT</th>
-                                <th>Mô tả HH</th>
-                                <th>Kết quả SC</th>
-                            </tr>
-                        </thead>
-                        <tbody>`;
-                details.forEach(d => {
-                    tableHtml += `<tr>
-                        <td>${d.maNk}</td>
-                        <td>${formatDisplayDateTime(d.ngayGioBD)}</td>
-                        <td>${d.ngayGioHT && d.ngayGioHT !== 'Đang sửa chữa' ? formatDisplayDateTime(d.ngayGioHT) : '<span class="badge bg-warning text-dark">Đang sửa chữa</span>'}</td>
-                        <td>${d.moTaHh}</td>
-                        <td>${d.ketQuaSc}</td>
-                    </tr>`;
+                const details = await window.googleScriptRunPromise('getFailureDetailsByPtAndHh', maPt, maHh, start.value, end.value, analysisOptions());
+                let timelineHtml = '<div class="rfa-help-panel"><strong>Cách đọc:</strong> Màu đỏ là tái diễn trong ngưỡng đã chọn; màu vàng là phiếu chồng thời gian hoặc chưa đủ căn cứ tách thành sự cố mới.</div><div class="rfa-timeline">';
+                details.forEach((d, index) => {
+                    let relationText = index === 0 ? 'Lần đầu trong kỳ' : 'Chưa xác định khoảng cách';
+                    let eventClass = '';
+                    if (d.relationCode === 'RECURRENT') { relationText = `Tái diễn sau ${d.gapDays} ngày`; eventClass = ' recurrent'; }
+                    else if (d.relationCode === 'LATER') relationText = `Xuất hiện lại sau ${d.gapDays} ngày — ngoài ngưỡng tái diễn`;
+                    else if (d.relationCode === 'OVERLAP') { relationText = 'Chồng thời gian với phiếu trước — cần kiểm tra'; eventClass = ' overlap'; }
+                    timelineHtml += `<div class="rfa-gap">${index ? '↓ ' : ''}${escapeHtml(relationText)}</div><div class="rfa-event${eventClass}">
+                        <div class="rfa-event-head"><span class="rfa-event-title">Lần ${index+1}: ${escapeHtml(d.maNk)}</span><span class="rfa-event-meta">${escapeHtml(d.loaiSc)}</span></div>
+                        <div class="rfa-event-grid">
+                          <div><strong>Bắt đầu:</strong> ${escapeHtml(formatDisplayDateTime(d.ngayGioBD))}</div>
+                          <div><strong>Hoàn thành:</strong> ${d.ngayGioHT && d.ngayGioHT !== 'Đang sửa chữa' ? escapeHtml(formatDisplayDateTime(d.ngayGioHT)) : '<span class="badge bg-warning text-dark">Đang sửa chữa</span>'}</div>
+                          <div><strong>Thời gian sửa:</strong> ${d.durationHours === null ? '—' : escapeHtml(d.durationHours)+' giờ'}</div>
+                          <div><strong>Trạng thái:</strong> ${escapeHtml(d.trangThai)}</div>
+                          <div><strong>Mô tả:</strong> ${escapeHtml(d.moTaHh)}</div>
+                          <div><strong>Kết quả:</strong> ${escapeHtml(d.ketQuaSc)}</div>
+                        </div></div>`;
                 });
-                tableHtml += '</tbody></table>';
-                modalFailureDetailsDiv.innerHTML = tableHtml;
+                timelineHtml += '</div>';
+                modalFailureDetailsDiv.innerHTML = timelineHtml;
             } catch (e) {
-                modalFailureDetailsDiv.innerHTML = `<div class="alert alert-danger">Lỗi tải chi tiết: ${e.message}</div>`;
+                modalFailureDetailsDiv.innerHTML = `<div class="alert alert-danger">Lỗi tải chi tiết: ${escapeHtml(e.message)}</div>`;
             }
         };
         
-        const displayTopFailureModal = (data, filterLevel) => {
-            if (data.length === 0) {
-                topTableDiv.innerHTML = '<div class="alert alert-info">Không tìm thấy lỗi lặp lại (>= 2 lần) nào trong khoảng thời gian đã chọn.</div>';
-                topChartDiv.innerHTML = '';
-                topFailureModal.classList.remove('hidden');
-                return;
-            }
-            // Lấy ngày từ input
-            const startDate = document.getElementById('startDateRFA').value;
-            const endDate = document.getElementById('endDateRFA').value;
-            const formattedStartDate = formatDate(startDate);
-            const formattedEndDate = formatDate(endDate);
-
-            const isSinglePtMode = filterLevel === 'INDIVIDUAL';
-            // THAY ĐỔI CỐT LÕI 1: ĐIỀU CHỈNH TIÊU ĐỀ VÀ CỘT
-            if (isSinglePtMode) {
-                topModalTitle.textContent = `Danh sách Lỗi Lặp lại (>= 2 lần) của PT: ${data[0].maPt} từ ${formattedStartDate} đến ${formattedEndDate}`;
-                topChartCard.classList.add('hidden');
-                topTableCol.classList.remove('col-md-7');
-                topTableCol.classList.add('col-md-12');
-            } else {
-                topModalTitle.textContent = `Bảng xếp hạng Lỗi Lặp lại (Top 5) từ ${formattedStartDate} đến ${formattedEndDate}`;
-                topChartCard.classList.remove('hidden');
-                topTableCol.classList.remove('col-md-12');
-                topTableCol.classList.add('col-md-7');
-                drawChart(data.slice(0, 5), topChartDiv); 
-            }
-
-            // THAY ĐỔI CỐT LÕI 2: TẠO BẢNG HTML
-            let tableHtml = '<table class="table table-striped table-bordered table-hover align-middle" id="rfaDataTable"><thead><tr><th>Hạng</th><th>Mã PT</th><th>Mã HH</th><th>Số lần Lặp lại</th><th>Ngày BĐ (lần 1)</th><th>Ngày BĐ (lần cuối)</th><th>Mô tả HH</th><th>Kết quả SC</th></tr></thead><tbody>';
-            data.forEach((row, index) => {
-                tableHtml += `<tr>
-                    <td>${index + 1}</td>
-                    <td><strong>${row.maPt}</strong></td>
-                    <td class="failure-detail-trigger" data-mapt="${row.maPt}" data-mahh="${row.maHh}"><u>${row.maHh}</u></td>
-                    <td>${row.count}</td>
-                    <td>${row.ngayGioBD ? formatDisplayDateTime(row.ngayGioBD) : ''}</td>
-                    <td>${row.ngayGioHT && row.ngayGioHT !== 'Đang sửa chữa' ? formatDisplayDateTime(row.ngayGioHT) : 'Đang sửa chữa'}</td>
-                    <td>${row.moTaHh}</td>
-                    <td>${row.ketQuaSc}</td>
-                </tr>`;
-            });
-            tableHtml += '</tbody></table>';
-            topTableDiv.innerHTML = tableHtml;
-            
-            // THAY ĐỔI CỐT LÕI 3: HIỂN THỊ MODAL
-            // Luu data export
-            rfaCurrentData = data;
-            rfaCurrentFilterLevel = filterLevel;
-            if (rfaExportBtn) rfaExportBtn.style.display = data.length > 0 ? '' : 'none';
-            topFailureModal.classList.remove('hidden');
-            
-            // THAY ĐỔI CỐT LÕI 4: GÁN SỰ KIỆN CLICK CHO BẢNG TRONG MODAL TOP 5
-            document.querySelectorAll('#rfaDataTable .failure-detail-trigger').forEach(cell => {
-                cell.style.cursor = 'pointer';
-                cell.style.color = '#007bff';
-                cell.onclick = function() {
-                    topFailureModal.classList.add('hidden'); 
-                    loadFailureDetailsModal(this.dataset.mapt, this.dataset.mahh); 
-                };
-            });
+        var rfaCurrentData = [];
+        var rfaCurrentFilterLevel = 'ALL';
+        var rfaShowAll = false;
+        var rfaActiveCategory = 'all';
+        const categoryRows = () => rfaCurrentData.filter(row => {
+            if (rfaActiveCategory === 'high') return row.priorityCode === 'HIGH';
+            if (rfaActiveCategory === 'within7') return row.recurrentWithin7 > 0;
+            if (rfaActiveCategory === 'overlap') return row.overlapCount > 0;
+            if (rfaActiveCategory === 'open') return row.unresolvedCount > 0;
+            return true;
+        });
+        const formatGapForDisplay = days => {
+            if (days === null || days === undefined || days === '') return '—';
+            const value = Number(days);
+            if (!Number.isFinite(value)) return '—';
+            if (value === 0) return 'Cùng thời điểm';
+            if (value < 1) return `${Math.round(value * 24 * 10) / 10} giờ`;
+            return `${value} ngày`;
         };
+        const renderRfaResults = () => {
+            const filtered = categoryRows();
+            const visible = rfaShowAll || rfaCurrentFilterLevel === 'INDIVIDUAL' ? filtered : filtered.slice(0, 5);
+            const high = rfaCurrentData.filter(r => r.priorityCode === 'HIGH').length;
+            const within7 = rfaCurrentData.filter(r => r.recurrentWithin7 > 0).length;
+            const overlap = rfaCurrentData.filter(r => r.overlapCount > 0).length;
+            const open = rfaCurrentData.filter(r => r.unresolvedCount > 0).length;
+            const cards = [
+                ['all','Tổng cặp PT–HH',rfaCurrentData.length,''],['high','Cần ưu tiên',high,'danger'],
+                ['within7','Tái diễn ≤7 ngày',within7,'danger'],['overlap','Chồng thời gian',overlap,'warning'],['open','Có phiếu đang sửa',open,'gray']
+            ];
+            rfaSummaryCards.innerHTML = cards.map(c => `<div class="rfa-summary-card ${c[3]} ${rfaActiveCategory===c[0]?'active':''}" data-category="${c[0]}"><span class="label">${c[1]}</span><strong>${c[2]}</strong></div>`).join('');
+            rfaSummaryCards.querySelectorAll('.rfa-summary-card').forEach(card => card.onclick = () => { rfaActiveCategory=card.dataset.category;rfaShowAll=false;renderRfaResults(); });
+            if (!visible.length) topTableDiv.innerHTML='<div class="alert alert-info">Không có trường hợp thuộc nhóm đã chọn.</div>';
+            else {
+                let tableHtml='<div class="rfa-table-wrap"><table class="table table-striped table-bordered table-hover align-middle" id="rfaDataTable"><thead><tr><th>Hạng</th><th>Mã PT</th><th>Mã HH</th><th>Xuất hiện</th><th>Tái diễn</th><th title="Khoảng ngắn nhất từ khi hoàn thành lần sửa trước đến khi cùng lỗi xuất hiện lại">Cách nhau ngắn nhất</th><th>Lần gần nhất</th><th title="Số phiếu chưa có thời gian hoàn thành">Đang sửa</th><th>Mức xử lý</th></tr></thead><tbody>';
+                visible.forEach((row,index) => {
+                    const priorityClass=row.priorityCode==='HIGH'?'high':row.priorityCode==='WATCH'?'watch':'review';
+                    tableHtml+=`<tr><td>${index+1}</td><td><strong>${escapeHtml(row.maPt)}</strong><span class="rfa-pt-status">${escapeHtml(row.ptStatus)}</span></td>
+                      <td class="failure-detail-trigger" data-mapt="${escapeHtml(row.maPt)}" data-mahh="${escapeHtml(row.maHh)}">${escapeHtml(row.maHh)}</td>
+                      <td>${row.count}</td><td><strong>${row.recurrenceCount}</strong></td><td>${formatGapForDisplay(row.shortestGapDays)}</td>
+                      <td>${row.ngayGioBDCuoi?escapeHtml(formatDisplayDateTime(row.ngayGioBDCuoi)):'—'}</td><td>${row.unresolvedCount}</td><td><span class="rfa-priority ${priorityClass}">${escapeHtml(row.priority)}</span></td></tr>`;
+                });
+                topTableDiv.innerHTML=tableHtml+'</tbody></table></div>';
+                topTableDiv.querySelectorAll('.failure-detail-trigger').forEach(cell => cell.onclick=function(){topFailureModal.classList.add('hidden');loadFailureDetailsModal(this.dataset.mapt,this.dataset.mahh);});
+            }
+            const canToggle=filtered.length>5 && rfaCurrentFilterLevel!=='INDIVIDUAL';
+            rfaToggleAllBtn.style.display=canToggle?'':'none';
+            rfaToggleAllBtn.textContent=rfaShowAll?'Chỉ xem Top 5':'Xem tất cả ('+filtered.length+')';
+            if (!topChartCard.classList.contains('hidden')) drawChart(filtered.slice(0,5),topChartDiv);
+        };
+        const displayTopFailureModal = (data, filterLevel) => {
+            const formattedStartDate=formatDate(start.value), formattedEndDate=formatDate(end.value);
+            rfaCurrentData=data||[];rfaCurrentFilterLevel=filterLevel;rfaShowAll=false;rfaActiveCategory='all';
+            const isSinglePtMode=filterLevel==='INDIVIDUAL';
+            topModalTitle.textContent=(isSinglePtMode?`Lỗi lặp lại của PT ${(data[0]&&data[0].maPt)||''}`:'Xếp hạng lỗi lặp lại')+` từ ${formattedStartDate} đến ${formattedEndDate}`;
+            topChartCard.classList.toggle('hidden',isSinglePtMode);
+            if (rfaResultGrid) rfaResultGrid.classList.toggle('single',isSinglePtMode);
+            if(rfaExportBtn) rfaExportBtn.style.display=data.length?'':'none';
+            topFailureModal.scrollTop=0;topFailureModal.classList.remove('hidden');renderRfaResults();
+        };
+        if(rfaToggleAllBtn) rfaToggleAllBtn.onclick=()=>{rfaShowAll=!rfaShowAll;renderRfaResults();};
         // ====================================================================
         // THÊM LOGIC XỬ LÝ NÚT QUAY LẠI (backToTopModalBtn.onclick)
         // ====================================================================
         // --- Export CSV ---
-        var rfaCurrentData = [];
-        var rfaCurrentFilterLevel = 'ALL';
         var rfaExportBtn = document.getElementById('rfaExportBtn');
         const formatDateOnlyVN = (value) => {
             if (!value) return '';
@@ -466,13 +540,26 @@
             var rows = [BOM + '"BÁO CÁO PHÂN TÍCH LỖI LẶP LẠI"'];
             rows.push('"Từ","' + formatDateOnlyVN(sDate) + '"');
             rows.push('"Đến","' + formatDateOnlyVN(eDate) + '"');
-            rows.push('"Hạng","Mã PT","Mã HH","Số lần lặp lại","Mô tả hư hỏng","Kết quả sửa chữa"');
+            rows.push('"Ngưỡng tái diễn (ngày)",' + analysisOptions().recurrenceDays);
+            rows.push('"Bao gồm sửa chữa kế hoạch","' + (analysisOptions().includePlanned ? 'Có' : 'Không') + '"');
+            rows.push('"Hạng","Mã PT","Trạng thái PT","Mã HH","Số lần xuất hiện","Số lần tái diễn","Tái diễn ≤7 ngày","Phiếu chồng thời gian","Phiếu chưa hoàn thành","Khoảng cách ngắn nhất (ngày)","Khoảng cách TB (ngày)","Tổng giờ sửa hoàn thành","Lần đầu","Lần gần nhất","Mức ưu tiên","Mô tả lần gần nhất","Kết quả lần gần nhất"');
             rfaCurrentData.forEach(function(row, idx) {
                 rows.push([
                     idx + 1,
                     '"' + String(row.maPt || '').replace(/"/g, '') + '"',
+                    '"' + String(row.ptStatus || '').replace(/"/g, '') + '"',
                     '"' + String(row.maHh || '').replace(/"/g, '') + '"',
                     row.count,
+                    row.recurrenceCount,
+                    row.recurrentWithin7,
+                    row.overlapCount,
+                    row.unresolvedCount,
+                    row.shortestGapDays === null ? '' : row.shortestGapDays,
+                    row.avgGapDays === null ? '' : row.avgGapDays,
+                    row.totalDowntimeHours,
+                    '"' + String(row.ngayGioBD ? formatDisplayDateTime(row.ngayGioBD) : '').replace(/"/g, '') + '"',
+                    '"' + String(row.ngayGioBDCuoi ? formatDisplayDateTime(row.ngayGioBDCuoi) : '').replace(/"/g, '') + '"',
+                    '"' + String(row.priority || '').replace(/"/g, '') + '"',
                     '"' + String(row.moTaHh || '').replace(/"/g, '') + '"',
                     '"' + String(row.ketQuaSc || '').replace(/"/g, '') + '"'
                 ].join(','));
@@ -538,6 +625,7 @@
             // 3. Xóa thông báo trên màn hình chính (tùy chọn)
             showMessage(msg.id, '', '');
         };
+        if (closeFailureDetailBtn) closeFailureDetailBtn.onclick = () => failureDetailModal.classList.add('hidden');
         // THAY ĐỔI CỐT LÕI 8: LOGIC XỬ LÝ NÚT TẠO PHÂN TÍCH
         btn.onclick = async () => { 
             const filterLevel = filterLevelSelect.value;
@@ -562,6 +650,15 @@
                 showMessage(msg.id, 'Vui lòng chọn ngày.', 'error');
                 return;
             }
+            const today = new Date().toISOString().split('T')[0];
+            if (start.value > end.value) {
+                showMessage(msg.id, 'Ngày bắt đầu không được sau ngày kết thúc.', 'error');
+                return;
+            }
+            if (end.value > today) {
+                showMessage(msg.id, 'Ngày kết thúc không được vượt quá hôm nay.', 'error');
+                return;
+            }
             if (filterLevel !== 'ALL' && !filterValue) {
                 showMessage(msg.id, `Vui lòng chọn ${filterLevel === 'GROUP' ? 'Nhóm PT' : 'Mã PT'}.`, 'error');
                 return;
@@ -570,13 +667,13 @@
             window.setLoadingState(btn.id, msg.id, true, 'Đang tạo thống kê...');
             
             try {
-                const data = await window.googleScriptRunPromise('getRecurrentFailureAnalysis', start.value, end.value, filterLevel, filterValue); 
+                const data = await window.googleScriptRunPromise('getRecurrentFailureAnalysis', start.value, end.value, filterLevel, filterValue, analysisOptions());
                 
                 window.setLoadingState(btn.id, msg.id, false);
                 msg.innerHTML = ''; 
                                 
                 if (!data || !Array.isArray(data) || data.length === 0) {
-                    showMessage(msg.id, `Không tìm thấy lỗi lặp lại (>= 2 lần) nào trong khoảng thời gian đã chọn.`, 'info');
+                    showMessage(msg.id, `Không có cặp PT–Mã HH xuất hiện từ 2 lần trong phạm vi đã chọn.`, 'info');
                     return;
                 }
                 
@@ -593,6 +690,8 @@
         filterLevelSelect.onchange = function() { toggleFilterVisibility(); saveFilters(); };
         nhomPtSelect.onchange      = function() { toggleFilterVisibility(); saveFilters(); };
         ptSelect.onchange          = function() { toggleFilterVisibility(); saveFilters(); };
+        recurrenceDaysSelect.onchange = saveFilters;
+        includePlannedCheckbox.onchange = saveFilters;
               
         loadInitialData(); 
     }

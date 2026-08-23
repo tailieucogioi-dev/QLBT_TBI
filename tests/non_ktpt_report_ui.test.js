@@ -17,6 +17,11 @@ const generalStatistics = read('GeneralStatistics.html');
 const webApp = read('WebAppUI.html');
 const dashboard = read('Dashboard.html');
 const damageGroup = read('DamageGroupReport.html');
+const equipmentHours = read('EquipmentHoursReport.html');
+const plannedRepair = read('PlannedRepairStatus.html');
+const performanceSummary = read('PerformanceSummary.html');
+const maintenanceEfficiency = read('MaintenanceEfficiency.html');
+const recurrentFailure = read('RecurrentFailureAnalysis.html');
 
 const repairTypeLabels = {
   'Sửa chữa có kế hoạch': 'Sửa chữa có KH',
@@ -49,14 +54,34 @@ assert(webApp.includes("if (typeof window.formatRepairTypeLabel !== 'function')"
 assert(breakdown.includes("const repairTypeLabel = typeof window.formatRepairTypeLabel === 'function'"));
 assert(equipmentStatus.includes("const repairTypeLabel = typeof window.formatRepairTypeLabel === 'function'"));
 
-// Tiêu đề nhóm chỉ nằm ở header modal, không lặp lại trong phần nội dung.
+// Luồng nhóm HH đi thẳng từ dòng nhóm đến chi tiết theo nhóm PT, không qua modal danh sách trung gian.
 assert(!generalStatistics.includes('<h5 class="mb-0"><i class="fas fa-layer-group'));
-assert.strictEqual((generalStatistics.match(/id="backToNhomHhBtn"/g) || []).length, 1);
-assert(generalStatistics.indexOf('id="backToNhomHhBtn"') < generalStatistics.indexOf('id="gsDamageTableArea"'));
+assert(!generalStatistics.includes('id="backToNhomHhBtn"'));
+assert(!generalStatistics.includes('id="gsDamageTableArea"'));
+assert(!generalStatistics.includes('id="showDamageTableBtn"'));
+assert(generalStatistics.includes('openDamageGroupDetail(row.dataset.nhom, data)'));
 assert(generalStatistics.includes("showMessage(messageId, 'Lỗi khi tạo báo cáo: ' + e.message, 'error')"));
 
 // Card tàu phải là card cuối cùng ở hàng Dashboard.
 assert(dashboard.indexOf('id="cardActiveVessels"') > dashboard.indexOf('id="cardMostFrequent"'));
+
+// Báo cáo dài giữ tiêu đề trang/modal và chỉ cuộn phần thân dữ liệu.
+assert(webApp.includes('.qlbt-sticky-page-header'));
+assert(webApp.includes('.modal.qlbt-scroll-modal > .modal-content'));
+assert(webApp.includes('.qlbt-scroll-modal-body .table-responsive thead th'));
+[breakdown, equipmentStatus, generalStatistics, damageGroup, equipmentHours, plannedRepair,
+ performanceSummary, maintenanceEfficiency, recurrentFailure].forEach(source => {
+  assert(source.includes('qlbt-sticky-page-header'));
+});
+[breakdown, plannedRepair, generalStatistics, equipmentHours].forEach(source => {
+  assert(source.includes('qlbt-scroll-modal'));
+  assert(source.includes('qlbt-scroll-modal-header'));
+  assert(source.includes('qlbt-scroll-modal-body'));
+});
+assert(!equipmentHours.includes('height: 80vh; overflow-y: auto;'));
+assert(!plannedRepair.includes('height: 750px; overflow-y: auto;'));
+assert(recurrentFailure.includes('class="rfa-summary-toolbar"'));
+assert(recurrentFailure.indexOf('id="rfaSummaryCards"') < recurrentFailure.indexOf('id="rfaToggleAllBtn"'));
 
 // Báo cáo Nhóm hư hỏng xuất lại dữ liệu từ server, không tin dữ liệu bảng phía client.
 assert(damageGroup.includes('id="dgExportBtn"'));

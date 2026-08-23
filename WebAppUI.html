@@ -133,6 +133,49 @@
         border-bottom: 2px solid #0056b3;
         padding-bottom: 10px;
     }
+    /* Chuẩn dùng chung cho báo cáo có danh sách dài. Chỉ kích hoạt khi
+       màn hình chủ động gắn class để không làm thay đổi modal nghiệp vụ ngắn. */
+    .qlbt-sticky-page-header {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        background: #fff;
+        padding-top: 6px;
+        padding-bottom: 6px;
+        box-shadow: 0 1px 0 #d9e2ea;
+    }
+    .modal.qlbt-scroll-modal {
+        overflow: hidden;
+        padding: 14px 0;
+        box-sizing: border-box;
+    }
+    .modal.qlbt-scroll-modal > .modal-content {
+        display: flex;
+        flex-direction: column;
+        max-height: calc(100vh - 28px);
+        margin-top: 0;
+        margin-bottom: 0;
+        overflow: hidden;
+    }
+    .qlbt-scroll-modal-header {
+        flex: 0 0 auto;
+        position: relative;
+        z-index: 5;
+        background: #fff;
+    }
+    .qlbt-scroll-modal-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+        overscroll-behavior: contain;
+    }
+    .qlbt-scroll-modal-body .table-responsive thead th,
+    .qlbt-scroll-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 4;
+        box-shadow: 0 2px 0 rgba(0,0,0,.12);
+    }
     h3 {
         color: #0056b3;
         border-bottom: 2px solid #007bff;
@@ -1086,7 +1129,7 @@
                 if (now - (window.lastActivityUpdateTime || 0) <= 120000) return;
                 window.lastActivityUpdateTime = now;
                 if (window.google && google.script && google.script.run) {
-                    google.script.run.withFailureHandler(console.error).updateLastActivity(maNv);
+                    window.googleScriptRunPromise('updateLastActivity', maNv).catch(console.error);
                 }
             };
         }
@@ -1320,6 +1363,46 @@
         window._currentUserMaNV = null;
         window._currentUserRole = null;
         window._currentUserTenNV = null;
+        const CLIENT_SESSION_TOKEN_KEY = 'qlbt_session_token_v2';
+        let suppressSessionExpiredMessageUntilNextLogin = false;
+
+        function getClientSessionToken() {
+            return String(sessionStorage.getItem(CLIENT_SESSION_TOKEN_KEY) || '').trim();
+        }
+
+        function clearClientSessionIdentity() {
+            sessionStorage.removeItem(CLIENT_SESSION_TOKEN_KEY);
+            sessionStorage.removeItem('current_user_ma_nv');
+            window._currentUserMaNV = null;
+            window._currentUserRole = null;
+            window._currentUserTenNV = null;
+        }
+
+        function isSessionServerError(error) {
+            const message = String(error && error.message ? error.message : error || '');
+            return message.includes('SESSION_REQUIRED') || message.includes('SESSION_EXPIRED') || message.includes('SESSION_REPLACED');
+        }
+
+        function handleSessionServerError(error) {
+            const message = String(error && error.message ? error.message : error || '');
+            if (!isSessionServerError(error)) return false;
+            if (heartbeatInterval) {
+                clearInterval(heartbeatInterval);
+                heartbeatInterval = null;
+            }
+            clearClientSessionIdentity();
+            // Các request nền có thể trả về sau khi người dùng chủ động đăng xuất.
+            // Khi đó không được đổi thông báo đăng xuất thành thông báo hết hạn phiên.
+            if (suppressSessionExpiredMessageUntilNextLogin) return true;
+            const replaced = message.includes('SESSION_REPLACED');
+            renderLogin(
+                replaced
+                    ? 'Tài khoản đã đăng nhập trên thiết bị khác. Phiên trên thiết bị này đã kết thúc.'
+                    : 'Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.',
+                'error'
+            );
+            return true;
+        }
 
         Object.defineProperty(window, 'currentUserMaNV', {
             get: function() { 
@@ -1349,15 +1432,20 @@
         // THAY ĐỔI CỐT LÕI: Wrapper để cập nhật hoạt động cuối cùng
         window.googleScriptRunPromise = function(functionName, ...args) {
             return new Promise((resolve, reject) => {
-                const runObject = google.script.run
-                    .withSuccessHandler(resolve)
-                    .withFailureHandler(reject);
-                    
-                if (typeof runObject[functionName] === 'function') {
-                    runObject[functionName](...args);
-                } else {
-                    reject(new Error(`Hàm Server-side không tồn tại: ${functionName}`));
+                const sessionToken = getClientSessionToken();
+                if (!sessionToken) {
+                    const error = new Error('SESSION_REQUIRED: Bạn cần đăng nhập để thực hiện chức năng này.');
+                    handleSessionServerError(error);
+                    reject(error);
+                    return;
                 }
+                google.script.run
+                    .withSuccessHandler(resolve)
+                    .withFailureHandler(function(error) {
+                        handleSessionServerError(error);
+                        reject(error);
+                    })
+                    .authenticatedApiCall(sessionToken, functionName, args);
             });
         };
 
@@ -1367,7 +1455,7 @@
         let latestNavigationRequestId = 0;
         let isViewLoading = false;
         const VIEW_HTML_CACHE_TTL_MS = 10 * 60 * 1000;
-        const VIEW_CACHE_PREFIX = 'VIEW_HTML_CACHE_20260820_DAMAGE_EXPORT_V43_';
+        const VIEW_CACHE_PREFIX = 'VIEW_HTML_CACHE_20260822_PERFORMANCE_FIX_V49_';
         const viewHtmlCache = {};
         let pendingLoginPerfSessionId = null;
         let hasMarkedFirstViewForLogin = false;
@@ -1563,15 +1651,14 @@
             if (getCachedViewHtml(target)) return;
             if (prefetchInFlightViews.has(target)) return;
             prefetchInFlightViews.add(target);
-            google.script.run
-                .withSuccessHandler(function(html) {
+            window.googleScriptRunPromise('loadView', target)
+                .then(function(html) {
                     if (html) setCachedViewHtml(target, html);
                     prefetchInFlightViews.delete(target);
                 })
-                .withFailureHandler(function() {
+                .catch(function() {
                     prefetchInFlightViews.delete(target);
-                })
-                .loadView(target);
+                });
         }
 
         function getViewCacheStorageKey(viewName) {
@@ -1631,27 +1718,33 @@
                 
                 if (maNv) {
                     debugLog("WebAppUI: Heartbeat đang kiểm tra trạng thái phiên cho " + maNv + "...");
+                    const sessionToken = getClientSessionToken();
                     google.script.run
                         .withSuccessHandler(function(status) {
                             if (!status.isLoggedIn) {
+                                if (suppressSessionExpiredMessageUntilNextLogin) return;
                                 console.warn("WebAppUI: Heartbeat phát hiện phiên đã hết hạn.");
                                 if (heartbeatInterval) {
                                     clearInterval(heartbeatInterval);
                                     heartbeatInterval = null;
                                 }
-                                window.currentUserMaNV = null;
-                                window.currentUserRole = null;
-                                window.currentUserTenNV = null;
-                                // Chuyển hướng trước, thông báo sau (thông báo hiện trên form login)
-                                renderLogin("Phiên làm việc đã hết hạn. Hệ thống đã tự động đưa bạn về trang đăng nhập để bảo vệ dữ liệu.", "error");
+                                clearClientSessionIdentity();
+                                const replaced = status.reason === 'SESSION_REPLACED';
+                                renderLogin(
+                                    replaced
+                                        ? 'Tài khoản đã đăng nhập trên thiết bị khác. Phiên trên thiết bị này đã kết thúc.'
+                                        : 'Phiên làm việc đã hết hạn. Hệ thống đã tự động đưa bạn về trang đăng nhập để bảo vệ dữ liệu.',
+                                    'error'
+                                );
                             } else {
                                 debugLog("WebAppUI: Phiên vẫn còn hiệu lực.");
                             }
                         })
                         .withFailureHandler(function(err) {
+                            if (suppressSessionExpiredMessageUntilNextLogin) return;
                             console.error("WebAppUI: Lỗi Heartbeat:", err.message || err);
                         })
-                        .checkSessionStatus();
+                        .checkSessionStatus(sessionToken);
                 } else {
                     console.error("WebAppUI: Heartbeat gặp lỗi - Không tìm thấy MaNV. Đang thử khôi phục từ storage...");
                     const recovered = sessionStorage.getItem('current_user_ma_nv');
@@ -1806,7 +1899,9 @@
         document.addEventListener('DOMContentLoaded', function() {
             debugLog("WebAppUI: DOMContentLoaded fired. Attempting to get current user session.");
             const localSessionMaNv = sessionStorage.getItem('current_user_ma_nv');
-            if (!localSessionMaNv) {
+            const localSessionToken = getClientSessionToken();
+            if (!localSessionMaNv || !localSessionToken) {
+                clearClientSessionIdentity();
                 document.getElementById('sidebar').classList.add('hidden-mobile');
                 renderLogin();
                 return;
@@ -1822,24 +1917,24 @@
                         
                         renderApp();
                     } else {
-                        sessionStorage.removeItem('current_user_ma_nv');
+                        const reason = String(session && session.reason || '');
+                        clearClientSessionIdentity();
                         document.getElementById('sidebar').classList.add('hidden-mobile'); 
-                        renderLogin();
+                        renderLogin(
+                            reason === 'SESSION_REPLACED'
+                                ? 'Tài khoản đã đăng nhập trên thiết bị khác. Phiên trên thiết bị này đã kết thúc.'
+                                : '',
+                            reason === 'SESSION_REPLACED' ? 'error' : 'info'
+                        );
                     }
                 })
                 .withFailureHandler(function(error) {
-                    sessionStorage.removeItem('current_user_ma_nv');
-                    if (error.message && error.message.includes('SESSION_EXPIRED_FORCE_LOGOUT')) {
-                        // Phien het han - hien thi login form, khong hien alert
-                        document.getElementById('sidebar').classList.add('hidden-mobile');
-                        renderLogin();
-                    } else {
-                        // Loi khac moi hien alert
-                        console.error('WebAppUI: Loi khoi dong:', error.message);
-                        renderLogin('Loi he thong khi khoi dong. Vui long tai lai trang.', 'error');
-                    }
+                    clearClientSessionIdentity();
+                    document.getElementById('sidebar').classList.add('hidden-mobile');
+                    console.error('WebAppUI: Loi khoi dong:', error.message);
+                    renderLogin('Lỗi hệ thống khi khởi động. Vui lòng tải lại trang.', 'error');
                 })
-                .getCurrentUserSession();
+                .getCurrentUserSession(localSessionToken);
         });
 
         function showGlobalError(error) {
@@ -1936,15 +2031,14 @@
                     setTimeout(next, operatorMobileMode ? 120 : 80);
                     return;
                 }
-                google.script.run
-                    .withSuccessHandler(function(html) {
+                window.googleScriptRunPromise('loadView', viewName)
+                    .then(function(html) {
                         if (html) setCachedViewHtml(viewName, html);
                         setTimeout(next, operatorMobileMode ? 180 : 120);
                     })
-                    .withFailureHandler(function() {
+                    .catch(function() {
                         setTimeout(next, operatorMobileMode ? 260 : 180);
-                    })
-                    .loadView(viewName);
+                    });
             }
             for (let i = 0; i < workerCount; i++) {
                 setTimeout(next, operatorMobileMode ? 140 : 80);
@@ -1972,10 +2066,9 @@
             function nextWarm() {
                 if (idx >= tasks.length) return;
                 const task = tasks[idx++];
-                const runner = google.script.run
-                    .withSuccessHandler(function() { setTimeout(nextWarm, operatorMobileMode ? 180 : 15); })
-                    .withFailureHandler(function() { setTimeout(nextWarm, operatorMobileMode ? 260 : 25); });
-                runner[task.name].apply(runner, task.args);
+                window.googleScriptRunPromise.apply(null, [task.name].concat(task.args))
+                    .then(function() { setTimeout(nextWarm, operatorMobileMode ? 180 : 15); })
+                    .catch(function() { setTimeout(nextWarm, operatorMobileMode ? 260 : 25); });
             }
             setTimeout(nextWarm, operatorMobileMode ? 900 : 300);
         }
@@ -2277,7 +2370,7 @@
             }
            
             if (Object.keys(params).length > 0) {
-                google.script.run.withFailureHandler(showGlobalError).setTempViewParams(params);
+                window.googleScriptRunPromise('setTempViewParams', params).catch(showGlobalError);
             }
             debugLog(`WebAppUI: Đang cố gắng gọi google.script.run.loadView('${viewName}')`);
             google.script.run
@@ -2312,15 +2405,12 @@
                         return;
                     }
                     console.error(`WebAppUI: Lỗi khi tải view ${viewName} từ backend:`, error);
-                     // THAY ĐỔI CỐT LÕI: BẮT LỖI ĐẶC BIỆT VÀ NGẮT VÒNG LẶP
-                    if (error.message.includes("SESSION_EXPIRED_FORCE_LOGOUT") || error.message.includes("Bạn cần đăng nhập để truy cập chức năng này")) {
-                        renderLogin("Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.", "error");
-                    } else {
+                    if (!handleSessionServerError(error)) {
                         contentArea.innerHTML = `<div class="alert alert-danger" role="alert">Không thể tải chức năng: ${error.message}</div>`;
                     }
                     isViewLoading = false;
                 })
-                .loadView(viewName);
+                .authenticatedApiCall(getClientSessionToken(), 'loadView', [viewName]);
         }
 
         function setLoginPending(isPending, statusText) {
@@ -2335,37 +2425,8 @@
             }
         }
 
-        function renderSessionConflict(details, conflictToken) {
-            const loginMessageDiv = document.getElementById('loginMessage');
-            if (!loginMessageDiv) return;
-            loginMessageDiv.className = 'message error';
-            loginMessageDiv.replaceChildren();
-
-            const title = document.createElement('strong');
-            title.textContent = 'Mã nhân viên đang có phiên hoạt động.';
-            const detailLine = document.createElement('div');
-            detailLine.textContent = 'Mã NV: ' + String(details && details.maNv || '') +
-                ' — đăng nhập trước: ' + String(details && details.loginTime || 'không xác định') + '.';
-            loginMessageDiv.append(title, detailLine);
-
-            if (!conflictToken) {
-                const retryHint = document.createElement('div');
-                retryHint.textContent = 'Vui lòng thử đăng nhập lại để nhận quyền ngắt phiên.';
-                loginMessageDiv.appendChild(retryHint);
-                return;
-            }
-
-            const forceButton = document.createElement('button');
-            forceButton.type = 'button';
-            forceButton.className = 'btn btn-danger btn-sm mt-2';
-            forceButton.innerHTML = '<i class="fas fa-exclamation-triangle me-2"></i>Ngắt phiên cũ và đăng nhập';
-            forceButton.addEventListener('click', function() {
-                handleForceLogin(String(details && details.maNv || ''), conflictToken);
-            });
-            loginMessageDiv.appendChild(forceButton);
-        }
-
         function handleLogin() {
+            suppressSessionExpiredMessageUntilNextLogin = false;
             const maNvInput = document.getElementById('ma_nv');
             const ma_nv = maNvInput ? maNvInput.value.trim() : '';
             const loginMessageDiv = document.getElementById('loginMessage');
@@ -2377,30 +2438,32 @@
                 google.script.run
                   .withSuccessHandler(function(response) { 
                         if (response.success) {
+                            if (!response.sessionToken) {
+                                perfFlush(perfId);
+                                setLoginPending(false);
+                                loginMessageDiv.className = 'message error';
+                                loginMessageDiv.textContent = 'Máy chủ không trả mã phiên đăng nhập. Hãy triển khai đồng bộ Auth_Session và WebAppUI.';
+                                return;
+                            }
                             perfMark(perfId, 'login_api_success');
                             currentUserMaNV = response.maNv; 
                             currentUserRole = response.role;
                             currentUserTenNV = response.tenNV;
                             sessionStorage.setItem('current_user_ma_nv', currentUserMaNV); 
+                            sessionStorage.setItem(CLIENT_SESSION_TOKEN_KEY, response.sessionToken);
                             if (response.preloadedViewName && response.preloadedViewHtml) {
                                 setCachedViewHtml(response.preloadedViewName, response.preloadedViewHtml);
                             }
 
                             // Ghi audit LOGIN theo request nền, không chặn UX đăng nhập.
-                            google.script.run
-                                .withFailureHandler(function(err) {
+                            window.googleScriptRunPromise('recordLoginAuditEvent')
+                                .catch(function(err) {
                                     console.warn('WebAppUI: recordLoginAuditEvent failed:', err && err.message ? err.message : err);
-                                })
-                                .recordLoginAuditEvent();
+                                });
                             perfMark(perfId, 'init_global_data_deferred');
                             pendingLoginPerfSessionId = perfId;
                             setTimeout(renderApp, 0);
-                        }  else if (response.isSessionConflict) {
-                            perfMark(perfId, 'login_api_conflict');
-                            perfFlush(perfId);
-                            setLoginPending(false);
-                            renderSessionConflict(response.conflictDetails || {}, response.conflictToken || '');
-                        }else {
+                        } else {
                             perfMark(perfId, 'login_api_failed');
                             perfFlush(perfId);
                             setLoginPending(false);
@@ -2423,36 +2486,18 @@
             }
         }
         
-        function handleForceLogin(maNv, conflictToken) {
-            const loginMessageDiv = document.getElementById('loginMessage');
-            setLoginPending(true, 'Đang ngắt phiên cũ...');
-            loginMessageDiv.className = 'message mt-3';
-            loginMessageDiv.replaceChildren();
-
-            google.script.run
-                .withSuccessHandler(function(response) {
-                    // Sau khi buộc đăng xuất thành công, thử đăng nhập lại
-                    setLoginPending(false);
-                    handleLogin(); 
-                })
-                .withFailureHandler(function(error) {
-                    setLoginPending(false);
-                    loginMessageDiv.className = 'message error'; 
-                    loginMessageDiv.textContent = `Lỗi khi buộc đăng nhập: ${error.message}`;
-                })
-                .forceLogoutSession(maNv, conflictToken);
-        }
-         
         function handleLogout() {
+            suppressSessionExpiredMessageUntilNextLogin = true;
             // Dung heartbeat ngay lap tuc truoc khi xoa session
             if (heartbeatInterval) {
                 clearInterval(heartbeatInterval);
                 heartbeatInterval = null;
             }
+            const sessionToken = getClientSessionToken();
             google.script.run
              .withSuccessHandler(function(response) {
                 window.clearTempAssignedMaPt();
-                sessionStorage.removeItem('current_user_ma_nv');
+                clearClientSessionIdentity();
  
                 // [FIX BUG 3] Xóa toàn bộ PROJECT_CACHE khi đăng xuất.
                 // Nếu không xóa, người dùng tiếp theo (khác vai trò) sẽ thừa hưởng
@@ -2480,8 +2525,11 @@
                 document.getElementById('sidebar').classList.add('hidden-mobile');
                 renderLogin();
               })
-              .withFailureHandler(showGlobalError)
-              .logout();
+              .withFailureHandler(function(error) {
+                  clearClientSessionIdentity();
+                  renderLogin('Đã xóa phiên trên thiết bị này. Nếu phiên máy chủ còn hoạt động, lần đăng nhập tiếp theo sẽ thay thế phiên đó.', 'info');
+              })
+              .logout(sessionToken);
         }
 
     </script>
