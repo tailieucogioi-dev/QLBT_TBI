@@ -19,7 +19,7 @@
     .rfa-modal-head{display:grid;grid-template-columns:minmax(260px,auto) minmax(0,1fr) auto;align-items:center;gap:12px;margin-bottom:12px}
     .rfa-modal-head h3{margin:0}.rfa-modal-hint{font-size:12px;font-style:italic;text-align:right;color:#52748d}
     .rfa-modal-actions{display:flex;align-items:center;gap:7px}.rfa-modal-actions .close-button{position:static;line-height:26px}
-    .rfa-summary-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;margin-bottom:12px}.rfa-summary-cards{display:flex;gap:8px;flex-wrap:wrap;margin:0}.rfa-summary-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;white-space:nowrap}.rfa-summary-actions .btn{height:34px;font-size:13px;padding:4px 12px}.rfa-summary-card{border:1px solid #cbdbe8;border-left:4px solid #1a5276;border-radius:7px;background:#f6f9fc;padding:6px 11px;min-width:125px;cursor:pointer}.rfa-summary-card.active{background:#dcecf8;box-shadow:0 0 0 1px #1a5276}.rfa-summary-card .label{display:block;color:#52748d;font-size:10px}.rfa-summary-card strong{font-size:16px;color:#173f5f}.rfa-summary-card.danger{border-left-color:#c0392b}.rfa-summary-card.warning{border-left-color:#d68910}.rfa-summary-card.gray{border-left-color:#6c757d}
+    .rfa-summary-cards{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.rfa-summary-card{border:1px solid #cbdbe8;border-left:4px solid #1a5276;border-radius:7px;background:#f6f9fc;padding:6px 11px;min-width:125px;cursor:pointer}.rfa-summary-card.active{background:#dcecf8;box-shadow:0 0 0 1px #1a5276}.rfa-summary-card .label{display:block;color:#52748d;font-size:10px}.rfa-summary-card strong{font-size:16px;color:#173f5f}.rfa-summary-card.danger{border-left-color:#c0392b}.rfa-summary-card.warning{border-left-color:#d68910}.rfa-summary-card.gray{border-left-color:#6c757d}
     .rfa-priority{display:inline-block;border-radius:9px;font-size:10px;font-weight:700;padding:2px 7px}.rfa-priority.high{background:#f8d7da;color:#842029}.rfa-priority.watch{background:#fff3cd;color:#664d03}.rfa-priority.review{background:#e9ecef;color:#495057}
     .rfa-pt-status{display:block;font-size:10px;color:#7a5a00;margin-top:2px}.failure-detail-trigger{color:#087b90;font-weight:700;text-decoration:underline dotted;cursor:pointer}
     .rfa-table-wrap{height:100%;min-height:0;overflow:auto;overscroll-behavior:contain}.rfa-table-wrap thead th{position:sticky;top:0;z-index:3;background:#1a5276;color:#fff;font-size:12px;white-space:nowrap;box-shadow:0 2px 0 rgba(0,0,0,.12)}.rfa-table-wrap td{font-size:12px;vertical-align:top}
@@ -43,7 +43,7 @@
     #topFailureModal,#failureDetailModal{overflow:hidden;padding:14px 0;box-sizing:border-box}
     #topFailureModal .modal-content,#failureDetailModal .modal-content{margin-top:0;margin-bottom:0;max-height:calc(100vh - 28px);overflow:hidden;display:flex;flex-direction:column}
     #topFailureModal .modal-content{height:calc(100vh - 28px)}
-    #topFailureModal .rfa-modal-head,#failureDetailModal .rfa-modal-head,#topFailureModal .rfa-summary-toolbar,#topFailureModal #rfaRankingHelp{flex:0 0 auto}
+    #topFailureModal .rfa-modal-head,#failureDetailModal .rfa-modal-head,#topFailureModal .rfa-summary-cards,#topFailureModal #rfaRankingHelp{flex:0 0 auto}
     #topFailureModal .rfa-result-grid{flex:1 1 auto;min-height:0;margin-bottom:0}
     #topFailureModal #topChartCard,#topFailureModal #topTableCol{height:100%;min-height:0;margin-bottom:0;overflow:hidden}
     #topFailureModal #topChartCard>.card,#topFailureModal #topTableCol>.card{height:100%;min-height:0;overflow:hidden;display:flex;flex-direction:column}
@@ -95,13 +95,13 @@
         font-size: 0.85rem; /* Giữ font size nhỏ */
     }
     @media(max-width:1200px){.rfa-modal-head{grid-template-columns:minmax(220px,1fr) auto}.rfa-modal-hint{grid-column:1/-1;grid-row:2}.rfa-modal-actions{grid-column:2;grid-row:1}.rfa-event-grid{grid-template-columns:1fr}.rfa-result-grid{grid-template-columns:1fr}}
-    @media(max-width:820px){.rfa-intro{grid-template-columns:auto minmax(0,1fr)}.rfa-intro-steps{grid-column:1/-1;justify-content:flex-start}.rfa-summary-toolbar{grid-template-columns:1fr}.rfa-summary-actions{justify-content:flex-end}}
+    @media(max-width:820px){.rfa-intro{grid-template-columns:auto minmax(0,1fr)}.rfa-intro-steps{grid-column:1/-1;justify-content:flex-start}}
     @media(max-width:900px){.rfa-filter-grid,.rfa-filter-grid.rfa-no-secondary{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"start end" "scope secondary" "days type" "action action"}.rfa-action .btn{max-width:260px;margin-left:auto}}
     @media(max-width:680px){.rfa-header{grid-template-columns:1fr}.rfa-filter-grid,.rfa-filter-grid.rfa-no-secondary{grid-template-columns:1fr;grid-template-areas:"start" "end" "scope" "secondary" "days" "type" "action"}.rfa-header #rfaMessage{grid-column:1;grid-row:2}.rfa-modal-head{grid-template-columns:1fr auto}.rfa-summary-card{flex:1 1 120px}.rfa-filter-head{align-items:flex-start}.rfa-action .btn{max-width:none}}
     
 </style>
 <div class="container">
-    <div class="rfa-header qlbt-sticky-page-header">
+    <div class="rfa-header">
         <h2 class="section-header top-header mb-0">Phân tích Lỗi Lặp lại</h2>
         <div id="rfaMessage" class="message-inline header-alert-wrapper"></div>
     </div>
@@ -165,16 +165,14 @@
             <h3><span id="topModalTitle">Phân tích Lỗi Lặp lại</span></h3>
             <button type="button" class="rfa-help-link rfa-modal-hint" id="rfaModalHint">Xếp hạng được tính thế nào?</button>
             <div class="rfa-modal-actions">
+            <button class="btn btn-outline-primary btn-sm" id="rfaToggleAllBtn" style="display:none;">Xem tất cả</button>
+            <button class="btn btn-success btn-sm" id="rfaExportBtn" style="display:none;">
+                <i class="fas fa-file-export me-1"></i> Xuất file
+            </button>
             <span class="close-button" id="closeTopModalBtn">&times;</span>
             </div>
         </div>
-        <div class="rfa-summary-toolbar">
-            <div class="rfa-summary-cards" id="rfaSummaryCards"></div>
-            <div class="rfa-summary-actions">
-                <button class="btn btn-outline-primary btn-sm" id="rfaToggleAllBtn" style="display:none;">Xem tất cả</button>
-                <button class="btn btn-success btn-sm" id="rfaExportBtn" style="display:none;"><i class="fas fa-file-export me-1"></i> Xuất file</button>
-            </div>
-        </div>
+        <div class="rfa-summary-cards" id="rfaSummaryCards"></div>
         <div class="rfa-help-panel hidden" id="rfaRankingHelp"><strong>Cần ưu tiên:</strong> có lỗi tái diễn trong 7 ngày hoặc có ít nhất 2 lần tái diễn đã xác nhận trong kỳ. <strong>Theo dõi:</strong> có 1 lần tái diễn đã xác nhận trong ngưỡng ngày đã chọn. <strong>Chưa xác nhận:</strong> mã lỗi xuất hiện nhiều lần nhưng chưa đủ căn cứ thời gian để kết luận tái diễn. <strong>Cách nhau ngắn nhất:</strong> khoảng ngắn nhất từ khi hoàn thành lần sửa trước đến khi cùng lỗi xuất hiện lại. <strong>Đang sửa:</strong> số phiếu chưa có thời gian hoàn thành. Phiếu chồng thời gian được thống kê riêng để kiểm tra dữ liệu.</div>
         
         <div class="rfa-result-grid" id="rfaResultGrid">

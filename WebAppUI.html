@@ -133,49 +133,6 @@
         border-bottom: 2px solid #0056b3;
         padding-bottom: 10px;
     }
-    /* Chuẩn dùng chung cho báo cáo có danh sách dài. Chỉ kích hoạt khi
-       màn hình chủ động gắn class để không làm thay đổi modal nghiệp vụ ngắn. */
-    .qlbt-sticky-page-header {
-        position: sticky;
-        top: 0;
-        z-index: 40;
-        background: #fff;
-        padding-top: 6px;
-        padding-bottom: 6px;
-        box-shadow: 0 1px 0 #d9e2ea;
-    }
-    .modal.qlbt-scroll-modal {
-        overflow: hidden;
-        padding: 14px 0;
-        box-sizing: border-box;
-    }
-    .modal.qlbt-scroll-modal > .modal-content {
-        display: flex;
-        flex-direction: column;
-        max-height: calc(100vh - 28px);
-        margin-top: 0;
-        margin-bottom: 0;
-        overflow: hidden;
-    }
-    .qlbt-scroll-modal-header {
-        flex: 0 0 auto;
-        position: relative;
-        z-index: 5;
-        background: #fff;
-    }
-    .qlbt-scroll-modal-body {
-        flex: 1 1 auto;
-        min-height: 0;
-        overflow: auto;
-        overscroll-behavior: contain;
-    }
-    .qlbt-scroll-modal-body .table-responsive thead th,
-    .qlbt-scroll-table thead th {
-        position: sticky;
-        top: 0;
-        z-index: 4;
-        box-shadow: 0 2px 0 rgba(0,0,0,.12);
-    }
     h3 {
         color: #0056b3;
         border-bottom: 2px solid #007bff;

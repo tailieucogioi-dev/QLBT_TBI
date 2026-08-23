@@ -501,8 +501,7 @@ function getGeneralStatisticsData_(startDateString, endDateString) {
         'getGeneralStatisticsData',
         {
             startDateString: startDateString,
-            endDateString: endDateString,
-            calculationVersion: 'GENERAL_STATS_V2_EXPLAINABLE_UI'
+            endDateString: endDateString
         },
         [SHEET_NAMES.NK_SC, SHEET_NAMES.DM_HU_HONG, SHEET_NAMES.DM_PT]
     );
@@ -516,13 +515,10 @@ function getGeneralStatisticsData_(startDateString, endDateString) {
     // PHUONG_TIEN_PREFIX_MAP: { Nhom_PT: prefix } vd: { 'Xe Nâng container': 'FTR', 'Cần cẩu RTG': 'QC.RTG', ... }
     // Dùng DM_PT để tra Nhom_PT của từng maPt, rồi map sang prefix
     const maPtToPrefixMap = {};
-    const equipmentStatusByMaPt = {};
     dmPtData.forEach(pt => {
         const maPt   = String(pt.Ma_PT   || '').trim();
         const nhomPt = String(pt.Nhom_PT || '').trim();
-        if (!maPt) return;
-        equipmentStatusByMaPt[maPt] = String(pt.Trang_thai || '').trim() || 'Không xác định';
-        if (!nhomPt) return;
+        if (!maPt || !nhomPt) return;
         // Tra trực tiếp từ PHUONG_TIEN_PREFIX_MAP (key = Nhom_PT)
         let prefix = (typeof PHUONG_TIEN_PREFIX_MAP === 'object' && PHUONG_TIEN_PREFIX_MAP[nhomPt])
             ? PHUONG_TIEN_PREFIX_MAP[nhomPt]
@@ -614,14 +610,9 @@ function getGeneralStatisticsData_(startDateString, endDateString) {
     return saveReportResultCache_(generalStatsCacheEntry, {
         mostFrequent: mostFrequent, 
         longestRepair: longestRepairDisplay, // SỬ DỤNG CHUỖI ĐÃ ĐỊNH DẠNG
-        totalBreakdowns: nkScData.length,
-        affectedEquipmentCount: sortedBreakdowns.length,
-        damageGroupCount: Object.keys(damageTypeCounts).length,
-        inProgressCount: nkScData.filter(nk => !nk.Ngay_Gio_HT || String(nk.Ngay_Gio_HT).trim() === 'Đang sửa chữa').length,
         breakdownChart: [['Phương tiện', 'Số lần']].concat(sortedBreakdowns.slice(0, 5)),
-        damageChart: [['Nhóm HH', 'Số lần']].concat(Object.entries(damageTypeCounts).sort((a, b) => b[1] - a[1])),
-        damageTypeByPrefix: damageTypeByPrefix,
-        equipmentStatusByMaPt: equipmentStatusByMaPt
+        damageChart: [['Nhóm HH', 'Số lần']].concat(Object.entries(damageTypeCounts)),
+        damageTypeByPrefix: damageTypeByPrefix
     });
 }
 
@@ -634,12 +625,11 @@ function getGeneralStatisticsBundle(startDateString, endDateString, includeRawRe
         {
             startDateString: startDateString,
             endDateString: endDateString,
-            includeRawReportData: includeRaw,
-            calculationVersion: 'GENERAL_STATS_BUNDLE_V2'
+            includeRawReportData: includeRaw
         },
         includeRaw
             ? [SHEET_NAMES.NK_SC, SHEET_NAMES.LS_GH, SHEET_NAMES.DM_HU_HONG, SHEET_NAMES.DM_PT]
-            : [SHEET_NAMES.NK_SC, SHEET_NAMES.DM_HU_HONG, SHEET_NAMES.DM_PT]
+            : [SHEET_NAMES.NK_SC, SHEET_NAMES.DM_HU_HONG]
     );
     if (bundleCacheEntry.hit) return bundleCacheEntry.value;
 

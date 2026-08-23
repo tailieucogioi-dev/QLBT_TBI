@@ -237,7 +237,7 @@
 </style>
 
 <div class="container eh-page">
-    <div class="header-wrapper qlbt-sticky-page-header">
+    <div class="header-wrapper">
         <h2 class="section-header top-header mb-0">Báo cáo Giờ Hoạt động Phương tiện</h2>
         <div id="reportMessageEH" class="message-inline"></div>
     </div>
@@ -309,14 +309,14 @@
 </ul>
 
 <!-- HTML cho Modal Chi tiết Log (Xem/Sửa/Xóa) -->
-<div id="logDetailModal" class="modal hidden qlbt-scroll-modal">
-    <div class="modal-content" style="max-width:1000px;height:80vh;">
-        <div class="qlbt-scroll-modal-header d-grid align-items-center gap-2" style="grid-template-columns:minmax(240px,auto) minmax(0,1fr) auto;">
-            <h3 class="mb-2"><span id="logModalTitle">Chi tiết Log Giờ Hoạt động: </span><span id="logModalMaPt"></span></h3>
-            <div id="logModalMessage" class="message"></div>
-            <span class="close-button" id="closeLogDetailModalBtn" style="position:static;justify-self:end;">&times;</span>
-        </div>
-        <div id="logDetailTableArea" class="table-responsive qlbt-scroll-modal-body qlbt-scroll-table">
+<div id="logDetailModal" class="modal hidden">
+    <div class="modal-content" style="max-width: 1000px; height: 80vh; overflow-y: auto;">
+        <span class="close-button" id="closeLogDetailModalBtn">&times;</span>
+        <h3 class="mb-3"><span id="logModalTitle">Chi tiết Log Giờ Hoạt động: </span><span id="logModalMaPt"></span></h3>
+        
+        <div id="logModalMessage" class="message"></div>
+        
+        <div id="logDetailTableArea" class="table-responsive">
             <!-- Bảng chi tiết log sẽ được điền vào đây -->
         </div>
         
@@ -325,10 +325,11 @@
         </div>
     </div>
 </div>
-<div id="hoursChartModal" class="modal hidden qlbt-scroll-modal">
-    <div class="modal-content" style="max-width:1200px;width:95%;height:90vh;">
-        <div class="qlbt-scroll-modal-header d-flex align-items-center justify-content-between"><h3 class="mb-3">Biểu đồ Tổng Giờ Hoạt động Phương tiện</h3><span class="close-button" style="position:static;">&times;</span></div>
-        <div id="hoursChartArea" class="row g-3 qlbt-scroll-modal-body">
+<div id="hoursChartModal" class="modal hidden">
+    <div class="modal-content" style="max-width: 1200px; width: 95%; height: 90vh; overflow-y: auto;">
+        <span class="close-button">&times;</span>
+        <h3 class="mb-3">Biểu đồ Tổng Giờ Hoạt động Phương tiện</h3>
+        <div id="hoursChartArea" class="row g-3">
             <!-- Biểu đồ sẽ được vẽ ở đây -->
         </div>
     </div>
