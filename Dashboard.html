@@ -16,15 +16,15 @@
 
 /* Mỗi card chiếm kích thước phù hợp */
 .dashboard-cards .col-lg-3 {
-  flex: 0 0 calc((100% - 64px) / 5);
-  max-width: calc((100% - 64px) / 5);
+  flex: 0 0 calc((100% - 48px) / 4);
+  max-width: calc((100% - 48px) / 4);
   padding: 0;
 }
 
-/* Năm card dùng cùng chiều rộng để Dashboard cân đối. */
+/* Bốn card dùng cùng chiều rộng để Dashboard cân đối. */
 .dashboard-cards .col-lg-3:last-child {
-  flex: 0 0 calc((100% - 64px) / 5);
-  max-width: calc((100% - 64px) / 5);
+  flex: 0 0 calc((100% - 48px) / 4);
+  max-width: calc((100% - 48px) / 4);
 }
 
 /* ============================= */
@@ -46,6 +46,11 @@
   transform: scale(1.03); /* Phóng to nhẹ */
   box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2); /* Đổ bóng rõ hơn */
   filter: brightness(1.05); /* Làm sáng nền nhẹ */
+}
+.card-dashboard:focus-visible,
+.dashboard-status-card:focus-visible {
+  outline: 3px solid rgba(13, 110, 253, .35);
+  outline-offset: 2px;
 }
 
 /* ============================= */
@@ -104,10 +109,6 @@
 .card-success {
   background-color: #dcf3e7;
   border-color: #28a745;
-}
-.card-vessel {
-  background-color: #e8e0f5;
-  border-color: #6f42c1;
 }
 .card-warning {     /* THÊM CSS CHO CARD CẢNH BÁO QUÁ HẠN  */
   background-color: #f8d7da; /* đổi từ #fff3cd (vàng nhạt) sang Hồng nhạt */ 
@@ -203,6 +204,163 @@
     opacity: 0.8; /* Làm mờ nhẹ để báo hiệu */
 }
 
+/* Tìm kiếm nhanh: giữ các điều khiển cùng một hàng trên desktop. */
+.dashboard-quick-search-grid {
+    display: grid;
+    grid-template-columns: minmax(145px, .85fr) minmax(180px, 1.15fr) auto;
+    align-items: end;
+    gap: 10px;
+    max-width: 100%;
+}
+.dashboard-quick-search-grid.qs-mode-days {
+    grid-template-columns: minmax(125px, .75fr) minmax(145px, 1fr) minmax(90px, .45fr) auto;
+}
+.dashboard-quick-search-grid > .form-field { min-width: 0; }
+.dashboard-quick-search-grid .form-label { font-size: 13px; margin-bottom: 4px; }
+.dashboard-quick-search-grid .form-control,
+.dashboard-quick-search-grid .form-select { min-height: 38px; }
+.dashboard-quick-search-action { width: 100%; max-width: 120px; height: 38px; white-space: nowrap; }
+.dashboard-quick-search-message { min-height: 20px; margin-top: 6px; font-size: 12px; }
+#dashboardCharts .card-header.bg-primary.text-white {
+    font-size: 18px;
+    text-transform: uppercase;
+    text-align: center;
+    font-weight: 700;
+}
+
+/* Các modal danh sách dài dùng chung một vùng cuộn. */
+.dashboard-list-modal .modal-content,
+.dashboard-quick-modal .modal-content {
+    width: calc(100vw - 32px);
+    max-width: 1500px;
+    height: calc(100vh - 32px);
+    padding: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+.dashboard-quick-detail-modal .modal-content { max-width: 920px; }
+.dashboard-modal-header {
+    display: grid;
+    grid-template-columns: minmax(220px, auto) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 22px 12px;
+    border-bottom: 1px solid #dbe3ec;
+}
+.dashboard-modal-header h3 { margin: 0; color: #0759ad; }
+.dashboard-modal-header .dashboard-modal-message {
+    grid-column: 2;
+    min-width: 0;
+    justify-self: end;
+    text-align: right;
+    color: #64748b;
+    font-size: 12px;
+    font-style: italic;
+    background: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+.dashboard-modal-header .close-button { grid-column: 3; position: static; justify-self: end; }
+.dashboard-modal-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 12px 22px 18px; }
+.dashboard-modal-body table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+.dashboard-modal-back { justify-self: end; }
+
+.dashboard-status-modal .modal-content {
+    width: calc(100vw - 32px);
+    max-width: 1500px;
+    height: calc(100vh - 32px);
+    padding: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+.dashboard-status-header {
+    display: grid;
+    grid-template-columns: minmax(260px, auto) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 22px 12px;
+    border-bottom: 1px solid #dbe3ec;
+}
+.dashboard-status-header h3 { margin: 0; color: #0759ad; }
+.dashboard-status-header .message {
+    grid-column: 2;
+    min-width: 0;
+    justify-self: end;
+    text-align: right;
+    background: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    font-size: 12px;
+    font-style: italic;
+}
+.dashboard-status-header .close-button { grid-column: 3; position: static; justify-self: end; }
+.dashboard-status-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 10px 22px;
+    border-bottom: 1px solid #e2e8f0;
+}
+.dashboard-status-card {
+    min-width: 130px;
+    padding: 7px 14px;
+    border: 1px solid #cbd5e1;
+    border-left: 4px solid #64748b;
+    border-radius: 8px;
+    background: #f8fafc;
+    text-align: center;
+    cursor: pointer;
+}
+.dashboard-status-card.active-state { border-left-color: #198754; }
+.dashboard-status-card.repair-state { border-left-color: #0d6efd; }
+.dashboard-status-card.group-state { border-left-color: #0f766e; }
+.dashboard-status-card.selected { background: #e7f1ff; box-shadow: 0 0 0 2px #75adff; }
+.dashboard-status-card .label { display: block; font-size: 11px; color: #475569; }
+.dashboard-status-card .value { display: block; font-size: 15px; font-weight: 700; }
+.dashboard-status-export { margin-left: auto; }
+.dashboard-status-group-cards { display: contents; }
+.dashboard-status-body { flex: 1 1 auto; min-height: 0; padding: 0 22px 18px; overflow: auto; }
+.dashboard-status-table { margin-top: 10px; }
+.dashboard-status-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #0759ad;
+    color: #fff;
+    border-color: #3979b8;
+    font-size: 13px;
+    font-weight: 700;
+    vertical-align: middle;
+}
+.dashboard-status-table tbody td { color: #263442; font-size: 13px; font-weight: 400; vertical-align: middle; }
+@media (min-width: 701px) and (max-width: 1350px) {
+    .dashboard-quick-search-grid,
+    .dashboard-quick-search-grid.qs-mode-days { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dashboard-quick-search-action { max-width: none; }
+}
+@media (max-width: 700px) {
+    .dashboard-status-header { grid-template-columns: minmax(0, 1fr) auto; }
+    .dashboard-status-header .message { grid-column: 1 / -1; grid-row: 2; }
+    .dashboard-status-export { margin-left: 0; }
+    .dashboard-quick-search-grid,
+    .dashboard-quick-search-grid.qs-mode-days { grid-template-columns: 1fr; }
+    .dashboard-quick-search-action { max-width: none; }
+    .dashboard-modal-header { grid-template-columns: minmax(0, 1fr) auto; }
+    .dashboard-modal-header .dashboard-modal-message { grid-column: 1 / -1; grid-row: 2; justify-self: start; text-align: left; }
+    .dashboard-modal-back { grid-column: 1; grid-row: 2; justify-self: start; }
+}
+
 </style>
 
 <div class="container-fluid">
@@ -221,7 +379,7 @@
     <div class="dashboard-cards row g-3 mb-4" id="summaryCards">
         <!-- THAY THẾ CARD ĐANG DỪNG MÁY BẰNG CARD CẢNH BÁO QUÁ HẠN -->
         <div class="col-lg-3 col-md-6 col-sm-6">
-            <div class="card card-dashboard card-warning shadow-sm p-3 h-100" id="cardPreAlert" data-context-type="PRE_ALERT">
+            <div class="card card-dashboard card-warning shadow-sm p-3 h-100" id="cardPreAlert" data-context-type="PRE_ALERT" tabindex="0" data-tooltip="Số phiếu ĐX/CĐ đạt ngưỡng cảnh báo và phiếu KH đã quá ngày kết thúc.">
                 <p class="card-title-dashboard">Cảnh báo SC quá hạn</p>
                 <p class="card-value-dashboard mb-0" id="valPreAlert"></p>
                 <p class="card-subtitle-dashboard">ĐX / CĐ / KH</p>
@@ -229,7 +387,7 @@
         </div>
         <!-- ĐANG SỬA CHỮA -->
         <div class="col-lg-3 col-md-6 col-sm-6">
-            <div class="card card-dashboard card-primary shadow-sm p-3 h-100" id="cardRepairing" data-context-type="REPAIRING">
+            <div class="card card-dashboard card-primary shadow-sm p-3 h-100" id="cardRepairing" data-context-type="REPAIRING" tabindex="0" data-tooltip="Số PT đang sửa chữa tại thời điểm cập nhật. Nhấn để xem danh sách.">
                 <p class="card-title-dashboard">Đang sửa chữa</p>
                 <p class="card-value-dashboard mb-0" id="valRepairing"></p>
                 <p class="text-center mb-0" style="font-size:16px;font-weight:600;color:#444;margin-top:2px;" id="valRepairingPct"></p>
@@ -237,24 +395,17 @@
         </div>
         <!-- SẴN SÀNG -->
         <div class="col-lg-3 col-md-6 col-sm-6">
-            <div class="card card-dashboard card-success shadow-sm p-3 h-100" data-context-type="ACTIVE_RESERVE" oncontextmenu="event.preventDefault();">
-                <p class="card-title-dashboard">Sẵn sàng (Hoạt động + DP)</p>
+            <div class="card card-dashboard card-success shadow-sm p-3 h-100" id="cardActive" data-context-type="ACTIVE" tabindex="0" data-tooltip="Số PT đang hoạt động tại thời điểm cập nhật. Nhấn để xem theo nhóm PT." oncontextmenu="event.preventDefault();">
+                <p class="card-title-dashboard">PT Hoạt động</p>
                 <p class="card-value-dashboard mb-0" id="valActiveReserve"></p>
                 <p class="text-center mb-0" style="font-size:16px;font-weight:600;color:#444;margin-top:2px;" id="valActiveReservePct"></p>
             </div>
         </div>
         <!-- HƯ HỎNG NHIỀU NHẤT -->
         <div class="col-lg-3 col-md-6 col-sm-6">
-            <div class="card card-dashboard card-info shadow-sm p-3 h-100" id="cardMostFrequent" data-context-type="MOST_FREQUENT">
-                <p class="card-title-dashboard">Hư hỏng nhiều nhất (30 ngày)</p>
+            <div class="card card-dashboard card-info shadow-sm p-3 h-100" id="cardMostFrequent" data-context-type="MOST_FREQUENT" tabindex="0" data-tooltip="PT có nhiều NK-SC loại ĐX/CĐ nhất trong 30 ngày. Mỗi NK-SC tính 1 phiếu.">
+                <p class="card-title-dashboard">PT có nhiều phiếu HH nhất (30 ngày)</p>
                 <p class="card-value-dashboard card-value-small" id="valMostFrequent"></p>
-            </div>
-        </div>
-        <!-- TÀU ĐANG KHAI THÁC - GIỮ Ở BÌA PHẢI -->
-        <div class="col-lg-3 col-md-6 col-sm-6">
-            <div class="card card-dashboard card-vessel shadow-sm p-3 h-100" id="cardActiveVessels" data-context-type="ACTIVE_VESSELS">
-                <p class="card-title-dashboard">Tàu đang khai thác</p>
-                <p class="card-value-dashboard" id="valActiveVessels"></p>
             </div>
         </div>
     </div>
@@ -267,7 +418,8 @@
                 <div class="card-body">
                     <!-- ẩn div cũ để JS không lỗi -->
                     <div id="equipmentStatusChart" style="display:none;"></div>
-                    <div class="mb-3">
+                    <div class="dashboard-quick-search-grid" id="qsGrid">
+                    <div class="form-field">
                         <label class="form-label fw-bold mb-1">Loại tìm kiếm:</label>
                         <select id="qsType" class="form-select">
                             <option value="MA_NK">Theo Mã Nhật ký SC</option>
@@ -275,24 +427,25 @@
                             <option value="NGAY_SC">Theo Ngày sửa chữa</option>
                         </select>
                     </div>
-                    <div id="qsTextRow" class="mb-3">
+                    <div id="qsTextRow" class="form-field">
                         <label class="form-label mb-1" id="qsInputLabel">Mã NK:</label>
                         <input type="text" id="qsInput" class="form-control" placeholder="VD: DX250314-001">
                     </div>
-                    <div id="qsDateRow" class="mb-3" style="display:none;">
+                    <div id="qsDateRow" class="form-field" style="display:none;">
                         <label class="form-label mb-1">Ngày SC:</label>
                         <input type="date" id="qsDateInput" class="form-control">
                     </div>
-                    <div id="qsDaysRow" class="mb-3" style="display:none;">
+                    <div id="qsDaysRow" class="form-field" style="display:none;">
                         <label class="form-label mb-1">Số ngày tìm kiếm (kể từ hôm nay):</label>
-                        <input type="number" id="qsDays" class="form-control" value="30" min="1" max="365" style="width:120px;">
+                        <input type="number" id="qsDays" class="form-control" value="30" min="1" max="365">
                     </div>
-                    <div class="d-flex align-items-center gap-3">
-                        <button id="qsSearchBtn" class="btn btn-primary">
+                    <div class="form-field">
+                        <button id="qsSearchBtn" class="btn btn-primary dashboard-quick-search-action">
                             <i class="fas fa-search me-1"></i> Tìm kiếm
                         </button>
-                        <span id="qsMessage" style="font-size:13px;color:#666;"></span>
                     </div>
+                    </div>
+                    <div id="qsMessage" class="dashboard-quick-search-message text-muted"></div>
                 </div>
             </div>
         </div>
@@ -301,7 +454,7 @@
             <div class="card shadow-sm h-100">
                 <div class="card-header bg-primary text-white">Phân tích hư hỏng (30 ngày gần nhất)</div>
                 <div class="card-body">
-                    <div id="mttrMtbhInfo" class="mb-3"></div>
+                    <div id="mttrMtbhInfo" class="mb-2"></div>
                     <!-- THÊM: Biểu đồ Top 5 có Context Menu -->
                     <div id="topBreakdownChart" style="width: 100%; height: 300px;"></div>
                 </div>
@@ -316,42 +469,102 @@
 </ul>
 
 <!-- MODAL XEM CHI TIẾT DANH SÁCH -->
-<div id="detailListModal" class="modal hidden">
-    <div class="modal-content" style="max-width: 1500px;">
-        <span class="close-button">&times;</span>
-        <h3 class="mb-3"><span id="modalListTitle">Chi tiết Phương tiện</span></h3>
-        <div id="modalListContent" class="table-responsive">
+<div id="detailListModal" class="modal hidden dashboard-list-modal qlbt-scroll-modal">
+    <div class="modal-content">
+        <div class="dashboard-modal-header qlbt-scroll-modal-header">
+            <h3 id="modalListTitle">Chi tiết Phương tiện</h3>
+            <div class="dashboard-modal-message" id="modalListMessage"></div>
+            <span class="close-button">&times;</span>
+        </div>
+        <div id="modalListContent" class="dashboard-modal-body qlbt-scroll-modal-body">
             <!-- Bảng dữ liệu sẽ được điền vào đây -->
+        </div>
+    </div>
+</div>
+
+<!-- MODAL TÌNH TRẠNG PT HIỆN TẠI -->
+<div id="dashboardStatusModal" class="modal hidden dashboard-status-modal qlbt-scroll-modal">
+    <div class="modal-content">
+        <div class="dashboard-status-header qlbt-scroll-modal-header">
+            <h3 id="dashboardStatusTitle">Tình trạng PT hiện tại</h3>
+            <div id="dashboardStatusMessage" class="message"></div>
+            <span class="close-button" id="dashboardStatusCloseBtn">&times;</span>
+        </div>
+        <div class="dashboard-status-toolbar">
+            <button type="button" class="dashboard-status-card active-state" id="dashboardActiveStatusCard" data-tooltip="Xem tất cả PT Hoạt động">
+                <span class="label">PT Hoạt động</span>
+                <span class="value" id="dashboardActiveStatusCount">0</span>
+            </button>
+            <button type="button" class="dashboard-status-card repair-state" id="dashboardRepairStatusCard" data-tooltip="Xem tất cả PT đang sửa chữa">
+                <span class="label">Đang sửa chữa</span>
+                <span class="value" id="dashboardRepairStatusCount">0</span>
+            </button>
+            <div class="dashboard-status-group-cards" id="dashboardStatusGroupCards"></div>
+            <button type="button" class="btn btn-success btn-sm dashboard-status-export" id="dashboardStatusExportBtn">
+                <i class="fas fa-file-excel me-1"></i> Xuất file
+            </button>
+        </div>
+        <div class="dashboard-status-body qlbt-scroll-modal-body" id="dashboardStatusBody"></div>
+    </div>
+</div>
+
+<div id="dashboardStatusExportModal" class="modal hidden">
+    <div class="modal-content" style="max-width:520px;padding:0;overflow:hidden;">
+        <div class="dashboard-modal-header">
+            <h3>Xuất file tình trạng PT</h3>
+            <div id="dashboardStatusExportMessage" class="dashboard-modal-message"></div>
+            <span class="close-button" id="dashboardStatusExportCloseBtn">&times;</span>
+        </div>
+        <div class="p-3">
+        <div class="mb-3">
+            <label for="dashboardStatusFileName" class="form-label">Tên file:</label>
+            <input type="text" id="dashboardStatusFileName" class="form-control">
+        </div>
+        <div class="mb-3">
+            <label for="dashboardStatusExportFormat" class="form-label">Định dạng:</label>
+            <select id="dashboardStatusExportFormat" class="form-select">
+                <option value="xlsx">Excel (.xlsx)</option>
+                <option value="csv">CSV (.csv)</option>
+            </select>
+        </div>
+        <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="dashboardStatusExportCancelBtn">Đóng</button>
+            <button type="button" class="btn btn-success btn-sm" id="dashboardStatusExportConfirmBtn">
+                <i class="fas fa-file-export me-1"></i> Xuất file
+            </button>
+        </div>
         </div>
     </div>
 </div>
 
 
 <!-- MODAL KET QUA TIM KIEM NHANH -->
-<div id="qsModal" class="modal hidden">
-    <div class="modal-content" style="max-width:80vw;width:80vw;max-height:88vh;overflow-y:auto;">
-        <span class="close-button" id="qsModalClose">&times;</span>
-        <div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
-            <h3 class="mb-0 fs-5" id="qsModalTitle">Kết quả tìm kiếm</h3>
-            <span id="qsModalHint" class="text-muted" style="font-size:12px;"></span>
+<div id="qsModal" class="modal hidden dashboard-quick-modal qlbt-scroll-modal">
+    <div class="modal-content">
+        <div class="dashboard-modal-header qlbt-scroll-modal-header">
+            <h3 id="qsModalTitle">Kết quả tìm kiếm</h3>
+            <div class="dashboard-modal-message">
+            <span id="qsModalHint"></span>
             <span id="qsLoadingInline" class="d-none text-info" style="font-size:13px;">
                 <i class="fas fa-spinner fa-spin me-1"></i><span id="qsLoadingText"></span>
             </span>
+            </div>
+            <span class="close-button" id="qsModalClose">&times;</span>
         </div>
-        <div id="qsModalBody"></div>
+        <div id="qsModalBody" class="dashboard-modal-body qlbt-scroll-modal-body"></div>
     </div>
 </div>
 <!-- MODAL CHI TIET PHIEU SC (tu ket qua tim kiem) -->
-<div id="qsDetailModal" class="modal hidden">
-    <div class="modal-content" style="max-width:800px;max-height:88vh;overflow-y:auto;">
-        <span class="close-button" id="qsDetailClose">&times;</span>
-        <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-            <h3 class="mb-0 fs-5" id="qsDetailTitle">Chi tiết Phiếu SC</h3>
-            <button class="btn btn-outline-secondary btn-sm" id="qsDetailBackBtn">
+<div id="qsDetailModal" class="modal hidden dashboard-quick-modal dashboard-quick-detail-modal qlbt-scroll-modal">
+    <div class="modal-content">
+        <div class="dashboard-modal-header qlbt-scroll-modal-header">
+            <h3 id="qsDetailTitle">Chi tiết Phiếu SC</h3>
+            <button class="btn btn-outline-secondary btn-sm dashboard-modal-back" id="qsDetailBackBtn">
                 <i class="fas fa-arrow-left me-1"></i> Quay lại kết quả
             </button>
+            <span class="close-button" id="qsDetailClose">&times;</span>
         </div>
-        <div id="qsDetailBody"></div>
+        <div id="qsDetailBody" class="dashboard-modal-body qlbt-scroll-modal-body"></div>
     </div>
 </div>
 
@@ -375,25 +588,48 @@
         const valPreAlert = document.getElementById('valPreAlert'); // THÊM MỚI
         const valRepairing = document.getElementById('valRepairing');
         const valActiveReserve = document.getElementById('valActiveReserve');
-        const valActiveVessels = document.getElementById('valActiveVessels');
         const valMostFrequent = document.getElementById('valMostFrequent');
         
         // Card DOM
         const cardPreAlert = document.getElementById('cardPreAlert');
         const cardRepairing = document.getElementById('cardRepairing');
-        const cardActiveVessels = document.getElementById('cardActiveVessels');
+        const cardActive = document.getElementById('cardActive');
         const cardMostFrequent = document.getElementById('cardMostFrequent');
+        let lastTopBreakdownData = null;
+        let lastDashboardIsOperator = false;
         // Modal DOM
         const detailListModal = document.getElementById('detailListModal');
         const modalListTitle = document.getElementById('modalListTitle');
         const modalListContent = document.getElementById('modalListContent');
         detailListModal.querySelector('.close-button').onclick = () => detailListModal.classList.add('hidden');
+
+        const dashboardStatusModal = document.getElementById('dashboardStatusModal');
+        const dashboardStatusCloseBtn = document.getElementById('dashboardStatusCloseBtn');
+        const dashboardStatusTitle = document.getElementById('dashboardStatusTitle');
+        const dashboardStatusMessage = document.getElementById('dashboardStatusMessage');
+        const dashboardStatusBody = document.getElementById('dashboardStatusBody');
+        const dashboardActiveStatusCard = document.getElementById('dashboardActiveStatusCard');
+        const dashboardRepairStatusCard = document.getElementById('dashboardRepairStatusCard');
+        const dashboardStatusGroupCards = document.getElementById('dashboardStatusGroupCards');
+        const dashboardActiveStatusCount = document.getElementById('dashboardActiveStatusCount');
+        const dashboardRepairStatusCount = document.getElementById('dashboardRepairStatusCount');
+        const dashboardStatusExportBtn = document.getElementById('dashboardStatusExportBtn');
+        const dashboardStatusExportModal = document.getElementById('dashboardStatusExportModal');
+        const dashboardStatusExportCloseBtn = document.getElementById('dashboardStatusExportCloseBtn');
+        const dashboardStatusExportCancelBtn = document.getElementById('dashboardStatusExportCancelBtn');
+        const dashboardStatusExportConfirmBtn = document.getElementById('dashboardStatusExportConfirmBtn');
+        const dashboardStatusFileName = document.getElementById('dashboardStatusFileName');
+        const dashboardStatusExportFormat = document.getElementById('dashboardStatusExportFormat');
+        const dashboardStatusExportMessage = document.getElementById('dashboardStatusExportMessage');
         
         // Context Menu DOM
         const dashboardContextMenu = document.getElementById('dashboardContextMenu');
         
         
-        let dashboardDataCache = null; 
+        let dashboardDataCache = null;
+        let currentDashboardStatusType = 'active';
+        let currentDashboardStatusGroup = '';
+        let dashboardStatusMessageTimer = null;
 
         const escapeDashboardHtml = value => String(value === null || value === undefined ? '' : value)
             .replace(/&/g, '&amp;')
@@ -401,6 +637,142 @@
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;')
             .replace(/'/g, '&#39;');
+
+        const closeDashboardStatusModal = () => {
+            dashboardStatusModal.classList.add('hidden');
+            if (dashboardStatusMessageTimer) clearTimeout(dashboardStatusMessageTimer);
+            dashboardStatusMessageTimer = null;
+            showMessage(dashboardStatusMessage.id, '', '');
+        };
+        const showDashboardStatusNotice = (text, type = 'info', durationMs = 4000) => {
+            if (dashboardStatusMessageTimer) clearTimeout(dashboardStatusMessageTimer);
+            showMessage(dashboardStatusMessage.id, text || '', type);
+            if (text && durationMs > 0) {
+                dashboardStatusMessageTimer = setTimeout(() => {
+                    showMessage(dashboardStatusMessage.id, '', '');
+                    dashboardStatusMessageTimer = null;
+                }, durationMs);
+            }
+        };
+        const closeDashboardStatusExportModal = () => {
+            dashboardStatusExportModal.classList.add('hidden');
+            window.setLoadingState(dashboardStatusExportConfirmBtn.id, dashboardStatusExportMessage.id, false);
+            showMessage(dashboardStatusExportMessage.id, '', '');
+        };
+
+        const renderDashboardStatusList = (type, groupName = '') => {
+            if (!dashboardDataCache) return;
+            currentDashboardStatusType = type === 'repairing' ? 'repairing' : 'active';
+            currentDashboardStatusGroup = currentDashboardStatusType === 'active' ? String(groupName || '') : '';
+            const activeSelected = currentDashboardStatusType === 'active';
+            dashboardActiveStatusCard.classList.toggle('selected', activeSelected && !currentDashboardStatusGroup);
+            dashboardRepairStatusCard.classList.toggle('selected', !activeSelected);
+            dashboardActiveStatusCard.setAttribute('aria-pressed', String(activeSelected && !currentDashboardStatusGroup));
+            dashboardRepairStatusCard.setAttribute('aria-pressed', String(!activeSelected));
+
+            const activeRows = dashboardDataCache.activeDetails || [];
+            const repairRows = dashboardDataCache.repairingDetails || [];
+            dashboardActiveStatusCount.textContent = activeRows.length;
+            dashboardRepairStatusCount.textContent = repairRows.length;
+            dashboardStatusGroupCards.innerHTML = '';
+            if (activeSelected) {
+                const groupCounts = activeRows.reduce((result, row) => {
+                    const group = String(row.nhomPt || 'Chưa xác định').trim() || 'Chưa xác định';
+                    result[group] = (result[group] || 0) + 1;
+                    return result;
+                }, {});
+                Object.keys(groupCounts).sort((a, b) => a.localeCompare(b, 'vi')).forEach(group => {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'dashboard-status-card group-state' + (currentDashboardStatusGroup === group ? ' selected' : '');
+                    button.setAttribute('data-tooltip', `Xem nhóm ${group}`);
+                    button.setAttribute('aria-pressed', String(currentDashboardStatusGroup === group));
+                    button.innerHTML = `<span class="label">${escapeDashboardHtml(group)}</span><span class="value">${groupCounts[group]}</span>`;
+                    button.onclick = () => renderDashboardStatusList('active', group);
+                    dashboardStatusGroupCards.appendChild(button);
+                });
+            }
+            dashboardStatusTitle.textContent = activeSelected
+                ? `Danh sách PT đang hoạt động${currentDashboardStatusGroup ? ' - ' + currentDashboardStatusGroup : ''}`
+                : 'Danh sách PT đang sửa chữa';
+            showDashboardStatusNotice('Sắp theo Nhóm PT, sau đó Mã PT.');
+
+            const rows = activeSelected
+                ? activeRows.filter(row => !currentDashboardStatusGroup || String(row.nhomPt || '').trim() === currentDashboardStatusGroup)
+                : repairRows;
+            if (!rows.length) {
+                dashboardStatusBody.innerHTML = '<p class="text-muted fst-italic mt-3">Không có phương tiện thuộc trạng thái này.</p>';
+                dashboardStatusExportBtn.disabled = true;
+                return;
+            }
+            dashboardStatusExportBtn.disabled = false;
+            let html = '<div class="table-responsive dashboard-status-table"><table class="table table-striped table-bordered table-hover align-middle"><thead><tr>';
+            if (activeSelected) {
+                html += '<th>STT</th><th>Mã PT</th><th>Tên PT</th><th>Nhóm PT</th><th>Trạng thái</th></tr></thead><tbody>';
+                rows.forEach((row, index) => {
+                    html += `<tr><td>${index + 1}</td><td><strong>${escapeDashboardHtml(row.maPt)}</strong></td><td>${escapeDashboardHtml(row.tenPt)}</td><td>${escapeDashboardHtml(row.nhomPt)}</td><td><span class="badge bg-success">Hoạt động</span></td></tr>`;
+                });
+            } else {
+                html += '<th>STT</th><th>Mã PT</th><th>Tên PT</th><th>Nhóm PT</th><th>Mã NK</th><th>Loại SC</th><th>Mã HH</th><th>Mô tả HH</th><th>TG BĐ SC</th><th>Thời gian SC</th></tr></thead><tbody>';
+                rows.forEach((row, index) => {
+                    html += `<tr><td>${index + 1}</td><td><strong>${escapeDashboardHtml(row.maPt)}</strong></td><td>${escapeDashboardHtml(row.tenPt)}</td><td>${escapeDashboardHtml(row.nhomPt)}</td><td>${escapeDashboardHtml(row.maNk)}</td><td>${escapeDashboardHtml(repairTypeLabel(row.loaiSC))}</td><td>${escapeDashboardHtml(row.maHh || '—')}</td><td>${escapeDashboardHtml(row.moTaHh)}</td><td>${row.tgBdSc ? formatDisplayDateTime(row.tgBdSc) : ''}</td><td><span class="badge bg-warning text-dark">${escapeDashboardHtml(row.elapsedHoursFormatted)}</span></td></tr>`;
+                });
+            }
+            dashboardStatusBody.innerHTML = html + '</tbody></table></div>';
+        };
+
+        const openDashboardStatusModal = type => {
+            if (!dashboardDataCache) {
+                showMessage(dashboardMessageDiv.id, 'Chưa có dữ liệu Dashboard. Vui lòng làm mới.', 'error');
+                return;
+            }
+            renderDashboardStatusList(type);
+            dashboardStatusModal.classList.remove('hidden');
+        };
+
+        const openDashboardStatusExportModal = () => {
+            const datePart = new Date().toISOString().slice(0, 10);
+            const groupPart = currentDashboardStatusGroup
+                ? '_' + currentDashboardStatusGroup.replace(/[^a-zA-Z0-9À-ỹ]+/g, '_')
+                : '';
+            dashboardStatusFileName.value = `Tinh_trang_PT_${currentDashboardStatusType}${groupPart}_${datePart}`;
+            dashboardStatusExportFormat.value = 'xlsx';
+            showMessage(dashboardStatusExportMessage.id, '', '');
+            dashboardStatusExportModal.classList.remove('hidden');
+        };
+
+        const exportDashboardStatus = async () => {
+            const fileName = String(dashboardStatusFileName.value || '').trim() || `Tinh_trang_PT_${currentDashboardStatusType}`;
+            const format = dashboardStatusExportFormat.value || 'xlsx';
+            window.setLoadingState(dashboardStatusExportConfirmBtn.id, dashboardStatusExportMessage.id, true, 'Đang xuất file...');
+            try {
+                const result = await window.exportReportFileFromServer(
+                    'exportEquipmentStatusReport',
+                    [currentDashboardStatusType, currentDashboardStatusGroup],
+                    fileName,
+                    format
+                );
+                closeDashboardStatusExportModal();
+                showDashboardStatusNotice(window.getExportSuccessMessage(fileName, result), 'success', 5000);
+            } catch (error) {
+                window.setLoadingState(dashboardStatusExportConfirmBtn.id, dashboardStatusExportMessage.id, false);
+                window.showExportError(dashboardStatusExportMessage.id, error, 'exportEquipmentStatusReport');
+            }
+        };
+
+        dashboardStatusCloseBtn.onclick = closeDashboardStatusModal;
+        dashboardActiveStatusCard.onclick = () => renderDashboardStatusList('active', '');
+        dashboardRepairStatusCard.onclick = () => renderDashboardStatusList('repairing');
+        dashboardStatusExportBtn.onclick = openDashboardStatusExportModal;
+        dashboardStatusExportCloseBtn.onclick = closeDashboardStatusExportModal;
+        dashboardStatusExportCancelBtn.onclick = closeDashboardStatusExportModal;
+        dashboardStatusExportConfirmBtn.onclick = exportDashboardStatus;
+        dashboardStatusModal.addEventListener('click', event => {
+            if (event.target === dashboardStatusModal) closeDashboardStatusModal();
+        });
+        dashboardStatusExportModal.addEventListener('click', event => {
+            if (event.target === dashboardStatusExportModal) closeDashboardStatusExportModal();
+        });
 
         const formatLocalDate = (date) => {
             const year = date.getFullYear();
@@ -420,7 +792,7 @@
             return formatLocalDate(new Date());
         };
         
-        const loadDashboardData = async () => {
+        const loadDashboardData = async (forceRefresh = false) => {
             // THAY ĐỔI 5: THÊM CLASS LOADING VÀO KHU VỰC CARD VÀ BIỂU ĐỒ
             summaryCardsDiv.classList.add('loading-overlay');
             dashboardChartsDiv.classList.add('loading-overlay');
@@ -429,8 +801,26 @@
             
             const startDate = get30DaysAgoDate();
             const endDate = getTodayDate();
+            let coreLoaded = false;
             try {
-                const data = await window.googleScriptRunPromise('getDashboardData', startDate, endDate); // SỬ DỤNG AWAIT
+                // Giai đoạn 1: hiển thị ngay tình trạng PT và cảnh báo.
+                const coreData = await window.googleScriptRunPromise('getDashboardData', startDate, endDate, forceRefresh, 'CORE');
+                dashboardDataCache = coreData;
+                renderDashboard(coreData);
+                coreLoaded = true;
+                summaryCardsDiv.classList.remove('loading-overlay');
+
+                // Cache FULL đã có: dữ liệu ở lượt đầu đã hoàn chỉnh, không gọi máy chủ lần hai.
+                if (coreData.supplementalPending !== true) {
+                    window.setLoadingState(null, dashboardMessageDiv.id, false);
+                    showMessage(dashboardMessageDiv.id, '', '');
+                    return;
+                }
+
+                window.setLoadingState(null, dashboardMessageDiv.id, true, '<i class="fas fa-spinner fa-spin me-2"></i> Đang tải thống kê và biểu đồ...');
+
+                // Giai đoạn 2: bổ sung thống kê 30 ngày và tàu đang khai thác.
+                const data = await window.googleScriptRunPromise('getDashboardData', startDate, endDate, false, 'FULL');
                 
                 window.setLoadingState(null, dashboardMessageDiv.id, false);
                 //dashboardMessageDiv.innerHTML = ''; 
@@ -442,7 +832,13 @@
             } catch (error) {
                 window.setLoadingState(null, dashboardMessageDiv.id, false);
                 console.error('Lỗi khi tải dữ liệu Dashboard:', error.message);
-                showMessage(dashboardMessageDiv.id, 'Lỗi khi tải Dashboard: ' + error.message + '. Vui lòng thử tải lại trang.', 'error');
+                showMessage(
+                    dashboardMessageDiv.id,
+                    coreLoaded
+                        ? 'Đã tải tình trạng PT; chưa tải được thống kê/biểu đồ: ' + error.message
+                        : 'Lỗi khi tải Dashboard: ' + error.message + '. Vui lòng thử lại.',
+                    'error'
+                );
             } finally {
                 // THAY ĐỔI 5: XÓA CLASS LOADING KHI HOÀN TẤT (DÙ THÀNH CÔNG HAY THẤT BẠI)
                 summaryCardsDiv.classList.remove('loading-overlay');
@@ -450,48 +846,38 @@
             }
         };
          
-        // ====================================================================
-        // LOGIC CẬP NHẬT TIÊU ĐỀ CARD (YÊU CẦU 1)
-        // ====================================================================
-        const updateCardHeaderStyles = () => {
-           const style = document.createElement('style');
-           style.textContent = `
-           
-           .card-header.bg-primary.text-white {
-              font-size: 18px !important;
-              text-transform: uppercase !important;
-              text-align: center !important;
-              font-weight: bold !important;
-            }
-           `;
-           document.head.appendChild(style);
-          };
-
         const renderDashboard = (data) => {
             // ... (Logic render giữ nguyên) ...
             const summary = data.statusSummary;
             const stats = data.statsSummary;
-            const alerts = data.preConversionAlerts.alerts; // LẤY DỮ LIỆU CẢNH BÁO
             const alertCounts = data.preConversionAlerts.counts; // LẤY SỐ ĐẾM
             const isOperator = data.userRole === 'Điều khiển';
             
             // --- 1. RENDER CARDS ---
             // THAY ĐỔI 3: RENDER CARD CẢNH BÁO
             valPreAlert.textContent = `${alertCounts.countDX} / ${alertCounts.countCD} / ${alertCounts.countKH}`;
-            cardPreAlert.setAttribute('title', `ĐX/CĐ: Ngưỡng cảnh báo ${data.preConversionAlerts.warningThreshold} giờ. KH: Đã quá Ngày KH KT.`);
+            cardPreAlert.setAttribute('data-tooltip', `Tại thời điểm cập nhật. ĐX/CĐ: số phiếu đạt ngưỡng cảnh báo ${data.preConversionAlerts.warningThreshold} giờ. KH: số phiếu đã quá ngày kết thúc kế hoạch.`);
             
             valRepairing.textContent = summary.repairing;
-            valActiveReserve.textContent = summary.active + summary.reserve;
-            valActiveVessels.textContent = (data.activeVessels || []).length;
+            valActiveReserve.textContent = summary.active;
+            cardMostFrequent.classList.toggle('loading-overlay', data.supplementalPending === true);
             // Hiển thị tỷ lệ % cho 2 card
             const total = summary.total || 1;
             const pctRepairing = Math.round(summary.repairing / total * 100);
-            const pctActive = Math.round((summary.active + summary.reserve) / total * 100);
+            const pctActive = Math.round(summary.active / total * 100);
             const elRpct = document.getElementById('valRepairingPct');
             const elApct = document.getElementById('valActiveReservePct');
             if (elRpct) elRpct.textContent = '(' + pctRepairing + '%)';
             if (elApct) elApct.textContent = '(' + pctActive + '%)';
-            valMostFrequent.textContent = stats.mostFrequentBreakdownEquipment;
+            valMostFrequent.textContent = data.supplementalPending ? 'Đang tải…' : stats.mostFrequentBreakdownEquipment;
+
+            if (data.supplementalPending) {
+                mttrMtbhInfoDiv.innerHTML = '<span class="text-muted"><i class="fas fa-spinner fa-spin me-1"></i>Đang tải thống kê 30 ngày...</span>';
+                topBreakdownChartDiv.innerHTML = '';
+                return;
+            }
+            lastTopBreakdownData = stats.breakdownChartData;
+            lastDashboardIsOperator = isOperator;
             
             if (!isOperator) {
                 // TỐI ƯU: Kiểm tra nếu thư viện đã nạp thì vẽ ngay, tránh nạp lặp
@@ -506,7 +892,8 @@
                   });
                 }
                 mttrMtbhInfoDiv.innerHTML = `
-                    <p class="mb-1"><strong>- Thời gian sửa chữa lâu nhất:</strong> ${stats.longestRepair}</p>
+                    <span class="me-3"><strong>Tổng phiếu HH:</strong> ${Number(stats.totalBreakdownTickets || 0)}</span>
+                    <span><strong>SC lâu nhất:</strong> ${escapeDashboardHtml(stats.longestRepair)}</span>
                 `;
             } else {
                 // ... (Logic Điều khiển - Giữ nguyên) ...
@@ -524,15 +911,13 @@
             const dataArray = [
                 ['Trạng thái', 'Số lượng'],
                 ['Hoạt động', summary.active],
-                ['Dự phòng', summary.reserve],
-                ['Đang sửa chữa', summary.repairing],
-                ['Hư hỏng', summary.damaged]
+                ['Đang sửa chữa', summary.repairing]
             ];
             const data = google.visualization.arrayToDataTable(dataArray);
             const options = {
                 title: 'Tỷ lệ Trạng thái Phương tiện',
                 pieHole: 0.4,
-                colors: ['#28a745', '#17a2b8', '#007bff', '#dc3545'], 
+                colors: ['#28a745', '#007bff'],
                 legend: { position: 'right', alignment: 'center' }
             };
             const chart = new google.visualization.PieChart(equipmentStatusChartDiv);
@@ -557,7 +942,7 @@
 
             const data = google.visualization.arrayToDataTable(dataArray);
             const options = {
-                title: 'Top 5 Phương tiện hư hỏng nhiều nhất',
+                title: 'Top 5 PT có nhiều phiếu HH nhất',
                 titleTextStyle: {
                   color: '#0056b3', // Màu xanh đậm cho tiêu đề chính
                   fontSize: 18,     // Tăng kích thước
@@ -575,7 +960,7 @@
                   }
                 },
                 vAxis: {
-                  title: 'Số lần hư hỏng',
+                  title: 'Số phiếu HH',
                   minValue: 0,
                   titleTextStyle: {
                     color: '#0056b3', // Màu xám đậm cho tiêu đề trục
@@ -587,6 +972,7 @@
                   }
                 },
                 legend: { position: 'none' },
+                chartArea: { left: 58, top: 55, width: '82%', height: '68%' },
                 annotations: {
                   alwaysOutside: true,
                   textStyle: {
@@ -613,6 +999,22 @@
             });
         };
 
+        // Vẽ lại theo kích thước thực của khung, có debounce để tránh
+        // vẽ liên tục khi người dùng thay đổi kích thước cửa sổ.
+        if (window.__qlbtDashboardResizeHandler) {
+            window.removeEventListener('resize', window.__qlbtDashboardResizeHandler);
+        }
+        window.__qlbtDashboardResizeHandler = function() {
+            clearTimeout(window.__qlbtDashboardResizeTimer);
+            window.__qlbtDashboardResizeTimer = setTimeout(function() {
+                if (!topBreakdownChartDiv.isConnected || lastDashboardIsOperator || !lastTopBreakdownData) return;
+                if (window.google && google.visualization) {
+                    drawTopBreakdownChart(lastTopBreakdownData, false);
+                }
+            }, 180);
+        };
+        window.addEventListener('resize', window.__qlbtDashboardResizeHandler);
+
         // ====================================================================
         // LOGIC XỬ LÝ CONTEXT MENU (CONTEXT MENU HANDLERS)
         // ====================================================================
@@ -628,36 +1030,15 @@
             let tableHtml = '';
             let list = [];
 
-            if (type === 'ACTIVE_VESSELS') {
-                title = 'Danh sách tàu đang khai thác';
-                list = data.activeVessels || [];
-                if (list.length > 0) {
-                    tableHtml = `
-                        <table class="table table-striped table-bordered table-hover align-middle">
-                            <thead><tr><th>Tên tàu</th><th>Cầu cảng</th><th>Thời gian cập cầu</th><th>Thời gian rời cầu (dự kiến)</th><th>Sản lượng xếp dỡ</th></tr></thead><tbody>`;
-                    list.forEach(item => {
-                        const quantity = item.slXd === '' ? '' : `${escapeDashboardHtml(item.slXd)}${item.donViSl ? ' ' + escapeDashboardHtml(item.donViSl) : ''}`;
-                        tableHtml += `<tr>
-                            <td><strong>${escapeDashboardHtml(item.tenTau)}</strong></td>
-                            <td>${escapeDashboardHtml(item.cauCang)}</td>
-                            <td>${item.tgCc ? formatDisplayDateTime(item.tgCc) : ''}</td>
-                            <td>${item.tgRcDuKien ? formatDisplayDateTime(item.tgRcDuKien) : ''}</td>
-                            <td>${quantity}</td>
-                        </tr>`;
-                    });
-                    tableHtml += '</tbody></table>';
-                } else {
-                    tableHtml = '<div class="alert alert-info">Hiện không có tàu trong khoảng thời gian cập/rời cầu.</div>';
-                }
-            } else if (type === 'REPAIRING') {
+            if (type === 'REPAIRING') {
                 title = 'Danh sách Phương tiện Đang Sửa chữa';
                 list = data.repairingDetails || [];
                 
                 tableHtml = `
                     <table class="table table-striped table-bordered table-hover align-middle">
-                        <thead><tr><th>Mã NK</th><th>Mã PT</th><th>Tên PT</th><th>Loại SC</th><th>Mô tả HH</th><th>TG BĐ SC</th><th>Thời gian đã trôi qua</th></tr></thead><tbody>`;
+                        <thead><tr><th>Mã NK</th><th>Mã PT</th><th>Tên PT</th><th>Loại SC</th><th>Mã HH</th><th>Mô tả HH</th><th>TG BĐ SC</th><th>Thời gian đã trôi qua</th></tr></thead><tbody>`;
                 list.forEach(item => {
-                    tableHtml += `<tr><td>${item.maNk}</td><td>${item.maPt}</td><td>${item.tenPt}</td><td>${repairTypeLabel(item.loaiSC)}</td><td>${item.moTaHh}</td><td>${formatDisplayDateTime(item.tgBdSc)}</td><td><span class="badge bg-warning text-dark">${item.elapsedHoursFormatted}</span></td></tr>`;
+                    tableHtml += `<tr><td>${escapeDashboardHtml(item.maNk)}</td><td>${escapeDashboardHtml(item.maPt)}</td><td>${escapeDashboardHtml(item.tenPt)}</td><td>${escapeDashboardHtml(repairTypeLabel(item.loaiSC))}</td><td>${escapeDashboardHtml(item.maHh || '—')}</td><td>${escapeDashboardHtml(item.moTaHh)}</td><td>${formatDisplayDateTime(item.tgBdSc)}</td><td><span class="badge bg-warning text-dark">${escapeDashboardHtml(item.elapsedHoursFormatted)}</span></td></tr>`;
                 });
                 tableHtml += '</tbody></table>';
 
@@ -680,13 +1061,13 @@
                     else if (item.alertColor === 'purple') ptColorClass = 'pt-purple';
 
                     tableHtml += `<tr>
-                        <td>${item.maNk}</td>
-                        <td><span class="${ptColorClass}">${item.maPt}</span></td>
-                        <td>${tenPt}</td>
-                        <td>${repairTypeLabel(item.loaiSc)}</td>
-                        <td>${item.moTaHh}</td>
+                        <td>${escapeDashboardHtml(item.maNk)}</td>
+                        <td><span class="${ptColorClass}">${escapeDashboardHtml(item.maPt)}</span></td>
+                        <td>${escapeDashboardHtml(tenPt)}</td>
+                        <td>${escapeDashboardHtml(repairTypeLabel(item.loaiSc))}</td>
+                        <td>${escapeDashboardHtml(item.moTaHh)}</td>
                         <td>${formatDisplayDateTime(item.ngayGioBD)}</td>
-                        <td><span class="badge bg-warning text-dark">${item.elapsedHours}</span></td>
+                        <td><span class="badge bg-warning text-dark">${escapeDashboardHtml(item.elapsedHours)}</span></td>
                     </tr>`;
                 });
                 tableHtml += '</tbody></table>';
@@ -740,13 +1121,13 @@
                            <thead><tr><th>Mã NK</th><th>Mã PT</th><th>Loại SC</th><th>Bắt đầu</th><th>Hoàn thành</th><th>Thời gian đã sửa</th><th>Mô tả HH</th></tr></thead><tbody>`;
                     list.forEach(item => {
                         tableHtml += `<tr>
-                            <td>${item.maNk}</td>
-                            <td>${item.maPt}</td>
-                            <td>${repairTypeLabel(item.loaiSC)}</td>
+                            <td>${escapeDashboardHtml(item.maNk)}</td>
+                            <td>${escapeDashboardHtml(item.maPt)}</td>
+                            <td>${escapeDashboardHtml(repairTypeLabel(item.loaiSC))}</td>
                             <td>${formatDisplayDateTime(item.ngayGioBD)}</td>
                             <td>${item.ngayGioHT && item.ngayGioHT !== 'Đang sửa chữa' ? formatDisplayDateTime(item.ngayGioHT) : '<span class="badge bg-warning text-dark">Đang sửa chữa</span>'}</td>
-                            <td>${item.thoiGianDaSua}</td>
-                            <td>${item.moTaHh}</td>
+                            <td>${escapeDashboardHtml(item.thoiGianDaSua)}</td>
+                            <td>${escapeDashboardHtml(item.moTaHh)}</td>
                         </tr>`;
                     });
                     tableHtml += '</tbody></table>';
@@ -774,25 +1155,35 @@
         // Card Đang Sửa chữa
         if (cardRepairing) {
           cardRepairing.onclick = function() {
-            openDetailListModal('REPAIRING');
+            openDashboardStatusModal('repairing');
           };
         }
-        if (cardActiveVessels) {
-          cardActiveVessels.onclick = function() {
-            openDetailListModal('ACTIVE_VESSELS');
+        if (cardActive) {
+          cardActive.onclick = function() {
+            openDashboardStatusModal('active');
           };
         }
-        // Card Hư hỏng nhiều nhất
+        // Card PT có nhiều phiếu HH nhất
         if (cardMostFrequent) {
           cardMostFrequent.onclick = function() {
             const maPt = dashboardDataCache.statsSummary.mostFrequentBreakdownMaPt;
              if (maPt) {
                 openDetailListModal('MOST_FREQUENT', maPt);
               } else {
-                  showMessage(dashboardMessageDiv.id, 'Không có dữ liệu hư hỏng nhiều nhất để hiển thị chi tiết.', 'info');
+                  showMessage(dashboardMessageDiv.id, 'Không có dữ liệu phiếu HH để hiển thị chi tiết.', 'info');
                 }
          };
         }
+        [cardPreAlert, cardRepairing, cardActive, cardMostFrequent]
+          .filter(Boolean)
+          .forEach(function(card) {
+              card.addEventListener('keydown', function(event) {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      card.click();
+                  }
+              });
+          });
         // Cập nhật timestamp sau mỗi lần load thành công
         const updateTimestamp = () => {
             const el = document.getElementById('dashboardTimestamp');
@@ -810,9 +1201,9 @@
             refreshBtn.onclick = async () => {
                 dashboardDataCache = null; // Xóa cache cục bộ
                 refreshBtn.disabled = true;
-                refreshBtn.innerHTML = '<i class="fas fa-sync-alt fa-spin me-1"></i> Đang tải...';
+                refreshBtn.innerHTML = '<i class="fas fa-sync-alt fa-spin me-1"></i> Làm mới';
                 try {
-                    await loadDashboardData();
+                    await loadDashboardData(true);
                     updateTimestamp();
                 } finally {
                     refreshBtn.disabled = false;
@@ -828,6 +1219,7 @@
         var qsInput     = document.getElementById('qsInput');
         var qsDateInput = document.getElementById('qsDateInput');
         var qsDays      = document.getElementById('qsDays');
+        var qsGrid      = document.getElementById('qsGrid');
         var qsTextRow   = document.getElementById('qsTextRow');
         var qsDateRow   = document.getElementById('qsDateRow');
         var qsDaysRow   = document.getElementById('qsDaysRow');
@@ -842,8 +1234,8 @@
         var qsDetailBody  = document.getElementById('qsDetailBody');
 
         var QS_CFG = {
-            'MA_NK':   { label: 'Ma NK:', placeholder: 'VD: DX250314-001', showDate: false, showDays: false },
-            'MA_PT':   { label: 'Ma PT:', placeholder: 'VD: DX01',         showDate: false, showDays: true  },
+            'MA_NK':   { label: 'Mã NK:', placeholder: 'VD: DX250314-001', showDate: false, showDays: false },
+            'MA_PT':   { label: 'Mã PT:', placeholder: 'VD: DX01',         showDate: false, showDays: true  },
             'NGAY_SC': { label: '',       placeholder: '',                  showDate: true,  showDays: false }
         };
 
@@ -852,6 +1244,7 @@
             qsTextRow.style.display = cfg.showDate ? 'none' : '';
             qsDateRow.style.display = cfg.showDate ? '' : 'none';
             qsDaysRow.style.display = cfg.showDays ? '' : 'none';
+            if (qsGrid) qsGrid.classList.toggle('qs-mode-days', cfg.showDays);
             if (!cfg.showDate) {
                 qsInputLbl.textContent = cfg.label;
                 qsInput.placeholder    = cfg.placeholder;
@@ -859,7 +1252,10 @@
             }
             qsMessage.textContent = '';
         };
-        if (qsType) qsType.onchange = updateQsUI;
+        if (qsType) {
+            qsType.onchange = updateQsUI;
+            updateQsUI();
+        }
 
         // Dong modal
         if (document.getElementById('qsModalClose')) {
@@ -878,7 +1274,7 @@
 
         // Format ngay
         var qsFmtDate = function(v) {
-            if (!v) return 'Chua cap nhat';
+            if (!v) return 'Chưa cập nhật';
             var d = new Date(v);
             if (isNaN(d.getTime())) return String(v);
             return String(d.getDate()).padStart(2,'0') + '/' +
@@ -891,28 +1287,28 @@
             if (!data || !data.main) return;
             var m = data.main;
             var html = '<div class="row mb-2">';
-            html += '<div class="col-md-6"><p class="mb-1"><strong>Loại SC:</strong> ' + repairTypeLabel(m.Loai_SC) + '</p></div>';
-            html += '<div class="col-md-6"><p class="mb-1"><strong>Trang thai:</strong> ' + (m.Trang_Thai||'') + '</p></div>';
+            html += '<div class="col-md-6"><p class="mb-1"><strong>Loại SC:</strong> ' + escapeDashboardHtml(repairTypeLabel(m.Loai_SC)) + '</p></div>';
+            html += '<div class="col-md-6"><p class="mb-1"><strong>Trạng thái:</strong> ' + escapeDashboardHtml(m.Trang_Thai||'') + '</p></div>';
             html += '</div><div class="row mb-2">';
-            html += '<div class="col-md-6"><p class="mb-1"><strong>Ngay BD:</strong> ' + qsFmtDate(m.Ngay_Gio_BD) + '</p></div>';
-            html += '<div class="col-md-6"><p class="mb-1"><strong>Ngay KT:</strong> ' + (m.Ngay_Gio_HT ? qsFmtDate(m.Ngay_Gio_HT) : 'Chua hoan thanh') + '</p></div>';
+            html += '<div class="col-md-6"><p class="mb-1"><strong>Ngày BĐ:</strong> ' + escapeDashboardHtml(qsFmtDate(m.Ngay_Gio_BD)) + '</p></div>';
+            html += '<div class="col-md-6"><p class="mb-1"><strong>Ngày KT:</strong> ' + escapeDashboardHtml(m.Ngay_Gio_HT ? qsFmtDate(m.Ngay_Gio_HT) : 'Chưa hoàn thành') + '</p></div>';
             html += '</div><div class="row mb-2">';
-            html += '<div class="col-md-6"><p class="mb-1"><strong>Mo ta HH:</strong> ' + (m.Mo_Ta_HH||'') + '</p></div>';
-            html += '<div class="col-md-6"><p class="mb-1"><strong>Ket qua SC:</strong> ' + (m.Ket_Qua_SC||'Chua hoan thanh') + '</p></div>';
+            html += '<div class="col-md-6"><p class="mb-1"><strong>Mô tả HH:</strong> ' + escapeDashboardHtml(m.Mo_Ta_HH||'') + '</p></div>';
+            html += '<div class="col-md-6"><p class="mb-1"><strong>Kết quả SC:</strong> ' + escapeDashboardHtml(m.Ket_Qua_SC||'Chưa hoàn thành') + '</p></div>';
             html += '</div>';
             if (data.extensions && data.extensions.length > 0) {
-                html += '<h6 class="mt-3 text-primary">Lich su Gia han (' + data.extensions.length + ' lan)</h6>';
+                html += '<h6 class="mt-3 text-primary">Lịch sử gia hạn (' + data.extensions.length + ' lần)</h6>';
                 html += '<ul class="list-group list-group-flush mb-2">';
                 data.extensions.forEach(function(e) {
-                    html += '<li class="list-group-item py-1">Ngay KT moi: ' + qsFmtDate(e.ngayKT_Moi) + ' - Ly do: ' + (e.lyDo||'') + '</li>';
+                    html += '<li class="list-group-item py-1">Ngày KT mới: ' + escapeDashboardHtml(qsFmtDate(e.ngayKT_Moi)) + ' - Lý do: ' + escapeDashboardHtml(e.lyDo||'') + '</li>';
                 });
                 html += '</ul>';
             }
             if (data.workLog && data.workLog.length > 0) {
-                html += '<h6 class="mt-3 text-primary">Lich su Cong viec (' + data.workLog.length + ' muc)</h6>';
+                html += '<h6 class="mt-3 text-primary">Lịch sử công việc (' + data.workLog.length + ' mục)</h6>';
                 html += '<ul class="list-group list-group-flush">';
                 data.workLog.forEach(function(w) {
-                    html += '<li class="list-group-item py-1">' + qsFmtDate(w.ngay) + ' (' + (w.nguoi||'') + '): ' + (w.moTa||'') + '</li>';
+                    html += '<li class="list-group-item py-1">' + escapeDashboardHtml(qsFmtDate(w.ngay)) + ' (' + escapeDashboardHtml(w.nguoi||'') + '): ' + escapeDashboardHtml(w.moTa||'') + '</li>';
                 });
                 html += '</ul>';
             }
@@ -928,6 +1324,8 @@
         var qsCtxMaNk = null;
         var buildQsCtxMenu = function() {
             if (qsCtxMenu) return;
+            var staleMenu = document.getElementById('qsCtxMenu');
+            if (staleMenu) staleMenu.remove();
             qsCtxMenu = document.createElement('ul');
             qsCtxMenu.id = 'qsCtxMenu';
             qsCtxMenu.className = 'context-menu-dashboard hidden';
@@ -953,7 +1351,13 @@
                         if (loadingEl) { loadingEl.classList.remove('d-none'); }
                     });
             };
-            document.addEventListener('click', function() { qsCtxMenu.classList.add('hidden'); });
+            if (window.__qlbtDashboardDocumentClickHandler) {
+                document.removeEventListener('click', window.__qlbtDashboardDocumentClickHandler);
+            }
+            window.__qlbtDashboardDocumentClickHandler = function() {
+                if (qsCtxMenu) qsCtxMenu.classList.add('hidden');
+            };
+            document.addEventListener('click', window.__qlbtDashboardDocumentClickHandler);
         };
 
         var qsRenderResults = function(rows) {
@@ -971,17 +1375,17 @@
                 var ngayKT = r.ngayKT   || '';
                 var ketQua = r.ketQuaSC || '';
                 var rowAttr = r.isPlanned
-                    ? ' class="qs-planned-row" style="cursor:pointer;" title="Nhấp để xem chi tiết" data-mank="' + r.maNk + '"'
+                    ? ' class="qs-planned-row" style="cursor:pointer;" data-tooltip="Nhấp để xem chi tiết" data-mank="' + escapeDashboardHtml(r.maNk) + '"'
                     : '';
                 html += '<tr' + rowAttr + '>';
-                html += '<td><strong>' + r.maNk + '</strong></td>';
-                html += '<td>' + r.maPt + '</td>';
-                html += '<td>' + repairTypeLabel(r.loaiSC) + '</td>';
-                html += '<td>' + r.trangThai + '</td>';
-                html += '<td style="white-space:nowrap">' + r.ngayBD + '</td>';
-                html += '<td style="white-space:nowrap">' + ngayKT + '</td>';
-                html += '<td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + r.moTa + '">' + r.moTa + '</td>';
-                html += '<td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + ketQua + '">' + ketQua + '</td>';
+                html += '<td><strong>' + escapeDashboardHtml(r.maNk) + '</strong></td>';
+                html += '<td>' + escapeDashboardHtml(r.maPt) + '</td>';
+                html += '<td>' + escapeDashboardHtml(repairTypeLabel(r.loaiSC)) + '</td>';
+                html += '<td>' + escapeDashboardHtml(r.trangThai) + '</td>';
+                html += '<td style="white-space:nowrap">' + escapeDashboardHtml(r.ngayBD) + '</td>';
+                html += '<td style="white-space:nowrap">' + escapeDashboardHtml(ngayKT) + '</td>';
+                html += '<td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" data-tooltip="' + escapeDashboardHtml(r.moTa) + '">' + escapeDashboardHtml(r.moTa) + '</td>';
+                html += '<td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" data-tooltip="' + escapeDashboardHtml(ketQua) + '">' + escapeDashboardHtml(ketQua) + '</td>';
                 html += '</tr>';
             });
             html += '</tbody></table></div>';
@@ -1022,8 +1426,9 @@
         // KET THUC QUICK SEARCH LOGIC
         // ====================================================================
 
-        updateCardHeaderStyles();
-        await loadDashboardData();
+        // Lần mở trang dùng cache nếu có; chỉ nút Làm mới mới buộc
+        // xóa cache và đọc lại các sheet nguồn.
+        await loadDashboardData(false);
         updateTimestamp();
     }
     registerViewInit('Dashboard', initDashboardPage);

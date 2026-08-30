@@ -1,205 +1,284 @@
-<div class="container mt-4">
-    <div class="header-wrapper">
-        <h2 class="section-header top-header mb-0">Thiết lập Lưu trữ & Bảo trì Hệ thống</h2>
-        <div id="archiveMessage" class="message-inline header-alert-wrapper"></div>
+<style>
+    #archivingSettingsRoot { margin-top:.75rem; padding:0 12px 16px; }
+    #archivingSettingsRoot .archive-header { display:grid; grid-template-columns:minmax(260px,auto) minmax(0,1fr); align-items:center; gap:12px; margin-bottom:14px; }
+    #archivingSettingsRoot .archive-header #archiveMessage { justify-self:end; min-width:0; margin:0; padding:0; border:0; background:transparent; box-shadow:none; font-size:12px; font-style:italic; text-align:right; }
+    #archivingSettingsRoot .archive-header #archiveMessage.success { color:#198754; }
+    #archivingSettingsRoot .archive-header #archiveMessage.error { color:#b02a37; }
+    #archivingSettingsRoot .archive-header #archiveMessage.info { color:#0c5460; }
+    #archivingSettingsRoot .archive-main-card { border:1px solid #d7d9ee; border-left:0; border-radius:14px; overflow:hidden; background:linear-gradient(145deg,#f8f7ff 0%,#f3f8fc 52%,#fff8ef 100%); box-shadow:0 10px 28px rgba(34,47,85,.11) !important; }
+    #archivingSettingsRoot .archive-main-card > .card-body { padding:18px; }
+    #archivingSettingsRoot .archive-status-grid { display:grid; grid-template-columns:repeat(3,minmax(150px,1fr)); gap:10px; margin-bottom:14px; }
+    #archivingSettingsRoot .archive-status-item { position:relative; min-height:92px; border:1px solid transparent; border-radius:12px; padding:12px 14px 12px 52px; box-shadow:0 4px 12px rgba(35,51,89,.08); overflow:hidden; }
+    #archivingSettingsRoot .archive-status-item::after { content:""; position:absolute; width:72px; height:72px; border-radius:50%; right:-28px; bottom:-38px; background:rgba(255,255,255,.38); }
+    #archivingSettingsRoot .archive-status-icon { position:absolute; top:13px; left:13px; width:30px; height:30px; border-radius:9px; display:grid; place-items:center; color:#fff; font-size:14px; box-shadow:0 4px 9px rgba(26,38,73,.18); }
+    #archivingSettingsRoot .archive-status-item.trigger { background:linear-gradient(135deg,#e8fbf4,#d9f4ec); border-color:#addfce; }
+    #archivingSettingsRoot .archive-status-item.trigger .archive-status-icon { background:#138a72; }
+    #archivingSettingsRoot .archive-status-item.last-run { background:linear-gradient(135deg,#eeeaff,#e1e7ff); border-color:#c7c2f2; }
+    #archivingSettingsRoot .archive-status-item.last-run .archive-status-icon { background:#6254b8; }
+    #archivingSettingsRoot .archive-status-item.sources { background:linear-gradient(135deg,#fff4df,#ffe8c5); border-color:#f0cd92; }
+    #archivingSettingsRoot .archive-status-item.sources .archive-status-icon { background:#d27a13; }
+    #archivingSettingsRoot .archive-status-label { color:#60758a; font-size:11px; }
+    #archivingSettingsRoot .archive-status-value { color:#153e63; font-size:14px; font-weight:700; }
+    #archivingSettingsRoot .archive-status-detail { color:#60758a; font-size:11px; line-height:1.35; margin-top:3px; }
+    #archivingSettingsRoot .archive-operation-row { display:grid; grid-template-columns:minmax(180px,260px) auto minmax(0,1fr); align-items:end; gap:10px; padding:13px 14px; border:1px solid #c7d8ec; border-radius:11px; background:linear-gradient(90deg,#eaf4ff,#f3f8ff); }
+    #archivingSettingsRoot .archive-operation-row .btn { min-height:34px; font-size:13px; }
+    #archivingSettingsRoot .archive-preview { margin-top:14px; padding:12px; border:1px solid #b8d8d0; border-radius:11px; background:#f1fbf8; }
+    #archivingSettingsRoot .archive-preview-table { border-radius:8px; overflow:hidden; }
+    #archivingSettingsRoot .archive-preview-table thead th { background:#176b67 !important; color:#fff; border-color:#176b67; }
+    #archivingSettingsRoot .archive-preview-table th, #archivingSettingsRoot .archive-preview-table td { font-size:13px; padding:6px 9px; }
+    #archivingSettingsRoot details.archive-advanced { margin-top:14px; border:1px solid #d6c8ea; border-radius:11px; background:linear-gradient(145deg,#fbf8ff,#f7f3fc); overflow:hidden; }
+    #archivingSettingsRoot details.archive-advanced > summary { cursor:pointer; padding:11px 13px; color:#58417c; font-size:13px; font-weight:700; background:#eee7f8; }
+    #archivingSettingsRoot .archive-advanced-body { padding:0 12px 12px; }
+    #archivingSettingsRoot .archive-advanced-section { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:12px; padding:12px; margin-top:10px; border:1px solid #e1d9ec; border-radius:9px; background:rgba(255,255,255,.72); }
+    #archivingSettingsRoot .archive-help { color:#566b7f; font-size:12px; line-height:1.45; margin-top:3px; }
+    #archivingSettingsRoot .archive-help strong { color:#234b6d; }
+    #archivingSettingsRoot .archive-help-note { margin-top:7px; padding:7px 9px; border-left:3px solid #d18a20; background:#fff7e8; border-radius:0 5px 5px 0; color:#765018; font-size:12px; line-height:1.4; }
+    #archiveConfirmOverlay { position:fixed; inset:0; z-index:10050; display:flex; align-items:flex-start; justify-content:center; padding-top:8vh; background:rgba(20,31,43,.48); }
+    #archiveConfirmOverlay.hidden { display:none; }
+    #archiveConfirmOverlay .archive-confirm-box { width:min(520px,calc(100vw - 28px)); border-radius:10px; background:#fff; box-shadow:0 14px 38px rgba(0,0,0,.24); overflow:hidden; }
+    #archiveConfirmOverlay .archive-confirm-header { display:grid; grid-template-columns:minmax(180px,auto) minmax(0,1fr) auto; align-items:center; gap:10px; padding:12px 14px; border-bottom:1px solid #e1e7ef; }
+    #archiveConfirmOverlay .archive-confirm-message { font-size:12px; font-style:italic; text-align:right; }
+    #archiveConfirmOverlay .archive-confirm-body { padding:14px; font-size:13px; }
+    #archiveConfirmOverlay .archive-confirm-footer { display:flex; justify-content:flex-end; gap:8px; padding:10px 14px; border-top:1px solid #e1e7ef; }
+    #archiveConfirmOverlay .archive-confirm-footer .btn { min-height:34px; font-size:13px; }
+    @media (max-width:767px) {
+        #archivingSettingsRoot .archive-header { grid-template-columns:1fr; }
+        #archivingSettingsRoot .archive-header #archiveMessage { justify-self:start; text-align:left; }
+        #archivingSettingsRoot .archive-status-grid, #archivingSettingsRoot .archive-operation-row, #archivingSettingsRoot .archive-advanced-section { grid-template-columns:1fr; }
+    }
+</style>
+
+<div class="container" id="archivingSettingsRoot">
+    <div class="archive-header">
+        <h2 class="section-header top-header mb-0">Lưu trữ dữ liệu theo năm</h2>
+        <div id="archiveMessage" class="message-inline"></div>
     </div>
 
-    <div class="card mb-4 shadow-sm">
-        <div class="card-header bg-primary text-white">
-            <h5 class="mb-0"><i class="fas fa-archive me-2"></i> Tự động lưu trữ (Scheduled Archiving)</h5>
-        </div>
+    <div class="card shadow-sm archive-main-card">
         <div class="card-body">
-            <p>Hệ thống tự động chuyển dữ liệu từ năm trước sang các sheet lưu trữ tương ứng để tối ưu hiệu năng file chính.</p>
-            <div class="alert alert-info py-2">
-                <strong>Chu kỳ hoạt động:</strong> 01:00 AM Chủ Nhật hàng tuần.
+            <div class="archive-status-grid">
+                <div class="archive-status-item trigger"><span class="archive-status-icon"><i class="fas fa-clock"></i></span><div class="archive-status-label">Lưu trữ tự động</div><div class="archive-status-value" id="archiveTriggerStatus">Đang kiểm tra...</div></div>
+                <div class="archive-status-item last-run"><span class="archive-status-icon"><i class="fas fa-history"></i></span><div class="archive-status-label">Lần chạy gần nhất</div><div class="archive-status-value" id="archiveLastRun">Chưa có</div></div>
+                <div class="archive-status-item sources">
+                    <span class="archive-status-icon"><i class="fas fa-layer-group"></i></span>
+                    <div class="archive-status-label">Dữ liệu được lưu</div>
+                    <div class="archive-status-value">5 sheet lịch sử</div>
+                    <div class="archive-status-detail">NK_SC (sửa chữa) • LS_GIO_HD (giờ hoạt động) • LS_CV_SC (công việc sửa chữa) • LS_GH (gia hạn) • LS_AUDIT_LOG (hoạt động người dùng)</div>
+                </div>
             </div>
-            <button class="btn btn-outline-primary" id="setupTriggerBtn">
-                <i class="fas fa-clock me-2"></i> Thiết lập / Cập nhật Trigger
-            </button>
+
+            <div class="archive-operation-row">
+                <div>
+                    <label class="form-label small fw-bold mb-1" for="archiveYearSelect">Năm đã kết thúc</label>
+                    <select class="form-select form-select-sm" id="archiveYearSelect"></select>
+                </div>
+                <button class="btn btn-outline-primary" id="previewArchiveBtn"><i class="fas fa-search me-1"></i> Xem dữ liệu sẽ lưu</button>
+                <div class="small text-muted">Chỉ chuyển dữ liệu năm cũ. Dữ liệu năm hiện tại luôn giữ nguyên.</div>
+            </div>
+
+            <div id="archivePreviewArea" class="archive-preview hidden">
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                    <strong id="archivePreviewTitle">Dữ liệu chờ lưu trữ</strong>
+                    <button class="btn btn-primary btn-sm" id="openArchiveConfirmBtn" disabled><i class="fas fa-archive me-1"></i> Lưu trữ năm này</button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped archive-preview-table mb-0">
+                        <thead class="table-primary"><tr><th>Sheet</th><th class="text-end">Số dòng</th></tr></thead>
+                        <tbody id="archivePreviewBody"></tbody>
+                        <tfoot><tr class="fw-bold"><td>Tổng cộng</td><td class="text-end" id="archivePreviewTotal">0</td></tr></tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <details class="archive-advanced">
+                <summary><i class="fas fa-cog me-1"></i> Thiết lập nâng cao</summary>
+                <div class="archive-advanced-body">
+                    <div class="archive-advanced-section">
+                        <div>
+                            <div class="fw-bold small">Lịch tự động</div>
+                            <div class="archive-help">Mỗi Chủ Nhật, hệ thống tự kiểm tra trong khoảng <strong>01:00–02:00</strong> và chuyển các dòng đủ điều kiện của những năm đã kết thúc sang sheet có tên <strong>TênSheet_Năm</strong>, ví dụ <strong>NK_SC_2025</strong>. Dữ liệu năm hiện tại không bị chuyển.</div>
+                            <div class="archive-help-note">Lưu ý: Đây là tách dữ liệu lịch sử theo năm, không phải sao lưu toàn bộ file QLBT_TBI.</div>
+                        </div>
+                        <button class="btn btn-outline-primary btn-sm" id="setupTriggerBtn">Thiết lập lại lịch</button>
+                    </div>
+                    <div class="archive-advanced-section">
+                        <div>
+                            <label class="form-label small fw-bold mb-1" for="deepArchiveIdInput">ID Spreadsheet kho lưu trữ sâu</label>
+                            <input type="text" class="form-control form-control-sm" id="deepArchiveIdInput" placeholder="Để trống nếu chưa sử dụng">
+                            <div class="archive-help">Là ID của <strong>một Google Spreadsheet khác</strong> dùng để chứa dữ liệu rất cũ. ID là đoạn nằm giữa <strong>/d/</strong> và <strong>/edit</strong> trong đường dẫn Google Sheet. Tài khoản chạy ứng dụng phải có quyền chỉnh sửa file này.</div>
+                            <div class="archive-help-note">Chỉ dữ liệu cách năm hiện tại trên 3 năm mới được chuyển sang kho sâu. Nếu để trống, các sheet lưu trữ theo năm vẫn nằm trong file QLBT_TBI chính.</div>
+                            <div id="deepConnStatus" class="small text-muted mt-1">Đang kiểm tra...</div>
+                        </div>
+                        <button class="btn btn-outline-info btn-sm" id="saveDeepConfigBtn">Lưu kết nối</button>
+                    </div>
+                </div>
+            </details>
         </div>
     </div>
+</div>
 
-    <!-- Hạng mục B: Deep Archive -->
-    <div class="card mb-4 shadow-sm border-info">
-        <div class="card-header bg-info text-white">
-            <h5 class="mb-0"><i class="fas fa-server me-2"></i> Tier 2: Giải pháp "Deep Archive" (Kho lưu trữ ngoại vi)</h5>
+<div id="archiveConfirmOverlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="archiveConfirmTitle">
+    <div class="archive-confirm-box">
+        <div class="archive-confirm-header">
+            <strong id="archiveConfirmTitle">Xác nhận lưu trữ</strong>
+            <span id="archiveConfirmMessage" class="archive-confirm-message"></span>
+            <button type="button" class="btn-close" id="closeArchiveConfirmBtn" aria-label="Đóng"></button>
         </div>
-        <div class="card-body">
-            <p class="small text-muted">Dữ liệu cũ hơn 3 năm sẽ được tự động chuyển sang một file Spreadsheet độc lập để giữ file chính luôn nhẹ và chạy nhanh nhất.</p>
-            
-            <div class="row align-items-end g-2">
-                <div class="col-md-8">
-                    <label class="form-label small fw-bold">ID Spreadsheet Kho lưu trữ (Deep Archive ID):</label>
-                    <input type="text" class="form-control form-control-sm" id="deepArchiveIdInput" placeholder="Nhập ID Spreadsheet (chuỗi ký tự dài trên URL)">
-                </div>
-                <div class="col-md-4">
-                    <button class="btn btn-info btn-sm text-white w-100" id="saveDeepConfigBtn">
-                        <i class="fas fa-save me-1"></i> Lưu & Kết nối
-                    </button>
-                </div>
-            </div>
-            <div id="deepStatusLabel" class="mt-2 small text-muted">
-                <span id="deepConnStatus"><i class="fas fa-circle-notch fa-spin me-1"></i> Đang kiểm tra kết nối...</span>
-            </div>
-        </div>
-    </div>
-
-    <div class="card mb-4 shadow-sm border-warning">
-        <div class="card-header bg-warning text-dark">
-            <h5 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i> Thao tác Thủ công (Admin Only)</h5>
-        </div>
-        <div class="card-body">
-            <div class="row align-items-center">
-                <div class="col-md-3">
-                    <select class="form-select form-select-sm" id="archiveYearSelect">
-                        <!-- Sẽ được điền bằng JS -->
-                    </select>
-                </div>
-                <div class="col-md-2">
-                    <select class="form-select form-select-sm" id="archiveMonthSelect">
-                        <option value="">Cả năm</option>
-                        <option value="1">Tháng 1</option>
-                        <option value="2">Tháng 2</option>
-                        <option value="3">Tháng 3</option>
-                        <option value="4">Tháng 4</option>
-                        <option value="5">Tháng 5</option>
-                        <option value="6">Tháng 6</option>
-                        <option value="7">Tháng 7</option>
-                        <option value="8">Tháng 8</option>
-                        <option value="9">Tháng 9</option>
-                        <option value="10">Tháng 10</option>
-                        <option value="11">Tháng 11</option>
-                        <option value="12">Tháng 12</option>
-                    </select>
-                </div>
-                <div class="col-md-2 text-end">
-                    <button class="btn btn-warning btn-sm" id="runArchiveNowBtn">
-                        <i class="fas fa-play me-2"></i> Chạy Lưu trữ Ngay
-                    </button>
-                </div>
-            </div>
-            <hr>
-            <div class="row align-items-center mt-3">
-                <div class="col-md-8">
-                    <h6>Xóa Cache Tĩnh</h6>
-                    <p class="text-muted small mb-0">Xóa cache dịch vụ cho các danh mục (PT, NV, Hư hỏng) để cập nhật dữ liệu mới nhất.</p>
-                </div>
-                <div class="col-md-4 text-end">
-                    <button class="btn btn-secondary" id="clearStaticCacheBtn">
-                        <i class="fas fa-sync me-2"></i> Xóa Cache
-                    </button>
-                </div>
-            </div>
+        <div class="archive-confirm-body" id="archiveConfirmBody"></div>
+        <div class="archive-confirm-footer">
+            <button type="button" class="btn btn-outline-secondary" id="cancelArchiveBtn">Hủy</button>
+            <button type="button" class="btn btn-primary" id="confirmArchiveBtn">Xác nhận lưu trữ</button>
         </div>
     </div>
 </div>
 
 <script>
     function initArchivingSettingsPage() {
-        const archiveMessage = document.getElementById('archiveMessage');
-        const setupTriggerBtn = document.getElementById('setupTriggerBtn');
-        const clearStaticCacheBtn = document.getElementById('clearStaticCacheBtn');
-        const archiveYearSelect = document.getElementById('archiveYearSelect');
-        const archiveMonthSelect = document.getElementById('archiveMonthSelect');
-        
-        const deepArchiveIdInput = document.getElementById('deepArchiveIdInput');
-        const saveDeepConfigBtn = document.getElementById('saveDeepConfigBtn');
-        const deepConnStatus = document.getElementById('deepConnStatus');
-        const runArchiveNowBtn = document.getElementById('runArchiveNowBtn'); // Khai báo bị thiếu trước đây
+        const el = id => document.getElementById(id);
+        const archiveMessage = el('archiveMessage');
+        const archiveYearSelect = el('archiveYearSelect');
+        const previewArchiveBtn = el('previewArchiveBtn');
+        const archivePreviewArea = el('archivePreviewArea');
+        const archivePreviewBody = el('archivePreviewBody');
+        const archivePreviewTotal = el('archivePreviewTotal');
+        const archivePreviewTitle = el('archivePreviewTitle');
+        const openArchiveConfirmBtn = el('openArchiveConfirmBtn');
+        const archiveConfirmOverlay = el('archiveConfirmOverlay');
+        const archiveConfirmBody = el('archiveConfirmBody');
+        const archiveConfirmMessage = el('archiveConfirmMessage');
+        const confirmArchiveBtn = el('confirmArchiveBtn');
+        const setupTriggerBtn = el('setupTriggerBtn');
+        const deepArchiveIdInput = el('deepArchiveIdInput');
+        const saveDeepConfigBtn = el('saveDeepConfigBtn');
+        const deepConnStatus = el('deepConnStatus');
+        let currentPreview = null;
 
-        // Điền danh sách năm vào select (Năm hiện tại và 5 năm trước)
         const currentYear = new Date().getFullYear();
-        for (let i = 0; i < 6; i++) {
-            const year = currentYear - i;
+        for (let year = currentYear - 1; year >= currentYear - 6; year--) {
             const option = document.createElement('option');
-            option.value = year;
-            option.text = 'Năm ' + year;
+            option.value = String(year);
+            option.textContent = 'Năm ' + year;
             archiveYearSelect.appendChild(option);
         }
-        // Mặc định chọn năm trước đó
-        archiveYearSelect.value = currentYear - 1;
 
-        // Lấy cấu hình Deep Archive hiện tại
+        const formatDateTime = value => {
+            if (!value) return 'Chưa có';
+            const d = new Date(value);
+            return isNaN(d.getTime()) ? 'Chưa có' : d.toLocaleString('vi-VN', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
+        };
+
+        const loadStatus = async () => {
+            try {
+                const status = await window.googleScriptRunPromise('getArchivingStatus');
+                el('archiveTriggerStatus').textContent = status.triggerEnabled ? 'Đang bật' : 'Chưa thiết lập';
+                el('archiveTriggerStatus').classList.toggle('text-success', status.triggerEnabled);
+                el('archiveTriggerStatus').classList.toggle('text-warning', !status.triggerEnabled);
+                el('archiveLastRun').textContent = formatDateTime(status.lastRunAt);
+            } catch (e) {
+                showMessage(archiveMessage.id, 'Không tải được trạng thái lưu trữ: ' + e.message, 'error');
+            }
+        };
+
         const loadDeepConfig = async () => {
             try {
                 const config = await window.googleScriptRunPromise('getDeepArchiveConfig');
-                deepArchiveIdInput.value = config.id;
-                if (config.id) {
-                    deepConnStatus.innerHTML = `<span class="text-success"><i class="fas fa-check-circle me-1"></i> Đã cấu hình (Dữ liệu > ${config.threshold} năm sẽ được đẩy ra ngoài)</span>`;
-                } else {
-                    deepConnStatus.innerHTML = `<span class="text-warning"><i class="fas fa-exclamation-circle me-1"></i> Chưa cấu hình (Dữ liệu vẫn đang lưu tại file chính)</span>`;
-                }
+                deepArchiveIdInput.value = config.id || '';
+                deepConnStatus.innerHTML = config.id ? '<span class="text-success">Đã kết nối kho lưu trữ sâu.</span>' : '<span class="text-muted">Chưa sử dụng; dữ liệu vẫn nằm trong file chính.</span>';
             } catch (e) {
-                deepConnStatus.innerHTML = `<span class="text-danger">Lỗi tải cấu hình: ${e.message}</span>`;
+                deepConnStatus.innerHTML = '<span class="text-danger">Không kiểm tra được kết nối.</span>';
             }
         };
-        loadDeepConfig();
 
-        saveDeepConfigBtn.onclick = async () => {
-            const id = deepArchiveIdInput.value;
-            window.setLoadingState(saveDeepConfigBtn.id, archiveMessage.id, true, 'Đang kiểm tra kết nối...');
+        const closeConfirm = () => {
+            archiveConfirmOverlay.classList.add('hidden');
+            archiveConfirmMessage.textContent = '';
+            archiveConfirmMessage.className = 'archive-confirm-message';
+            window.setLoadingState(confirmArchiveBtn.id, archiveConfirmMessage.id, false);
+        };
+
+        previewArchiveBtn.onclick = async () => {
+            currentPreview = null;
+            archivePreviewArea.classList.add('hidden');
+            openArchiveConfirmBtn.disabled = true;
+            window.setLoadingState(previewArchiveBtn.id, archiveMessage.id, true, 'Đang kiểm tra dữ liệu...');
             try {
-                const res = await window.googleScriptRunPromise('saveDeepArchiveConfig', id);
-                window.setLoadingState(saveDeepConfigBtn.id, archiveMessage.id, false);
-                showMessage(archiveMessage.id, res.message, res.success ? 'success' : 'error');
-                loadDeepConfig();
+                const preview = await window.googleScriptRunPromise('getArchivePreview', archiveYearSelect.value);
+                currentPreview = preview;
+                archivePreviewBody.innerHTML = preview.details.map(item => `<tr><td>${item.sheetName}</td><td class="text-end">${item.count}</td></tr>`).join('');
+                archivePreviewTotal.textContent = preview.totalRows;
+                archivePreviewTitle.textContent = `Dữ liệu năm ${preview.year} chờ lưu trữ`;
+                openArchiveConfirmBtn.disabled = preview.totalRows === 0;
+                archivePreviewArea.classList.remove('hidden');
+                showMessage(archiveMessage.id, preview.totalRows > 0 ? `Đã tìm thấy ${preview.totalRows} dòng dữ liệu.` : `Không có dữ liệu năm ${preview.year} cần lưu.`, preview.totalRows > 0 ? 'info' : 'success');
             } catch (e) {
-                window.setLoadingState(saveDeepConfigBtn.id, archiveMessage.id, false);
-                showMessage(archiveMessage.id, 'Lỗi: ' + e.message, 'error');
+                showMessage(archiveMessage.id, 'Lỗi kiểm tra dữ liệu: ' + e.message, 'error');
+            } finally {
+                window.setLoadingState(previewArchiveBtn.id, archiveMessage.id, false);
+            }
+        };
+
+        archiveYearSelect.onchange = () => {
+            currentPreview = null;
+            archivePreviewArea.classList.add('hidden');
+            showMessage(archiveMessage.id, '', '');
+        };
+
+        openArchiveConfirmBtn.onclick = () => {
+            if (!currentPreview || currentPreview.totalRows <= 0) return;
+            archiveConfirmBody.innerHTML = `Bạn đang chuyển <strong>${currentPreview.totalRows} dòng</strong> của <strong>năm ${currentPreview.year}</strong> sang các sheet lưu trữ theo năm. Dữ liệu đã lưu sẽ chỉ được xem và xuất báo cáo.`;
+            archiveConfirmOverlay.classList.remove('hidden');
+        };
+        el('closeArchiveConfirmBtn').onclick = closeConfirm;
+        el('cancelArchiveBtn').onclick = closeConfirm;
+        archiveConfirmOverlay.addEventListener('click', event => { if (event.target === archiveConfirmOverlay) closeConfirm(); });
+        document.addEventListener('keydown', event => { if (event.key === 'Escape' && !archiveConfirmOverlay.classList.contains('hidden')) closeConfirm(); });
+
+        confirmArchiveBtn.onclick = async () => {
+            if (!currentPreview) return;
+            window.setLoadingState(confirmArchiveBtn.id, archiveConfirmMessage.id, true, 'Đang lưu trữ...');
+            try {
+                const result = await window.googleScriptRunPromise('archiveSpecificYear', currentPreview.year, null);
+                if (!result.success) throw new Error(result.message || 'Lưu trữ chưa hoàn tất.');
+                closeConfirm();
+                showMessage(archiveMessage.id, result.message, 'success');
+                currentPreview = null;
+                archivePreviewArea.classList.add('hidden');
+                await loadStatus();
+            } catch (e) {
+                window.setLoadingState(confirmArchiveBtn.id, archiveConfirmMessage.id, false);
+                archiveConfirmMessage.textContent = 'Lỗi: ' + e.message;
+                archiveConfirmMessage.className = 'archive-confirm-message text-danger';
             }
         };
 
         setupTriggerBtn.onclick = async () => {
-            if (!confirm('Bạn có muốn thiết lập Trigger tự động lưu trữ vào 1:00 AM Chủ Nhật hàng tuần không?')) return;
-            window.setLoadingState(setupTriggerBtn.id, archiveMessage.id, true, 'Đang thiết lập...');
+            window.setLoadingState(setupTriggerBtn.id, archiveMessage.id, true, 'Đang thiết lập lịch...');
             try {
-                const res = await window.googleScriptRunPromise('setupArchivingTrigger');
-                window.setLoadingState(setupTriggerBtn.id, archiveMessage.id, false);
-                showMessage(archiveMessage.id, res.message, res.success ? 'success' : 'error');
+                const result = await window.googleScriptRunPromise('setupArchivingTrigger');
+                showMessage(archiveMessage.id, result.message, result.success ? 'success' : 'error');
+                await loadStatus();
             } catch (e) {
+                showMessage(archiveMessage.id, 'Lỗi thiết lập lịch: ' + e.message, 'error');
+            } finally {
                 window.setLoadingState(setupTriggerBtn.id, archiveMessage.id, false);
-                showMessage(archiveMessage.id, 'Lỗi: ' + e.message, 'error');
             }
         };
 
-        runArchiveNowBtn.onclick = async () => {
-            const selectedYear = archiveYearSelect.value;
-            const selectedMonth = archiveMonthSelect.value;
-            let confirmMsg = `CẢNH BÁO: Việc lưu trữ dữ liệu năm ${selectedYear} có thể mất vài phút. Bạn có chắc chắn muốn chạy ngay không?`;
-            if (selectedMonth) {
-                confirmMsg = `CẢNH BÁO: Việc lưu trữ dữ liệu Tháng ${selectedMonth}/${selectedYear} có thể mất vài phút. Bạn có chắc chắn muốn chạy ngay không?`;
-            }
-            
-            if (!confirm(confirmMsg)) return;
-            
-            const loadingMsg = selectedMonth ? `Đang thực hiện lưu trữ Tháng ${selectedMonth}/${selectedYear}...` : `Đang thực hiện lưu trữ năm ${selectedYear}...`;
-            window.setLoadingState(runArchiveNowBtn.id, archiveMessage.id, true, loadingMsg);
+        saveDeepConfigBtn.onclick = async () => {
+            window.setLoadingState(saveDeepConfigBtn.id, archiveMessage.id, true, 'Đang kiểm tra kết nối...');
             try {
-                // Gọi hàm API an toàn archiveSpecificYear
-                const res = await window.googleScriptRunPromise('archiveSpecificYear', selectedYear, selectedMonth);
-                window.setLoadingState(runArchiveNowBtn.id, archiveMessage.id, false);
-                showMessage(archiveMessage.id, res.message, res.success ? 'success' : 'error');
+                const result = await window.googleScriptRunPromise('saveDeepArchiveConfig', deepArchiveIdInput.value);
+                showMessage(archiveMessage.id, result.message, result.success ? 'success' : 'error');
+                await loadDeepConfig();
             } catch (e) {
-                window.setLoadingState(runArchiveNowBtn.id, archiveMessage.id, false);
-                let errorMsg = 'Lỗi: ' + e.message;
-                if (e.message.includes('ScriptApp.getProjectTriggers')) {
-                    errorMsg = 'Lỗi quyền truy cập: Bạn cần cấp quyền cho script quản lý Trigger. Hãy chạy hàm "setupArchivingTrigger" trong trình chỉnh sửa Apps Script một lần.';
-                }
-                showMessage(archiveMessage.id, errorMsg, 'error');
+                showMessage(archiveMessage.id, 'Lỗi kết nối kho lưu trữ: ' + e.message, 'error');
+            } finally {
+                window.setLoadingState(saveDeepConfigBtn.id, archiveMessage.id, false);
             }
         };
 
-        clearStaticCacheBtn.onclick = async () => {
-            window.setLoadingState(clearStaticCacheBtn.id, archiveMessage.id, true, 'Đang xóa cache...');
-            try {
-                const res = await window.googleScriptRunPromise('clearStaticCache');
-                window.setLoadingState(clearStaticCacheBtn.id, archiveMessage.id, false);
-                showMessage(archiveMessage.id, res.message, 'success');
-            } catch (e) {
-                window.setLoadingState(clearStaticCacheBtn.id, archiveMessage.id, false);
-                showMessage(archiveMessage.id, 'Lỗi: ' + e.message, 'error');
-            }
-        };
+        loadStatus();
+        loadDeepConfig();
     }
 
     registerViewInit('ArchivingSettings', initArchivingSettingsPage);

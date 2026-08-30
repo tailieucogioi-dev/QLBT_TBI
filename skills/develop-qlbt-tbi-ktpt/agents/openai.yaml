@@ -1,0 +1,4 @@
+interface:
+  display_name: "QLBT TBI - KTPT Workflow"
+  short_description: "Phát triển KT_PT theo giai đoạn có kiểm thử"
+  default_prompt: "Use $develop-qlbt-tbi-ktpt to continue the QLBT_TBI KT_PT project from its documented stage and verify every integration layer."

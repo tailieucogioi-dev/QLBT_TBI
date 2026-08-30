@@ -49,7 +49,12 @@ const context = {
   Logger: { log: () => {} },
   Session: { getScriptTimeZone: () => 'Asia/Ho_Chi_Minh' },
   Utilities: {
-    formatDate: date => `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`
+    formatDate: (date, tz, pattern) => {
+      const day = `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
+      return String(pattern || '').includes('HH')
+        ? `${day} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+        : day;
+    }
   },
   parseDateSafe: value => value instanceof Date ? new Date(value.getTime()) : new Date(value),
   findLatestLogsBatch: () => ({}),
@@ -67,6 +72,12 @@ vm.runInContext(extractFunction(codeSource, 'isEquipmentAssignable_'), context);
 vm.runInContext(extractFunction(codeSource, 'groupHourLogsByPt'), context);
 vm.runInContext(extractFunction(codeSource, 'getHourLogForPeriod'), context);
 vm.runInContext(extractFunction(codeSource, 'calculateMTTR_MTBF_'), context);
+vm.runInContext(extractFunction(reportSource, 'formatPerformanceHourBoundaryForClient_'), context);
+
+const serializedBoundary = context.formatPerformanceHourBoundaryForClient_(new Date(2026, 7, 13, 18, 0));
+assert.strictEqual(serializedBoundary, '13/08/2026 18:00');
+assert.strictEqual(typeof serializedBoundary, 'string', 'Mốc giờ trả về client không được là Date.');
+assert.doesNotThrow(() => JSON.stringify({ Moc_Dau_Gio: serializedBoundary }));
 
 assert.strictEqual(context.isEquipmentAssignable_({ Trang_thai: 'Hoạt động' }), true);
 assert.strictEqual(context.isEquipmentAssignable_({ Trang_thai: 'Thanh lý' }), false);
@@ -85,7 +96,7 @@ function hourLog(maPt, date, newReading, type = 'Ghi nhận định kỳ', oldRe
 
 // Thay đồng hồ hợp lệ phải nối được cả phần giờ của đồng hồ cũ và đồng hồ mới.
 const meterLogs = context.groupHourLogsByPt([
-  hourLog('PT01', '2026-01-01T08:00:00', 9800),
+  hourLog('PT01', '2025-12-31T18:00:00', 9800),
   hourLog('PT01', '2026-01-15T08:00:00', 5, 'Thay mới đồng hồ giờ HD', 10000),
   hourLog('PT01', '2026-01-31T08:00:00', 105)
 ]).PT01;
@@ -95,9 +106,10 @@ const meterResult = context.getHourLogForPeriod(
 assert.strictEqual(meterResult.isValid, true);
 assert.strictEqual(meterResult.hasMeterChange, true);
 assert.strictEqual(meterResult.hours, 300);
+assert.deepStrictEqual(Array.from(meterResult.meterChangeDates), ['15/01/2026']);
 
 const invalidMeterLogs = context.groupHourLogsByPt([
-  hourLog('PT_BAD', '2026-01-01T08:00:00', 100),
+  hourLog('PT_BAD', '2025-12-31T18:00:00', 100),
   hourLog('PT_BAD', '2026-01-31T08:00:00', 5, 'Thay mới đồng hồ giờ HD', '')
 ]).PT_BAD;
 const invalidMeterResult = context.getHourLogForPeriod(
@@ -105,15 +117,86 @@ const invalidMeterResult = context.getHourLogForPeriod(
 );
 assert.strictEqual(invalidMeterResult.isValid, false);
 assert.strictEqual(invalidMeterResult.dataStatus, 'INVALID_HOUR_SEQUENCE');
+assert.strictEqual(invalidMeterResult.hours, 0, 'Chuỗi lỗi không được trả về như tổng giờ chính thức');
+
+const dailyCloseLogs = context.groupHourLogsByPt([
+  hourLog('PT_DAY', '2026-08-13T18:00:00', 1000),
+  hourLog('PT_DAY', '2026-08-14T18:00:00', 1010),
+  hourLog('PT_DAY', '2026-08-17T18:00:00', 1060)
+]).PT_DAY;
+const inclusiveRange = context.getHourLogForPeriod(
+  'PT_DAY', new Date('2026-08-14T00:00:00'), new Date('2026-08-17T00:00:00'), dailyCloseLogs
+);
+assert.strictEqual(inclusiveRange.isValid, true);
+assert.strictEqual(inclusiveRange.hours, 60, 'Kỳ 14-17/08 phải dùng chốt 13/08 và 17/08');
+const oneDayRange = context.getHourLogForPeriod(
+  'PT_DAY', new Date('2026-08-14T00:00:00'), new Date('2026-08-14T00:00:00'), dailyCloseLogs
+);
+assert.strictEqual(oneDayRange.hours, 10, 'Báo cáo một ngày phải dùng chốt ngày trước');
+const fourShiftLogs = context.groupHourLogsByPt([
+  hourLog('PT_SHIFT', '2026-08-13T06:00:00', 990),
+  hourLog('PT_SHIFT', '2026-08-13T18:00:00', 1000),
+  hourLog('PT_SHIFT', '2026-08-14T00:00:00', 1002),
+  hourLog('PT_SHIFT', '2026-08-14T06:00:00', 1005),
+  hourLog('PT_SHIFT', '2026-08-14T12:00:00', 1008),
+  hourLog('PT_SHIFT', '2026-08-14T18:00:00', 1010)
+]).PT_SHIFT;
+const fourShiftDay = context.getHourLogForPeriod(
+  'PT_SHIFT', new Date('2026-08-14T00:00:00'), new Date('2026-08-14T00:00:00'), fourShiftLogs
+);
+assert.strictEqual(fourShiftDay.hours, 10, 'Nhiều Checklist trong ngày phải dùng chốt lớn nhất/cuối ngày');
+const missingStartClose = context.getHourLogForPeriod(
+  'PT_DAY', new Date('2026-08-13T00:00:00'), new Date('2026-08-17T00:00:00'), dailyCloseLogs
+);
+assert.strictEqual(missingStartClose.dataStatus, 'MISSING_START_CLOSE');
+
+const fallbackStartLogs = context.groupHourLogsByPt([
+  hourLog('PT_FALLBACK_START', '2026-08-12T18:00:00', 990),
+  hourLog('PT_FALLBACK_START', '2026-08-14T18:00:00', 1010),
+  hourLog('PT_FALLBACK_START', '2026-08-17T18:00:00', 1060)
+]).PT_FALLBACK_START;
+const fallbackStartResult = context.getHourLogForPeriod(
+  'PT_FALLBACK_START', new Date('2026-08-14T00:00:00'), new Date('2026-08-17T00:00:00'), fallbackStartLogs
+);
+assert.strictEqual(fallbackStartResult.isValid, true, 'Có đủ hai mốc thay thế thì vẫn phải tính giờ');
+assert.strictEqual(fallbackStartResult.hours, 70);
+assert.strictEqual(fallbackStartResult.usedStartFallback, true);
+assert.strictEqual(fallbackStartResult.dataStatus, 'FALLBACK_BOUNDARY');
+
+const fallbackEndLogs = context.groupHourLogsByPt([
+  hourLog('PT_FALLBACK_END', '2026-08-13T18:00:00', 1000),
+  hourLog('PT_FALLBACK_END', '2026-08-17T18:00:00', 1060)
+]).PT_FALLBACK_END;
+const fallbackEndResult = context.getHourLogForPeriod(
+  'PT_FALLBACK_END', new Date('2026-08-14T00:00:00'), new Date('2026-08-18T00:00:00'), fallbackEndLogs
+);
+assert.strictEqual(fallbackEndResult.isValid, true);
+assert.strictEqual(fallbackEndResult.hours, 60);
+assert.strictEqual(fallbackEndResult.usedEndFallback, true);
+assert.strictEqual(fallbackEndResult.dataStatus, 'FALLBACK_BOUNDARY');
+
+const today = new Date();
+today.setHours(18, 0, 0, 0);
+const yesterday = new Date(today);
+yesterday.setDate(yesterday.getDate() - 1);
+const currentDayLogs = context.groupHourLogsByPt([
+  hourLog('PT_TODAY', yesterday.toISOString(), 200),
+  hourLog('PT_TODAY', today.toISOString(), 205)
+]).PT_TODAY;
+const currentDayResult = context.getHourLogForPeriod('PT_TODAY', today, today, currentDayLogs);
+assert.strictEqual(currentDayResult.isValid, true);
+assert.strictEqual(currentDayResult.isPartialCurrentDay, true);
+assert.strictEqual(currentDayResult.dataStatus, 'PARTIAL_CURRENT_DAY');
+assert.strictEqual(currentDayResult.warning, null, 'Không hiển thị ghi chú tạm tính cho ngày hiện tại');
 
 const equipment = [
   { Ma_PT: 'PT01', Ten_PT: 'PT không hư hỏng', Nhom_PT: 'A', Nam_SX: 2020, Nam_Su_Dung: 2020 },
   { Ma_PT: 'PT02', Ten_PT: 'PT có sửa chữa', Nhom_PT: 'A', Nam_SX: 2020, Nam_Su_Dung: 2020 }
 ];
 const hours = [
-  hourLog('PT01', '2026-01-01T08:00:00', 0),
+  hourLog('PT01', '2025-12-31T18:00:00', 0),
   hourLog('PT01', '2026-01-31T08:00:00', 100),
-  hourLog('PT02', '2026-01-01T08:00:00', 0),
+  hourLog('PT02', '2025-12-31T18:00:00', 0),
   hourLog('PT02', '2026-01-31T08:00:00', 100)
 ];
 const repairs = [
@@ -151,20 +234,47 @@ assert.ok(parseFloat(noBreakdown.Performance_Score) >= 100, 'PT không hư hỏn
 assert.strictEqual(repaired.evaluationLabel, 'Cần cải thiện');
 assert.ok(parseFloat(repaired.Performance_Score) < 80, 'điểm tổng hợp phải phản ánh MTBF và Op Availability yếu');
 
+// Số lần hỏng chỉ đếm sự cố bắt đầu trong kỳ, nhưng giờ dừng phải
+// lấy cả phần giao của phiếu kéo từ kỳ trước và phiếu kéo sang kỳ sau.
+const overlapEquipment = [
+  { Ma_PT: 'PT_OVER', Ten_PT: 'PT qua biên', Nhom_PT: 'A', Nam_SX: 2020, Nam_Su_Dung: 2020 }
+];
+const overlapHours = [
+  hourLog('PT_OVER', '2025-12-31T18:00:00', 0),
+  hourLog('PT_OVER', '2026-01-31T18:00:00', 100)
+];
+const beforePeriodRepair = {
+  Ma_NK: 'NK_BEFORE', Ma_PT_Ref: 'PT_OVER', Loai_SC: 'Đột xuất (Đang hoạt động)', Trang_Thai: 'Hoàn Thành',
+  Ngay_Gio_BD: new Date('2025-12-31T20:00:00'), Ngay_Gio_HT: new Date('2026-01-01T08:00:00')
+};
+const afterPeriodRepair = {
+  Ma_NK: 'NK_AFTER', Ma_PT_Ref: 'PT_OVER', Loai_SC: 'Đột xuất (Đang hoạt động)', Trang_Thai: 'Hoàn Thành',
+  Ngay_Gio_BD: new Date('2026-01-31T20:00:00'), Ngay_Gio_HT: new Date('2026-02-01T06:00:00')
+};
+const overlapResult = context.calculateMTTR_MTBF_(
+  [afterPeriodRepair], overlapEquipment, overlapHours, '', 'GROUP', '2026-01-01', '2026-01-31',
+  { overlapRepairData: [beforePeriodRepair, afterPeriodRepair] }
+);
+const overlapPt = overlapResult.Details_PT[0];
+assert.strictEqual(overlapPt.totalBreakdowns, 1, 'Phiếu bắt đầu trước kỳ không được tăng số lần hỏng');
+assert.strictEqual(overlapPt.totalCompletedBreakdownRepairs, 0, 'Phiếu hoàn thành sau kỳ chưa được dùng cho MTTR của kỳ');
+assert.ok(Math.abs(overlapPt.totalDowntimeHoursRaw - 12) < 0.01, 'Giờ dừng phải gồm 8 giờ đầu kỳ và 4 giờ cuối kỳ');
+assert.strictEqual(overlapPt.Op_Avail, '0.8929');
+
 // Các chuẩn phải liên kết toán học, không nhân Availability độc lập.
 context.getAgeFactorConfig = () => [{ maxAge: 999, label: 'PT cũ', MTTR_Factor: 1.2, MTBF_Factor: 0.8, AVAIL_Factor: 0.85 }];
 const adjustedResult = context.calculateMTTR_MTBF_(repairs, equipment, hours, '', 'GROUP', '2026-01-01', '2026-01-31');
 const adjustedPt = adjustedResult.Details_PT.find(row => row.maPt === 'PT02');
 assert.strictEqual(adjustedPt.MTTR_Adj_Hours, '12.00');
 assert.strictEqual(adjustedPt.MTBF_Adj_Hours, '80.00');
-assert.strictEqual(adjustedPt.MBI_Adj, '0.2475', 'MBI chuẩn phải dùng tỷ lệ hệ số MTTR/MTBF');
-assert.strictEqual(adjustedPt.Op_Avail_Adj, '0.8016', 'Op Availability chuẩn phải suy ra từ MBI chuẩn');
+assert.strictEqual(adjustedPt.MBI_Adj, '0.3750', 'MBI chuẩn phải dùng giờ dừng đã cắt đúng kỳ và tỷ lệ hệ số MTTR/MTBF');
+assert.strictEqual(adjustedPt.Op_Avail_Adj, '0.7273', 'Op Availability chuẩn phải suy ra từ MBI chuẩn');
 assert.strictEqual(adjustedPt.Tech_Avail_Adj, '0.8696', 'Tech Availability chuẩn phải suy ra từ MTTR/MTBF chuẩn');
 
 const unknownAgeResult = context.calculateMTTR_MTBF_(
   [],
   [{ Ma_PT: 'PT_UNKNOWN', Ten_PT: 'Thiếu năm', Nhom_PT: 'A', Nam_SX: '', Nam_Su_Dung: '' }],
-  [hourLog('PT_UNKNOWN', '2026-01-01T08:00:00', 0), hourLog('PT_UNKNOWN', '2026-01-31T08:00:00', 100)],
+  [hourLog('PT_UNKNOWN', '2025-12-31T18:00:00', 0), hourLog('PT_UNKNOWN', '2026-01-31T08:00:00', 100)],
   '', 'GROUP', '2026-01-01', '2026-01-31'
 );
 const unknownAge = unknownAgeResult.Details_PT[0];
@@ -174,7 +284,15 @@ assert.strictEqual(unknownAge.ptAge, null, 'PT thiếu năm không được gán
 // Không còn nhánh xuất file mặc định dữ liệu không hợp lệ thành Tốt.
 assert.doesNotMatch(reportSource, /var danhGia = 'Tốt';/);
 assert.match(reportSource, /row\.Danh_Gia \|\| modalData\.Danh_Gia \|\| 'Chưa đủ dữ liệu'/);
-assert.match(reportSource, /calculationVersion: 'PERFORMANCE_V4_EXCLUDE_INACTIVE'/);
+assert.match(reportSource, /calculationVersion: 'PERFORMANCE_V6_FALLBACK_BOUNDARY'/);
+assert.match(reportSource, /calculationVersion: 'EQUIPMENT_HOURS_V4_INACTIVE_WITH_PERIOD_LOGS'/);
+assert.match(reportSource, /totalHours: result\.isValid === true \? result\.hours\.toFixed\(2\) : null/);
+assert.match(reportSource, /Chi_So_Cu: chiSoCu/);
+assert.match(reportSource, /'Trạng thái giờ', 'Mốc đầu giờ', 'Mốc cuối giờ', 'Ngày thay đồng hồ'/);
+assert.match(reportSource, /modalData\.Ngay_Thay_Dong_Ho\.join\(', '\)/);
+assert.doesNotMatch(reportSource, /row\.totalHours \|\| 0/);
+assert.match(codeSource, /Number\.isFinite\(item\.ptData\.totalHours\)/);
+assert.match(fs.readFileSync('EquipmentHoursReport.html', 'utf8'), /Cần kiểm tra/);
 assert.match(reportSource, /eligiblePtList = allPhuongTien\.filter\(pt => isEquipmentAssignable_\(pt\)\)/);
 assert.doesNotMatch(uiSource, /<span class="text-danger fw-bold">N\/A<\/span>/);
 assert.match(uiSource, /Phân tích ảnh hưởng của tuổi PT/);
@@ -196,12 +314,19 @@ assert.match(uiSource, /class="btn-group btn-group-sm ps-mode-buttons"/);
 assert.match(uiSource, /ageCardFilter === key \? 'active' : ''/);
 assert.match(uiSource, /Chú giải màu biểu đồ/);
 assert.match(uiSource, /Xu hướng theo tuổi/);
-assert.match(uiSource, /MTTR – thời gian sửa chữa trung bình/);
-assert.match(uiSource, /MTBF – thời gian hoạt động trung bình giữa hai lần hư hỏng/);
+assert.match(uiSource, /MTTR = Tổng giờ SC hoàn tất \/ Số lần SC hoàn tất/);
+assert.match(uiSource, /MTBF = Giờ HĐ \/ Số lần hư hỏng/);
+assert.doesNotMatch(uiSource, /MTTR – thời gian sửa chữa trung bình/);
+assert.doesNotMatch(uiSource, /MTBF – thời gian hoạt động trung bình giữa hai lần hư hỏng/);
+assert.match(uiSource, /Thay đồng hồ: \$\{modalData\.Ngay_Thay_Dong_Ho\.join\(', '\)\}/);
 assert.match(uiSource, /MBI – tỷ lệ thời gian dừng do hư hỏng/);
+assert.match(uiSource, /data-help="Op Avail = Giờ HĐ \/ \(Giờ HĐ \+ Giờ SC\) × 100%/);
+assert.match(uiSource, /data-help="Tech Avail = MTBF \/ \(MTBF \+ MTTR\) × 100%/);
 assert.match(uiSource, /Tech Avail – mức sẵn sàng kỹ thuật/);
 assert.match(uiSource, /data-performance-help="SCORE"/);
 assert.match(uiSource, /data-age-help="GOOD"/);
+assert.match(uiSource, /class="table-responsive qlbt-scroll-table ps-results-scroll"/);
+assert.match(uiSource, /height: clamp\(420px, calc\(100vh - 350px\), 650px\)/);
 assert.match(uiSource, /bar: \{ groupWidth: '42%' \}/);
 assert.match(uiSource, /detailModal\.classList\.remove\('hidden'\);\s*requestAnimationFrame\(\(\) => drawNormalizedScoreChart\(metrics\)\)/);
 assert.doesNotMatch(uiSource, /\(r=\$\{r\.toFixed\(2\)\}, n=\$\{pairs\.length\}\)/);

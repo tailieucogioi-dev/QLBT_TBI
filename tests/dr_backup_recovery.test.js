@@ -20,11 +20,15 @@ assert.ok(controller.includes("neverRestorePrefixes: ['QLBT_SESSION_', 'CACHE_',
 assert.ok(controller.includes('setTrashed(true)'));
 assert.ok(controller.includes("file.getName().indexOf(prefix) === 0"));
 assert.ok(controller.includes("DR_RECOVERY_EXTERNAL_AUTOMATION: 'DISABLED'"));
+assert.ok(controller.includes("candidateFile.setName(DR_SOURCE_FILE_PREFIX + 'LATEST')"));
+assert.ok(controller.includes('DR_trashBackupCopiesExcept_'));
+assert.ok(controller.includes('Bản backup tạm không đạt xác minh; bản backup hiện tại được giữ nguyên'));
+assert.ok(controller.includes('GITHUB_AND_RECOVERY_SCRIPT'));
 
 assert.ok(recovery.includes("config.environment !== 'RECOVERY'"));
 assert.ok(recovery.includes('config.spreadsheetId === QLBT_PRODUCTION_SPREADSHEET_ID_'));
 assert.ok(recovery.includes('DR_RECOVERY_TRIGGER_CONFIRMATION_VALUE'));
-assert.ok(recovery.includes("ScriptApp.newTrigger('KTPT_scanPendingConfirmations')"));
+assert.ok(!recovery.includes('KTPT_scanPendingConfirmations'));
 assert.ok(recovery.includes('if (externalEnabled)'));
 assert.ok(recovery.includes('DR_testRecoveryChecklistAccess'));
 assert.ok(recovery.includes('DR_assertRecoveryChecklistAccess'));

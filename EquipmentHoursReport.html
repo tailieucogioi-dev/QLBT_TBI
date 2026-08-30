@@ -24,7 +24,13 @@
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
+        background: none !important;
+        border: 0 !important;
     }
+    .header-wrapper #reportMessageEH.message.info { color: #0c5460; }
+    .header-wrapper #reportMessageEH.message.warning { color: #8a5a00; }
+    .header-wrapper #reportMessageEH.message.error { color: #721c24; }
+    .header-wrapper #reportMessageEH.message.success { color: #155724; }
 
     /* ===== YÊU CẦU 1: Khung filter có chiều sâu và màu sắc nổi bật ===== */
     .eh-page .report-filter-area {
@@ -142,7 +148,17 @@
         border-radius: 7px;
         padding: 4px 9px;
         box-shadow: 0 1px 3px -1px rgba(166, 96, 8, .18);
+        cursor: pointer;
+        font: inherit;
     }
+    .eh-summary-chip:hover,
+    .eh-summary-chip:focus-visible,
+    .eh-summary-chip.active {
+        outline: none;
+        box-shadow: inset 0 0 0 1px currentColor, 0 1px 4px rgba(15, 23, 42, .16);
+    }
+    .eh-summary-chip.active { background: #e7f1ff; border-color: #0d6efd; }
+    .eh-filter-meta { display: none !important; }
     .eh-summary-chip .eh-chip-name {
         font-size: 11px;
         font-weight: 600;
@@ -164,6 +180,46 @@
     }
     .eh-summary-chip.eh-chip-total .eh-chip-name { color: #1f5a52; }
     .eh-summary-chip.eh-chip-total .eh-chip-value { color: #00695c; }
+    .eh-summary-chip.eh-chip-review {
+        border-left-color: #d49b22;
+        background: #fff7df;
+    }
+    .eh-summary-chip.eh-chip-review .eh-chip-name,
+    .eh-summary-chip.eh-chip-review .eh-chip-value { color: #8a5a00; }
+    .eh-status-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 92px;
+        padding: 3px 7px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+    }
+    .eh-status-valid { background: #d4edda; color: #155724; }
+    .eh-status-partial { background: #fff7df; color: #8a5a00; border: 1px solid #d49b22; }
+    .eh-status-invalid { background: #fff0f0; color: #721c24; border: 1px solid #c83f49; }
+    .eh-page .qlbt-scroll-table {
+        max-height: none;
+        overflow: visible;
+    }
+    .eh-page .dataTables_scrollBody {
+        max-height: min(62vh, 660px) !important;
+        overflow-y: auto !important;
+        border-bottom: 1px solid #d8e0ea;
+    }
+    .eh-sticky-controls {
+        position: sticky;
+        top: 0;
+        z-index: 8;
+        background: #fff;
+        padding-bottom: 2px;
+    }
+    .eh-sticky-controls .qlbt-sticky-page-header { position: static; }
+    .eh-page .dataTables_wrapper .bottom { display: none !important; }
+    @media (max-height: 800px) {
+        .eh-page .dataTables_scrollBody { max-height: calc(100vh - 350px) !important; }
+    }
 
     /* ===== YÊU CẦU 4: Tổng giờ HĐ cạnh tiêu đề chi tiết log từng PT ===== */
     .eh-individual-title-row {
@@ -234,9 +290,35 @@
     .eh-page #hoursIndividualTable tbody tr:hover {
         background-color: #eef5ff;
     }
+    .eh-modal-header {
+        display: grid;
+        grid-template-columns: minmax(240px, auto) minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 12px;
+    }
+    .eh-modal-header .eh-modal-title { grid-column: 1; margin: 0; }
+    .eh-modal-header .message {
+        grid-column: 2;
+        min-width: 0;
+        justify-self: end;
+        text-align: right;
+        background: none !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        font-size: 12px;
+        font-style: italic;
+    }
+    .eh-modal-header .close-button { grid-column: 3; position: static; justify-self: end; }
+    @media (max-width: 700px) {
+        .eh-modal-header { grid-template-columns: minmax(0, 1fr) auto; }
+        .eh-modal-header .message { grid-column: 1 / -1; grid-row: 2; }
+    }
 </style>
 
 <div class="container eh-page">
+  <div class="eh-sticky-controls">
     <div class="header-wrapper qlbt-sticky-page-header">
         <h2 class="section-header top-header mb-0">Báo cáo Giờ Hoạt động Phương tiện</h2>
         <div id="reportMessageEH" class="message-inline"></div>
@@ -287,6 +369,7 @@
         </div>
         <!-- KẾT THÚC THAY ĐỔI CỐT LÕI 1 -->
     </div>
+  </div>
 
     <div id="reportResultsEH" class="mt-4">
         <!-- Bảng báo cáo sẽ được hiển thị ở đây -->
@@ -311,10 +394,10 @@
 <!-- HTML cho Modal Chi tiết Log (Xem/Sửa/Xóa) -->
 <div id="logDetailModal" class="modal hidden qlbt-scroll-modal">
     <div class="modal-content" style="max-width:1000px;height:80vh;">
-        <div class="qlbt-scroll-modal-header d-grid align-items-center gap-2" style="grid-template-columns:minmax(240px,auto) minmax(0,1fr) auto;">
-            <h3 class="mb-2"><span id="logModalTitle">Chi tiết Log Giờ Hoạt động: </span><span id="logModalMaPt"></span></h3>
-            <div id="logModalMessage" class="message"></div>
-            <span class="close-button" id="closeLogDetailModalBtn" style="position:static;justify-self:end;">&times;</span>
+        <div class="qlbt-scroll-modal-header eh-modal-header">
+            <h3 class="eh-modal-title"><span id="logModalTitle">Chi tiết Log Giờ Hoạt động: </span><span id="logModalMaPt"></span></h3>
+            <div id="logModalMessage" class="message eh-modal-message"></div>
+            <span class="close-button" id="closeLogDetailModalBtn">&times;</span>
         </div>
         <div id="logDetailTableArea" class="table-responsive qlbt-scroll-modal-body qlbt-scroll-table">
             <!-- Bảng chi tiết log sẽ được điền vào đây -->
@@ -327,7 +410,11 @@
 </div>
 <div id="hoursChartModal" class="modal hidden qlbt-scroll-modal">
     <div class="modal-content" style="max-width:1200px;width:95%;height:90vh;">
-        <div class="qlbt-scroll-modal-header d-flex align-items-center justify-content-between"><h3 class="mb-3">Biểu đồ Tổng Giờ Hoạt động Phương tiện</h3><span class="close-button" style="position:static;">&times;</span></div>
+        <div class="qlbt-scroll-modal-header eh-modal-header">
+            <h3 class="eh-modal-title">Biểu đồ Tổng Giờ Hoạt động Phương tiện</h3>
+            <div id="hoursChartMessage" class="message eh-modal-message"></div>
+            <span class="close-button">&times;</span>
+        </div>
         <div id="hoursChartArea" class="row g-3 qlbt-scroll-modal-body">
             <!-- Biểu đồ sẽ được vẽ ở đây -->
         </div>
@@ -335,8 +422,11 @@
 </div>
 <div id="hoursExportModal" class="modal hidden">
     <div class="modal-content" style="max-width: 520px;">
-        <span class="close-button" id="closeHoursExportModalBtn">&times;</span>
-        <h3 class="mb-3">Xuất File Báo Cáo Giờ Hoạt động</h3>
+        <div class="eh-modal-header mb-3">
+            <h3 class="eh-modal-title">Xuất File Báo Cáo Giờ Hoạt động</h3>
+            <div id="hoursExportModalMessage" class="message eh-modal-message"></div>
+            <span class="close-button" id="closeHoursExportModalBtn">&times;</span>
+        </div>
         <div class="mb-3">
             <label for="hoursFileNameInput" class="form-label">Tên file:</label>
             <input type="text" id="hoursFileNameInput" class="form-control">
@@ -355,7 +445,6 @@
         <div class="modal-buttons d-flex justify-content-end gap-2">
             <button class="btn btn-success" id="confirmHoursExportBtn"><i class="fas fa-file-export me-2"></i> Xác nhận Xuất</button>
         </div>
-        <div id="hoursExportModalMessage" class="message mt-3"></div>
     </div>
 </div>
 <script>
@@ -408,6 +497,7 @@
         // THAY ĐỔI CỐT LÕI 3: KHAI BÁO DOM MODAL BIỂU ĐỒ
         const hoursChartModal = document.getElementById('hoursChartModal');
         const hoursChartAreaDiv = document.getElementById('hoursChartArea');
+        const hoursChartMessage = document.getElementById('hoursChartMessage');
 
         let allEquipment = [];
         let equipmentMap = new Map(); // THÊM: Map tra cứu nhanh
@@ -415,7 +505,41 @@
         let isSavingHourLogChanges = false;
         let currentIndividualLogData = []; 
         let currentIndividualTotalHours = 0; // YÊU CẦU 4: tổng giờ HĐ của PT đang xem chi tiết
+        let currentIndividualHourSummary = null;
+        let activeEhSummaryFilter = { type: 'ALL', value: '' };
         let exportSuccessTimer = null;
+        const ehModalMessageTimers = new Map();
+
+        const showEhReportMessage = (text, type = 'info', durationMs = 5000) => {
+            if (exportSuccessTimer) clearTimeout(exportSuccessTimer);
+            exportSuccessTimer = null;
+            showMessage(reportMessageDiv.id, text || '', type);
+            if (text && durationMs > 0) {
+                exportSuccessTimer = setTimeout(() => {
+                    showMessage(reportMessageDiv.id, '', '');
+                    exportSuccessTimer = null;
+                }, durationMs);
+            }
+        };
+
+        const clearEhReportMessage = () => showEhReportMessage('', '', 0);
+
+        const showEhModalMessage = (element, text, type = 'info', durationMs = 4500) => {
+            if (!element) return;
+            const previousTimer = ehModalMessageTimers.get(element.id);
+            if (previousTimer) clearTimeout(previousTimer);
+            ehModalMessageTimers.delete(element.id);
+            showMessage(element.id, text || '', type);
+            if (text && durationMs > 0) {
+                const timer = setTimeout(() => {
+                    showMessage(element.id, '', '');
+                    ehModalMessageTimers.delete(element.id);
+                }, durationMs);
+                ehModalMessageTimers.set(element.id, timer);
+            }
+        };
+
+        const clearEhModalMessage = element => showEhModalMessage(element, '', '', 0);
         
         window.initializeReportFilters(startDateInput, endDateInput);
         const todayISO = new Date().toISOString().split('T')[0];
@@ -562,7 +686,7 @@
               toggleFilterVisibility();
             } catch (e) {
               debugLog('EquipmentHoursReport.html: Lỗi tải dữ liệu bộ lọc: ' + e.message, 'error');
-              showMessage(reportMessageDiv.id, 'Lỗi tải danh sách Nhóm PT/Mã PT: ' + e.message, 'error');
+              showEhReportMessage('Lỗi tải danh sách Nhóm PT/Mã PT: ' + e.message, 'error');
             }
          };
     
@@ -598,28 +722,38 @@
         // ====================================================================
         const deleteLogEntry = async (maLsGh, context, messageElementId) => {
             //if (!confirm(`Bạn có chắc chắn muốn xóa vĩnh viễn bản ghi ${maLsGh} không?`)) return;
-            
-            showMessage(logModalMessageDiv.id, `<i class="fas fa-spinner fa-spin me-2"></i> Đang xóa bản ghi ${maLsGh}...`, 'info');
+            const messageTarget = context === 'edit_modal'
+                ? logModalMessageDiv
+                : (document.getElementById(messageElementId) || reportMessageDiv);
+            const showDeleteNotice = (text, type, durationMs) => {
+                if (messageTarget === logModalMessageDiv) showEhModalMessage(messageTarget, text, type, durationMs);
+                else {
+                    showEhReportMessage(text, type, durationMs);
+                }
+            };
+            showDeleteNotice(`<i class="fas fa-spinner fa-spin me-2"></i> Đang xóa bản ghi ${maLsGh}...`, 'info', 0);
 
             try {
                 const response = await window.googleScriptRunPromise('deleteHourLog', maLsGh);
-                
-                showMessage(logModalMessageDiv.id, response.message, response.success ? 'success' : 'error');
                 if (response.success) {
                      if (context === 'edit_modal') {
                      // Ngữ cảnh 1: Xóa trong Modal Sửa Log (của Báo cáo Tổng hợp/Nhóm)
                      // Cần tải lại Modal để cập nhật bảng log
                      await openLogDetailModal(logModalMaPtSpan.textContent, 'edit-log');
+                     showDeleteNotice(response.message || 'Đã xóa bản ghi.', 'success', 5000);
                      // Cần tải lại báo cáo chính (Tổng hợp/Nhóm)
                      generateReport(); 
                 } else if (context === 'individual_report_context') {
                     // Ngữ cảnh 2: Xóa từ Menu Context (của Báo cáo Từng PT)
                     // Chỉ cần tải lại báo cáo chính (Từng PT)
                     generateReport(); 
+                    showDeleteNotice(response.message || 'Đã xóa bản ghi.', 'success', 5000);
                    }
+                } else {
+                    showDeleteNotice(response.message || 'Không thể xóa bản ghi.', 'error', 6000);
                 }
             } catch (e) {
-                showMessage(logModalMessageDiv.id, 'Lỗi xóa: ' + e.message, 'error');
+                showDeleteNotice('Lỗi xóa: ' + e.message, 'error', 6000);
             }
         };
         
@@ -632,7 +766,7 @@
             
             logModalMaPtSpan.textContent = maPt;
             logModalTitleSpan.textContent = action === 'edit-log' ? 'Sửa Log Giờ Hoạt động: ' : 'Chi tiết Log Giờ Hoạt động: ';
-            logModalMessageDiv.innerHTML = '';
+            clearEhModalMessage(logModalMessageDiv);
             logDetailTableArea.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Đang tải chi tiết...';
             logDetailModal.classList.remove('hidden');
             logModalSaveGroup.classList.add('hidden');
@@ -656,8 +790,14 @@
                         </thead>
                         <tbody>`;
                 
+                let hasEditableRows = false;
+                let hasArchivedRows = false;
                 data.forEach(row => {
-                    const isEditable = action === 'edit-log';
+                    const isSyntheticOldMeterRow = String(row.Ma_LSGH || '').endsWith('-CU');
+                    const isArchived = row.isArchived === true;
+                    const isEditable = action === 'edit-log' && !isArchived && !isSyntheticOldMeterRow;
+                    if (isEditable) hasEditableRows = true;
+                    if (isArchived) hasArchivedRows = true;
                     const isMeterChange = String(row.Loai_Ghi_Nhan).trim() === 'Thay mới đồng hồ giờ HD';
                     
                     // SỬA LỖI: Kiểm tra null/NaN trước khi gọi toFixed
@@ -683,9 +823,11 @@
                         '---';
                         
                     // HÀNH ĐỘNG: Chỉ hiển thị nút Xóa nếu ở chế độ Sửa
-                    const actionButtons = action === 'edit-log' ? 
-                        `<button class="btn btn-sm btn-danger delete-log-btn" data-malsgh="${row.Ma_LSGH}">Xóa</button>` : 
-                        '---';
+                    const actionButtons = isArchived
+                        ? `<span class="badge bg-secondary">Đã lưu trữ ${row.archiveYear || ''}</span>`
+                        : (isEditable
+                            ? `<button class="btn btn-sm btn-danger delete-log-btn" data-malsgh="${row.Ma_LSGH}">Xóa</button>`
+                            : '---');
                         
                     tableHtml += `<tr data-malsgh="${row.Ma_LSGH}" data-rownum="${row.sheetRowNumber || -1}">
                         <td><strong>${row.Ma_LSGH}</strong></td>
@@ -700,7 +842,7 @@
                 tableHtml += '</tbody></table>';
                 logDetailTableArea.innerHTML = tableHtml;
                 
-                if (action === 'edit-log') {
+                if (action === 'edit-log' && hasEditableRows) {
                     logModalSaveGroup.classList.remove('hidden');
 
                     // THÊM: Theo dõi thay đổi (Dirty check)
@@ -719,8 +861,12 @@
                    });
                    
                 }
+                if (hasArchivedRows) {
+                    showEhModalMessage(logModalMessageDiv, 'Dữ liệu năm đã lưu trữ chỉ được xem và xuất báo cáo.', 'info', 5000);
+                }
             } catch (e) {
-                logDetailTableArea.innerHTML = `<div class="alert alert-danger">Lỗi tải chi tiết: ${e.message}</div>`;
+                logDetailTableArea.innerHTML = '<p class="text-muted fst-italic">Không tải được dữ liệu chi tiết.</p>';
+                showEhModalMessage(logModalMessageDiv, 'Lỗi tải chi tiết: ' + e.message, 'error', 6000);
             }
         };
         
@@ -745,8 +891,17 @@
             // Tính tổng giờ HĐ theo từng Nhóm PT xuất hiện trong dữ liệu, gộp theo tên rút gọn
             const groupTotals = new Map(); // tenRutGon -> tổng giờ
             let grandTotal = 0;
+            let reviewCount = 0;
+            let fallbackCount = 0;
+            let invalidCount = 0;
             data.forEach(row => {
                 const shortName = shortenGroupName(row.nhomPt);
+                if (row.needsReview === true) reviewCount++;
+                if (row.usedStartFallback === true || row.usedEndFallback === true) fallbackCount++;
+                if (row.isValid !== true) invalidCount++;
+                if (row.isValid !== true) {
+                    return;
+                }
                 const h = parseFloat(row.totalHours) || 0;
                 groupTotals.set(shortName, (groupTotals.get(shortName) || 0) + h);
                 grandTotal += h;
@@ -757,42 +912,56 @@
                 ...GROUP_LABEL_ORDER.filter(name => groupTotals.has(name)),
                 ...Array.from(groupTotals.keys()).filter(name => !GROUP_LABEL_ORDER.includes(name))
             ];
+            activeEhSummaryFilter = groupTotals.size > 1
+                ? { type: 'ALL', value: '' }
+                : { type: 'GROUP', value: orderedNames[0] || '' };
 
             let summaryChipsHtml = '';
             // "Tổng giờ" đứng ĐẦU TIÊN, trước các thẻ nhóm (chỉ hiện khi có >= 2 nhóm)
             if (groupTotals.size > 1) {
                 summaryChipsHtml += `
-                    <span class="eh-summary-chip eh-chip-total">
+                    <button type="button" class="eh-summary-chip eh-chip-total active" data-eh-filter="ALL" aria-pressed="true">
                         <span class="eh-chip-name">Tổng giờ</span>
                         <span class="eh-chip-value">${grandTotal.toFixed(2)}</span>
                         <span class="eh-chip-unit">giờ</span>
-                    </span>`;
+                    </button>`;
             }
             orderedNames.forEach(name => {
                 const total = groupTotals.get(name);
                 summaryChipsHtml += `
-                    <span class="eh-summary-chip">
+                    <button type="button" class="eh-summary-chip ${activeEhSummaryFilter.type === 'GROUP' && activeEhSummaryFilter.value === name ? 'active' : ''}" data-eh-filter="GROUP" data-eh-filter-value="${encodeURIComponent(name)}" aria-pressed="${activeEhSummaryFilter.type === 'GROUP' && activeEhSummaryFilter.value === name ? 'true' : 'false'}">
                         <span class="eh-chip-name">${name}</span>
                         <span class="eh-chip-value">${total.toFixed(2)}</span>
                         <span class="eh-chip-unit">giờ</span>
-                    </span>`;
+                    </button>`;
             });
+            if (reviewCount > 0) {
+                summaryChipsHtml += `
+                    <button type="button" class="eh-summary-chip eh-chip-review" data-eh-filter="REVIEW" aria-pressed="false"
+                            title="${fallbackCount} PT dùng mốc thay thế; ${invalidCount} PT không đủ dữ liệu tính giờ.">
+                        <span class="eh-chip-name">Cần kiểm tra</span>
+                        <span class="eh-chip-value">${reviewCount}</span>
+                        <span class="eh-chip-unit">PT</span>
+                    </button>`;
+            }
 
             let tableHtml = `
                 <div id="ehSummaryBarHolder" class="hidden">${summaryChipsHtml}</div>
-                <div class="table-responsive">
+                <div class="table-responsive qlbt-scroll-table">
                     
                     <table class="table table-striped table-bordered table-hover align-middle" id="hoursSummaryTable">
                         <thead class="table-primary">
                             <tr>
                                 <th>Mã PT</th>
                                 <th>Tên PT</th>
-                                <th>Chỉ số đầu</th>
-                                <th>Ngày ghi chỉ số đầu</th>
+                                <th title="Chốt Checklist ngày liền trước ngày bắt đầu">Chỉ số<br>đầu kỳ</th>
+                                <th>Ngày chốt<br>đầu kỳ</th>
                                 <th>Chỉ số cuối cùng</th>
-                                <th>Ngày ghi chỉ số cuối</th>
-                                <th>Tổng Giờ HĐ trong kỳ</th>
+                                <th>Ngày chốt<br>cuối kỳ</th>
+                                <th title="Tính theo chốt Checklist ngày; dữ liệu lỗi không được cộng.">Tổng giờ HĐ<br>trong kỳ</th>
                                 <th>Ghi chú</th>
+                                <th class="eh-filter-meta">Nhóm lọc</th>
+                                <th class="eh-filter-meta">Cần kiểm tra</th>
                             </tr>
                         </thead>
                         <tbody>`;
@@ -801,6 +970,11 @@
                 const ptDetail = equipmentMap.get(String(row.maPt).trim());
                 const tenPt = ptDetail ? ptDetail.Ten_PT : row.maPt;
                 
+                const isFallback = row.usedStartFallback === true || row.usedEndFallback === true;
+                const totalDisplay = row.isValid === true
+                    ? `<span class="eh-status-badge ${isFallback ? 'eh-status-partial' : 'eh-status-valid'}" title="${isFallback ? (row.ghiChu || 'Tính theo mốc thay thế.') : 'Hai mốc và chuỗi chỉ số hợp lệ.'}">${row.totalHours}</span>`
+                    : `<span class="eh-status-badge eh-status-invalid" title="${row.ghiChu || 'Dữ liệu giờ chưa hợp lệ.'}">Cần kiểm tra</span>`;
+                const shortGroup = shortenGroupName(row.nhomPt);
                 tableHtml += `<tr data-mapt="${row.maPt}">
                     <td class="context-trigger-cell-pt" data-mapt="${row.maPt}"><strong>${row.maPt}</strong></td>
                     <td>${tenPt}</td>
@@ -808,21 +982,15 @@
                     <td>${formatDisplayDate(row.ngayGhiDau)}</td>
                     <td>${row.chiSoCuoi}</td>
                     <td>${formatDisplayDate(row.ngayGhiCuoi)}</td>
-                    <td><span class="badge bg-success">${row.totalHours}</span></td>
-                    <td>${row.ghiChu}</td>
+                    <td>${totalDisplay}</td>
+                    <td>${row.ghiChu || '—'}</td>
+                    <td class="eh-filter-meta">${shortGroup}</td>
+                    <td class="eh-filter-meta">${row.needsReview === true ? 'REVIEW' : ''}</td>
                 </tr>`;
             });
             tableHtml += '</tbody></table></div>';
             reportResultsDiv.innerHTML = tableHtml;
             
-            // GÁN SỰ KIỆN CONTEXT MENU
-            document.getElementById('hoursSummaryTable').addEventListener('contextmenu', function(event) {
-                const targetCell = event.target.closest('.context-trigger-cell-pt');
-                if (targetCell) {
-                    const maPt = targetCell.dataset.mapt;
-                    showContextMenuCustom(event, maPt);
-                }
-            });
         };
 
         // ====================================================================
@@ -834,17 +1002,19 @@
             const tenPt = ptDetail ? ptDetail.Ten_PT : maPt;
 
             // YÊU CẦU 4: Tính tổng giờ HĐ trong kỳ từ currentReportTotalHours (đã tính ở generateReport)
-            const totalHoursDisplay = (typeof currentIndividualTotalHours === 'number')
+            const individualValid = currentIndividualHourSummary && currentIndividualHourSummary.isValid === true;
+            const totalHoursDisplay = individualValid && typeof currentIndividualTotalHours === 'number'
                 ? currentIndividualTotalHours.toFixed(2)
-                : '0.00';
+                : 'Cần kiểm tra';
 
             let tableHtml = `
                 <div class="eh-individual-title-row">
                     <h3 class="mb-0">Chi tiết Log Giờ Hoạt động của PT: ${maPt} - ${tenPt}</h3>
-                    <span class="eh-individual-total-badge">
+                    <span class="eh-individual-total-badge ${individualValid ? '' : 'eh-status-invalid'}"
+                          title="${currentIndividualHourSummary ? (currentIndividualHourSummary.ghiChu || '') : ''}">
                         <i class="fas fa-clock"></i>
                         <span class="num">${totalHoursDisplay}</span>
-                        <span class="unit">giờ trong kỳ</span>
+                        <span class="unit">${individualValid ? 'giờ trong kỳ' : 'dữ liệu giờ'}</span>
                     </span>
                 </div>
                 <div class="table-responsive">
@@ -892,18 +1062,23 @@
             const maPtFilter = filterLevel === 'INDIVIDUAL' ? ptSelect.value : '';
 
             if (!startDate || !endDate) {
-                showMessage(reportMessageDiv.id, 'Vui lòng chọn đầy đủ ngày bắt đầu và ngày kết thúc.', 'error');
+                showEhReportMessage('Vui lòng chọn đầy đủ ngày bắt đầu và ngày kết thúc.', 'error');
+                return;
+            }
+            if (startDate > endDate) {
+                showEhReportMessage('Ngày bắt đầu không được sau ngày kết thúc.', 'error');
                 return;
             }
             if (filterLevel === 'GROUP' && !nhomPtFilter) {
-                showMessage(reportMessageDiv.id, 'Vui lòng chọn Nhóm Phương tiện.', 'error');
+                showEhReportMessage('Vui lòng chọn Nhóm Phương tiện.', 'error');
                 return;
             }
             if (filterLevel === 'INDIVIDUAL' && !maPtFilter) {
-                showMessage(reportMessageDiv.id, 'Vui lòng chọn Mã Phương tiện.', 'error');
+                showEhReportMessage('Vui lòng chọn Mã Phương tiện.', 'error');
                 return;
             }
 
+            clearEhReportMessage();
             window.setLoadingState(generateReportBtn.id, reportMessageDiv.id, true, 'Đang tạo báo cáo...');
             reportResultsDiv.innerHTML = '';
             exportReportBtn.style.display = 'none';
@@ -919,8 +1094,9 @@
                         window.googleScriptRunPromise('getEquipmentHoursReportData', startDate, endDate, '', maPtFilter)
                     ]);
                     reportData = individualLogs;
-                    currentIndividualTotalHours = (Array.isArray(summaryForPt) && summaryForPt[0])
-                        ? parseFloat(summaryForPt[0].totalHours) || 0
+                    currentIndividualHourSummary = (Array.isArray(summaryForPt) && summaryForPt[0]) ? summaryForPt[0] : null;
+                    currentIndividualTotalHours = currentIndividualHourSummary && currentIndividualHourSummary.isValid === true
+                        ? parseFloat(currentIndividualHourSummary.totalHours) || 0
                         : 0;
                 } else {
                     // Chế độ Tổng hợp (ALL/GROUP)
@@ -929,8 +1105,7 @@
                 }
 
                 window.setLoadingState(generateReportBtn.id, reportMessageDiv.id, false);
-                reportMessageDiv.innerHTML = ''; 
-                showMessage(reportMessageDiv.id,'','');
+                    clearEhReportMessage();
                 
                 if (reportData.length > 0) {
                     exportReportBtn.style.display = 'block';
@@ -938,21 +1113,37 @@
                     // SỬ DỤNG HÀM RENDER TƯƠNG ỨNG
                     if (filterLevel === 'INDIVIDUAL') {
                         renderIndividualReport(reportData, maPtFilter);
+                        if (currentIndividualHourSummary && currentIndividualHourSummary.needsReview === true) {
+                            showEhReportMessage(currentIndividualHourSummary.ghiChu || 'Dữ liệu giờ cần kiểm tra.', 'warning');
+                        }
                     } else {
                         currentReportData = reportData;
                         renderSummaryReport(reportData);
+                        const reviewCount = reportData.filter(row => row.needsReview === true).length;
+                        const invalidCount = reportData.filter(row => row.isValid !== true).length;
+                        if (reviewCount > 0) {
+                            const fallbackCount = reportData.filter(row => row.usedStartFallback === true || row.usedEndFallback === true).length;
+                            const parts = [];
+                            if (fallbackCount > 0) parts.push(`${fallbackCount} PT dùng mốc thay thế`);
+                            if (invalidCount > 0) parts.push(`${invalidCount} PT không đủ dữ liệu tính giờ`);
+                            showEhReportMessage(parts.join('; ') + '.', 'warning');
+                        }
                         
                         // THAY ĐỔI CỐT LÕI: KHỞI TẠO DATATABLES CHO BÁO CÁO TỔNG HỢP
                         $(document).ready(function() {
-                            $('#hoursSummaryTable').DataTable({
-                                paging: true, 
+                            const hoursTable = $('#hoursSummaryTable').DataTable({
+                                paging: false,
                                 searching: true,
                                 ordering: true,
-                                info: true, 
+                                info: false,
                                 responsive: true,
-                                pageLength: 10, 
-                                dom: '<"top eh-table-top"f>rt<"bottom"ip>', 
-                                language: DATA_TABLE_VI_LANGUAGE
+                                scrollY: '62vh',
+                                scrollCollapse: true,
+                                dom: '<"top eh-table-top"f>rt',
+                                language: DATA_TABLE_VI_LANGUAGE,
+                                columnDefs: [
+                                    { targets: [8, 9], visible: false, searchable: true }
+                                ]
                             });
                             // YÊU CẦU 2 & 3: Đặt dòng tóm tắt tổng giờ HĐ ngang hàng với ô tìm kiếm
                             const summaryHolder = document.getElementById('ehSummaryBarHolder');
@@ -963,11 +1154,33 @@
                                 topBar.classList.add('eh-table-top-flex');
                                 topBar.insertBefore(summaryHolder, topBar.firstChild);
                             }
-                            // GÁN SỰ KIỆN CONTEXT MENU SAU KHI BẢNG ĐƯỢC TẠO
-                            $('#hoursSummaryTable').on('contextmenu', '.context-trigger-cell-pt', function(event) {
-                                const maPt = $(this).data('mapt');
-                                showContextMenuCustom(event, maPt);
-                            });
+                            if (summaryHolder) {
+                                summaryHolder.querySelectorAll('[data-eh-filter]').forEach(card => {
+                                    card.addEventListener('click', function() {
+                                        summaryHolder.querySelectorAll('[data-eh-filter]').forEach(item => {
+                                            item.classList.remove('active');
+                                            item.setAttribute('aria-pressed', 'false');
+                                        });
+                                        this.classList.add('active');
+                                        this.setAttribute('aria-pressed', 'true');
+                                        activeEhSummaryFilter = {
+                                            type: this.dataset.ehFilter,
+                                            value: this.dataset.ehFilter === 'GROUP'
+                                                ? decodeURIComponent(this.dataset.ehFilterValue || '')
+                                                : ''
+                                        };
+                                        hoursTable.column(8).search('');
+                                        hoursTable.column(9).search('');
+                                        if (this.dataset.ehFilter === 'GROUP') {
+                                            const groupName = decodeURIComponent(this.dataset.ehFilterValue || '');
+                                            hoursTable.column(8).search('^' + $.fn.dataTable.util.escapeRegex(groupName) + '$', true, false);
+                                        } else if (this.dataset.ehFilter === 'REVIEW') {
+                                            hoursTable.column(9).search('^REVIEW$', true, false);
+                                        }
+                                        hoursTable.draw();
+                                    });
+                                });
+                            }
                         });
                     }
 
@@ -980,7 +1193,7 @@
             } catch (error) {
                 window.setLoadingState(generateReportBtn.id, reportMessageDiv.id, false);
                 console.error('Lỗi khi tạo báo cáo:', error.message);
-                showMessage(reportMessageDiv.id, 'Lỗi khi tạo báo cáo: ' + error.message, 'error');
+                showEhReportMessage('Lỗi khi tạo báo cáo: ' + error.message, 'error');
                 exportReportBtn.style.display = 'none'; 
             }
          };
@@ -988,7 +1201,8 @@
         // ====================================================================
         // THAY ĐỔI CỐT LÕI 4: HÀM VẼ BIỂU ĐỒ GIỜ HOẠT ĐỘNG
         // ====================================================================
-        const drawHoursChart = async (filterLevel, filterValue) => {
+        const drawHoursChart = async (filterLevel, filterValue, selectedMaPt) => {
+            clearEhModalMessage(hoursChartMessage);
             hoursChartAreaDiv.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Đang tải dữ liệu biểu đồ...';
             hoursChartModal.classList.remove('hidden');
             
@@ -996,19 +1210,26 @@
             const endDate = endDateInput.value;
             
             try {
-                const chartData = await window.googleScriptRunPromise('getEquipmentHoursChartData', startDate, endDate, filterLevel, filterValue);
+                const chartData = await window.googleScriptRunPromise('getEquipmentHoursChartData', startDate, endDate, filterLevel, filterValue, selectedMaPt);
+                const chartNotice = chartData.selectedIsValid
+                    ? `${selectedMaPt} tô xanh; đường cam là trung bình nhóm.`
+                    : `${selectedMaPt} có dữ liệu giờ chưa hợp lệ nên không tính vào trung bình nhóm.`;
+                showEhModalMessage(hoursChartMessage, chartNotice, chartData.selectedIsValid ? 'info' : 'warning', 5000);
                 
                 hoursChartAreaDiv.innerHTML = ''; // Xóa spinner
                // hoursChartAreaDiv.style.overflowX = 'auto'; // Giữ cuộn ngang
                 google.charts.load('current', {'packages':['corechart', 'bar']});
                 google.charts.setOnLoadCallback(() => {
                     
-                    // Mảng màu sắc cho từng PT (để đảm bảo màu khác nhau trong cùng 1 nhóm)
-                    const ptColors = ['#007bff', '#28a745', '#ffc107', '#dc3545', '#17a2b8', '#6f42c1', '#fd7e14', '#20c997', '#e83e8c', '#6c757d'];
-                    let colorIndex = 0;
                     const formattedStartDate = formatDate(startDate);
                     const formattedEndDate = formatDate(endDate);
-                    hoursChartModal.querySelector('h3').textContent = `Biểu đồ Tổng Giờ Hoạt động Phương tiện từ  ${formattedStartDate} đến  ${formattedEndDate}`;
+                    hoursChartModal.querySelector('h3').textContent = filterLevel === 'ALL'
+                        ? `So sánh Giờ HĐ tất cả nhóm từ ${formattedStartDate} đến ${formattedEndDate}`
+                        : `So sánh Giờ HĐ nhóm ${filterValue} từ ${formattedStartDate} đến ${formattedEndDate}`;
+                    const comparisonData = rawData => rawData.map((row, index) => {
+                        if (index === 0) return [row[0], row[1], { role: 'style' }, row[2], row[3]];
+                        return [row[0], row[1], row[0] === selectedMaPt ? '#0d6efd' : '#adb5bd', row[2], row[3]];
+                    });
                     // THAY ĐỔI CỐT LÕI 3: TÍNH TOÁN ĐỘ RỘNG TỐI ƯU CHO CỘT
                     let maxPtCount = 0;
                     if (chartData.mode === 'ALL') {
@@ -1029,15 +1250,7 @@
                         for (const nhomPt in chartData.data) {
                             const rawData = chartData.data[nhomPt];
                             
-                            // THÊM CỘT STYLE VÀ GÁN MÀU RIÊNG CHO TỪNG PT
-                            const dataWithColor = rawData.map((row, index) => {
-                                if (index === 0) {
-                                    // Thêm cột style vào header
-                                    return [...row.slice(0, 2), { role: 'style' }, row[2]]; 
-                                }
-                                const color = ptColors[colorIndex++ % ptColors.length];
-                                return [...row.slice(0, 2), color, row[2]];
-                            });
+                            const dataWithColor = comparisonData(rawData);
                             
                             const dataTable = google.visualization.arrayToDataTable(dataWithColor);
                             
@@ -1051,7 +1264,7 @@
                             hoursChartAreaDiv.appendChild(chartDiv);
                             
                             const options = {
-                                title: `Tổng Giờ HĐ: Nhóm ${nhomPt}`,
+                                title: `Nhóm ${nhomPt}`,
                                 titleTextStyle: {
                                     fontSize: 15, // Tăng kích thước chữ
                                     bold: true,
@@ -1066,13 +1279,15 @@
                                     title: 'Tổng Giờ HĐ (giờ)', 
                                     minValue: 0 
                                 },
-                                legend: 'none',
+                                legend: { position: 'top' },
+                                seriesType: 'bars',
+                                series: { 1: { type: 'line', color: '#f59e0b', lineWidth: 2, pointSize: 0 } },
                                 // THAY ĐỔI CỐT LÕI 6: Đặt chartArea width cố định
                                 chartArea: { width: '85%', height: '70%' }, 
                                 // THAY ĐỔI CỐT LÕI 7: Kiểm soát độ rộng cột (Giảm xuống 60%)
                                 bar: { groupWidth: '60%' } 
                             };
-                            new google.visualization.ColumnChart(chartDiv).draw(dataTable, options);
+                            new google.visualization.ComboChart(chartDiv).draw(dataTable, options);
                             chartCount++;
                         }
                         if (chartCount === 0) {
@@ -1082,15 +1297,7 @@
                         // CHẾ ĐỘ GROUP: VẼ 1 BIỂU ĐỒ CỘT ĐỨNG
                         const rawData = chartData.data;
                         
-                        // THÊM CỘT STYLE VÀ GÁN MÀU RIÊNG CHO TỪNG PT
-                        const dataWithColor = rawData.map((row, index) => {
-                            if (index === 0) {
-                                // Thêm cột style vào header
-                                return [...row.slice(0, 2), { role: 'style' }, row[2]]; 
-                            }
-                            const color = ptColors[index % ptColors.length];
-                            return [...row.slice(0, 2), color, row[2]];
-                        });
+                        const dataWithColor = comparisonData(rawData);
                         
                         const dataTable = google.visualization.arrayToDataTable(dataWithColor);
                         const chartDiv = document.createElement('div');
@@ -1117,15 +1324,18 @@
                                 title: 'Tổng Giờ HĐ (giờ)', 
                                 minValue: 0 
                             },
-                            legend: 'none',
+                            legend: { position: 'top' },
+                            seriesType: 'bars',
+                            series: { 1: { type: 'line', color: '#f59e0b', lineWidth: 2, pointSize: 0 } },
                             chartArea: { width: '85%', height: '70%' },
                             bar: { groupWidth: '60%' } 
                         };
-                        new google.visualization.ColumnChart(chartDiv).draw(dataTable, options);
+                        new google.visualization.ComboChart(chartDiv).draw(dataTable, options);
                     } 
                 });
             } catch (e) {
-                hoursChartAreaDiv.innerHTML = `<div class="alert alert-danger">Lỗi khi vẽ biểu đồ: ${e.message}</div>`;
+                hoursChartAreaDiv.innerHTML = '<p class="text-muted fst-italic">Không thể hiển thị biểu đồ.</p>';
+                showEhModalMessage(hoursChartMessage, 'Lỗi khi vẽ biểu đồ: ' + e.message, 'error', 6000);
             }
         };
         
@@ -1138,25 +1348,25 @@
             } else if (action === 'edit-log') {
                 openLogDetailModal(maPt, 'edit-log');
             } else if (action === 'view-chart') { 
-                const filterLevel = filterLevelSelect.value;
-                const nhomPtFilter = nhomPtSelect.value;
-                
-                // THAY ĐỔI CỐT LÕI 8: GỌI HÀM VẼ BIỂU ĐỒ MỚI
-                drawHoursChart(filterLevel, nhomPtFilter);
+                const selectedRow = currentReportData.find(row => String(row.maPt) === String(maPt));
+                const showAllGroups = activeEhSummaryFilter.type === 'ALL';
+                const chartLevel = showAllGroups ? 'ALL' : 'GROUP';
+                const chartGroup = showAllGroups ? '' : (selectedRow ? selectedRow.nhomPt : '');
+                drawHoursChart(chartLevel, chartGroup, maPt);
             }
         };
         
         // ====================================================================
         // HÀM XỬ LÝ HÀNH ĐỘNG CONTEXT MENU (Báo cáo Từng PT) - CỤC BỘ
         // ====================================================================
-        const handleIndividualLogAction = (action, maLsGh) => {
+        const handleIndividualLogAction = async (action, maLsGh) => {
             const log = currentIndividualLogData.find(r => r.Ma_LSGH === maLsGh);
             if (!log) return;
             
             if (action === 'edit') {
                 // Chuyển sang chế độ Sửa Log (Modal)
-                openLogDetailModal(log.Ma_PT_Ref, 'edit-log');
-                showMessage(logModalMessageDiv.id, 'Vui lòng chỉnh sửa các trường và nhấp "Lưu thay đổi".', 'info');
+                await openLogDetailModal(log.Ma_PT_Ref, 'edit-log');
+                showEhModalMessage(logModalMessageDiv, 'Chỉnh sửa trường cần thiết rồi chọn “Lưu thay đổi”.', 'info', 5000);
             } else if (action === 'delete') {
                 deleteLogEntry(maLsGh, 'individual_report_context', reportMessageDiv.id);
             }
@@ -1193,7 +1403,7 @@
                 let chiSoCu = null;
                 if (loaiGhiNhan === 'Thay mới đồng hồ giờ HD') {
                     if (!chiSoCuInput || !chiSoCuInput.value || isNaN(parseFloat(chiSoCuInput.value))) {
-                        showMessage(logModalMessageDiv.id, `Lỗi: Bản ghi ${maLsGh} (Thay ĐH) thiếu Chỉ số CŨ.`, 'error');
+                        showEhModalMessage(logModalMessageDiv, `Bản ghi ${maLsGh} thiếu Chỉ số CŨ.`, 'error', 6000);
                         hasError = true;
                         return;
                     }
@@ -1201,7 +1411,7 @@
                 }
 
                 if (isNaN(chiSoMoi) || !ngayGhiNhan) {
-                    showMessage(logModalMessageDiv.id, `Lỗi: Bản ghi ${maLsGh} thiếu Chỉ số MỚI hoặc Ngày ghi nhận.`, 'error');
+                    showEhModalMessage(logModalMessageDiv, `Bản ghi ${maLsGh} thiếu Chỉ số MỚI hoặc Ngày ghi nhận.`, 'error', 6000);
                     hasError = true;
                     return;
                 }
@@ -1210,7 +1420,7 @@
             });
 
             if (changes.length === 0 && !hasError) {
-                showMessage(logModalMessageDiv.id, 'Không có thay đổi nào được thực hiện.', 'info');
+                showEhModalMessage(logModalMessageDiv, 'Không có dữ liệu thay đổi.', 'info', 4500);
                 return;
             }
 
@@ -1222,22 +1432,23 @@
             try {
                 const response = await window.googleScriptRunPromise('updateHourLogsBatch', changes);
 
-                showMessage(logModalMessageDiv.id, response.message || 'Đã cập nhật thành công.', 'success');
+                const successMessage = response.message || 'Đã cập nhật thành công.';
                 try {
                     // 1. Tải lại dữ liệu Modal
                     const maPt = logModalMaPtSpan.textContent;
                     await openLogDetailModal(maPt, 'edit-log');
+                    showEhModalMessage(logModalMessageDiv, successMessage, 'success', 5000);
 
                     // 2. Tải lại báo cáo chính
                     generateReport();
                 } catch (refreshError) {
-                    showMessage(logModalMessageDiv.id, 'Đã lưu dữ liệu nhưng chưa tải lại được báo cáo. Vui lòng đóng và mở lại chi tiết PT.', 'warn');
+                    showEhModalMessage(logModalMessageDiv, 'Đã lưu nhưng chưa tải lại được báo cáo; hãy đóng và mở lại chi tiết PT.', 'warning', 6000);
                 }
             } catch (e) {
                 const errorMessage = typeof window.getErrorMessage === 'function'
                     ? window.getErrorMessage(e)
                     : ((e && e.message) || String(e || 'Không xác định'));
-                showMessage(logModalMessageDiv.id, 'Lỗi khi cập nhật nhiều bản ghi: ' + errorMessage, 'error');
+                showEhModalMessage(logModalMessageDiv, 'Lỗi cập nhật: ' + errorMessage, 'error', 6000);
             } finally {
                 isSavingHourLogChanges = false;
                 window.setLoadingState(saveLogChangesBtn.id, logModalMessageDiv.id, false);
@@ -1250,7 +1461,7 @@
         const closeHoursExportModal = () => {
             hoursExportModal.classList.add('hidden');
             window.setLoadingState(confirmHoursExportBtn.id, hoursExportModalMessage.id, false);
-            showMessage(hoursExportModalMessage.id, '', '');
+            clearEhModalMessage(hoursExportModalMessage);
         };
 
         const openHoursExportModal = () => {
@@ -1258,7 +1469,7 @@
             const endDate = endDateInput.value;
             hoursFileNameInput.value = `EquipmentHoursReport_${startDate}_to_${endDate}`;
             hoursExportFormatSelect.value = 'csv';
-            showMessage(hoursExportModalMessage.id, '', '');
+            clearEhModalMessage(hoursExportModalMessage);
             hoursExportModal.classList.remove('hidden');
         };
 
@@ -1282,19 +1493,25 @@
                 );
                 window.setLoadingState(confirmHoursExportBtn.id, hoursExportModalMessage.id, false);
                 closeHoursExportModal();
-                showMessage(reportMessageDiv.id, window.getExportSuccessMessage(fileName, downloadResult), 'success');
-                if (exportSuccessTimer) clearTimeout(exportSuccessTimer);
-                exportSuccessTimer = setTimeout(() => showMessage(reportMessageDiv.id, '', ''), 20000);
+                showEhReportMessage(window.getExportSuccessMessage(fileName, downloadResult), 'success');
             } catch (e) {
                 window.setLoadingState(confirmHoursExportBtn.id, hoursExportModalMessage.id, false);
                 window.showExportError(hoursExportModalMessage.id, e, 'exportEquipmentHoursReport');
+                const previousTimer = ehModalMessageTimers.get(hoursExportModalMessage.id);
+                if (previousTimer) clearTimeout(previousTimer);
+                ehModalMessageTimers.set(hoursExportModalMessage.id, setTimeout(() => {
+                    clearEhModalMessage(hoursExportModalMessage);
+                }, 6000));
             }
         };
 
         // ====================================================================
         // GÁN SỰ KIỆN VÀ KHỞI TẠO
         // ====================================================================
-        hoursChartModal.querySelector('.close-button').onclick = () => hoursChartModal.classList.add('hidden');
+        hoursChartModal.querySelector('.close-button').onclick = () => {
+            hoursChartModal.classList.add('hidden');
+            clearEhModalMessage(hoursChartMessage);
+        };
         generateReportBtn.onclick = generateReport;
         exportReportBtn.onclick = openHoursExportModal;
         filterLevelSelect.onchange = function() { toggleFilterVisibility(); saveFilters(); };
@@ -1337,7 +1554,10 @@
             }
         });
         
-        closeLogDetailModalBtn.onclick = () => logDetailModal.classList.add('hidden');
+        closeLogDetailModalBtn.onclick = () => {
+            logDetailModal.classList.add('hidden');
+            clearEhModalMessage(logModalMessageDiv);
+        };
         saveLogChangesBtn.onclick = saveLogChanges;
         
         loadFilterData();

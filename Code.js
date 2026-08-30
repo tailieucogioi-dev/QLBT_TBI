@@ -132,13 +132,7 @@ const SHEET_NAMES = {
   DM_HU_HONG: 'DM_HU_HONG',
   LS_CV_SC: 'LS_CV_SC',
   LS_GIO_HD: 'LS_GIO_HD',
-  LS_AUDIT_LOG: 'LS_AUDIT_LOG', // <--- HẰNG SỐ MỚI
-  KH_TAU: 'KH_Tau',
-  BO_TRI_PT: 'Bo_Tri_PT',
-  DM_CAU_CANG: 'DM_Cau_Cang',
-  DM_LOAI_HANG_HOA: 'DM_Loai_Hang_Hoa',
-  DM_LOAI_BO_TRI: 'DM_Loai_Bo_Tri',
-  DM_NHOM_PT_KT: 'DM_Nhom_PT_KT'
+  LS_AUDIT_LOG: 'LS_AUDIT_LOG' // <--- HẰNG SỐ MỚI
 };
 
 // Các vai trò người dùng (từ cột Vai_Tro trong DM_NV)
@@ -1051,7 +1045,11 @@ function getUniqueNhomPtList() {
  * @param {string} analysisLevel Cấp độ phân tích (GROUP/INDIVIDUAL).
  * @returns {object} Chứa MTTR, MTBF tổng thể và chi tiết theo PT.
  */
-function calculateMTTR_MTBF_(nkScData, allPhuongTien, allHourLogs, nhomPtFilter, analysisLevel, startDateString, endDateString) {
+function calculateMTTR_MTBF_(nkScData, allPhuongTien, allHourLogs, nhomPtFilter, analysisLevel, startDateString, endDateString, options) {
+    const calculationOptions = options || {};
+    const overlapRepairData = Array.isArray(calculationOptions.overlapRepairData)
+        ? calculationOptions.overlapRepairData
+        : nkScData;
     const ptDataMap = {}; 
     const ptGroupMap = {}; 
     // THAY ĐỔI CỐT LÕI 1: Lấy cấu hình hệ số mới nhất từ ScriptProperties
@@ -1062,6 +1060,7 @@ function calculateMTTR_MTBF_(nkScData, allPhuongTien, allHourLogs, nhomPtFilter,
     // Nhờ đó PT hoạt động ổn định, không phát sinh hư hỏng vẫn được đánh giá.
     const relevantPtIds = new Set();
     nkScData.forEach(nk => relevantPtIds.add(String(nk.Ma_PT_Ref).trim()));
+    overlapRepairData.forEach(nk => relevantPtIds.add(String(nk.Ma_PT_Ref).trim()));
     allHourLogs.forEach(log => relevantPtIds.add(String(log.Ma_PT_Ref).trim()));
     allPhuongTien.filter(pt => relevantPtIds.has(String(pt.Ma_PT).trim())).forEach(pt => {
         const maPt = String(pt.Ma_PT).trim();
@@ -1106,11 +1105,12 @@ function calculateMTTR_MTBF_(nkScData, allPhuongTien, allHourLogs, nhomPtFilter,
     });
     
     // Lấy ngày BĐ và KT từ dữ liệu NK_SC (hoặc dùng tham số)
-    const startDate = new Date(startDateString); 
-    const endDate = new Date(endDateString);     
-    
-    const reportStartDate = new Date(startDateString);
-    const reportEndDate = new Date(endDateString);
+    const startDate = parseDateSafe(startDateString);
+    const endDate = parseDateSafe(endDateString);
+    const reportStartDate = parseDateSafe(startDateString);
+    const reportEndDate = parseDateSafe(endDateString);
+    reportStartDate.setHours(0, 0, 0, 0);
+    reportEndDate.setHours(23, 59, 59, 999);
     
     // THÊM: Mảng để lưu trữ các cảnh báo
     const warnings = [];
@@ -1154,7 +1154,13 @@ function calculateMTTR_MTBF_(nkScData, allPhuongTien, allHourLogs, nhomPtFilter,
         hourStatusMap[maPt] = {
             isValid: result.isValid === true,
             dataStatus: result.dataStatus || 'INSUFFICIENT_HOUR_LOGS',
-            hasMeterChange: result.hasMeterChange === true
+            hasMeterChange: result.hasMeterChange === true,
+            isPartialCurrentDay: result.isPartialCurrentDay === true,
+            usedStartFallback: result.usedStartFallback === true,
+            usedEndFallback: result.usedEndFallback === true,
+            meterChangeDates: Array.isArray(result.meterChangeDates) ? result.meterChangeDates : [],
+            startLog: result.startLog || null,
+            endLog: result.endLog || null
         };
         
         // THU THẬP CẢNH BÁO
@@ -1200,19 +1206,41 @@ function calculateMTTR_MTBF_(nkScData, allPhuongTien, allHourLogs, nhomPtFilter,
             completedCountMap[maPt] = (completedCountMap[maPt] || 0) + 1;
         }
         
-        // Tính tổng thời gian sửa chữa (MTTR) (Chỉ cho phiếu đã hoàn thành)
+        // Tính tổng thời gian sửa chữa trọn phiếu cho MTTR.
         if (isBreakdown && isCompletedByReportEnd && !isNaN(bdTime) && htTime >= bdTime) {
             const repairDurationMs = htTime - bdTime;
             repairTimeMap[maPt] = (repairTimeMap[maPt] || 0) + repairDurationMs;
-            downtimeMap[maPt] = (downtimeMap[maPt] || 0) + repairDurationMs;
             completedBreakdownCountMap[maPt] = (completedBreakdownCountMap[maPt] || 0) + 1;
         } else if (isBreakdown && !isNaN(bdTime) && bdTime <= reportEndDate.getTime()) {
-            // Phiếu đang sửa vẫn làm giảm Availability đến cuối kỳ báo cáo.
-            const openDurationMs = Math.max(0, reportEndDate.getTime() - bdTime);
-            downtimeMap[maPt] = (downtimeMap[maPt] || 0) + openDurationMs;
             openBreakdownCountMap[maPt] = (openBreakdownCountMap[maPt] || 0) + 1;
         }
     }
+
+    // Giờ dừng phục vụ MBI/Availability chỉ lấy phần giao với kỳ A-B.
+    // Phiếu bắt đầu trước A không làm tăng số lần hỏng, nhưng phần
+    // thời gian dừng kéo dài vào kỳ vẫn phải được tính.
+    const reportStartMs = reportStartDate.getTime();
+    const reportEndMs = reportEndDate.getTime();
+    overlapRepairData.forEach(nk => {
+        const maPt = String(nk.Ma_PT_Ref || '').trim();
+        if (!ptDataMap[maPt]) return;
+        const loaiSC = String(nk.Loai_SC || '').trim();
+        const isBreakdown = loaiSC === 'Đột xuất (Đang hoạt động)' || loaiSC === 'Chủ động (Không hoạt động)';
+        if (!isBreakdown) return;
+
+        const bdDate = parseDateSafe(nk.Ngay_Gio_BD);
+        const bdTime = bdDate.getTime();
+        if (isNaN(bdTime) || bdTime > reportEndMs) return;
+
+        const isCompleted = String(nk.Trang_Thai || '').trim() === 'Hoàn Thành';
+        const htDate = isCompleted && nk.Ngay_Gio_HT ? parseDateSafe(nk.Ngay_Gio_HT) : null;
+        const htTime = htDate && !isNaN(htDate.getTime()) ? htDate.getTime() : reportEndMs;
+        const overlapStart = Math.max(reportStartMs, bdTime);
+        const overlapEnd = Math.min(reportEndMs, htTime);
+        if (overlapEnd > overlapStart) {
+            downtimeMap[maPt] = (downtimeMap[maPt] || 0) + (overlapEnd - overlapStart);
+        }
+    });
     
     // 3. Tổng hợp kết quả chi tiết (Từng PT)
     let totalRepairTimeMsGlobal = 0;
@@ -1311,6 +1339,12 @@ function calculateMTTR_MTBF_(nkScData, allPhuongTien, allHourLogs, nhomPtFilter,
             hourDataValid: hourStatus.isValid,
             hourDataStatus: hourStatus.dataStatus,
             hasMeterChange: hourStatus.hasMeterChange,
+            hourDataPartial: hourStatus.isPartialCurrentDay === true,
+            hourUsedStartFallback: hourStatus.usedStartFallback === true,
+            hourUsedEndFallback: hourStatus.usedEndFallback === true,
+            hourMeterChangeDates: hourStatus.meterChangeDates || [],
+            hourStartLog: hourStatus.startLog,
+            hourEndLog: hourStatus.endLog,
             evaluationCode: evaluationCode,
             evaluationLabel: evaluationLabel,
             ptWarning: ptWarning // Thông báo cảnh báo chi tiết
@@ -1320,13 +1354,13 @@ function calculateMTTR_MTBF_(nkScData, allPhuongTien, allHourLogs, nhomPtFilter,
         // Cập nhật tổng thể (cho Global Avg)
         // MTTR: luôn tích lũy vì không phụ thuộc giờ HĐ
         totalRepairTimeMsGlobal += totalRepairMs;
-        totalDowntimeMsGlobal += totalDowntimeMs;
         totalCompletedBreakdownRepairsGlobal += completedBreakdownCount;
         // MTBF: CHỈ tích lũy khi PT có dữ liệu giờ HĐ hợp lệ
         // Tránh PT thiếu log giờ HĐ làm giảm ảo global MTBF
         if (hourStatus.isValid && totalUptimeHours > 0) {
             totalBreakdownsGlobal += numBreakdowns;
             totalUptimeHoursGlobal += totalUptimeHours;
+            totalDowntimeMsGlobal += totalDowntimeMs;
         }
         
         if (hourStatus.isValid && totalTimeHours > 0) {
@@ -1548,6 +1582,37 @@ function validateHourIncreaseByDayLimit_(maPt, newDateValue, newHourValue, previ
     return { valid: true, dayDiff: dayDiff, maxAllowed: maxAllowed };
 }
 
+/**
+ * Bổ sung cho mỗi PT một mốc gần nhất từ sheet năm trước.
+ * Mốc này chỉ phục vụ kiểm tra/tính toán; mọi ghi sửa vẫn thực hiện trên LS_GIO_HD hiện hành.
+ */
+function mergeHourLogsWithArchiveBaselines_(currentLogs, maPtList, targetDate) {
+    const logs = Array.isArray(currentLogs) ? currentLogs.slice() : [];
+    const ptList = Array.from(new Set((maPtList || []).map(function(maPt) {
+        return String(maPt || '').trim();
+    }).filter(Boolean)));
+    if (ptList.length === 0) return logs;
+
+    const searchDate = targetDate instanceof Date ? new Date(targetDate) : parseDateSafe(targetDate);
+    if (isNaN(searchDate.getTime())) return logs;
+    const deepThreshold = typeof DEEP_ARCHIVE_THRESHOLD !== 'undefined' ? Number(DEEP_ARCHIVE_THRESHOLD) : 3;
+    const lookBackYears = Math.max(5, (isNaN(deepThreshold) ? 3 : deepThreshold) + 2);
+    const baselineMap = findLatestLogsBatch(ptList, searchDate, lookBackYears);
+    const existingIds = new Set(logs.map(function(log) { return String(log.Ma_LSGH || '').trim(); }).filter(Boolean));
+    ptList.forEach(function(maPt) {
+        const baseline = baselineMap[maPt];
+        if (!baseline) return;
+        const id = String(baseline.Ma_LSGH || '').trim();
+        if (id && existingIds.has(id)) return;
+        logs.push(baseline);
+        if (id) existingIds.add(id);
+    });
+    logs.sort(function(a, b) {
+        return parseDateSafe(a.Ngay_Ghi_Nhan).getTime() - parseDateSafe(b.Ngay_Ghi_Nhan).getTime();
+    });
+    return logs;
+}
+
 // --- THÊM HÀM SUBMIT LOG GIỜ HĐ TRONG Code.gs ---
 /**
  * Ghi nhận chỉ số đồng hồ giờ hoạt động cho nhiều PT.
@@ -1568,7 +1633,11 @@ function submitHourLog(logData) {
     if (!logSheet) return { success: false, message: `Sheet "${SHEET_NAMES.LS_GIO_HD}" not found.` };
     
     //1. Lấy dữ liệu giờ HĐ hiện tại để kiểm tra ràng buộc
-    const existingLogs = getSheetDataOptimized_(SHEET_NAMES.LS_GIO_HD);
+    let existingLogs = getSheetDataOptimized_(SHEET_NAMES.LS_GIO_HD);
+    const submittedPtList = (logData || []).map(function(log) { return String(log.maPt || '').trim(); }).filter(Boolean);
+    const latestSearchDate = new Date();
+    latestSearchDate.setDate(latestSearchDate.getDate() + 1);
+    existingLogs = mergeHourLogsWithArchiveBaselines_(existingLogs, submittedPtList, latestSearchDate);
     const lastHourMap = {}; 
     
     // Tìm chỉ số cuối cùng đã ghi nhận cho mỗi PT
@@ -1596,6 +1665,9 @@ function submitHourLog(logData) {
     if (ngayGhiNhanInput.getTime() > today.getTime()) {
         Logger.log(`Code.gs: submitHourLog - Lỗi: Ngày ghi nhận ${logData[0].ngayGhiNhan} là ngày trong tuong lai.`);
         return { success: false, message: 'Lỗi: Ngày ghi nhận chỉ số không thể là ngày trong tương lai.' };
+    }
+    if (ngayGhiNhanInput.getFullYear() < today.getFullYear()) {
+        return { success: false, message: 'Dữ liệu giờ hoạt động của năm đã kết thúc đang ở chế độ chỉ đọc. Vui lòng dùng chức năng quản trị dữ liệu lưu trữ nếu cần hiệu chỉnh.' };
     }
 
     const loaiGhiNhanDauTien = String(logData[0].loaiGhiNhan).trim();
@@ -1739,6 +1811,9 @@ function importHourLogBatch(rows) {
  
     // Lay log cuoi cung cua toan bo PT (1 lan doc sheet)
     var existingLogs = getSheetDataOptimized_(SHEET_NAMES.LS_GIO_HD);
+    var importPtList = (rows || []).map(function(row) { return String(row.maPt || '').trim(); }).filter(Boolean);
+    var currentYearStart = new Date(new Date().getFullYear(), 0, 1, 0, 0, 0, 0);
+    existingLogs = mergeHourLogsWithArchiveBaselines_(existingLogs, importPtList, currentYearStart);
     var lastHourMap = {};
     for (var i = existingLogs.length - 1; i >= 0; i--) {
         var lg = existingLogs[i];
@@ -1796,6 +1871,10 @@ function importHourLogBatch(rows) {
         ngayDate.setHours(12, 0, 0, 0);
  
         if (ngayDate.getTime() > today.getTime()) { errors.push({ row: rowNum, maPt: maPt, reason: 'Ngày ghi nhận không được là ngày tương lai.' }); continue; }
+        if (ngayDate.getFullYear() < today.getFullYear()) {
+            errors.push({ row: rowNum, maPt: maPt, reason: 'Dữ liệu của năm đã kết thúc đang ở chế độ chỉ đọc; không import vào sheet hiện hành.' });
+            continue;
+        }
         if (isNaN(chiSoMoi) || chiSoMoi < 0) { errors.push({ row: rowNum, maPt: maPt, reason: 'Chi_So_Moi "' + r.chiSoMoi + '" không hợp lệ.' }); continue; }
         if (VALID_LOAI_NORM.indexOf(normalizeLoai(loai)) === -1) {
             errors.push({ row: rowNum, maPt: maPt, reason: 'Loại Ghi Nhận "' + loaiRaw + '" không hợp lệ. Chỉ được dùng: "' + LOAI_CAP_NHAT + '" hoặc "' + LOAI_THAY_DH + '"' });
@@ -2125,8 +2204,13 @@ function getLastHourLog(maPtList) {
     const ptSet = new Set((maPtList || []).map(m => String(m || '').trim()).filter(Boolean));
     if (ptSet.size === 0) return {};
 
+    const currentYear = new Date().getFullYear();
+    const versionSheets = [SHEET_NAMES.LS_GIO_HD];
+    for (let year = currentYear - 1; year >= currentYear - 5; year--) {
+        versionSheets.push(`${SHEET_NAMES.LS_GIO_HD}_${year}`);
+    }
     const versionToken = (typeof getSheetVersionToken_ === 'function')
-        ? getSheetVersionToken_([SHEET_NAMES.LS_GIO_HD])
+        ? getSheetVersionToken_(versionSheets)
         : '0';
     const cacheKey = `last_hour_map_${versionToken}`;
     let fullLatestMap = EXEC_DATA_CACHE[cacheKey];
@@ -2144,7 +2228,10 @@ function getLastHourLog(maPtList) {
     }
 
     if (!fullLatestMap) {
-        const existingLogs = getCachedSheetData_(SHEET_NAMES.LS_GIO_HD);
+        let existingLogs = getCachedSheetData_(SHEET_NAMES.LS_GIO_HD);
+        const latestSearchDate = new Date();
+        latestSearchDate.setDate(latestSearchDate.getDate() + 1);
+        existingLogs = mergeHourLogsWithArchiveBaselines_(existingLogs, Array.from(ptSet), latestSearchDate);
         fullLatestMap = {};
         for (let i = existingLogs.length - 1; i >= 0; i--) {
             const log = existingLogs[i];
@@ -2207,38 +2294,73 @@ function groupHourLogsByPt(allHourLogs) {
  * @param {Date} startDate Ngày BĐ tính toán (ví dụ: 2025-10-01).
  * @param {Date} endDate Ngày KT tính toán (ví dụ: 2025-11-01).
  * @param {Array<object>} ptLogs Danh sách log ĐÃ ĐƯỢC LỌC cho PT này (từ groupHourLogsByPt).
- * @returns {number} Tổng giờ hoạt động.
+ * @returns {object} Kết quả giờ, trạng thái mốc biên và thông tin thay đồng hồ.
  */
 function getHourLogForPeriod(maPt, startDate, endDate, ptLogs, options) {
     const opts = options || {};
     const includeCalculationLogs = opts.includeCalculationLogs === true;
-    // Nếu ptLogs không tồn tại hoặc rỗng, trả về 0
-    if (!ptLogs || ptLogs.length === 0) {
-        return {
+    const emptyResult_ = function(status, warning, extra) {
+        return Object.assign({
             hours: 0,
-            warning: `PT ${maPt}: Chưa có dữ liệu đồng hồ giờ để tính trong kỳ báo cáo.`,
+            diagnosticHours: 0,
+            warning: warning,
             startLog: null,
             endLog: null,
             hasMeterChange: false,
             isValid: false,
-            dataStatus: 'MISSING_HOUR_LOGS',
+            isPartialCurrentDay: false,
+            usedStartFallback: false,
+            usedEndFallback: false,
+            meterChangeDates: [],
+            dataStatus: status,
+            invalidSegments: [],
             calculationLogs: includeCalculationLogs ? [] : null
-        };
+        }, extra || {});
+    };
+
+    const reportStartDay = parseDateSafe(startDate);
+    const reportEndDay = parseDateSafe(endDate);
+    if (isNaN(reportStartDay.getTime()) || isNaN(reportEndDay.getTime())) {
+        return emptyResult_('INVALID_REPORT_RANGE', `PT ${maPt}: Khoảng ngày báo cáo không hợp lệ.`);
+    }
+    reportStartDay.setHours(0, 0, 0, 0);
+    reportEndDay.setHours(0, 0, 0, 0);
+    if (reportStartDay.getTime() > reportEndDay.getTime()) {
+        return emptyResult_('INVALID_REPORT_RANGE', `PT ${maPt}: Ngày bắt đầu không được sau ngày kết thúc.`);
     }
 
-    // CHUẨN HÓA MỐC BÁO CÁO:
-    // startDate → cuối ngày (23:59:59) để bao gồm mọi bản ghi trong ngày đầu kỳ
-    // Nguyên tắc: ưu tiên đúng ngày startDate, nếu không có thì lấy ngày gần nhất trước đó
-    const reportStartDate = new Date(startDate);
-    reportStartDate.setHours(23, 59, 59, 999);
-    const reportEndDate = new Date(endDate);
+    // LS_GIO_HD lưu chỉ số chốt lớn nhất theo ngày. Kỳ A-B vì thế
+    // dùng chốt ngày A-1 làm số dư đầu kỳ và chốt ngày B làm mốc cuối.
+    const expectedStartCloseDay = new Date(reportStartDay);
+    expectedStartCloseDay.setDate(expectedStartCloseDay.getDate() - 1);
+    const expectedStartCloseEnd = new Date(expectedStartCloseDay);
+    expectedStartCloseEnd.setHours(23, 59, 59, 999);
+    const reportEndDate = new Date(reportEndDay);
     reportEndDate.setHours(23, 59, 59, 999);
 
-    const reportStartDateMs = reportStartDate.getTime();
+    const sameLocalDay_ = function(value, expectedDay) {
+        const d = value instanceof Date ? value : parseDateSafe(value);
+        return !isNaN(d.getTime()) &&
+            d.getFullYear() === expectedDay.getFullYear() &&
+            d.getMonth() === expectedDay.getMonth() &&
+            d.getDate() === expectedDay.getDate();
+    };
+    const formatDay_ = function(day) {
+        return Utilities.formatDate(day, Session.getScriptTimeZone(), 'dd/MM/yyyy');
+    };
+    const formatDateTime_ = function(value) {
+        const date = value instanceof Date ? value : parseDateSafe(value);
+        return Utilities.formatDate(date, Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm');
+    };
+
+    // Nếu ptLogs không tồn tại hoặc rỗng, trả về trạng thái thiếu dữ liệu.
+    if (!ptLogs || ptLogs.length === 0) {
+        return emptyResult_('MISSING_HOUR_LOGS', `PT ${maPt}: Chưa có dữ liệu đồng hồ giờ để tính trong kỳ báo cáo.`);
+    }
+    const reportStartDateMs = expectedStartCloseEnd.getTime();
     const reportEndDateMs = reportEndDate.getTime();
 
-    // 1. Tìm Mốc BĐ: bản ghi gần nhất <= cuối ngày startDate
-    // (ưu tiên đúng ngày startDate, nếu không có thì lấy ngày gần nhất trước đó)
+    // 1. Tìm hai mốc biên theo ngày chốt Checklist.
     const findLastIndexLeq_ = (arr, targetMs) => {
         let lo = 0;
         let hi = arr.length - 1;
@@ -2258,46 +2380,39 @@ function getHourLogForPeriod(maPt, startDate, endDate, ptLogs, options) {
 
     let startIdx = findLastIndexLeq_(ptLogs, reportStartDateMs);
     let startLog = startIdx >= 0 ? ptLogs[startIdx] : null;
-    let isFallbackStart = false;
-    // Smart Baseline Fallback: nếu không có bản ghi nào trước/trong ngày startDate
-    if (!startLog && ptLogs.length > 0) {
-        startLog = ptLogs[0];
-        startIdx = 0;
-        isFallbackStart = true;
-    }
-    // 2. Tìm Mốc KT (Bản ghi gần nhất <= reportEndDateMs)
-    
     const endIdx = findLastIndexLeq_(ptLogs, reportEndDateMs);
     const endLog = endIdx >= 0 ? ptLogs[endIdx] : null;
 
-    // KIỂM TRA RÀNG BUỘC CỐT LÕI
-    if (!startLog || !endLog) {
-        return {
-            hours: 0,
-            warning: `PT ${maPt}: Không tìm thấy đủ mốc đồng hồ giờ đầu kỳ và cuối kỳ.`,
-            startLog: startLog,
-            endLog: endLog,
-            hasMeterChange: false,
-            isValid: false,
-            dataStatus: 'INSUFFICIENT_HOUR_LOGS',
-            calculationLogs: includeCalculationLogs ? [] : null
-        };
+    if (!startLog) {
+        return emptyResult_(
+            'MISSING_START_CLOSE',
+            `PT ${maPt}: Thiếu chốt đầu kỳ ngày ${formatDay_(expectedStartCloseDay)}.`,
+            { startLog: startLog, endLog: endLog }
+        );
     }
-    // Trường hợp đặc biệt: Chỉ có 1 mốc sau khi dời Baseline hoặc mốc KT trước mốc BĐ 
+    if (!endLog) {
+        return emptyResult_(
+            'MISSING_END_CLOSE',
+            `PT ${maPt}: Thiếu chốt cuối kỳ ngày ${formatDay_(reportEndDay)}.`,
+            { startLog: startLog, endLog: endLog }
+        );
+    }
+    const usedStartFallback = !sameLocalDay_(startLog.Ngay_Ghi_Nhan, expectedStartCloseDay);
+    const usedEndFallback = !sameLocalDay_(endLog.Ngay_Ghi_Nhan, reportEndDay);
     if (endLog.Ngay_Ghi_Nhan_Time <= startLog.Ngay_Ghi_Nhan_Time) {
-        const warning = `PT ${maPt}: Chỉ có một mốc đồng hồ giờ đến ngày cuối kỳ; cần ít nhất hai mốc để tính.`;
-        return {
-            hours: 0,
-            warning: warning,
-            startLog: startLog,
-            endLog: endLog,
-            hasMeterChange: false,
-            isValid: false,
-            dataStatus: 'INSUFFICIENT_HOUR_LOGS',
-            calculationLogs: includeCalculationLogs ? [] : null
-        };
+        return emptyResult_(
+            'INSUFFICIENT_HOUR_LOGS',
+            `PT ${maPt}: Hai mốc chốt không đủ thứ tự thời gian để tính.`,
+            { startLog: startLog, endLog: endLog }
+        );
     }
-    let warning = isFallbackStart ? `PT mới bắt đầu tính từ ${Utilities.formatDate(new Date(startLog.Ngay_Ghi_Nhan_Time), Session.getScriptTimeZone(), 'dd/MM/yyyy')}` : null;
+    const boundaryWarnings = [];
+    if (usedStartFallback) {
+        boundaryWarnings.push(`Thiếu mốc đầu ${formatDay_(expectedStartCloseDay)}; dùng mốc ${formatDateTime_(startLog.Ngay_Ghi_Nhan)}.`);
+    }
+    if (usedEndFallback) {
+        boundaryWarnings.push(`Thiếu mốc cuối ${formatDay_(reportEndDay)}; dùng mốc ${formatDateTime_(endLog.Ngay_Ghi_Nhan)}.`);
+    }
     // 3. Lọc các sự kiện xảy ra giữa Mốc BĐ và Mốc KT
     // Lấy tất cả các log từ startLog đến endLog (bao gồm cả startLog và endLog)
     const safeStartIdx = Math.max(0, startIdx);
@@ -2306,6 +2421,7 @@ function getHourLogForPeriod(maPt, startDate, endDate, ptLogs, options) {
     // 4. Tính toán Giờ HĐ 
     let totalHours = 0;
     let hasMeterChange = false;
+    const meterChangeDates = [];
     const invalidSegments = [];
     
     // Bắt đầu tính từ log thứ 2 (so với log thứ 1))
@@ -2317,7 +2433,11 @@ function getHourLogForPeriod(maPt, startDate, endDate, ptLogs, options) {
         const currentChiSoMoi = parseFloat(currentLog.Chi_So_Moi);
         const currentChiSoCu = parseFloat(currentLog.Chi_So_Cu);
         const loaiGhiNhan = String(currentLog.Loai_Ghi_Nhan).trim();
-        if (!hasMeterChange && loaiGhiNhan === 'Thay mới đồng hồ giờ HD') hasMeterChange = true;
+        if (loaiGhiNhan === 'Thay mới đồng hồ giờ HD') {
+            hasMeterChange = true;
+            const meterDate = formatDay_(parseDateSafe(currentLog.Ngay_Ghi_Nhan));
+            if (meterChangeDates.indexOf(meterDate) === -1) meterChangeDates.push(meterDate);
+        }
 
         if (loaiGhiNhan === 'Thay mới đồng hồ giờ HD') {
             // Giờ HĐ Cũ = Chỉ số CŨ (cuối cùng) - Chỉ số MỚI (trước đó)
@@ -2338,25 +2458,41 @@ function getHourLogForPeriod(maPt, startDate, endDate, ptLogs, options) {
     }
     if (invalidSegments.length > 0) {
         return {
-            hours: totalHours,
+            hours: 0,
+            diagnosticHours: totalHours,
             warning: `PT ${maPt}: Có ${invalidSegments.length} khoảng chỉ số đồng hồ thiếu hoặc giảm bất hợp lệ; vui lòng kiểm tra LS_GIO_HD.`,
             startLog: startLog,
             endLog: endLog,
             hasMeterChange: hasMeterChange,
             isValid: false,
+            isPartialCurrentDay: false,
+            usedStartFallback: usedStartFallback,
+            usedEndFallback: usedEndFallback,
+            meterChangeDates: meterChangeDates,
             dataStatus: 'INVALID_HOUR_SEQUENCE',
+            invalidSegments: invalidSegments,
             calculationLogs: includeCalculationLogs ? calculationLogs : null
         };
     }
-    // 5. KIỂM TRA CỐT LÕI: Nếu chỉ có 1 mốc thời gian được tìm thấy
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const isPartialCurrentDay = reportEndDay.getTime() === today.getTime();
     return { 
         hours: totalHours, 
-        warning: warning,
+        diagnosticHours: totalHours,
+        warning: boundaryWarnings.length ? `PT ${maPt}: ${boundaryWarnings.join(' ')}` : null,
         startLog: startLog,
         endLog: endLog,
         hasMeterChange: hasMeterChange,
         isValid: true,
-        dataStatus: totalHours > 0 ? 'VALID' : 'ZERO_UPTIME',
+        isPartialCurrentDay: isPartialCurrentDay,
+        usedStartFallback: usedStartFallback,
+        usedEndFallback: usedEndFallback,
+        meterChangeDates: meterChangeDates,
+        dataStatus: (usedStartFallback || usedEndFallback)
+            ? 'FALLBACK_BOUNDARY'
+            : (isPartialCurrentDay ? 'PARTIAL_CURRENT_DAY' : (totalHours > 0 ? 'VALID' : 'ZERO_UPTIME')),
+        invalidSegments: [],
         calculationLogs: includeCalculationLogs ? calculationLogs : null
     };
 }
@@ -2744,6 +2880,14 @@ function updateHourLogsBatch(changes) {
     const sheet = ss.getSheetByName(SHEET_NAMES.LS_GIO_HD);
     if (!sheet) throw new Error('Không tìm thấy sheet LS_GIO_HD.');
     const allHourLogs = getSheetDataOptimized_(SHEET_NAMES.LS_GIO_HD);
+    const changedIds = new Set(changes.map(function(change) { return String(change.maLsGh || '').trim(); }));
+    const changedPtList = allHourLogs
+        .filter(function(log) { return changedIds.has(String(log.Ma_LSGH || '').trim()); })
+        .map(function(log) { return String(log.Ma_PT_Ref || '').trim(); });
+    const currentYearStart = new Date(new Date().getFullYear(), 0, 1, 0, 0, 0, 0);
+    const validationHourLogs = typeof mergeHourLogsWithArchiveBaselines_ === 'function'
+        ? mergeHourLogsWithArchiveBaselines_(allHourLogs, changedPtList, currentYearStart)
+        : allHourLogs;
     const headers = getSheetHeaders_(SHEET_NAMES.LS_GIO_HD);
     const headerIndex = {};
     headers.forEach((h, i) => { headerIndex[h] = i; });
@@ -2775,7 +2919,7 @@ function updateHourLogsBatch(changes) {
         if (!currentLog) throw new Error(`Không tìm thấy bản ghi với Mã LSGH: ${maLsGh}.`);
         const maPt = String(currentLog.Ma_PT_Ref).trim();
 
-        const { prevLog, nextLog } = findAdjacentLogs(maPt, maLsGhTrimmed, updateData.Ngay_Ghi_Nhan, allHourLogs);
+        const { prevLog, nextLog } = findAdjacentLogs(maPt, maLsGhTrimmed, updateData.Ngay_Ghi_Nhan, validationHourLogs);
 
         // Ki?m tra Ràng bu?c
         const newChiSoMoi = updateData.Chi_So_Moi;
@@ -2885,10 +3029,13 @@ function deleteHourLog(maLsGh) {
     const currentLog = allHourLogs.find(log => String(log.Ma_LSGH).trim() === maLsGhTrimmed);
     if (!currentLog) throw new Error(`Không tìm thấy bản ghi với Mã LSGH: ${maLsGh}.`);
     const maPt = String(currentLog.Ma_PT_Ref).trim();
+    const validationHourLogs = typeof mergeHourLogsWithArchiveBaselines_ === 'function'
+        ? mergeHourLogsWithArchiveBaselines_(allHourLogs, [maPt], parseDateSafe(currentLog.Ngay_Ghi_Nhan))
+        : allHourLogs;
 
     /// THAY ĐỔI CỐT LÕI 4: Sử dụng hàm tìm kiếm tối ưu (tìm log liền trước/sau của bản ghi đang bị xóa)
     // Cần tìm log liền trước và liền sau của bản ghi đang bị xóa
-    const { prevLog, nextLog } = findAdjacentLogs(maPt, maLsGhTrimmed, parseDateSafe(currentLog.Ngay_Ghi_Nhan), allHourLogs);
+    const { prevLog, nextLog } = findAdjacentLogs(maPt, maLsGhTrimmed, parseDateSafe(currentLog.Ngay_Ghi_Nhan), validationHourLogs);
 
     // 2. Kiểm tra Ràng buộc Chỉ số (Chỉ số sau >= Chỉ số trước)
     if (prevLog && nextLog) {
@@ -2917,16 +3064,25 @@ function deleteHourLog(maLsGh) {
  * @param {string} filterValue Giá trị lọc (Nhom_PT/Ma_PT).
  * @returns {object} Dữ liệu biểu đồ.
  */
-function getEquipmentHoursChartData(startDateString, endDateString, filterLevel, filterValue) {
+function getEquipmentHoursChartData(startDateString, endDateString, filterLevel, filterValue, selectedMaPt) {
     requireManagerSession_();
     const allPhuongTien = getCachedSheetData_(SHEET_NAMES.DM_PT);
     const allHourLogs = getCombinedDataByRange_(SHEET_NAMES.LS_GIO_HD, startDateString, endDateString, 'Ngay_Ghi_Nhan');
-    const startDate = new Date(startDateString);
-    const endDate = new Date(endDateString);
+    const startDate = parseDateSafe(startDateString);
+    const endDate = parseDateSafe(endDateString);
     endDate.setHours(23, 59, 59, 999);
+    if (isNaN(startDate.getTime()) || isNaN(endDate.getTime()) || startDate.getTime() > endDate.getTime()) {
+        throw new Error('Khoảng thời gian báo cáo không hợp lệ.');
+    }
 
     // 1. Lọc danh sách PT theo bộ lọc
-    let filteredPtList = allPhuongTien.filter(pt => {
+    const groupedLogs = groupHourLogsByPt(allHourLogs);
+    const eligiblePhuongTien = allPhuongTien.filter(pt => {
+        if (isEquipmentAssignable_(pt)) return true;
+        const maPt = String(pt.Ma_PT || '').trim();
+        return Array.isArray(groupedLogs[maPt]) && groupedLogs[maPt].length > 0;
+    });
+    let filteredPtList = eligiblePhuongTien.filter(pt => {
         const maPt = String(pt.Ma_PT).trim();
         const nhomPt = String(pt.Nhom_PT).trim();
         
@@ -2941,8 +3097,6 @@ function getEquipmentHoursChartData(startDateString, endDateString, filterLevel,
     const logsBeforeStart = findLatestLogsBatch(ptListToCalculate, startDate, 3);
 
     // THAY ĐỔI CỐT LÕI: Nhóm log theo PT ngay từ đầu
-    const groupedLogs = groupHourLogsByPt(allHourLogs);
-    
     const ptDetailMap = {};
     filteredPtList.forEach(pt => {
         ptDetailMap[String(pt.Ma_PT).trim()] = pt;
@@ -2962,29 +3116,51 @@ function getEquipmentHoursChartData(startDateString, endDateString, filterLevel,
         
         const result = getHourLogForPeriod(maPt, startDate, endDate, ptLogs);
         ptHoursMap[maPt] = {
-            totalHours: result.hours,
+            totalHours: result.isValid === true ? result.hours : null,
+            dataStatus: result.dataStatus,
+            isPartialCurrentDay: result.isPartialCurrentDay === true,
             nhomPt: ptDetail ? String(ptDetail.Nhom_PT).trim() : 'Khác',
             tenPt: ptDetail ? String(ptDetail.Ten_PT).trim() : maPt
         };
     });
 
+    const selectedPtCode = String(selectedMaPt || '').trim();
+    const selectedPtHours = selectedPtCode && ptHoursMap[selectedPtCode] ? ptHoursMap[selectedPtCode] : null;
+    const chartMeta_ = {
+        selectedMaPt: selectedPtCode,
+        selectedIsValid: Boolean(selectedPtHours && Number.isFinite(selectedPtHours.totalHours)),
+        selectedDataStatus: selectedPtHours ? selectedPtHours.dataStatus : 'NOT_IN_SCOPE'
+    };
+    const buildGroupChartData_ = function(groupName) {
+        const rows = Object.keys(ptHoursMap).map(function(maPt) {
+            const ptData = ptHoursMap[maPt];
+            return { maPt: maPt, ptData: ptData };
+        }).filter(function(item) {
+            return item.ptData.nhomPt === groupName && Number.isFinite(item.ptData.totalHours);
+        }).sort(function(a, b) {
+            return b.ptData.totalHours - a.ptData.totalHours || a.maPt.localeCompare(b.maPt);
+        });
+        const average = rows.length
+            ? rows.reduce(function(sum, item) { return sum + item.ptData.totalHours; }, 0) / rows.length
+            : 0;
+        const data = [['Mã PT', 'Tổng Giờ HĐ', { role: 'tooltip', type: 'string' }, 'TB nhóm']];
+        rows.forEach(function(item, index) {
+            const hours = Number(item.ptData.totalHours.toFixed(2));
+            const difference = hours - average;
+            const differenceText = `${difference >= 0 ? '+' : ''}${difference.toFixed(2)} giờ so với TB nhóm`;
+            const tooltip = `${item.ptData.tenPt} (${item.maPt}) · ${hours.toFixed(2)} giờ · ${differenceText} · Hạng ${index + 1}/${rows.length}`;
+            data.push([item.maPt, hours, tooltip, Number(average.toFixed(2))]);
+        });
+        return data;
+    };
+
     // 3. Xử lý theo từng chế độ
    if (filterLevel === 'ALL') {
         //  Chế độ ALL: Phân nhóm thành 6 biểu đồ (theo yêu cầu)
         const groupedData = {};
-        const uniqueNhomPt = Array.from(new Set(allPhuongTien.map(pt => String(pt.Nhom_PT).trim())));
+        const uniqueNhomPt = Array.from(new Set(filteredPtList.map(pt => String(pt.Nhom_PT).trim())));
         
-        uniqueNhomPt.forEach(nhomPt => {
-            groupedData[nhomPt] = [['Mã PT', 'Tổng Giờ HĐ', { role: 'tooltip', type: 'string' }]];
-        });
-        
-        for (const maPt in ptHoursMap) {
-            const ptData = ptHoursMap[maPt];
-            if (ptData.totalHours > 0) {
-                const tooltip = `${ptData.tenPt} (${maPt}): ${ptData.totalHours.toFixed(2)} giờ`;
-                groupedData[ptData.nhomPt].push([maPt, parseFloat(ptData.totalHours.toFixed(2)), tooltip]);
-            }
-        }
+        uniqueNhomPt.forEach(nhomPt => { groupedData[nhomPt] = buildGroupChartData_(nhomPt); });
         
         // Lọc bỏ các nhóm không có dữ liệu (chỉ có header)
         const finalGroupedData = {};
@@ -2994,18 +3170,9 @@ function getEquipmentHoursChartData(startDateString, endDateString, filterLevel,
             }
         }
         
-        return { mode: 'ALL', data: finalGroupedData };
+        return Object.assign({ mode: 'ALL', data: finalGroupedData }, chartMeta_);
     } else if (filterLevel === 'GROUP' && filterValue) {
-        // Chế độ GROUP: Trả về dữ liệu cho 1 biểu đồ cột đứng
-        const groupChartData = [['Mã PT', 'Tổng Giờ HĐ', { role: 'tooltip', type: 'string' }]];
-        for (const maPt in ptHoursMap) {
-            const ptData = ptHoursMap[maPt];
-            if (ptData.nhomPt === filterValue && ptData.totalHours > 0) {
-                const tooltip = `${ptData.tenPt} (${maPt}): ${ptData.totalHours.toFixed(2)} giờ`;
-                groupChartData.push([maPt, parseFloat(ptData.totalHours.toFixed(2)), tooltip]);
-            }
-        }
-        return { mode: 'GROUP', data: groupChartData };
+        return Object.assign({ mode: 'GROUP', data: buildGroupChartData_(filterValue), groupName: filterValue }, chartMeta_);
     }
     
     return { mode: 'NONE', data: [] };
@@ -3163,7 +3330,10 @@ function getCombinedDataByRange_(baseSheetName, startDate, endDate, dateColumnNa
     // Step 4: deduplicate and sort
     const uniqueMap = new Map();
     allFoundData.forEach(row => {
-        const id = row.Ma_NK || row.Ma_LSGH || row.Ma_LS_CV || (String(row.Ma_PT_Ref || '') + '_' + getRowTime(row));
+        const auditId = baseSheetName === SHEET_NAMES.LS_AUDIT_LOG
+            ? [String(row.Ma_NV_Ref || '').trim(), getRowTime(row), String(row.Chi_Tiet || '').trim()].join('|')
+            : '';
+        const id = row.Ma_NK || row.Ma_LSGH || row.Ma_LS_CV || auditId || (String(row.Ma_PT_Ref || '') + '_' + getRowTime(row));
         if (!uniqueMap.has(id)) uniqueMap.set(id, row);
     });
 
@@ -3189,6 +3359,20 @@ function autoArchiveOldData(e) {
 }
 
 /**
+ * Danh sách dữ liệu lịch sử được phép tách sheet theo năm.
+ * Dữ liệu KT_PT đã chuyển sang app riêng và không thuộc lưu trữ của QLBT_TBI.
+ */
+function getAnnualArchiveSheetNames_() {
+    return [
+        SHEET_NAMES.NK_SC,
+        SHEET_NAMES.LS_GIO_HD,
+        SHEET_NAMES.LS_CV_SC,
+        SHEET_NAMES.LS_GH,
+        SHEET_NAMES.LS_AUDIT_LOG
+    ];
+}
+
+/**
  * Hàm lưu trữ thủ công theo năm được chọn.
  * @param {number|null} targetYear Năm cần lưu trữ. Nếu null, mặc định lưu trữ các năm < năm hiện hành.
  * @param {number|null} targetMonth Tháng cần lưu trữ (1-12). Nếu null, lưu trữ toàn bộ năm.
@@ -3196,20 +3380,16 @@ function autoArchiveOldData(e) {
 function manualArchiveByYear_(targetYear, targetMonth) {
     const currentYear = new Date().getFullYear();
     const ss = getSS_();
-    const dynamicSheets = [
-        SHEET_NAMES.NK_SC, 
-        SHEET_NAMES.LS_GIO_HD, 
-        SHEET_NAMES.LS_CV_SC, 
-        SHEET_NAMES.LS_GH, 
-        SHEET_NAMES.LS_AUDIT_LOG,
-        SHEET_NAMES.KH_TAU,
-        SHEET_NAMES.BO_TRI_PT
-    ];
+    const dynamicSheets = getAnnualArchiveSheetNames_();
+    const lock = LockService.getScriptLock();
+    lock.waitLock(30000);
     
     let totalArchived = 0;
     let details = [];
     
-    dynamicSheets.forEach(sheetName => {
+    const errors = [];
+    try {
+      dynamicSheets.forEach(sheetName => {
         try {
             const result = performArchivingForSheet_(ss, sheetName, currentYear, targetYear, targetMonth);
             totalArchived += result.archivedCount;
@@ -3219,22 +3399,41 @@ function manualArchiveByYear_(targetYear, targetMonth) {
             safeLog(`Archive: Sheet ${sheetName} completed. Archived ${result.archivedCount} rows.`);
         } catch (e) {
             safeLog(`Archive Error: Sheet ${sheetName} failed: ${e.message}`);
+            errors.push(`${sheetName}: ${e.message}`);
         }
-    });
+      });
+    } finally {
+      if (lock.hasLock()) lock.releaseLock();
+    }
 
     let timeRangeStr = targetYear ? `cho năm ${targetYear}` : 'của các năm trước';
     if (targetYear && targetMonth) {
         timeRangeStr = `cho Tháng ${targetMonth}/${targetYear}`;
     }
 
-    const msg = totalArchived > 0 
+    const baseMessage = totalArchived > 0
         ? `Thành công! Đã di chuyển tổng cộng ${totalArchived} dòng dữ liệu (${details.join(', ')}).` 
         : `Không tìm thấy dữ liệu phù hợp để lưu trữ ${timeRangeStr}.`;
+    const success = errors.length === 0;
+    const partialMessage = totalArchived > 0
+        ? `Đã chuyển ${totalArchived} dòng nhưng quá trình chưa hoàn tất.`
+        : `Chưa hoàn tất lưu trữ ${timeRangeStr}.`;
+    const msg = success
+        ? baseMessage
+        : `${partialMessage} Có ${errors.length} sheet lỗi: ${errors.join('; ')}. Có thể chạy lại an toàn sau khi xử lý lỗi.`;
+
+    try {
+        const props = PropertiesService.getScriptProperties();
+        props.setProperty('ARCHIVE_LAST_RUN_AT', new Date().toISOString());
+        props.setProperty('ARCHIVE_LAST_SUCCESS', String(success));
+        props.setProperty('ARCHIVE_LAST_MESSAGE', msg.substring(0, 1500));
+    } catch (statusError) {}
 
     return { 
-        success: true, 
+        success: success,
         message: msg,
-        archivedCount: totalArchived
+        archivedCount: totalArchived,
+        errors: errors
     };
 }
 
@@ -3249,14 +3448,98 @@ function archiveSpecificYear(year, month) {
     const targetYear = parseInt(year);
     if (isNaN(targetYear)) throw new Error("Năm không hợp lệ.");
     
-    const targetMonth = month ? parseInt(month) : null;
-    
-    // Nếu chọn năm vượt quá năm hiện tại, báo lỗi
+    // Chỉ lưu trữ năm đã kết thúc. Không chuyển một phần dữ liệu năm hiện tại.
     const currentYear = new Date().getFullYear();
-    if (targetYear > currentYear) throw new Error("Chỉ có thể lưu trữ dữ liệu các năm trong quá khứ hoặc hiện tại.");
-    if (targetYear == currentYear && !targetMonth) throw new Error("Lưu trữ cả năm hiện tại có thể gây mất dữ liệu đang xử lý. Vui lòng chọn lưu trữ theo tháng.");
+    if (targetYear >= currentYear) throw new Error("Chỉ có thể lưu trữ một năm đã kết thúc.");
 
-    return manualArchiveByYear_(targetYear, targetMonth);
+    return manualArchiveByYear_(targetYear, null);
+}
+
+/**
+ * Kiểm tra một dòng có đủ điều kiện chuyển sang sheet năm hay không.
+ * Phiếu sửa chữa phải kết thúc; phiên Audit phải có giờ OUT để không làm mất
+ * khả năng cập nhật khi người dùng vẫn đang đăng nhập.
+ */
+function isArchiveRowEligible_(sheetName, row, headers) {
+    if (sheetName === SHEET_NAMES.NK_SC) {
+        const statusIdx = headers.indexOf('Trang_Thai');
+        const status = statusIdx !== -1 ? String(row[statusIdx] || '').trim().toLowerCase() : '';
+        return status === 'đã xong' || status === 'finished' || status === 'hoàn thành' || status === 'đã chuyển đổi';
+    }
+    if (sheetName === SHEET_NAMES.LS_AUDIT_LOG) {
+        const outIdx = headers.indexOf('Ngay_Gio_OUT');
+        const outValue = outIdx !== -1 ? row[outIdx] : null;
+        return Boolean(outValue && String(outValue).trim() !== '' && String(outValue).trim() !== 'Đang hoạt động');
+    }
+    return true;
+}
+
+/** Khóa ổn định dùng để chạy lại lưu trữ mà không tạo dòng trùng. */
+function getArchiveRowKey_(sheetName, row, headers) {
+    const valueAt = function(header) {
+        const idx = headers.indexOf(header);
+        return idx === -1 ? '' : String(row[idx] === null || row[idx] === undefined ? '' : row[idx]).trim();
+    };
+    if (sheetName === SHEET_NAMES.NK_SC) return valueAt('Ma_NK');
+    if (sheetName === SHEET_NAMES.LS_GIO_HD || sheetName === SHEET_NAMES.LS_GH) return valueAt('Ma_LSGH');
+    if (sheetName === SHEET_NAMES.LS_CV_SC) return valueAt('Ma_LS_CV');
+    if (sheetName === SHEET_NAMES.LS_AUDIT_LOG) {
+        const inValue = valueAt('Ngay_Gio_IN');
+        return [valueAt('Ma_NV_Ref'), inValue, valueAt('Chi_Tiet')].join('|');
+    }
+    return '';
+}
+
+/** Xem trước số dòng sẽ được lưu trữ; không ghi hoặc xóa dữ liệu. */
+function getArchivePreview(year) {
+    requireManagerSession_();
+    const targetYear = parseInt(year, 10);
+    const currentYear = new Date().getFullYear();
+    if (isNaN(targetYear) || targetYear >= currentYear) {
+        throw new Error('Chỉ có thể xem trước dữ liệu của một năm đã kết thúc.');
+    }
+
+    const ss = getSS_();
+    const details = [];
+    let totalRows = 0;
+    getAnnualArchiveSheetNames_().forEach(sheetName => {
+        const sheet = ss.getSheetByName(sheetName);
+        let count = 0;
+        if (sheet && sheet.getLastRow() >= 4) {
+            const headers = getSheetHeaders_(sheetName);
+            const dateColIndex = findArchivingDateColumn_(headers, sheetName);
+            if (dateColIndex === -1) throw new Error(`Sheet ${sheetName} thiếu cột ngày dùng để lưu trữ.`);
+            const values = sheet.getRange(4, 1, sheet.getLastRow() - 3, sheet.getLastColumn()).getValues();
+            values.forEach(row => {
+                const dateObj = parseDateSafe(row[dateColIndex]);
+                if (!isNaN(dateObj.getTime()) && dateObj.getFullYear() === targetYear && isArchiveRowEligible_(sheetName, row, headers)) {
+                    count++;
+                }
+            });
+        }
+        details.push({ sheetName: sheetName, count: count });
+        totalRows += count;
+    });
+    return { success: true, year: targetYear, totalRows: totalRows, details: details };
+}
+
+/** Trạng thái gọn cho màn hình Lưu trữ & Bảo trì. */
+function getArchivingStatus() {
+    requireManagerSession_();
+    const props = PropertiesService.getScriptProperties();
+    const triggerEnabled = ScriptApp.getProjectTriggers().some(function(trigger) {
+        return trigger.getHandlerFunction() === 'autoArchiveOldData';
+    });
+    return {
+        success: true,
+        triggerEnabled: triggerEnabled,
+        scheduleLabel: 'Trong khoảng 01:00–02:00 Chủ Nhật hàng tuần',
+        lastRunAt: props.getProperty('ARCHIVE_LAST_RUN_AT') || '',
+        lastSuccess: props.getProperty('ARCHIVE_LAST_SUCCESS') || '',
+        lastMessage: props.getProperty('ARCHIVE_LAST_MESSAGE') || '',
+        deepArchiveConfigured: Boolean(props.getProperty('DEEP_ARCHIVE_SS_ID')),
+        sheetNames: getAnnualArchiveSheetNames_()
+    };
 }
 
 /**
@@ -3293,13 +3576,7 @@ function performArchivingForSheet_(ss, sheetName, currentYear, targetYear, targe
             const rowYear = dateObj.getFullYear();
             const rowMonth = dateObj.getMonth() + 1; // 1-12
 
-            // Logic đặc biệt cho NK_SC: Chỉ archive nếu trạng thái là 'Hoàn thành' (hoặc tương đương)
-            let isCompletable = true;
-            if (sheetName === SHEET_NAMES.NK_SC) {
-                const statusIdx = headers.indexOf('Trang_Thai');
-                const status = statusIdx !== -1 ? String(row[statusIdx]).trim().toLowerCase() : '';
-                isCompletable = (status === 'đã xong' || status === 'finished' || status === 'hoàn thành' || status === 'đã chuyển đổi');
-            }
+            const isCompletable = isArchiveRowEligible_(sheetName, row, headers);
 
             // Kiểm tra khớp năm và tháng
             let isYearMatch = targetYear ? (rowYear == targetYear) : (rowYear < currentYear);
@@ -3346,16 +3623,34 @@ function performArchivingForSheet_(ss, sheetName, currentYear, targetYear, targe
         
         const targetLastRow = targetSheet.getLastRow();
         const rowsToArchive = toArchive[year];
+        const existingKeys = new Set();
+        if (targetLastRow >= 4) {
+            const existingRows = targetSheet.getRange(4, 1, targetLastRow - 3, lastCol).getValues();
+            existingRows.forEach(existingRow => {
+                const key = getArchiveRowKey_(sheetName, existingRow, headers);
+                if (key) existingKeys.add(key);
+            });
+        }
+        const rowsToWrite = rowsToArchive.filter(row => {
+            const key = getArchiveRowKey_(sheetName, row, headers);
+            if (!key) return true;
+            if (existingKeys.has(key)) return false;
+            existingKeys.add(key);
+            return true;
+        });
         
         // Cập nhật STT cho dữ liệu archive
         const sttIdx = headers.indexOf('STT');
-        if (sttIdx !== -1) {
+        if (sttIdx !== -1 && rowsToWrite.length > 0) {
             let nextStt = targetLastRow > 3 ? (parseInt(targetSheet.getRange(targetLastRow, sttIdx + 1).getValue()) || 0) + 1 : 1;
-            rowsToArchive.forEach(r => r[sttIdx] = nextStt++);
+            rowsToWrite.forEach(r => r[sttIdx] = nextStt++);
         }
         
-        targetSheet.getRange(targetLastRow + 1, 1, rowsToArchive.length, lastCol).setValues(rowsToArchive);
+        if (rowsToWrite.length > 0) {
+            targetSheet.getRange(targetLastRow + 1, 1, rowsToWrite.length, lastCol).setValues(rowsToWrite);
+        }
         invalidateSheetCaches_(targetSheetName);
+        // Tính cả dòng đã có ở đích: lần chạy lại sẽ dọn phần nguồn còn sót mà không ghi trùng.
         archivedCount += rowsToArchive.length;
     }
     
@@ -3410,17 +3705,13 @@ function getDeepArchiveConfig() {
     };
 }
 function findArchivingDateColumn_(headers, sheetName) {
-    if (sheetName === SHEET_NAMES.NK_SC) return headers.indexOf('Ngay_Gio_HT'); // THAY ĐỔI: Dùng Ngày Hoàn Thành để lưu trữ
+    // NK_SC chỉ được chuyển khi đã hoàn thành, nhưng phải xếp vào năm bắt đầu sửa chữa
+    // vì toàn bộ báo cáo NK_SC đang lọc theo Ngay_Gio_BD.
+    if (sheetName === SHEET_NAMES.NK_SC) return headers.indexOf('Ngay_Gio_BD');
     if (sheetName === SHEET_NAMES.LS_GIO_HD) return headers.indexOf('Ngay_Ghi_Nhan'); // THAY ĐỔI: Sửa tên cột chính xác
     if (sheetName === SHEET_NAMES.LS_CV_SC) return headers.indexOf('Ngay_Ghi_Nhan'); // THAY ĐỔI: Dùng Ngày Ghi Nhận
     if (sheetName === SHEET_NAMES.LS_GH) return headers.indexOf('Ngay_Gio_Ghi_Nhan'); // THAY ĐỔI: Dùng Ngày Giờ Ghi Nhận
     if (sheetName === SHEET_NAMES.LS_AUDIT_LOG) return headers.indexOf('Ngay_Gio_IN');
-    if (sheetName === SHEET_NAMES.KH_TAU) return headers.indexOf('TG_CC');
-    if (sheetName === SHEET_NAMES.BO_TRI_PT) {
-        const tgBdIdx = headers.indexOf('TG_BD');
-        return tgBdIdx !== -1 ? tgBdIdx : headers.indexOf('Ngay');
-    }
-    
     // Tìm kiếm tương đối nếu không khớp chính xác
     const commonDateFields = ['Ngay', 'Date', 'Time', 'Thoi_Gian'];
     for (const field of commonDateFields) {
@@ -3446,7 +3737,7 @@ function setupArchivingTrigger() {
         .atHour(1)
         .create();
         
-    return { success: true, message: "Đã thiết lập trigger tự động lưu trữ vào 1:00 AM Chủ Nhật hàng tuần." };
+    return { success: true, message: "Đã thiết lập lịch tự động. Hệ thống sẽ kiểm tra dữ liệu trong khoảng 01:00–02:00 Chủ Nhật hàng tuần." };
 }
 
 /**
@@ -3480,10 +3771,17 @@ function findLatestLogsBatch(ptList, targetDate, lookBackYears = 2) {
     const normalizedPtList = Array.from(new Set((ptList || []).map(p => String(p).trim()).filter(Boolean))).sort();
     if (normalizedPtList.length === 0) return {};
     
-    const APP_CACHE_VERSION = "v2_20260308_fix";
+    const APP_CACHE_VERSION = "v3_archive_aware";
     const cache = CacheService.getScriptCache();
     const ptListHash = digestToHex_(normalizedPtList.join('|'));
-    const cacheKey = `latest_logs_batch_${APP_CACHE_VERSION}_${targetDateStr}_${ptListHash}`;
+    const versionSheets = [SHEET_NAMES.LS_GIO_HD];
+    for (let versionYear = targetYear; versionYear >= targetYear - lookBackYears; versionYear--) {
+        versionSheets.push(`${SHEET_NAMES.LS_GIO_HD}_${versionYear}`);
+    }
+    const sourceVersion = typeof getSheetVersionToken_ === 'function'
+        ? getSheetVersionToken_(versionSheets)
+        : '0';
+    const cacheKey = `latest_logs_batch_${APP_CACHE_VERSION}_${sourceVersion}_${targetDateStr}_${ptListHash}`;
     const cached = cache.get(cacheKey);
     if (cached) {
         try {
@@ -4351,13 +4649,6 @@ function removeEmailTriggers() {
 // ================================================================
 function getTrendData(params) {
   requireManagerSession_();
-  const trendCacheEntry = tryGetReportResultCache_(
-    'getTrendData',
-    params || {},
-    [SHEET_NAMES.NK_SC, SHEET_NAMES.DM_PT]
-  );
-  if (trendCacheEntry.hit) return trendCacheEntry.value;
-
   var period    = params.period    || '6T';
   var scopeType = params.scopeType || 'all';
   var maNhom    = String(params.maNhom || '').trim();
@@ -4427,9 +4718,31 @@ function getTrendData(params) {
     isCurrentPartial = true;
     partialNote = todStr;
   }
- 
-  // Doc du lieu
-  var nkList = getCachedSheetData_(SHEET_NAMES.NK_SC);
+
+  // Cùng một nguồn với báo cáo Đánh giá theo Mục tiêu: đọc cả sheet hiện hành
+  // và các sheet NK_SC_YYYY nằm trong đúng khoảng xu hướng. Trước đây chỉ đọc
+  // NK_SC hiện hành nên kỳ 6/12 tháng bị thiếu dữ liệu ngay sau khi lưu trữ năm cũ.
+  var trendStart = periods[0].from;
+  var trendEnd = periods[periods.length - 1].to;
+  var trendDependencySheets = [SHEET_NAMES.NK_SC, SHEET_NAMES.DM_PT];
+  for (var year = trendStart.getFullYear(); year <= trendEnd.getFullYear(); year++) {
+    if (year < now.getFullYear()) trendDependencySheets.push(SHEET_NAMES.NK_SC + '_' + year);
+  }
+  const trendCacheEntry = tryGetReportResultCache_(
+    'getTrendData',
+    params || {},
+    trendDependencySheets
+  );
+  if (trendCacheEntry.hit) return trendCacheEntry.value;
+
+  var trendStartString = Utilities.formatDate(trendStart, tz, 'yyyy-MM-dd');
+  var trendEndString = Utilities.formatDate(trendEnd, tz, 'yyyy-MM-dd');
+  var nkList = getCombinedDataByRange_(
+    SHEET_NAMES.NK_SC,
+    trendStartString,
+    trendEndString,
+    'Ngay_Gio_BD'
+  );
   var dmPt   = getCachedSheetData_(SHEET_NAMES.DM_PT);
  
   // Loc pham vi

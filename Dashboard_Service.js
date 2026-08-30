@@ -2,80 +2,105 @@
 // HÀM HỖ TRỢ ĐỌC DỮ LIỆU TỔNG HỢP CHO DASHBOARD
 // ====================================================================
 
-/**
- * Lấy các lượt tàu đang nằm trong khoảng cập/rời cầu tại thời điểm hiện tại.
- * Chỉ đọc KH_Tau; ưu tiên giờ thực tế và fallback giờ dự kiến theo quy tắc KT_PT.
- */
-function getActiveVesselsForDashboard_(nowValue) {
-    const now = nowValue instanceof Date ? new Date(nowValue.getTime()) : new Date();
-    const rangeStart = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-    const rangeEnd = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-    const rows = typeof KTPT_reportReadRows_ === 'function'
-        ? KTPT_reportReadRows_(SHEET_NAMES.KH_TAU, rangeStart, rangeEnd, 'Ma_CC')
-        : getCachedSheetData_(SHEET_NAMES.KH_TAU);
-    const nowMs = now.getTime();
-    const timeZone = Session.getScriptTimeZone();
-    const formatDateTime = value => {
-        const date = parseDateSafe(value);
-        return isNaN(date.getTime()) ? '' : Utilities.formatDate(date, timeZone, "yyyy-MM-dd'T'HH:mm:ss");
-    };
+const DASHBOARD_CACHE_TTL_SECONDS = 180;
 
-    return (rows || []).filter(row => {
-        const tgCc = typeof KTPT_getTauTgCc_ === 'function' ? KTPT_getTauTgCc_(row) : (row.TG_CC || row.TG_CC_Du_Kien);
-        const tgRc = typeof KTPT_getTauTgRc_ === 'function' ? KTPT_getTauTgRc_(row) : (row.TG_RC || row.TG_RC_Du_Kien);
-        const startMs = parseDateSafe(tgCc).getTime();
-        const endMs = parseDateSafe(tgRc).getTime();
-        return !isNaN(startMs) && !isNaN(endMs) && startMs <= nowMs && nowMs < endMs;
-    }).map(row => {
-        const tgCc = row.TG_CC || row.TG_CC_Du_Kien || '';
-        const tgRcDuKien = row.TG_RC_Du_Kien || row.TG_RC || '';
-        return {
-            maCc: String(row.Ma_CC || '').replace(/^'/, '').trim(),
-            tenTau: String(row.Ten_Tau || '').trim(),
-            cauCang: String(row.Cau_Cang || '').trim(),
-            tgCc: formatDateTime(tgCc),
-            tgRcDuKien: formatDateTime(tgRcDuKien),
-            slXd: row.SL_XD === null || row.SL_XD === undefined ? '' : row.SL_XD,
-            donViSl: String(row.Don_Vi_SL || '').trim()
-        };
-    }).sort((a, b) => {
-        return String(a.cauCang).localeCompare(String(b.cauCang), 'vi') ||
-            parseDateSafe(a.tgCc).getTime() - parseDateSafe(b.tgCc).getTime() ||
-            String(a.tenTau).localeCompare(String(b.tenTau), 'vi');
+function parseDashboardCache_(cachedValue) {
+    return JSON.parse(cachedValue, (key, value) => {
+        if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)) {
+            return new Date(value);
+        }
+        return value;
     });
+}
+
+function logDashboardPerformance_(requestedScope, returnedScope, cacheState, startedAtMs, cacheWriteState) {
+    const writeInfo = cacheWriteState ? ` cacheWrite=${cacheWriteState}` : '';
+    Logger.log(
+        `DASHBOARD_PERF requested=${requestedScope} returned=${returnedScope} ` +
+        `cache=${cacheState} durationMs=${Date.now() - startedAtMs}${writeInfo}`
+    );
 }
 
 /**
  * Lấy dữ liệu trạng thái thiết bị và thống kê cho Dashboard.
  * @param {string} startDateString Ngày bắt đầu thống kê (YYYY-MM-DD).
  * @param {string} endDateString Ngày kết thúc thống kê (YYYY-MM-DD).
- * @param {string} userMaNV Mã NV của người dùng hiện tại.
- * @param {string} userRole Vai trò của người dùng hiện tại.
+ * @param {boolean} forceRefresh Có buộc đọc lại các nguồn Dashboard hay không.
+ * @param {string} loadScope CORE để tải thẻ chính trước; mặc định/FULL để tải đủ thống kê.
  * @returns {object} Dữ liệu Dashboard tổng hợp.
  */
-function getDashboardData(startDateString, endDateString) {
+function getDashboardData(startDateString, endDateString, forceRefresh, loadScope) {
     const userSession = requireManagerSession_();
+    const requestStartedAtMs = Date.now();
     const userMaNV = userSession.maNv;
     const userRole = userSession.role;
+    const refreshRequested = forceRefresh === true;
+    const requestedScope = String(loadScope || '').toUpperCase() === 'CORE' ? 'CORE' : 'FULL';
+    const coreOnly = requestedScope === 'CORE';
+
+    // Chỉnh sửa trực tiếp trên Google Sheet không đi qua các hàm ghi của app,
+    // nên không tự xóa cache/tăng phiên bản dữ liệu. Nút Làm mới phải
+    // vô hiệu hóa toàn bộ nguồn thực sự được Dashboard sử dụng.
+    if (refreshRequested && typeof invalidateSheetCaches_ === 'function') {
+        [
+            SHEET_NAMES.NK_SC,
+            SHEET_NAMES.LS_GH,
+            SHEET_NAMES.DM_HU_HONG,
+            SHEET_NAMES.DM_PT,
+            SHEET_NAMES.DM_NV,
+            SHEET_NAMES.PHAN_CONG_PT
+        ].forEach(invalidateSheetCaches_);
+    }
     
     // THÊM: Kiểm tra Service Cache cho Dashboard (Lưu ngắn hạn để tăng tốc đăng nhập)
     const cache = CacheService.getScriptCache();
     // THÊM: Sử dụng Phiên bản Cache (v2) để tránh dữ liệu cũ bị lệch mốc thời gian
-    const APP_CACHE_VERSION = "v4_20260818_active_vessels";
+    const APP_CACHE_VERSION = "v8_20260830_ktpt_cutover";
+
+    // Khi màn hình yêu cầu CORE, ưu tiên trả cache FULL nếu đã có. Nhờ đó
+    // lần mở Dashboard chỉ cần một lượt gọi máy chủ mà vẫn nhận đủ dữ liệu.
+    if (coreOnly) {
+        const fullDependencies = [
+            SHEET_NAMES.NK_SC,
+            SHEET_NAMES.LS_GH,
+            SHEET_NAMES.DM_PT,
+            SHEET_NAMES.PHAN_CONG_PT
+        ];
+        const fullVersionToken = typeof getSheetVersionToken_ === 'function'
+            ? getSheetVersionToken_(fullDependencies)
+            : '0';
+        const fullCacheKey = `dashboard_${APP_CACHE_VERSION}_full_${fullVersionToken}_${userRole}_${userMaNV}_${startDateString}_${endDateString}`;
+        const cachedFullDashboard = cache.get(fullCacheKey);
+        if (cachedFullDashboard) {
+            try {
+                const fullResult = parseDashboardCache_(cachedFullDashboard);
+                safeLog(`Code.gs: Trả về Dashboard FULL từ Cache Service cho ${userMaNV}.`);
+                logDashboardPerformance_(requestedScope, 'FULL', 'HIT', requestStartedAtMs);
+                return fullResult;
+            } catch (cacheError) {
+                cache.remove(fullCacheKey);
+                Logger.log(`WARNING: Cache Dashboard FULL không hợp lệ, đã xóa (${userMaNV}): ${cacheError.message}`);
+            }
+        }
+    }
+
+    const dashboardDependencies = [SHEET_NAMES.NK_SC, SHEET_NAMES.LS_GH, SHEET_NAMES.DM_PT, SHEET_NAMES.PHAN_CONG_PT];
     const dashboardVersionToken = typeof getSheetVersionToken_ === 'function'
-        ? getSheetVersionToken_([SHEET_NAMES.NK_SC, SHEET_NAMES.LS_GH, SHEET_NAMES.DM_HU_HONG, SHEET_NAMES.DM_PT, SHEET_NAMES.DM_NV, SHEET_NAMES.PHAN_CONG_PT, SHEET_NAMES.KH_TAU])
+        ? getSheetVersionToken_(dashboardDependencies)
         : '0';
-    const dashboardCacheKey = `dashboard_${APP_CACHE_VERSION}_${dashboardVersionToken}_${userRole}_${userMaNV}_${startDateString}_${endDateString}`;
+    const dashboardScopeKey = coreOnly ? 'core' : 'full';
+    const dashboardCacheKey = `dashboard_${APP_CACHE_VERSION}_${dashboardScopeKey}_${dashboardVersionToken}_${userRole}_${userMaNV}_${startDateString}_${endDateString}`;
     const cachedDashboard = cache.get(dashboardCacheKey);
     if (cachedDashboard) {
-        safeLog(`Code.gs: Trả về Dashboard từ Cache Service cho ${userMaNV}.`);
-        return JSON.parse(cachedDashboard, (key, value) => {
-            // Khôi phục Date objects (nếu có)
-            if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)) {
-                return new Date(value);
-            }
-            return value;
-        });
+        try {
+            const cachedResult = parseDashboardCache_(cachedDashboard);
+            safeLog(`Code.gs: Trả về Dashboard từ Cache Service cho ${userMaNV}.`);
+            logDashboardPerformance_(requestedScope, requestedScope, 'HIT', requestStartedAtMs);
+            return cachedResult;
+        } catch (cacheError) {
+            cache.remove(dashboardCacheKey);
+            Logger.log(`WARNING: Cache Dashboard ${requestedScope} không hợp lệ, đã xóa (${userMaNV}): ${cacheError.message}`);
+        }
     }
     
     Logger.log("Code.gs: Recalculating Dashboard Data...");
@@ -83,12 +108,17 @@ function getDashboardData(startDateString, endDateString) {
     const nowLog = new Date();
     safeLog(`Code.gs: getDashboardData [${nowLog.toISOString()}] - Input: ${startDateString} to ${endDateString}`);
     // 1. Đọc tất cả dữ liệu cần thiết CHỈ MỘT LẦN (Sử dụng EXEC_DATA_CACHE của getCombinedDataByRange)
-    const allNkScData = getCombinedDataByRange_(SHEET_NAMES.NK_SC, startDateString, endDateString, 'Ngay_Gio_BD');
+    const allNkScData = coreOnly
+        ? null
+        : getCombinedDataByRange_(SHEET_NAMES.NK_SC, startDateString, endDateString, 'Ngay_Gio_BD');
     const allNkScCurrentData = getCachedSheetData_(SHEET_NAMES.NK_SC);
     const allLsGhCurrentData = getCachedSheetData_(SHEET_NAMES.LS_GH);
     const allPhuongTien = getCachedSheetData_(SHEET_NAMES.DM_PT);
-    const dmNvData = getCachedSheetData_(SHEET_NAMES.DM_NV);
-    const pcPtData = getCachedSheetData_(SHEET_NAMES.PHAN_CONG_PT); // ĐÃ SỬ DỤNG CACHE
+    // Chỉ người Điều khiển mới cần đọc phân công. Dashboard không
+    // hiển thị tên người báo cáo nên không cần nạp DM_NV ban đầu.
+    const pcPtData = userRole === ROLE_OPERATOR
+        ? getCachedSheetData_(SHEET_NAMES.PHAN_CONG_PT)
+        : [];
 
     let filteredPhuongTien = allPhuongTien;
     if (userRole === ROLE_OPERATOR) {
@@ -104,11 +134,18 @@ function getDashboardData(startDateString, endDateString) {
     const dashboardOpenRepairMap = typeof buildOpenRepairMapByMaPt_ === 'function'
         ? buildOpenRepairMapByMaPt_(allNkScCurrentData)
         : {};
-    const statusReport = calculateEquipmentStatus_(filteredPhuongTien, allNkScCurrentData, dmNvData, dashboardOpenRepairMap);
+    const statusReport = calculateEquipmentStatus_(filteredPhuongTien, allNkScCurrentData, [], dashboardOpenRepairMap);
 
     // 3. Tính toán Thống kê (30 ngày gần nhất)
-    const stats = calculateStatistics_(startDateString, endDateString, allNkScData, filteredPhuongTien);
-    const activeVessels = getActiveVesselsForDashboard_(new Date());
+    const stats = coreOnly
+        ? {
+            mostFrequentBreakdownEquipment: '',
+            mostFrequentBreakdownMaPt: null,
+            longestRepair: '',
+            breakdownChartData: [['Phương tiện', 'Số phiếu HH']],
+            totalBreakdownTickets: 0
+        }
+        : calculateStatistics_(startDateString, endDateString, allNkScData, filteredPhuongTien);
     
     // ====================================================================
     // 4. TÍNH TOÁN CẢNH BÁO QUÁ HẠN (TÍCH HỢP LOGIC)
@@ -221,40 +258,53 @@ function getDashboardData(startDateString, endDateString) {
 
     const result = {
         statusSummary: statusReport.summary,
+        activeDetails: statusReport.activeReserve,
         // Dữ liệu chi tiết cho Modal "Đang Sửa chữa"
         repairingDetails: statusReport.repairing.map(r => ({
             maPt: r.maPt,
             tenPt: r.tenPt,
+            nhomPt: r.nhomPt,
             maNk: r.activeRepairMaNk, 
             loaiSC: r.loaiSC, 
+            maHh: r.maHh,
             moTaHh: r.moTaHh,
              tgBdSc: formatDateTime(r.tgBdSc),
             elapsedHoursFormatted: r.elapsedHoursFormatted
         })),
-        // Dữ liệu cho Modal "Hư hỏng nhiều nhất"
+        // Dữ liệu cho Modal "PT có nhiều phiếu HH nhất"
         statsSummary: {
             mostFrequentBreakdownEquipment: stats.mostFrequentBreakdownEquipment,
             mostFrequentBreakdownMaPt: stats.mostFrequentBreakdownMaPt, 
             longestRepair: stats.longestRepair,
-            breakdownChartData: stats.breakdownChartData
+            breakdownChartData: stats.breakdownChartData,
+            totalBreakdownTickets: stats.totalBreakdownTickets
         },
-        activeVessels: activeVessels,
         userRole: userRole,
         preConversionAlerts: preConversionAlerts,
+        supplementalPending: coreOnly,
         startDate: startDateString, // THÊM: Gửi lại ngày để Lazy Load sau này
         endDate: endDateString
     };
     
     // THÊM: Lưu kết quả vào Cache Service trước khi trả về
+    let cacheWriteState = 'FAILED';
     try {
         const cache = CacheService.getScriptCache(); // Đảm bảo có cache object
-        const dashboardCacheKey = `dashboard_${APP_CACHE_VERSION}_${dashboardVersionToken}_${userRole}_${userMaNV}_${startDateString}_${endDateString}`;
-        cache.put(dashboardCacheKey, JSON.stringify(result), 90); // 90 giây để cân bằng tốc độ và độ tươi dữ liệu
-        safeLog(`Code.gs: Đã lưu Dashboard vào Cache Service cho ${userMaNV}.`);
+        const dashboardCacheKey = `dashboard_${APP_CACHE_VERSION}_${dashboardScopeKey}_${dashboardVersionToken}_${userRole}_${userMaNV}_${startDateString}_${endDateString}`;
+        cache.put(dashboardCacheKey, JSON.stringify(result), DASHBOARD_CACHE_TTL_SECONDS);
+        if (cache.get(dashboardCacheKey)) {
+            cacheWriteState = 'OK';
+            safeLog(`Code.gs: Đã lưu Dashboard vào Cache Service trong ${DASHBOARD_CACHE_TTL_SECONDS} giây cho ${userMaNV}.`);
+        } else {
+            Logger.log(`WARNING: Cache Dashboard không lưu được sau khi ghi (${dashboardScopeKey}, ${userMaNV}).`);
+        }
     } catch (e) {
+        cacheWriteState = 'ERROR';
+        Logger.log(`WARNING: Ghi cache Dashboard thất bại (${dashboardScopeKey}, ${userMaNV}): ${e.message}`);
         safeLog(`Code.gs: Không thể lưu Dashboard vào cache: ${e.message}`);
     }
 
+    logDashboardPerformance_(requestedScope, requestedScope, 'MISS', requestStartedAtMs, cacheWriteState);
     return result;
 }
 
@@ -289,7 +339,7 @@ function getBreakdownDetails(maPt, startDate, endDate) {
 function calculateEquipmentStatus_(phuongTienList, allNkScData, dmNvData, precomputedOpenRepairMap) {
     const reportData = {
         summary: {
-            total: phuongTienList.length,
+            total: 0,
             active: 0,
             reserve: 0,
             repairing: 0,
@@ -325,15 +375,14 @@ function calculateEquipmentStatus_(phuongTienList, allNkScData, dmNvData, precom
         const trangThai = String(pt.Trang_thai).trim();
         const tenPt = ptNameMap[maPt] || maPt;
 
-        // Cập nhật Summary
-        if (trangThai === 'Hoạt động') reportData.summary.active++;
-        else if (trangThai === 'Dự phòng') reportData.summary.reserve++;
-        else if (trangThai === 'Đang sửa chữa') reportData.summary.repairing++;
-        else if (trangThai === 'Hư hỏng') reportData.summary.damaged++;
-
-        if (trangThai === 'Hoạt động' || trangThai === 'Dự phòng') {
+        // Báo cáo tình trạng hiện hành chỉ có hai trạng thái nghiệp vụ.
+        if (trangThai === 'Hoạt động') {
+            reportData.summary.total++;
+            reportData.summary.active++;
             reportData.activeReserve.push({ maPt, tenPt, nhomPt: String(pt.Nhom_PT).trim(), trangThai });
         } else if (trangThai === 'Đang sửa chữa') {
+            reportData.summary.total++;
+            reportData.summary.repairing++;
             const activeRepair = openRepairMap[maPt] || null;
 
             let elapsedHoursFormatted = '';
@@ -350,6 +399,7 @@ function calculateEquipmentStatus_(phuongTienList, allNkScData, dmNvData, precom
             reportData.repairing.push({
                 maPt, 
                 tenPt,
+                nhomPt: String(pt.Nhom_PT).trim(),
                 activeRepairMaNk: activeRepair ? String(activeRepair.Ma_NK).trim() : 'N/A', 
                 loaiSC: activeRepair ? String(activeRepair.Loai_SC).trim() : 'Lỗi dữ liệu',
                 maHh: activeRepair ? String(activeRepair.Ma_HH_Ref || '').trim() : '',
@@ -359,19 +409,15 @@ function calculateEquipmentStatus_(phuongTienList, allNkScData, dmNvData, precom
                 nguoiBc: activeRepair ? (nvMap[String(activeRepair.Nguoi_BC_Ref).trim()] || String(activeRepair.Nguoi_BC_Ref).trim()) : '',
                 elapsedHoursFormatted: elapsedHoursFormatted
             });
-        } else if (trangThai === 'Hư hỏng') {
-            reportData.damaged.push({ maPt, tenPt, nhomPt: String(pt.Nhom_PT).trim(), trangThai });
         }
     });
     
-    // Sắp xếp: nhóm Đang sửa chữa theo TG BĐ SC tăng dần; các nhóm khác theo Mã PT
-    reportData.activeReserve.sort((a, b) => String(a.maPt).localeCompare(String(b.maPt)));
-    reportData.repairing.sort((a, b) => {
-        const tA = a.tgBdSc ? parseDateSafe(a.tgBdSc).getTime() : 0;
-        const tB = b.tgBdSc ? parseDateSafe(b.tgBdSc).getTime() : 0;
-        return tA - tB; // tăng dần: cũ nhất lên đầu
-    });
-    reportData.damaged.sort((a, b) => String(a.maPt).localeCompare(String(b.maPt)));
+    // Cả hai danh sách đều sắp theo Nhóm PT, sau đó theo Mã PT.
+    const compareByGroupAndCode = (a, b) =>
+        String(a.nhomPt || '').localeCompare(String(b.nhomPt || ''), 'vi') ||
+        String(a.maPt || '').localeCompare(String(b.maPt || ''), 'vi', { numeric: true });
+    reportData.activeReserve.sort(compareByGroupAndCode);
+    reportData.repairing.sort(compareByGroupAndCode);
     return reportData;
 }
 
@@ -402,7 +448,7 @@ function calculateStatistics_(startDateString, endDateString, allNkScData, filte
         : '0';
     const maPtsSorted = Array.from(filteredMaPts).sort().join('|');
     const maPtsHash = Utilities.base64EncodeWebSafe(maPtsSorted).substring(0, 32);
-    const statsAggCacheKey = `stats_agg_v1_${versionToken}_${startDateString}_${endDateString}_${maPtsHash}`;
+    const statsAggCacheKey = `stats_agg_v2_tickets_${versionToken}_${startDateString}_${endDateString}_${maPtsHash}`;
 
     let statsAgg = null;
     const cachedAggRaw = cache.get(statsAggCacheKey);
@@ -419,7 +465,7 @@ function calculateStatistics_(startDateString, endDateString, allNkScData, filte
         });
 
         if (nkScData.length === 0) {
-            return { message: 'Không tìm thấy dữ liệu sửa chữa để thống kê.', mostFrequentBreakdownMaPt: null, breakdownChartData: [['Phương tiện', 'Số lần']] };
+            return { message: 'Không tìm thấy dữ liệu sửa chữa để thống kê.', mostFrequentBreakdownMaPt: null, totalBreakdownTickets: 0, breakdownChartData: [['Phương tiện', 'Số phiếu HH']] };
         }
 
         const breakdownCounts = {};
@@ -462,6 +508,7 @@ function calculateStatistics_(startDateString, endDateString, allNkScData, filte
         statsAgg = {
             mostFrequentMaPt: mostFrequentMaPt,
             maxCount: maxCount,
+            totalBreakdownTickets: Object.values(breakdownCounts).reduce((sum, count) => sum + count, 0),
             longestRepair: longestRepair,
             topBreakdown: sortedBreakdownCounts
         };
@@ -469,11 +516,10 @@ function calculateStatistics_(startDateString, endDateString, allNkScData, filte
     }
 
     if (!statsAgg || !statsAgg.topBreakdown) {
-        return { message: 'Không tìm thấy dữ liệu sửa chữa để thống kê.', mostFrequentBreakdownMaPt: null, breakdownChartData: [['Phương tiện', 'Số lần']] };
+        return { message: 'Không tìm thấy dữ liệu sửa chữa để thống kê.', mostFrequentBreakdownMaPt: null, totalBreakdownTickets: 0, breakdownChartData: [['Phương tiện', 'Số phiếu HH']] };
     }
     const mostFrequentMaPt = statsAgg.mostFrequentMaPt || null;
     const maxCount = statsAgg.maxCount || 0;
-    const mostFrequentDisplayName = mostFrequentMaPt ? `${mostFrequentMaPt} (${maxCount} lần)` : 'N/A';
     let longestRepair = statsAgg.longestRepair || { maPt: '', maNk: '', duration: 0 };
     let longestRepairDisplay = 'Chưa có dữ liệu';
     if (longestRepair.maPt) {
@@ -490,16 +536,17 @@ function calculateStatistics_(startDateString, endDateString, allNkScData, filte
         // Định dạng mới: Ma_PT: Ma_NK (X ngày Y giờ)
         longestRepairDisplay = `${longestRepair.maPt}: ${longestRepair.maNk} (${timeDisplay})`;
     }
-    const breakdownChartData = [['Phương tiện', 'Số lần hư hỏng']];
+    const breakdownChartData = [['Phương tiện', 'Số phiếu HH']];
     (statsAgg.topBreakdown || []).forEach(([pt, count]) => {
         // ĐỊNH DẠNG TÊN HIỂN THỊ TRÊN BIỂU ĐỒ LÀ "Tên PT (Mã PT)"
         breakdownChartData.push([pt, count]);
     });
 
     return {
-        mostFrequentBreakdownEquipment: mostFrequentMaPt ? `${mostFrequentMaPt}: ${maxCount} lần` : 'Chưa có dữ liệu',
+        mostFrequentBreakdownEquipment: mostFrequentMaPt ? `${mostFrequentMaPt}: ${maxCount} phiếu` : 'Chưa có dữ liệu',
         mostFrequentBreakdownMaPt: mostFrequentMaPt, 
         longestRepair: longestRepairDisplay, // SỬ DỤNG CHUỖI MỚI
+        totalBreakdownTickets: Number(statsAgg.totalBreakdownTickets || 0),
         breakdownChartData: breakdownChartData,
     };
 }

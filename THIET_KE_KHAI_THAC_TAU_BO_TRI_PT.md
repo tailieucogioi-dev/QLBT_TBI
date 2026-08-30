@@ -2970,3 +2970,33 @@ Chuc nang xac nhan chi la lop phat hien/huong dan. Moi thay doi PT van bat buoc 
 - Cac nghiep vu sua chua ghi nhieu sheet dung transaction/rollback; cap nhat theo row number doi chieu lai ma ban ghi; checklist nghi thay dong ho bat buoc Quan ly xac nhan.
 - Khong thay doi schema `KH_Tau`/`Bo_Tri_PT`, cong thuc nang suat, ket qua bao cao hay quy tac dieu chinh PT.
 - Test local: syntax toan bo JavaScript, `check_ktpt.ps1`, 23 bo test thuong va `git diff --check` dat. Hai harness PDF actual/batch can fixture JSON qua stdin.
+## 76. Chốt phương án tách KT_PT thành app riêng ngày 30/08/2026
+
+- Người dùng xác nhận tách Kế hoạch khai thác và Bố trí PT thành một Web App Google Apps Script riêng vì nghiệp vụ còn nhiều dữ liệu cần làm rõ và nguồn kế hoạch chưa được cập nhật trực tuyến.
+- App mới dùng file dữ liệu KT_PT riêng để ghi `KH_Tau`, `Bo_Tri_PT`, hàng đợi xác nhận và các danh mục KT_PT. Dữ liệu `DM_PT`, `NK_SC`, `DM_HU_HONG`, `DM_NV` của QLBT_TBI chỉ được đọc tham chiếu; hai app không cùng ghi một sheet.
+- Đã lập tài liệu `KTPT_APP_SEPARATION_20260830.md`, kiểm kê 12 file `KTPT_*`, các liên kết ở `Auth_Session.js`, `WebAppUI.html`, Dashboard và trigger xác nhận.
+- Đã tạo bộ mã nguồn tại `standalone/KTPT_STANDALONE`; các file nghiệp vụ giữ mốc hiện tại, riêng lớp nguồn dữ liệu được điều chỉnh tối thiểu để định tuyến hai file. Thư mục này được thêm vào `.claspignore` của QLBT_TBI để không thể bị đẩy nhầm bằng clasp hiện tại.
+- Đã tạo cấu hình fail-closed, core/cache/guard ghi, phiên đăng nhập riêng và shell chỉ chứa ba màn hình KT_PT. Kiểm thử local xác nhận nguồn QLBT_TBI chỉ đọc và các lời gọi giao diện đều có hàm máy chủ trong allowlist.
+- Chưa tạo Apps Script/Google Sheet/Script Properties/deployment mới; chưa sửa logic KT_PT, chưa di chuyển dữ liệu thật và chưa gỡ menu/thẻ Dashboard khỏi QLBT_TBI.
+- Bước tiếp theo là tạo môi trường Test riêng, sao chép và đối chiếu dữ liệu, sau đó kiểm thử live. Chỉ gỡ KT_PT khỏi QLBT_TBI sau khi app mới vượt kiểm thử riêng.
+## 77. Triển khai tách project và dữ liệu ngày 30/08/2026
+
+- KT_PT dùng Apps Script project và Google Sheet riêng; QLBT_TBI chỉ là nguồn tham chiếu đọc cho danh mục PT, nhật ký sửa chữa, mã hư hỏng và người dùng.
+- Lần mở app KT_PT đầu tiên sao chép các sheet KT_PT còn thiếu sang file mới, kể cả sheet archive theo năm; không ghi đè sheet đã tồn tại.
+- QLBT_TBI không còn menu/view/RPC KT_PT, thẻ tàu, đọc `KH_Tau` ở Dashboard hoặc trigger quét xác nhận KTPT.
+- Code KTPT gốc đã được xóa khỏi repository QLBT_TBI sau khi xác nhận app online cũ không còn file KTPT. App độc lập dùng bản trong thư mục ngang cấp `D:\ĐỘI TBI\LẬP TRÌNH\Codex\KTPT_STANDALONE`.
+- Sheet KT_PT cũ trong QLBT_TBI chưa xóa. Điều kiện xóa là đối chiếu đạt số dòng, khóa `Ma_CC`/`Ma_BT` và người dùng nghiệm thu app mới.
+
+## 78. Hoàn tất tách thư mục mã nguồn ngày 30/08/2026
+
+- Đã dời toàn bộ app `KTPT_STANDALONE` ra ngoài `03-08-2026(524)`, tách hẳn phạm vi `clasp` và vòng đời mã nguồn khỏi QLBT_TBI.
+- Đã chuyển các test nghiệp vụ/runtime KTPT đi cùng app mới; QLBT_TBI chỉ giữ test xác nhận cắt menu/RPC/Dashboard/trigger và không còn file KTPT cũ.
+- Đối chiếu Apps Script API trước khi dọn xác nhận QLBT_TBI local khớp `54/54` file online và online có `0` file `KTPT_*`.
+- Việc xóa sheet KT_PT cũ vẫn chưa được phép; chỉ thực hiện sau khi migration và đối chiếu dữ liệu app mới đạt.
+
+## 79. Hoàn tất cắt dữ liệu KT_PT khỏi QLBT_TBI ngày 30/08/2026
+
+- Người dùng xác nhận dữ liệu đã chuyển sang file KTPT mới và cho phép xóa các sheet KTPT khỏi QLBT_TBI.
+- Đã xóa `KH_Tau`, `Bo_Tri_PT`, `DM_Cau_Cang`, `DM_Loai_Hang_Hoa`, `DM_Loai_Bo_Tri`, `DM_Nhom_PT_KT`, `KTPT_Xac_Nhan_KTPT` khỏi file QLBT_TBI.
+- Đối chiếu sau xóa xác nhận file KTPT mới vẫn giữ đủ 7 sheet; QLBT_TBI vẫn giữ các nguồn tham chiếu chỉ đọc `DM_PT`, `DM_NV`, `DM_HU_HONG`, `NK_SC`.
+- `QLBT_TBI_BACKUP_LATEST` tồn tại trước khi xóa. Deployment QLBT_TBI `@HEAD` vẫn mở được màn hình đăng nhập sau thao tác; không thay đổi mã nguồn hoặc deployment trong bước này.

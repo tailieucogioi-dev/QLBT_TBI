@@ -1,4 +1,4 @@
-const DR_CONTROLLER_VERSION = '2026.08.23-3C3D-v1';
+const DR_CONTROLLER_VERSION = '2026.08.25-LATEST-v2';
 
 const DR_KEYS = Object.freeze({
   ENVIRONMENT: 'DR_ENVIRONMENT',
@@ -52,7 +52,6 @@ const DR_TRIGGER_INVENTORY = Object.freeze([
   { handler: 'sendEmailHangThang', schedule: 'MONTH_DAY_1_07', count: 1, external: true },
   { handler: 'autoImportHourLogs', schedule: 'DAILY_09', count: 1, external: true },
   { handler: 'autoArchiveOldData', schedule: 'SUNDAY_01', count: 1, external: true },
-  { handler: 'KTPT_scanPendingConfirmations', schedule: 'DAILY_07_AND_19', count: 2, external: false }
 ]);
 
 const DR_PROPERTY_POLICY = Object.freeze({
@@ -239,6 +238,42 @@ function DR_makeSpreadsheetCopy_(sourceFile, folder, name) {
   return sourceFile.makeCopy(name, folder);
 }
 
+function DR_trashBackupCopiesExcept_(folders, keepFileId) {
+  var removed = 0;
+  [folders.HOURLY, folders.DAILY, folders.WEEKLY].forEach(function(folder) {
+    var iterator = folder.getFiles();
+    while (iterator.hasNext()) {
+      var file = iterator.next();
+      if (!file.isTrashed() && file.getId() !== keepFileId && file.getName().indexOf(DR_SOURCE_FILE_PREFIX) === 0) {
+        file.setTrashed(true);
+        removed++;
+      }
+    }
+  });
+  return removed;
+}
+
+function DR_trashOldGeneratedArtifacts_(folders) {
+  var removed = { metadata: 0, source: 0 };
+  var metadataFiles = folders.METADATA.getFiles();
+  while (metadataFiles.hasNext()) {
+    var metadataFile = metadataFiles.next();
+    if (!metadataFile.isTrashed() && metadataFile.getName().indexOf(DR_METADATA_PREFIX) === 0) {
+      metadataFile.setTrashed(true);
+      removed.metadata++;
+    }
+  }
+  var sourceFiles = folders.SOURCE.getFiles();
+  while (sourceFiles.hasNext()) {
+    var sourceFile = sourceFiles.next();
+    if (!sourceFile.isTrashed() && sourceFile.getName().indexOf('QLBT_TBI_SOURCE_') === 0) {
+      sourceFile.setTrashed(true);
+      removed.source++;
+    }
+  }
+  return removed;
+}
+
 function DR_exportSource_(config, folders, timestamp) {
   var result = { exported: false, mode: 'GIT_TAG_FALLBACK', fileId: '', warning: '' };
   try {
@@ -347,6 +382,8 @@ function DR_executeBackup_(reason) {
   lock.waitLock(30000);
   var config;
   var folders;
+  var candidateFile = null;
+  var candidateVerified = false;
   try {
     config = DR_getConfig_();
     folders = DR_getFolders_(config);
@@ -354,67 +391,55 @@ function DR_executeBackup_(reason) {
     var timestamp = DR_timestamp_(now);
     var sourceFile = DriveApp.getFileById(config.SOURCE_SPREADSHEET_ID);
     var sourceSummary = DR_captureSpreadsheetSummary_(config.SOURCE_SPREADSHEET_ID);
-    var hourlyName = DR_SOURCE_FILE_PREFIX + timestamp + '_6H';
-    var hourlyFile = DR_makeSpreadsheetCopy_(sourceFile, folders.HOURLY, hourlyName);
-    var hourlySummary = DR_captureSpreadsheetSummary_(hourlyFile.getId());
-    var verification = DR_verifySummaries_(sourceSummary, hourlySummary);
-    verification.errors = verification.errors.concat(DR_verifyRequiredHeaders_(hourlyFile.getId()));
+    var temporaryName = DR_SOURCE_FILE_PREFIX + 'TEMP_' + timestamp;
+    candidateFile = DR_makeSpreadsheetCopy_(sourceFile, folders.HOURLY, temporaryName);
+    var candidateSummary = DR_captureSpreadsheetSummary_(candidateFile.getId());
+    var verification = DR_verifySummaries_(sourceSummary, candidateSummary);
+    verification.errors = verification.errors.concat(DR_verifyRequiredHeaders_(candidateFile.getId()));
     verification.passed = verification.errors.length === 0;
-
-    var dailyId = '';
-    var dailyMarker = '_D' + DR_dateKey_(now);
-    if (!DR_hasPeriodCopy_(folders.DAILY, dailyMarker)) {
-      dailyId = DR_makeSpreadsheetCopy_(sourceFile, folders.DAILY, DR_SOURCE_FILE_PREFIX + timestamp + dailyMarker).getId();
-    }
-    var weeklyId = '';
-    var weeklyMarker = '_' + DR_isoWeekKey_(now);
-    if (!DR_hasPeriodCopy_(folders.WEEKLY, weeklyMarker)) {
-      weeklyId = DR_makeSpreadsheetCopy_(sourceFile, folders.WEEKLY, DR_SOURCE_FILE_PREFIX + timestamp + weeklyMarker).getId();
+    if (!verification.passed) {
+      candidateFile.setTrashed(true);
+      throw new Error('Bản backup tạm không đạt xác minh; bản backup hiện tại được giữ nguyên: ' + verification.errors.join(' | '));
     }
 
-    var sourceExport = DR_exportSource_(config, folders, timestamp);
-    var retention = DR_applyRetention_(folders);
-    var metadata = {
-      version: DR_CONTROLLER_VERSION,
-      checkedAt: now.toISOString(),
-      reason: reason,
-      verified: verification.passed,
-      source: { spreadsheetId: config.SOURCE_SPREADSHEET_ID, scriptId: config.SOURCE_SCRIPT_ID },
-      snapshots: { hourlyId: hourlyFile.getId(), dailyId: dailyId, weeklyId: weeklyId },
-      sourceExport: sourceExport,
-      sourceSummary: sourceSummary,
-      snapshotSummary: hourlySummary,
-      verification: verification,
-      triggerInventory: DR_TRIGGER_INVENTORY,
-      propertyPolicy: DR_PROPERTY_POLICY,
-      gitTag: config.GIT_TAG,
-      deploymentId: config.DEPLOYMENT_ID,
-      retention: retention
+    candidateVerified = true;
+    candidateFile.setName(DR_SOURCE_FILE_PREFIX + 'LATEST');
+    var removedCopies = DR_trashBackupCopiesExcept_(folders, candidateFile.getId());
+    var removedArtifacts = DR_trashOldGeneratedArtifacts_(folders);
+    var sourceExport = {
+      exported: false,
+      mode: 'GITHUB_AND_RECOVERY_SCRIPT',
+      fileId: '',
+      warning: 'Không tạo ZIP mã nguồn lặp lại; sử dụng Git tag và Recovery Script đã cấu hình.'
     };
-    var metadataFile = DR_writeJson_(folders.METADATA, DR_METADATA_PREFIX + timestamp + '.json', metadata);
     DR_appendLog_(config, folders, {
-      checkedAt: metadata.checkedAt,
-      status: verification.passed ? 'PASS' : 'FAIL',
+      checkedAt: now.toISOString(),
+      status: 'PASS',
       reason: reason,
-      snapshotId: hourlyFile.getId(),
-      metadataId: metadataFile.getId(),
-      sheetCount: hourlySummary.sheetCount,
-      errorCount: verification.errors.length,
-      message: verification.errors.join(' | ') || sourceExport.warning || 'OK'
+      snapshotId: candidateFile.getId(),
+      metadataId: '',
+      sheetCount: candidateSummary.sheetCount,
+      errorCount: 0,
+      message: 'LATEST đã xác minh; dọn ' + removedCopies + ' bản cũ, '
+        + removedArtifacts.metadata + ' metadata và ' + removedArtifacts.source + ' source artifact.'
     });
-    if (!verification.passed) throw new Error('Snapshot không đạt xác minh: ' + verification.errors.join(' | '));
     return {
       success: true,
       version: DR_CONTROLLER_VERSION,
-      snapshotId: hourlyFile.getId(),
-      metadataId: metadataFile.getId(),
-      dailyId: dailyId,
-      weeklyId: weeklyId,
-      sheetCount: hourlySummary.sheetCount,
-      formulaCount: hourlySummary.sheets.reduce(function(sum, item) { return sum + item.formulaCount; }, 0),
-      sourceExport: sourceExport
+      snapshotId: candidateFile.getId(),
+      snapshotName: candidateFile.getName(),
+      metadataId: '',
+      dailyId: '',
+      weeklyId: '',
+      sheetCount: candidateSummary.sheetCount,
+      formulaCount: candidateSummary.sheets.reduce(function(sum, item) { return sum + item.formulaCount; }, 0),
+      sourceExport: sourceExport,
+      removedOldCopies: removedCopies
     };
   } catch (error) {
+    try {
+      if (candidateFile && !candidateVerified && !candidateFile.isTrashed()) candidateFile.setTrashed(true);
+    } catch (ignoredCandidateCleanup) {}
     try {
       if (config && folders) DR_appendLog_(config, folders, { status: 'ERROR', reason: reason, message: String(error && error.message || error), errorCount: 1 });
     } catch (ignoredLog) {}

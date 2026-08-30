@@ -134,6 +134,13 @@ function getChecklistMeterConfirmations_() {
   }
 }
 
+function isPendingChecklistMeterConfirmation_(item) {
+  // Chỉ trường hợp đồng hồ giảm/reset mạnh mới thuộc luồng xác nhận thay đồng hồ.
+  // Các bản ghi VUOT_NGUONG_TANG cũ vẫn được giữ trong lịch sử Property nhưng
+  // không còn xuất hiện trong danh sách chờ hoặc số đếm trên giao diện.
+  return !!(item && item.status === 'PENDING' && item.loaiBienDong === 'RESET_GIAM');
+}
+
 function saveChecklistMeterConfirmations_(items) {
   PropertiesService.getScriptProperties().setProperty(
     CHECKLIST_PENDING_METER_KEY,
@@ -239,6 +246,13 @@ function analyzeHourMeterChange_(prevHour, newHour) {
   } else {
     return { type: 'equal', amount: 0, ratio: 0 };
   }
+}
+
+function isChecklistHourMeterResetCandidate_(prevHour, newHour) {
+  var previous = normalizeHourValue_(prevHour);
+  var current = normalizeHourValue_(newHour);
+  if (isNaN(previous) || isNaN(current) || current >= previous) return false;
+  return analyzeHourMeterChange_(previous, current).ratio > 0.95;
 }
 
 function validateChecklistHourIncreaseByDayLimit_(maPt, entryDate, entryHour, prevLog) {
@@ -820,6 +834,7 @@ function upsertWorkingLog_(logsByPt, logItem) {
 function readChecklistFile_(cfg, startRow) {
   var result = {}; // key: 'MAPT_yyyy-MM-dd', value: maxGio
   var fileErrors = [];
+  var dateWarnings = [];
   var lastRow = 0;
   var values = null;
 
@@ -828,21 +843,23 @@ function readChecklistFile_(cfg, startRow) {
     var ws = ss.getSheetByName(cfg.sheetName);
     if (!ws) {
       fileErrors.push('Không tìm thấy sheet "' + cfg.sheetName + '" trong file ' + cfg.nhom);
-      return { result: result, errors: fileErrors, lastRow: 0, readRows: 0 };
+      return { result: result, errors: fileErrors, dateWarnings: dateWarnings, lastRow: 0, readRows: 0 };
     }
 
     lastRow = ws.getLastRow();
-    if (lastRow < 2) return { result: result, errors: fileErrors, lastRow: lastRow, readRows: 0 }; // không có data
+    if (lastRow < 2) return { result: result, errors: fileErrors, dateWarnings: dateWarnings, lastRow: lastRow, readRows: 0 }; // không có data
 
     var start = startRow && startRow >= 2 ? startRow : 2;
     if (start > lastRow) {
-      return { result: result, errors: fileErrors, lastRow: lastRow, readRows: 0 };
+      return { result: result, errors: fileErrors, dateWarnings: dateWarnings, lastRow: lastRow, readRows: 0 };
     }
 
     // Xác định số cột cần đọc (lấy max index + 1)
     var cols = [cfg.colGio, cfg.colNgay];
     if (cfg.colMaPT !== null) cols.push(cfg.colMaPT);
     var maxCol = Math.max.apply(null, cols) + 1;
+    var headers = ws.getRange(1, 1, 1, maxCol).getValues()[0] || [];
+    var timestampCol = findChecklistTimestampColumn_(headers);
 
     // Đọc từ start row (bỏ header row 1)
     var numRows = lastRow - start + 1;
@@ -863,6 +880,19 @@ function readChecklistFile_(cfg, startRow) {
       if (!ngayDate) continue;
       var dk = dateKey_(ngayDate);
 
+      // Ngày nghiệp vụ luôn lấy từ cột Ngày Checklist. Dấu thời gian gửi chỉ
+      // dùng để cảnh báo quản lý nếu hai ngày khác nhau, không đổi ngày import.
+      var submittedAt = parseDdMmYyyy_(row[timestampCol]);
+      if (submittedAt && dateKey_(submittedAt) !== dk) {
+        dateWarnings.push({
+          maPt: maPt,
+          ngayChecklist: dk,
+          ngayGui: dateKey_(submittedAt),
+          sourceRow: start + i,
+          sourceLabel: cfg.nhom || ''
+        });
+      }
+
       // Lấy chỉ số giờ
       var gio = normalizeHourValue_(row[cfg.colGio]);
       if (isNaN(gio) || gio <= 0) continue;
@@ -870,14 +900,606 @@ function readChecklistFile_(cfg, startRow) {
       // Nhóm theo (maPt + ngày) → lấy MAX
       var key = maPt + '_' + dk;
       if (!result[key] || gio > result[key].gio) {
-        result[key] = { maPt: maPt, ngay: ngayDate, dateKey: dk, gio: gio };
+        result[key] = { maPt: maPt, ngay: ngayDate, dateKey: dk, gio: gio, sourceRow: start + i };
       }
     }
   } catch (e) {
     fileErrors.push('Lỗi đọc file ' + cfg.nhom + ' (' + cfg.ssId + '): ' + e.message);
   }
 
-  return { result: result, errors: fileErrors, lastRow: lastRow, readRows: (values ? values.length : 0) };
+  return { result: result, errors: fileErrors, dateWarnings: dateWarnings, lastRow: lastRow, readRows: (values ? values.length : 0) };
+}
+
+// ====================================================================
+// BÁO CÁO BẤT THƯỜNG CHECKLIST (KHÔNG LƯU THÊM SHEET)
+// - Mỗi lượt checklist được giữ nguyên để không làm mất bất thường đầu ca.
+// - Luồng này đọc trực tiếp 8 file nguồn và không thay đổi quy tắc
+//   LS_GIO_HD vẫn chỉ nhận chỉ số lớn nhất của mỗi PT trong ngày.
+// ====================================================================
+function normalizeChecklistAnswerToken_(value) {
+  return String(value === null || value === undefined ? '' : value)
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/\s+/g, ' ');
+}
+
+function isChecklistNormalAnswer_(value) {
+  return normalizeChecklistAnswerToken_(value) === 'binh thuong';
+}
+
+function findChecklistTimestampColumn_(headers) {
+  for (var i = 0; i < headers.length; i++) {
+    var token = normalizeChecklistAnswerToken_(headers[i]);
+    if (token === 'timestamp' || token.indexOf('dau thoi gian') !== -1 || token.indexOf('thoi gian gui') !== -1) {
+      return i;
+    }
+  }
+  // Google Form mặc định ghi dấu thời gian ở cột A.
+  return 0;
+}
+
+function parseChecklistReportDateTime_(value, endOfDay) {
+  if (value instanceof Date) return new Date(value.getTime());
+  var text = String(value || '').trim();
+  var dateOnlyMatch = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (dateOnlyMatch) {
+    return new Date(
+      parseInt(dateOnlyMatch[1], 10),
+      parseInt(dateOnlyMatch[2], 10) - 1,
+      parseInt(dateOnlyMatch[3], 10),
+      endOfDay ? 23 : 0,
+      endOfDay ? 59 : 0,
+      endOfDay ? 59 : 0,
+      endOfDay ? 999 : 0
+    );
+  }
+  var match = text.match(/^(\d{4})-(\d{2})-(\d{2})[T\s](\d{2}):(\d{2})(?::(\d{2}))?$/);
+  if (match) {
+    return new Date(
+      parseInt(match[1], 10),
+      parseInt(match[2], 10) - 1,
+      parseInt(match[3], 10),
+      parseInt(match[4], 10),
+      parseInt(match[5], 10),
+      parseInt(match[6] || '0', 10),
+      0
+    );
+  }
+  return parseDateSafe(value);
+}
+
+function readChecklistAbnormalRowsFromFile_(cfg, startDateTime, endDateTime, tz) {
+  var result = {
+    source: getChecklistGroupLabel_(cfg),
+    ssId: cfg.ssId,
+    scannedSubmissions: 0,
+    abnormalSubmissions: 0,
+    abnormalAnswers: 0,
+    rows: [],
+    errors: []
+  };
+
+  try {
+    var ss = SpreadsheetApp.openById(cfg.ssId);
+    var ws = ss.getSheetByName(cfg.sheetName);
+    if (!ws) throw new Error('Không tìm thấy sheet "' + cfg.sheetName + '"');
+
+    var lastRow = ws.getLastRow();
+    var lastCol = ws.getLastColumn();
+    if (lastRow < 2) return result;
+    if (lastCol < 8) {
+      result.errors.push('File chưa có cột H. Báo cáo chỉ kiểm tra các câu trả lời từ cột H đến cột cuối.');
+      return result;
+    }
+
+    var headers = ws.getRange(1, 1, 1, lastCol).getDisplayValues()[0].map(function(v) {
+      return String(v || '').trim();
+    });
+    var timestampCol = findChecklistTimestampColumn_(headers);
+    var questionCols = [];
+    // Quy ước nghiệp vụ: A-G là thông tin chung; câu trả lời kiểm tra bắt đầu từ H.
+    for (var questionIndex = 7; questionIndex < headers.length; questionIndex++) {
+      if (headers[questionIndex]) questionCols.push(questionIndex);
+    }
+
+    if (questionCols.length === 0) {
+      result.errors.push('Không có tiêu đề câu hỏi nào từ cột H đến cột cuối.');
+      return result;
+    }
+
+    // Chỉ đọc một cột dấu thời gian để tìm khoảng dòng cần báo cáo.
+    var timestampValues = ws.getRange(2, timestampCol + 1, lastRow - 1, 1).getValues();
+    var selectedIndexes = [];
+    timestampValues.forEach(function(row, index) {
+      var submittedAt = parseDateSafe(row[0]);
+      if (!submittedAt || isNaN(submittedAt.getTime())) return;
+      var time = submittedAt.getTime();
+      if (time >= startDateTime.getTime() && time <= endDateTime.getTime()) selectedIndexes.push(index);
+    });
+    if (selectedIndexes.length === 0) return result;
+
+    var firstIndex = selectedIndexes[0];
+    var lastIndex = selectedIndexes[selectedIndexes.length - 1];
+    var values = ws.getRange(firstIndex + 2, 1, lastIndex - firstIndex + 1, lastCol).getValues();
+
+    values.forEach(function(row, relativeIndex) {
+      var sourceRow = firstIndex + relativeIndex + 2;
+      var submittedAt = parseDateSafe(row[timestampCol]);
+      if (!submittedAt || isNaN(submittedAt.getTime())) return;
+      var submittedTime = submittedAt.getTime();
+      if (submittedTime < startDateTime.getTime() || submittedTime > endDateTime.getTime()) return;
+
+      result.scannedSubmissions++;
+      var maPt = cfg.maPtFixed ? normalizeMaPt_(cfg.maPtFixed) : normalizeMaPt_(row[cfg.colMaPT]);
+      var hourValue = normalizeHourValue_(row[cfg.colGio]);
+      var checklistDate = parseDdMmYyyy_(row[cfg.colNgay]);
+      var abnormalities = [];
+      questionCols.forEach(function(index) {
+        var answer = String(row[index] === null || row[index] === undefined ? '' : row[index]).trim();
+        if (isChecklistNormalAnswer_(answer)) return;
+        abnormalities.push({
+          question: headers[index],
+          answer: answer || 'Không trả lời (ô trống)',
+          column: index + 1
+        });
+      });
+
+      if (abnormalities.length === 0) return;
+      result.abnormalSubmissions++;
+      result.abnormalAnswers += abnormalities.length;
+      abnormalities.forEach(function(item) {
+        result.rows.push({
+          submittedMs: submittedAt.getTime(),
+          submittedAt: Utilities.formatDate(submittedAt, tz, 'dd/MM/yyyy HH:mm'),
+          checklistDate: checklistDate ? Utilities.formatDate(checklistDate, tz, 'dd/MM/yyyy') : '',
+          maPt: maPt,
+          nhomPt: getChecklistGroupLabel_(cfg),
+          hourValue: isNaN(hourValue) ? '' : hourValue,
+          question: item.question,
+          answer: item.answer,
+          sourceRow: sourceRow,
+          sourceColumn: item.column,
+          source: getChecklistGroupLabel_(cfg),
+          sourceId: cfg.ssId
+        });
+      });
+    });
+  } catch (e) {
+    result.errors.push(e.message || String(e));
+  }
+  return result;
+}
+
+function getChecklistAbnormalReport(startDateTimeValue, endDateTimeValue) {
+  requireManagerSession_();
+  var startDateTime = parseChecklistReportDateTime_(startDateTimeValue, false);
+  var endDateTime = parseChecklistReportDateTime_(endDateTimeValue, true);
+  if (!startDateTime || !endDateTime || isNaN(startDateTime.getTime()) || isNaN(endDateTime.getTime())) {
+    throw new Error('Khoảng thời gian báo cáo không hợp lệ.');
+  }
+  if (endDateTime.getTime() < startDateTime.getTime()) {
+    throw new Error('Thời gian kết thúc phải sau thời gian bắt đầu.');
+  }
+  var nowForChecklistReport = new Date();
+  if (startDateTime.getTime() > nowForChecklistReport.getTime() || endDateTime.getTime() > nowForChecklistReport.getTime()) {
+    throw new Error('Không được chọn thời gian báo cáo trong tương lai.');
+  }
+  var maxRangeMs = 31 * 24 * 60 * 60 * 1000;
+  if (endDateTime.getTime() - startDateTime.getTime() > maxRangeMs) {
+    throw new Error('Mỗi lần báo cáo tối đa 31 ngày để bảo đảm tốc độ khi đọc 8 file checklist.');
+  }
+
+  var tz = Session.getScriptTimeZone();
+  var configResult = getChecklistConfigFromSheet_();
+  var configs = configResult.configs || [];
+  var rows = [];
+  var fileStatus = [];
+  var totalScanned = 0;
+  var abnormalSubmissions = 0;
+  var equipmentSet = {};
+
+  configs.forEach(function(cfg) {
+    var validation = validateChecklistFileStructure_(cfg);
+    if (!validation.valid) {
+      fileStatus.push({ source: getChecklistGroupLabel_(cfg), success: false, message: (validation.errors || []).join('; ') });
+      return;
+    }
+    var fileResult = readChecklistAbnormalRowsFromFile_(cfg, startDateTime, endDateTime, tz);
+    totalScanned += fileResult.scannedSubmissions;
+    abnormalSubmissions += fileResult.abnormalSubmissions;
+    (fileResult.rows || []).forEach(function(row) {
+      rows.push(row);
+      if (row.maPt) equipmentSet[row.maPt] = true;
+    });
+    fileStatus.push({
+      source: fileResult.source,
+      success: fileResult.errors.length === 0,
+      scanned: fileResult.scannedSubmissions,
+      abnormal: fileResult.abnormalAnswers,
+      message: fileResult.errors.join('; ')
+    });
+  });
+
+  rows.sort(function(a, b) {
+    return (b.submittedMs || 0) - (a.submittedMs || 0);
+  });
+  rows.forEach(function(row) { delete row.submittedMs; });
+
+  return {
+    startDateTime: Utilities.formatDate(startDateTime, tz, 'dd/MM/yyyy HH:mm'),
+    endDateTime: Utilities.formatDate(endDateTime, tz, 'dd/MM/yyyy HH:mm'),
+    sourceCount: configs.length,
+    configSource: configResult.fromSheet ? 'CONFIG_CHECKLIST' : 'Cấu hình dự phòng',
+    scannedSubmissions: totalScanned,
+    abnormalSubmissions: abnormalSubmissions,
+    abnormalAnswers: rows.length,
+    abnormalEquipment: Object.keys(equipmentSet).length,
+    rows: rows,
+    fileStatus: fileStatus
+  };
+}
+
+// ====================================================================
+// BÁO CÁO GIỜ HOẠT ĐỘNG CHECKLIST THEO MỐC 06:00
+// - Chỉ số cuối: Checklist sớm nhất từ 06:00 ngày báo cáo đến thời điểm chốt.
+// - Chỉ số đầu: ưu tiên mốc 06:00 ngày liền trước; nếu thiếu thì lùi về
+//   ngày gần nhất có Checklist hợp lệ.
+// - Đây là luồng báo cáo chỉ đọc, không thay đổi dữ liệu LS_GIO_HD.
+// ====================================================================
+function parseChecklistReportDateOnly_(value) {
+  var text = String(value || '').trim();
+  var match = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return null;
+  var date = new Date(parseInt(match[1], 10), parseInt(match[2], 10) - 1, parseInt(match[3], 10));
+  return isNaN(date.getTime()) ? null : date;
+}
+
+function checklistOperationalDateAt6_(date) {
+  var operationalDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  if (date.getHours() < 6) operationalDate.setDate(operationalDate.getDate() - 1);
+  return operationalDate;
+}
+
+function readChecklistHourMarkersFromFile_(cfg, cutoffDateTime, tz) {
+  var result = { source: getChecklistGroupLabel_(cfg), rows: [], errors: [] };
+  try {
+    var ss = SpreadsheetApp.openById(cfg.ssId);
+    var ws = ss.getSheetByName(cfg.sheetName);
+    if (!ws) throw new Error('Không tìm thấy sheet "' + cfg.sheetName + '"');
+    var lastRow = ws.getLastRow();
+    var lastCol = ws.getLastColumn();
+    if (lastRow < 2 || lastCol < 1) return result;
+
+    var headers = ws.getRange(1, 1, 1, lastCol).getDisplayValues()[0];
+    var timestampCol = findChecklistTimestampColumn_(headers);
+    var requiredCols = [timestampCol, cfg.colGio, cfg.colNgay];
+    if (cfg.colMaPT !== null) requiredCols.push(cfg.colMaPT);
+    var maxCol = Math.max.apply(null, requiredCols) + 1;
+    var values = ws.getRange(2, 1, lastRow - 1, maxCol).getValues();
+
+    values.forEach(function(row, index) {
+      var submittedAt = parseDateSafe(row[timestampCol]);
+      if (!submittedAt || isNaN(submittedAt.getTime()) || submittedAt.getTime() > cutoffDateTime.getTime()) return;
+      var maPt = cfg.maPtFixed ? normalizeMaPt_(cfg.maPtFixed) : normalizeMaPt_(row[cfg.colMaPT]);
+      var hourValue = normalizeHourValue_(row[cfg.colGio]);
+      if (!maPt || isNaN(hourValue) || hourValue <= 0) return;
+      var checklistDate = parseDdMmYyyy_(row[cfg.colNgay]);
+      var operationalDate = checklistOperationalDateAt6_(submittedAt);
+      result.rows.push({
+        maPt: maPt,
+        submittedMs: submittedAt.getTime(),
+        submittedAt: submittedAt,
+        checklistDate: checklistDate || new Date(submittedAt.getFullYear(), submittedAt.getMonth(), submittedAt.getDate()),
+        operationalDate: operationalDate,
+        operationalDateKey: dateKey_(operationalDate),
+        hourValue: hourValue,
+        source: getChecklistGroupLabel_(cfg),
+        sourceId: cfg.ssId,
+        sourceRow: index + 2
+      });
+    });
+  } catch (error) {
+    result.errors.push(error.message || String(error));
+  }
+  return result;
+}
+
+function getChecklistDailyHourReport(reportDateValue, cutoffDateTimeValue) {
+  requireManagerSession_();
+  var reportDate = parseChecklistReportDateOnly_(reportDateValue);
+  if (!reportDate) throw new Error('Ngày báo cáo không hợp lệ.');
+  var today = new Date();
+  var todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  if (reportDate.getTime() > todayStart.getTime()) throw new Error('Không được chọn ngày báo cáo trong tương lai.');
+
+  var reportBoundary = new Date(reportDate.getFullYear(), reportDate.getMonth(), reportDate.getDate(), 6, 0, 0, 0);
+  var nextBoundary = new Date(reportDate.getFullYear(), reportDate.getMonth(), reportDate.getDate() + 1, 6, 0, 0, 0);
+  var requestedCutoff = parseChecklistReportDateTime_(cutoffDateTimeValue, false);
+  var maximumCutoff = reportDate.getTime() === todayStart.getTime() ? today : nextBoundary;
+  var cutoff = requestedCutoff && !isNaN(requestedCutoff.getTime()) ? requestedCutoff : maximumCutoff;
+  if (cutoff.getTime() > maximumCutoff.getTime()) cutoff = maximumCutoff;
+  if (cutoff.getTime() > nextBoundary.getTime()) cutoff = nextBoundary;
+
+  var tz = Session.getScriptTimeZone();
+  var reportCache = CacheService.getScriptCache();
+  var reportCacheKey = 'CHECKLIST_DAILY_HOURS_V2_' + dateKey_(reportDate) + '_'
+    + Utilities.formatDate(cutoff, tz, 'yyyyMMdd_HHmm');
+  try {
+    var cachedReport = reportCache.get(reportCacheKey);
+    if (cachedReport) return JSON.parse(cachedReport);
+  } catch (ignoredCacheRead) {}
+  var configResult = getChecklistConfigFromSheet_();
+  var configs = configResult.configs || [];
+  var markerByPtAndDay = {};
+  var fileStatus = [];
+
+  configs.forEach(function(cfg) {
+    var validation = validateChecklistFileStructure_(cfg);
+    if (!validation.valid) {
+      fileStatus.push({ source: getChecklistGroupLabel_(cfg), success: false, message: (validation.errors || []).join('; ') });
+      return;
+    }
+    var fileResult = readChecklistHourMarkersFromFile_(cfg, cutoff, tz);
+    (fileResult.rows || []).forEach(function(marker) {
+      var key = marker.maPt + '|' + marker.operationalDateKey;
+      if (!markerByPtAndDay[key] || marker.submittedMs < markerByPtAndDay[key].submittedMs) markerByPtAndDay[key] = marker;
+    });
+    fileStatus.push({
+      source: fileResult.source,
+      success: fileResult.errors.length === 0,
+      message: fileResult.errors.join('; '),
+      markerCount: fileResult.rows.length
+    });
+  });
+
+  var reportKey = dateKey_(reportDate);
+  var markersByPt = {};
+  Object.keys(markerByPtAndDay).forEach(function(key) {
+    var marker = markerByPtAndDay[key];
+    if (!markersByPt[marker.maPt]) markersByPt[marker.maPt] = [];
+    markersByPt[marker.maPt].push(marker);
+  });
+
+  var rows = [];
+  Object.keys(markersByPt).forEach(function(maPt) {
+    var markers = markersByPt[maPt].sort(function(a, b) {
+      if (a.operationalDateKey !== b.operationalDateKey) return a.operationalDateKey.localeCompare(b.operationalDateKey);
+      return a.submittedMs - b.submittedMs;
+    });
+    var currentMarker = null;
+    var previousMarker = null;
+    markers.forEach(function(marker) {
+      if (marker.operationalDateKey === reportKey && marker.submittedMs >= reportBoundary.getTime() && marker.submittedMs <= cutoff.getTime()) {
+        if (!currentMarker || marker.submittedMs < currentMarker.submittedMs) currentMarker = marker;
+      } else if (marker.operationalDateKey < reportKey) {
+        if (!previousMarker || marker.operationalDateKey > previousMarker.operationalDateKey ||
+            (marker.operationalDateKey === previousMarker.operationalDateKey && marker.submittedMs < previousMarker.submittedMs)) {
+          previousMarker = marker;
+        }
+      }
+    });
+    if (!currentMarker) return;
+
+    var hourDifference = null;
+    var statusCode = 'MISSING_PREVIOUS';
+    var statusLabel = 'Thiếu chỉ số đầu';
+    var dayGap = null;
+    if (previousMarker) {
+      dayGap = Math.max(1, Math.round((startOfDayMs_(currentMarker.operationalDate) - startOfDayMs_(previousMarker.operationalDate)) / 86400000));
+      hourDifference = currentMarker.hourValue - previousMarker.hourValue;
+      if (hourDifference < 0) {
+        statusCode = 'METER_REVIEW';
+        statusLabel = 'Cần xác nhận đồng hồ';
+      } else if (hourDifference > CHECKLIST_MAX_HOURS_PER_DAY) {
+        statusCode = 'OVER_25';
+        statusLabel = 'Cảnh báo trên 25 giờ';
+      } else {
+        statusCode = dayGap > 1 ? 'OK_PREVIOUS_OLDER' : 'OK';
+        statusLabel = dayGap > 1 ? 'Đủ dữ liệu - dùng mốc cũ hơn' : 'Đủ dữ liệu';
+      }
+    }
+
+    var operatingReportDate = previousMarker ? previousMarker.operationalDate : reportDate;
+    rows.push({
+      maPt: maPt,
+      reportDate: Utilities.formatDate(operatingReportDate, tz, 'dd/MM/yyyy'),
+      reportDateKey: dateKey_(operatingReportDate),
+      ngayTinhGioHd: previousMarker ? Utilities.formatDate(previousMarker.operationalDate, tz, 'dd/MM/yyyy') : '',
+      currentChecklistTime: Utilities.formatDate(currentMarker.submittedAt, tz, 'dd/MM/yyyy HH:mm'),
+      currentChecklistDate: Utilities.formatDate(currentMarker.checklistDate, tz, 'dd/MM/yyyy'),
+      currentHour: currentMarker.hourValue,
+      previousChecklistTime: previousMarker ? Utilities.formatDate(previousMarker.submittedAt, tz, 'dd/MM/yyyy HH:mm') : '',
+      previousHour: previousMarker ? previousMarker.hourValue : '',
+      operatingHours: hourDifference,
+      dayGap: dayGap,
+      statusCode: statusCode,
+      statusLabel: statusLabel,
+      source: currentMarker.source
+    });
+  });
+
+  rows.sort(function(a, b) { return a.maPt.localeCompare(b.maPt); });
+  var summary = { total: rows.length, calculated: 0, over25: 0, missingPrevious: 0, meterReview: 0 };
+  rows.forEach(function(row) {
+    if (row.operatingHours !== null) summary.calculated++;
+    if (row.statusCode === 'OVER_25') summary.over25++;
+    if (row.statusCode === 'MISSING_PREVIOUS') summary.missingPrevious++;
+    if (row.statusCode === 'METER_REVIEW') summary.meterReview++;
+  });
+
+  var reportResult = {
+    reportDate: Utilities.formatDate(reportDate, tz, 'dd/MM/yyyy'),
+    cutoff: Utilities.formatDate(cutoff, tz, 'dd/MM/yyyy HH:mm'),
+    boundaryHour: '06:00',
+    maxHoursPerDay: CHECKLIST_MAX_HOURS_PER_DAY,
+    rows: rows,
+    summary: summary,
+    fileStatus: fileStatus,
+    sourceCount: configs.length
+  };
+  try {
+    reportCache.put(reportCacheKey, JSON.stringify(reportResult), reportDate.getTime() === todayStart.getTime() ? 60 : 600);
+  } catch (ignoredCacheWrite) {}
+  return reportResult;
+}
+
+function getChecklistPtMasterMap_() {
+  var allPt = getCachedSheetData_(SHEET_NAMES.DM_PT) || [];
+  var map = {};
+  allPt.forEach(function(pt) {
+    var item = {
+      maPt: normalizeMaPt_(pt.Ma_PT),
+      tenPt: String(pt.Ten_PT || '').trim(),
+      nhomPt: String(pt.Nhom_PT || '').trim(),
+      trangThai: String(pt.Trang_thai || '').trim()
+    };
+    if (item.maPt) map[item.maPt] = item;
+  });
+  return map;
+}
+
+function getChecklistEligiblePtListOnDate_(date) {
+  var ptMasterMap = getChecklistPtMasterMap_();
+  var repairingPtSet = getRepairingPtSetOnDate_(date);
+  return Object.keys(ptMasterMap).map(function(maPt) {
+    return ptMasterMap[maPt];
+  }).filter(function(pt) {
+    if (!pt.maPt) return false;
+    if (pt.trangThai === 'Thanh lý' || pt.trangThai === 'Chuyển đơn vị') return false;
+    return !repairingPtSet[pt.maPt];
+  });
+}
+
+function addChecklistMissingDate_(target, row, dateText) {
+  var maPt = normalizeMaPt_(row.maPt);
+  if (!maPt) return;
+  if (!target[maPt]) {
+    target[maPt] = {
+      maPt: maPt,
+      tenPt: row.tenPt || '',
+      nhomPt: row.nhomPt || '',
+      trangThai: row.trangThai || '',
+      missingDates: []
+    };
+  }
+  if (target[maPt].missingDates.indexOf(dateText) < 0) target[maPt].missingDates.push(dateText);
+}
+
+function checklistMissingMapToRows_(map) {
+  return Object.keys(map).sort().map(function(maPt) {
+    var row = map[maPt];
+    row.missingDateText = row.missingDates.join(', ');
+    row.missingDayCount = row.missingDates.length;
+    return row;
+  });
+}
+
+function getChecklistDailyHourReportRange(startDateValue, endDateValue, currentCutoffValue) {
+  requireManagerSession_();
+  var startDate = parseChecklistReportDateOnly_(startDateValue);
+  var endDate = parseChecklistReportDateOnly_(endDateValue);
+  if (!startDate || !endDate) throw new Error('Khoảng ngày báo cáo giờ hoạt động không hợp lệ.');
+  if (endDate.getTime() < startDate.getTime()) throw new Error('Từ ngày không được sau Đến ngày.');
+  var today = new Date();
+  var todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  if (endDate.getTime() > todayStart.getTime()) throw new Error('Không được chọn ngày báo cáo trong tương lai.');
+  var dayCount = Math.round((endDate.getTime() - startDate.getTime()) / 86400000) + 1;
+  if (dayCount > 31) throw new Error('Mỗi lần báo cáo tối đa 31 ngày.');
+
+  var tz = Session.getScriptTimeZone();
+  var rows = [];
+  var fileStatus = [];
+  var missingHourMap = {};
+  var ptMasterMap = getChecklistPtMasterMap_();
+  var summary = { total: 0, calculated: 0, over25: 0, missingPrevious: 0, meterReview: 0 };
+  for (var dayOffset = 0; dayOffset < dayCount; dayOffset++) {
+    var reportDay = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + dayOffset);
+    var reportDayValue = Utilities.formatDate(reportDay, tz, 'yyyy-MM-dd');
+    var isCurrentDay = reportDay.getTime() === todayStart.getTime();
+    var cutoffValue = isCurrentDay
+      ? currentCutoffValue
+      : Utilities.formatDate(new Date(reportDay.getFullYear(), reportDay.getMonth(), reportDay.getDate() + 1, 6, 0), tz, "yyyy-MM-dd'T'HH:mm");
+    var daily = getChecklistDailyHourReport(reportDayValue, cutoffValue);
+    var validCurrentMarkerSet = {};
+    (daily.rows || []).forEach(function(row) {
+      var item = Object.assign({}, row);
+      item.reportDate = row.reportDate || daily.reportDate;
+      item.reportDateKey = row.reportDateKey || reportDayValue;
+      // Giữ riêng ngày kết thúc kỳ để đếm đủ số kỳ được chọn. reportDate ở trên
+      // là ngày của chỉ số đầu và có thể lùi xa hơn khi thiếu Checklist liền trước.
+      item.periodEndDate = daily.reportDate;
+      item.periodEndDateKey = reportDayValue;
+      var masterPt = ptMasterMap[normalizeMaPt_(row.maPt)];
+      item.tenPt = masterPt ? masterPt.tenPt : '';
+      item.nhomPt = masterPt && masterPt.nhomPt ? masterPt.nhomPt : (row.source || 'Chưa xác định nhóm');
+      rows.push(item);
+      validCurrentMarkerSet[normalizeMaPt_(row.maPt)] = true;
+    });
+    getChecklistEligiblePtListOnDate_(reportDay).forEach(function(pt) {
+      if (!validCurrentMarkerSet[pt.maPt]) {
+        addChecklistMissingDate_(missingHourMap, pt, Utilities.formatDate(reportDay, tz, 'dd/MM/yyyy'));
+      }
+    });
+    Object.keys(summary).forEach(function(key) { summary[key] += Number((daily.summary || {})[key] || 0); });
+    (daily.fileStatus || []).forEach(function(status) {
+      if (!status.success) fileStatus.push(Object.assign({ reportDate: daily.reportDate }, status));
+    });
+  }
+  rows.sort(function(a, b) {
+    if (a.reportDateKey !== b.reportDateKey) return a.reportDateKey.localeCompare(b.reportDateKey);
+    return a.maPt.localeCompare(b.maPt);
+  });
+  var missingHour = checklistMissingMapToRows_(missingHourMap);
+  return {
+    startDate: Utilities.formatDate(startDate, tz, 'dd/MM/yyyy'),
+    endDate: Utilities.formatDate(endDate, tz, 'dd/MM/yyyy'),
+    cutoff: currentCutoffValue || '',
+    rows: rows,
+    missingHour: missingHour,
+    missingHourCount: missingHour.length,
+    summary: summary,
+    fileStatus: fileStatus,
+    dayCount: dayCount,
+    maxHoursPerDay: CHECKLIST_MAX_HOURS_PER_DAY
+  };
+}
+
+function getChecklistMissingSummary(startDateValue, endDateValue) {
+  requireManagerSession_();
+  var startDate = parseChecklistReportDateOnly_(startDateValue);
+  var endDate = parseChecklistReportDateOnly_(endDateValue);
+  if (!startDate || !endDate) throw new Error('Khoảng ngày kiểm tra dữ liệu thiếu không hợp lệ.');
+  if (endDate.getTime() < startDate.getTime()) throw new Error('Từ ngày không được sau Đến ngày.');
+  var today = new Date();
+  var todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  if (endDate.getTime() > todayStart.getTime()) throw new Error('Không được chọn ngày trong tương lai.');
+  var dayCount = Math.round((endDate.getTime() - startDate.getTime()) / 86400000) + 1;
+  if (dayCount > 31) throw new Error('Mỗi lần tổng hợp dữ liệu thiếu tối đa 31 ngày.');
+
+  var tz = Session.getScriptTimeZone();
+  var missingChecklistMap = {};
+  for (var offset = 0; offset < dayCount; offset++) {
+    var day = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + offset);
+    var dayText = Utilities.formatDate(day, tz, 'dd/MM/yyyy');
+    var checklistDetailsResult = getChecklistDetailsOnDate_(day);
+    var checklistSet = {};
+    Object.keys(checklistDetailsResult.map || {}).forEach(function(maPt) {
+      checklistSet[normalizeMaPt_(maPt)] = true;
+    });
+    getChecklistEligiblePtListOnDate_(day).forEach(function(pt) {
+      if (!checklistSet[pt.maPt]) addChecklistMissingDate_(missingChecklistMap, pt, dayText);
+    });
+  }
+  var missingChecklist = checklistMissingMapToRows_(missingChecklistMap);
+  return {
+    startDate: Utilities.formatDate(startDate, tz, 'dd/MM/yyyy'),
+    endDate: Utilities.formatDate(endDate, tz, 'dd/MM/yyyy'),
+    missingChecklist: missingChecklist,
+    counts: { missingChecklist: missingChecklist.length }
+  };
 }
 
 function getChecklistEntriesCacheKey_(targetKeys) {
@@ -886,7 +1508,7 @@ function getChecklistEntriesCacheKey_(targetKeys) {
     if (k) uniq[String(k).trim()] = true;
   });
   var sortedKeys = Object.keys(uniq).sort();
-  return 'CHECKLIST_ENTRIES_V2_' + sortedKeys.join('_');
+  return 'CHECKLIST_ENTRIES_V3_' + sortedKeys.join('_');
 }
 
 function hydrateChecklistSnapshot_(raw) {
@@ -900,6 +1522,7 @@ function hydrateChecklistSnapshot_(raw) {
   return {
     entries: entries,
     fileErrors: snapshot.fileErrors || [],
+    dateWarnings: snapshot.dateWarnings || [],
     fileStatus: snapshot.fileStatus || []
   };
 }
@@ -919,6 +1542,7 @@ function getChecklistEntriesForDateKeys_(targetKeys) {
 
   var allEntries = {};
   var fileErrors = [];
+  var dateWarnings = [];
   var fileStatus = [];
 
   // Đọc config từ CONFIG_CHECKLIST sheet (hoặc fallback CHECKLIST_FILE_CONFIG)
@@ -958,12 +1582,18 @@ function getChecklistEntriesForDateKeys_(targetKeys) {
       startRowUsed: startRow,
       lastRowStored: getChecklistLastRow_(cfg),
       lastRowInFile: read.lastRow || 0,
-      readRows: read.readRows || 0,
-      errors: read.errors || []
+        readRows: read.readRows || 0,
+        dateWarnings: read.dateWarnings || [],
+        errors: read.errors || []
     });
 
     if (read.errors && read.errors.length > 0) {
       fileErrors = fileErrors.concat(read.errors);
+    }
+    if (read.dateWarnings && read.dateWarnings.length > 0) {
+      dateWarnings = dateWarnings.concat(read.dateWarnings.filter(function(item) {
+        return item && keySet[item.ngayChecklist];
+      }));
     }
 
     Object.keys(read.result || {}).forEach(function(key) {
@@ -983,7 +1613,7 @@ function getChecklistEntriesForDateKeys_(targetKeys) {
     });
   });
 
-  var result = { entries: allEntries, fileErrors: fileErrors, fileStatus: fileStatus };
+  var result = { entries: allEntries, fileErrors: fileErrors, dateWarnings: dateWarnings, fileStatus: fileStatus };
   var todayKey = dateKey_(new Date());
   var hasToday = !!keySet[todayKey];
   var ttlSeconds = hasToday ? 60 : 600;
@@ -1046,6 +1676,7 @@ function autoImportHourLogs_() {
       potentialHourMeterReplaced: [],
       invalidMaPtRows: [],
       missingPtList: { normal: [], warning: [], error: [], suspended: [] },
+      dateWarnings: [],
       fileErrors: [],
       writeErrors: []
     };
@@ -1054,6 +1685,7 @@ function autoImportHourLogs_() {
     allEntries = checklistSnapshot.entries || {};
     fileErrors = checklistSnapshot.fileErrors || [];
     fileStatus = checklistSnapshot.fileStatus || [];
+    detail.dateWarnings = checklistSnapshot.dateWarnings || [];
     detail.fileErrors = fileErrors.slice();
 
     var candidateEntries = Object.keys(allEntries).map(function(key) {
@@ -1192,7 +1824,7 @@ function autoImportHourLogs_() {
       if (prevLog && entry.gio < prevLog.chiSo) {
         // Giảm chỉ số: phân biệt THAY ĐỒ vs NHẬP SAI
         var analysis = analyzeHourMeterChange_(prevLog.chiSo, entry.gio);
-        if (analysis.ratio > 0.95) {
+        if (isChecklistHourMeterResetCandidate_(prevLog.chiSo, entry.gio)) {
           // THAY ĐỒ (giảm > 95%)
           detail.potentialHourMeterReplaced.push({
             maPt: maPt,
@@ -1240,53 +1872,17 @@ function autoImportHourLogs_() {
 
       var insertLimitCheck = validateChecklistHourIncreaseByDayLimit_(maPt, entry.ngay, entry.gio, prevLog);
       if (!insertLimitCheck.valid) {
-        // Vượt giới hạn giờ/ngày: phân biệt THAY ĐỒ vs NHẬP SAI
-        var analysis = analyzeHourMeterChange_(insertLimitCheck.previousHour, insertLimitCheck.newHour);
-        if (analysis.ratio > 0.95) {
-          // THAY ĐỒ (tăng > 95%)
-          detail.potentialHourMeterReplaced.push({
-            maPt: maPt,
-            ngay: ngayDisplay,
-            chiSoMoi: entry.gio,
-            chiSoCu: insertLimitCheck.previousHour,
-            ngayChiSoCu: Utilities.formatDate(insertLimitCheck.previousDate, tz, 'dd/MM/yyyy'),
-            tangAmount: analysis.amount,
-            tangRatio: (analysis.ratio * 100).toFixed(1) + '%',
-            soNgayChenhLech: insertLimitCheck.dayDiff,
-            gioToiDa: insertLimitCheck.maxAllowed,
-            type: 'increase',
-            phatHien: 'Khả năng thay đồng hồ mới (Cộng chỉ số)'
-          });
-          var increasePending = {
-            maPt: maPt,
-            dateKey: entry.dateKey || dateKey_(entry.ngay),
-            ngay: ngayDisplay,
-            chiSoMoi: entry.gio,
-            chiSoCu: insertLimitCheck.previousHour,
-            ngayChiSoCu: Utilities.formatDate(insertLimitCheck.previousDate, tz, 'dd/MM/yyyy'),
-            loaiBienDong: 'VUOT_NGUONG_TANG',
-            tangRatio: (analysis.ratio * 100).toFixed(1) + '%',
-            sourceLabel: entry.nhom || entry.loaiFile || '',
-            detectedAt: new Date().toISOString()
-          };
-          increasePending.key = checklistMeterConfirmationKey_(increasePending);
-          pendingMeterConfirmations.push(increasePending);
-          detail.potentialHourMeterReplaced[detail.potentialHourMeterReplaced.length - 1].key = increasePending.key;
-          detail.potentialHourMeterReplaced[detail.potentialHourMeterReplaced.length - 1].trangThaiXacNhan = 'Chờ xác nhận';
-          return;
-        } else {
-          // NHẬP SAI (vượt nhưng < 95%)
-          detail.excessiveIncreaseRows.push({
-            maPt: maPt,
-            ngay: ngayDisplay,
-            chiSoChecklist: entry.gio,
-            chiSoTruoc: insertLimitCheck.previousHour,
-            ngayChiSoTruoc: Utilities.formatDate(insertLimitCheck.previousDate, tz, 'dd/MM/yyyy'),
-            soNgayChenhLech: insertLimitCheck.dayDiff,
-            gioToiDa: insertLimitCheck.maxAllowed
-          });
-          return;  // SKIP
-        }
+        // Tăng vượt giới hạn chỉ là dữ liệu bất thường, không tự suy luận thay đồng hồ.
+        detail.excessiveIncreaseRows.push({
+          maPt: maPt,
+          ngay: ngayDisplay,
+          chiSoChecklist: entry.gio,
+          chiSoTruoc: insertLimitCheck.previousHour,
+          ngayChiSoTruoc: Utilities.formatDate(insertLimitCheck.previousDate, tz, 'dd/MM/yyyy'),
+          soNgayChenhLech: insertLimitCheck.dayDiff,
+          gioToiDa: insertLimitCheck.maxAllowed
+        });
+        return;  // SKIP
       }
 
       rowsToInsert.push(entry);
@@ -1427,6 +2023,7 @@ function autoImportHourLogs_() {
     detail.missingPtList = missingPtResult;
 
     var hasIssues = fileErrors.length > 0
+      || detail.dateWarnings.length > 0
       || detail.decreasingRows.length > 0
       || detail.excessiveIncreaseRows.length > 0
       || detail.potentialHourMeterReplaced.length > 0
@@ -1441,6 +2038,7 @@ function autoImportHourLogs_() {
         imported: imported,
         updated: updated,
         fileErrors: fileErrors,
+        dateWarnings: detail.dateWarnings,
         potentialMeterReplaced: detail.potentialHourMeterReplaced,
         skippedDecreasing: detail.decreasingRows,
         excessiveIncreaseRows: detail.excessiveIncreaseRows,
@@ -1457,6 +2055,7 @@ function autoImportHourLogs_() {
         imported: imported,
         updated: updated,
         fileErrors: fileErrors,
+        dateWarnings: detail.dateWarnings,
         totalEntries: candidateEntries.length,
         targetWindowEntries: candidateEntries.length,
         unchanged: detail.unchangedRows.length,
@@ -1491,14 +2090,65 @@ function autoImportHourLogs_() {
   }
 }
 
+// Trả về tập PT có thời gian sửa chữa giao với ngày cần kiểm tra.
+// Đọc thêm archive của năm mục tiêu và năm liền trước vì một phiếu có thể
+// bắt đầu ở năm trước nhưng vẫn sửa chữa sang năm sau.
+function getRepairingPtSetOnDate_(targetDate) {
+  var target = parseDateSafe(targetDate);
+  if (!target || isNaN(target.getTime())) return {};
+  var dayStart = new Date(target.getFullYear(), target.getMonth(), target.getDate(), 0, 0, 0, 0);
+  var dayEnd = new Date(target.getFullYear(), target.getMonth(), target.getDate(), 23, 59, 59, 999);
+  var sheetNames = [SHEET_NAMES.NK_SC];
+  var currentYear = new Date().getFullYear();
+  [target.getFullYear() - 1, target.getFullYear()].forEach(function(year) {
+    if (year < currentYear) sheetNames.push(SHEET_NAMES.NK_SC + '_' + year);
+  });
+
+  var seenRepair = {};
+  var repairingSet = {};
+  sheetNames.forEach(function(sheetName) {
+    var rows = [];
+    try {
+      rows = getCachedSheetData_(sheetName) || [];
+    } catch (e) {
+      return;
+    }
+    rows.forEach(function(row) {
+      var maNk = String(row.Ma_NK || '').trim();
+      var duplicateKey = maNk || [
+        normalizeMaPt_(row.Ma_PT_Ref),
+        String(row.Ngay_Gio_BD || ''),
+        String(row.Ngay_Gio_HT || '')
+      ].join('|');
+      if (seenRepair[duplicateKey]) return;
+      seenRepair[duplicateKey] = true;
+
+      var maPt = normalizeMaPt_(row.Ma_PT_Ref);
+      var startedAt = parseDateSafe(row.Ngay_Gio_BD);
+      if (!maPt || !startedAt || isNaN(startedAt.getTime())) return;
+      var completedRaw = row.Ngay_Gio_HT;
+      var completedText = String(completedRaw || '').trim();
+      var completedAt = completedText && completedText !== 'Đang sửa chữa'
+        ? parseDateSafe(completedRaw)
+        : null;
+      var overlapsDay = startedAt.getTime() <= dayEnd.getTime()
+        && (!completedAt || isNaN(completedAt.getTime()) || completedAt.getTime() >= dayStart.getTime());
+      if (overlapsDay) repairingSet[maPt] = true;
+    });
+  });
+  return repairingSet;
+}
+
 // ── Kiểm tra PT trong DM_PT chưa có checklist ngày mục tiêu ────────
 function checkMissingHourLogs_(targetDate, allEntries, tz) {
   var allPt = getCachedSheetData_(SHEET_NAMES.DM_PT) || [];
+  var repairingPtSet = getRepairingPtSetOnDate_(targetDate);
   var result = {
     normal: [],     // Thiếu < 1 ngày: không gửi email
     warning: [],    // Thiếu 1-3 ngày: cảnh báo
     error: [],      // Thiếu >= 3 ngày: lỗi
-    suspended: []   // PT Thanh lý / Chuyển đơn vị: bỏ qua
+    suspended: [],  // PT Thanh lý / Chuyển đơn vị: bỏ qua
+    repairing: []   // PT đang sửa chữa trong ngày: không yêu cầu checklist
   };
   var targetKey = dateKey_(targetDate);
   var today = new Date();
@@ -1538,6 +2188,16 @@ function checkMissingHourLogs_(targetDate, allEntries, tz) {
         maPt: maPt,
         tenPt: tenPt,
         trangThai: trangThai,
+        ngay: Utilities.formatDate(targetDate, tz || Session.getScriptTimeZone(), 'dd/MM/yyyy')
+      });
+      return;
+    }
+
+    if (repairingPtSet[maPt]) {
+      result.repairing.push({
+        maPt: maPt,
+        tenPt: tenPt,
+        trangThai: 'Đang sửa chữa',
         ngay: Utilities.formatDate(targetDate, tz || Session.getScriptTimeZone(), 'dd/MM/yyyy')
       });
       return;
@@ -1634,7 +2294,7 @@ function sendAutoImportAlertEmail_(data) {
     return;
   }
 
-  var subject = '[QLBT-TBI] [QLBT-TBI] Cảnh báo Giờ Hoạt động —  ' + data.todayStr;
+  var subject = '[QLBT-TBI] Cảnh báo Giờ Hoạt động — ' + data.todayStr;
 
   var html = emailHeader_('Báo cáo Tự động Import Giờ HĐ &mdash; ' + data.todayStr);
 
@@ -1645,7 +2305,7 @@ function sendAutoImportAlertEmail_(data) {
         + '</div>';
 
   // PT thiếu chỉ số - phân loại theo urgency
-  var missingResult = data.missingPtResult || { normal: [], warning: [], error: [], suspended: [] };
+  var missingResult = data.missingPtResult || { normal: [], warning: [], error: [], suspended: [], repairing: [] };
   
   // Normal: thiếu < 1 ngày (log only, no email highlight needed)
   if (missingResult.normal && missingResult.normal.length > 0) {
@@ -1693,16 +2353,26 @@ function sendAutoImportAlertEmail_(data) {
     );
   }
 
-  // Phát hiện thay đồng hồ (cần xác nhận quản lý) - Tỷ lệ > 95%
+  if (missingResult.repairing && missingResult.repairing.length > 0) {
+    html += '<h3 style="color:#6c757d;border-bottom:2px solid #6c757d;padding-bottom:6px;">'
+          + '◯ Phương tiện đang sửa chữa (không yêu cầu checklist) (' + missingResult.repairing.length + ')</h3>';
+    html += table_(
+      ['Mã PT', 'Tên PT', 'Ngày', 'Tình trạng'],
+      missingResult.repairing.map(function(pt) { return [pt.maPt, pt.tenPt, pt.ngay, pt.trangThai || 'Đang sửa chữa']; }),
+      ''
+    );
+  }
+
+  // Phát hiện thay đồng hồ (cần xác nhận quản lý) - chỉ giảm/reset mạnh > 95%
   if (data.potentialMeterReplaced && data.potentialMeterReplaced.length > 0) {
     html += '<h3 style="color:#ff6b3d;border-bottom:2px solid #ff6b3d;padding-bottom:6px;">'
-          + '⚡ CẦN XÁC NHẬN: Phát hiện khả năng thay đồng hồ (>95%) (' + data.potentialMeterReplaced.length + ')</h3>';
-    html += '<p style="font-size:12px;color:#666;"><strong>Lý do:</strong> Chỉ số thay đổi > 95% (có thể thay đồng hồ mới hoặc reset). Cần quản lý xác nhận trước cập nhật.</p>';
+          + '⚡ CẦN XÁC NHẬN: Phát hiện khả năng đồng hồ giảm/reset mạnh (>95%) (' + data.potentialMeterReplaced.length + ')</h3>';
+    html += '<p style="font-size:12px;color:#666;"><strong>Lý do:</strong> Chỉ số Checklist giảm hơn 95% so với chỉ số trước. Cần quản lý kiểm tra thực tế trước cập nhật.</p>';
     html += table_(
       ['Mã PT', 'Ngày', 'Chỉ số Cũ', 'Chỉ số Mới', 'Thay đổi', 'Loại'],
       data.potentialMeterReplaced.map(function(r) {
-        var loai = r.type === 'decrease' ? 'Giảm (Reset)' : 'Tăng (Công chỉ số)';
-        var thayDoi = r.giamAmount ? (r.giamAmount.toFixed(1) + ' - ' + r.giamRatio) : (r.tangAmount.toFixed(1) + ' - ' + r.tangRatio);
+        var loai = 'Giảm (Reset)';
+        var thayDoi = r.giamAmount ? (r.giamAmount.toFixed(1) + ' - ' + r.giamRatio) : '';
         return [r.maPt, r.ngay, r.chiSoCu, r.chiSoMoi, thayDoi, loai];
       }),
       ''
@@ -1740,7 +2410,7 @@ function sendAutoImportAlertEmail_(data) {
 
   if (data.excessiveIncreaseRows && data.excessiveIncreaseRows.length > 0) {
     html += '<h3 style="color:#721c24;border-bottom:2px solid #dc3545;padding-bottom:6px;">'
-          + '❌ Lỗi: Vượt giới hạn ' + CHECKLIST_MAX_HOURS_PER_DAY + ' giờ/ngày (nhập sai, < 95% threshold) (' + data.excessiveIncreaseRows.length + ')</h3>';
+          + '❌ Lỗi: Vượt giới hạn ' + CHECKLIST_MAX_HOURS_PER_DAY + ' giờ/ngày (' + data.excessiveIncreaseRows.length + ')</h3>';
     html += table_(
       ['Mã PT', 'Ngày', 'Checklist', 'Chỉ số Cũ', 'Ngày Cũ', 'Số ngày', 'Giới hạn Max'],
       data.excessiveIncreaseRows.map(function(r) {
@@ -1748,7 +2418,17 @@ function sendAutoImportAlertEmail_(data) {
       }),
       ''
     );
-    html += '<p style="font-size:12px;color:#666;">Lý do: Vượt giới hạn bình thường (< 95% tăng). Vui lòng kiểm tra lại dữ liệu form Checklist hoặc LS_GIO_HĐ.</p>';
+    html += '<p style="font-size:12px;color:#666;">Trường hợp tăng vượt giới hạn được cảnh báo để kiểm tra, không tự đưa vào luồng xác nhận thay đồng hồ.</p>';
+  }
+
+  if (data.dateWarnings && data.dateWarnings.length > 0) {
+    html += '<h3 style="color:#856404;border-bottom:2px solid #ffc107;padding-bottom:6px;">⚠️ Ngày gửi khác Ngày Checklist (' + data.dateWarnings.length + ')</h3>';
+    html += table_(
+      ['Mã PT', 'Ngày Checklist', 'Ngày gửi', 'Dòng nguồn', 'Nguồn'],
+      data.dateWarnings.map(function(r) { return [r.maPt, r.ngayChecklist, r.ngayGui, r.sourceRow, r.sourceLabel || '']; }),
+      ''
+    );
+    html += '<p style="font-size:12px;color:#666;">Hệ thống vẫn dùng Ngày Checklist làm ngày nghiệp vụ và vẫn nhập nếu chỉ số giờ hợp lệ.</p>';
   }
 
   // Mã PT không hợp lệ
@@ -1849,7 +2529,7 @@ function getAutoImportStatus() {
   try { parsedResult = lastResult ? JSON.parse(lastResult) : null; } catch (e) { parsedResult = null; }
   try { parsedFileStatus = fileStatus ? JSON.parse(fileStatus) : []; } catch (e) { parsedFileStatus = []; }
   var pendingMeterConfirmations = getChecklistMeterConfirmations_().filter(function(item) {
-    return item && item.status === 'PENDING';
+    return isPendingChecklistMeterConfirmation_(item);
   });
   return {
     hasTrigger: hasTrigger,
@@ -1864,7 +2544,7 @@ function getAutoImportStatus() {
 function getPendingHourMeterConfirmations() {
   requireManagerSession_();
   return getChecklistMeterConfirmations_().filter(function(item) {
-    return item && item.status === 'PENDING';
+    return isPendingChecklistMeterConfirmation_(item);
   });
 }
 
@@ -1892,7 +2572,7 @@ function resolveChecklistHourMeterConfirmations(decisions) {
       var approvals = [];
       Object.keys(uniqueDecisions).forEach(function(key) {
         var candidate = queueByKey[key];
-        if (!candidate || candidate.status !== 'PENDING') {
+        if (!isPendingChecklistMeterConfirmation_(candidate)) {
           throw new Error('Trường hợp xác nhận không còn ở trạng thái chờ. Vui lòng tải lại danh sách.');
         }
         if (uniqueDecisions[key] === 'CONFIRM') approvals.push(candidate);
@@ -2064,6 +2744,12 @@ function resetChecklistImportCheckpoint() {
   CHECKLIST_FILE_CONFIG.forEach(function(cfg) {
     props.deleteProperty(getChecklistPropKey_(cfg));
   });
+  // Không dùng lại snapshot 60 giây của cửa sổ hôm qua/hôm nay sau khi reset.
+  try {
+    var now = new Date();
+    var yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    CacheService.getScriptCache().remove(getChecklistEntriesCacheKey_([dateKey_(yesterday), dateKey_(now)]));
+  } catch (e) {}
   return { success: true, message: 'Đã đặt lại mốc đọc checklist. Lần chạy tiếp theo sẽ đọc từ đầu.' };
 }
 
@@ -2116,27 +2802,26 @@ function getMissingHourLogsDashboardData(dateString) {
   var lsSet = {};
   Object.keys(lsDetails).forEach(function(maPt) { lsSet[maPt] = true; });
 
-  // Tính số PT đang hoạt động (trừ Thanh lý / Chuyển đơn vị)
+  var repairingPtSet = getRepairingPtSetOnDate_(d);
+  var repairingPtList = [];
+  // PT đang sửa chữa trong ngày không có nghĩa vụ thực hiện checklist.
   var activePtList = ptList.filter(function(pt) {
-    return pt.trangThai !== 'Thanh lý' && pt.trangThai !== 'Chuyển đơn vị';
+    var isSuspended = pt.trangThai === 'Thanh lý' || pt.trangThai === 'Chuyển đơn vị';
+    var isRepairing = !isSuspended && !!repairingPtSet[pt.maPt];
+    var available = !isSuspended && !isRepairing;
+    if (isRepairing) repairingPtList.push(pt);
+    return available;
   });
   var activeEquipmentCount = activePtList.length;
 
-  // FIX: Dùng checkMissingHourLogs_ để lấy tập PT có checklist/LS ngày đó
-  // Giống hệt logic autoImportHourLogs → số liệu nhất quán với "Mã PT thiếu giờ HĐ trong Checklist"
+  // Hai nguồn phải được đối chiếu độc lập. Có LS_GIO_HD nhập thủ công không
+  // đồng nghĩa PT đã thực hiện checklist.
   var missingResult = checkMissingHourLogs_(d, {}, tz);
-
-  // PT đang HĐ có checklist ngày đó = activePtList trừ đi PT trong missing (normal+warning+error+suspended)
-  // Cách tính ngược: PT có checklist = activePtList KHÔNG có trong missing list
-  var missingActiveSet = {};
-  (missingResult.normal || []).forEach(function(pt) { missingActiveSet[pt.maPt] = true; });
-  (missingResult.warning || []).forEach(function(pt) { missingActiveSet[pt.maPt] = true; });
-  (missingResult.error || []).forEach(function(pt) { missingActiveSet[pt.maPt] = true; });
-  // suspended không đưa vào vì đã loại khỏi activePtList
-
-  // missingInChecklist = PT đang HĐ chưa có checklist ngày đó (= normal + warning + error của checkMissingHourLogs_)
+  var checklistDetailsResult = getChecklistDetailsOnDate_(d);
+  var checklistSet = {};
+  Object.keys(checklistDetailsResult.map || {}).forEach(function(maPt) { checklistSet[maPt] = true; });
   var missingInChecklist = activePtList.filter(function(pt) {
-    return missingActiveSet[pt.maPt];
+    return !checklistSet[pt.maPt];
   }).sort(function(a, b) {
     return a.maPt.localeCompare(b.maPt);
   }).map(function(pt) {
@@ -2169,8 +2854,6 @@ function getMissingHourLogsDashboardData(dateString) {
   var activeLsCount = activePtList.filter(function(pt) { return lsSet[pt.maPt]; }).length;
   var activeChecklistCount = activeEquipmentCount - missingInChecklist.length;
 
-  var checklistDetailsResult = getChecklistDetailsOnDate_(d);
-
   var result = {
     date: Utilities.formatDate(d, tz, 'yyyy-MM-dd'),
     totalEquipment: ptList.length,
@@ -2179,7 +2862,8 @@ function getMissingHourLogsDashboardData(dateString) {
       normal: missingResult.normal || [],
       warning: missingResult.warning || [],
       error: missingResult.error || [],
-      suspended: missingResult.suspended || []
+      suspended: missingResult.suspended || [],
+      repairing: missingResult.repairing || []
     },
     missingInLs: missingInLsSheet,
     missingInChecklist: missingInChecklist,
@@ -2189,6 +2873,7 @@ function getMissingHourLogsDashboardData(dateString) {
       warning: (missingResult.warning || []).length,
       error: (missingResult.error || []).length,
       suspended: (missingResult.suspended || []).length,
+      repairing: repairingPtList.length,
       total: (missingResult.normal || []).length + (missingResult.warning || []).length + (missingResult.error || []).length,
       missingInLs: missingInLsSheet.length,
       missingInChecklist: missingInChecklist.length

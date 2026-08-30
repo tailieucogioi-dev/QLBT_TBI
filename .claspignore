@@ -6,4 +6,6 @@ tmp/**
 *.xlsx
 outputs/**
 dr/**
+KTPT_*.js
+KTPT_*.html
 .git/**

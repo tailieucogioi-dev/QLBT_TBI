@@ -1,317 +1,166 @@
-<!--- START OF FILE AuditLogReport.html --->
 <style>
-    /* THAY ĐỔI CỐT LÕI 2: ĐIỀU CHỈNH BỐ CỤC DATATABLES */
-    #auditReportTable_wrapper .dataTables_filter {
-        margin-bottom: 5px; 
-    }
-    .header-wrapper #reportMessageAL {
-        margin-top: 0 !important; 
-        padding: 5px 10px;
-        font-size: 12px;
-        min-height: 30px;
-        display: flex; 
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
+    #auditLogReportRoot { margin-top:.75rem; padding:0 12px 16px; }
+    #auditLogReportRoot .audit-page-header { display:grid; grid-template-columns:minmax(280px,auto) minmax(0,1fr); align-items:center; gap:12px; margin-bottom:12px; }
+    #auditLogReportRoot #reportMessageAL { justify-self:end; min-width:0; margin:0; padding:0; border:0; background:transparent; box-shadow:none; font-size:12px; font-style:italic; text-align:right; }
+    #auditLogReportRoot #reportMessageAL.success { color:#198754; }
+    #auditLogReportRoot #reportMessageAL.error { color:#b02a37; }
+    #auditLogReportRoot #reportMessageAL.info { color:#0c5460; }
+    #auditLogReportRoot .audit-filter-panel { border:1px solid #c8d7ea; border-radius:14px; padding:14px 16px; margin-bottom:12px; background:linear-gradient(135deg,#eef6ff 0%,#f5f1ff 58%,#fff8ed 100%); box-shadow:0 8px 22px rgba(33,50,88,.09); }
+    #auditLogReportRoot .audit-filter-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:11px; }
+    #auditLogReportRoot .audit-filter-title { display:flex; align-items:center; gap:9px; color:#183f66; font-size:14px; font-weight:800; }
+    #auditLogReportRoot .audit-filter-icon { width:34px; height:34px; border-radius:10px; display:grid; place-items:center; color:#fff; background:linear-gradient(145deg,#365f9c,#654fb4); box-shadow:0 5px 12px rgba(54,71,139,.24); }
+    #auditLogReportRoot .audit-filter-subtitle { color:#64748b; font-size:12px; margin-top:1px; font-weight:400; }
+    #auditLogReportRoot .audit-filter-grid { display:grid; grid-template-columns:repeat(4,minmax(150px,1fr)); gap:9px; }
+    #auditLogReportRoot .audit-filter-grid .form-label { color:#31577b; font-size:12px; font-weight:700; margin-bottom:4px; }
+    #auditLogReportRoot .audit-filter-grid .form-control,
+    #auditLogReportRoot .audit-filter-grid .form-select { height:35px; border-color:#aebfd5; background:#fff; font-size:13px; }
+    #auditLogReportRoot .audit-actions { display:flex; align-items:center; gap:8px; margin-top:11px; flex-wrap:wrap; }
+    #auditLogReportRoot .audit-actions .btn { height:35px; padding:0 14px; display:inline-flex; align-items:center; gap:6px; font-size:13px; }
+    #auditLogReportRoot .audit-help-btn { border-color:#7b6bb5; color:#594899; background:#fff; }
+    #auditLogReportRoot .audit-help-btn:hover { background:#6654a5; color:#fff; }
+    #auditLogReportRoot .audit-summary-row { display:flex; align-items:stretch; gap:8px; overflow-x:auto; padding:2px 1px 5px; margin-bottom:10px; }
+    #auditLogReportRoot .audit-summary-row.hidden { display:none; }
+    #auditLogReportRoot .audit-summary-card { min-width:150px; flex:1 0 150px; position:relative; border:1px solid transparent; border-radius:11px; padding:8px 11px 8px 42px; cursor:default; box-shadow:0 4px 12px rgba(31,46,80,.08); transition:.16s ease; text-align:left; font-family:inherit; }
+    #auditLogReportRoot .audit-summary-card.filterable { cursor:pointer; }
+    #auditLogReportRoot .audit-summary-card.filterable:hover { transform:translateY(-2px); box-shadow:0 7px 16px rgba(31,46,80,.13); }
+    #auditLogReportRoot .audit-summary-card.active { box-shadow:0 0 0 2px currentColor,0 7px 16px rgba(31,46,80,.13); }
+    #auditLogReportRoot .audit-summary-card .summary-icon { position:absolute; left:10px; top:10px; width:25px; height:25px; border-radius:8px; display:grid; place-items:center; color:#fff; font-size:11px; }
+    #auditLogReportRoot .audit-summary-label { display:block; color:#5d7084; font-size:11px; font-weight:700; }
+    #auditLogReportRoot .audit-summary-value { display:block; color:#173b5e; font-size:17px; font-weight:800; line-height:1.25; }
+    #auditLogReportRoot .audit-summary-card.total { color:#24628c; background:#e6f4fb; border-color:#b8d9e9; }
+    #auditLogReportRoot .audit-summary-card.total .summary-icon { background:#246b91; }
+    #auditLogReportRoot .audit-summary-card.open { color:#bb7a11; background:#fff3d9; border-color:#efd298; }
+    #auditLogReportRoot .audit-summary-card.open .summary-icon { background:#d68a13; }
+    #auditLogReportRoot .audit-summary-card.closed { color:#168060; background:#e5f7ef; border-color:#b7dfd0; }
+    #auditLogReportRoot .audit-summary-card.closed .summary-icon { background:#168060; }
+    #auditLogReportRoot .audit-summary-card.users { background:#eee9ff; border-color:#d0c4f0; }
+    #auditLogReportRoot .audit-summary-card.users .summary-icon { background:#6652ad; }
+    #auditLogReportRoot .audit-summary-card.actions { background:#ffece9; border-color:#efc5bf; }
+    #auditLogReportRoot .audit-summary-card.actions .summary-icon { background:#c95b4e; }
+    #auditLogReportRoot .audit-results-card { border:1px solid #d4dbe5; border-radius:13px; background:#fff; box-shadow:0 7px 20px rgba(31,46,80,.08); overflow:hidden; }
+    #auditLogReportRoot .audit-results-card.hidden { display:none; }
+    #auditLogReportRoot .audit-results-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 13px; border-bottom:1px solid #dde4ed; background:linear-gradient(90deg,#273f63,#405c82); color:#fff; }
+    #auditLogReportRoot .audit-results-heading strong { font-size:13px; }
+    #auditLogReportRoot .audit-results-hint { color:#dbeafe; font-size:11px; font-style:italic; text-align:right; }
+    #auditLogReportRoot .audit-table-area { padding:10px 12px 8px; }
+    #auditReportTable { width:100% !important; border-collapse:separate; border-spacing:0; }
+    #auditReportTable thead th { background:#284d70 !important; color:#fff !important; border-color:#284d70; font-size:12px; white-space:nowrap; }
+    #auditReportTable tbody td { font-size:12.5px; vertical-align:middle; }
+    #auditReportTable tbody tr:hover { background:#f3f7fb; }
+    #auditReportTable .audit-code { color:#087f8c; font-weight:800; }
+    #auditReportTable .audit-sheet-badge { display:inline-block; padding:2px 6px; margin:1px 2px 1px 0; border-radius:10px; background:#e8eef8; color:#34526f; font-size:10.5px; font-weight:700; }
+    #auditReportTable .audit-detail-btn { height:29px; padding:0 9px; font-size:11.5px; white-space:nowrap; }
+    #auditReportTable_wrapper .dataTables_filter { margin-bottom:7px; }
+    #auditReportTable_wrapper .dataTables_filter input { height:32px; border:1px solid #aebfd0; border-radius:6px; padding:4px 8px; }
+    #auditReportTable_wrapper .dataTables_info,
+    #auditReportTable_wrapper .dataTables_paginate { font-size:12px; padding-top:7px; }
+    #auditLogReportRoot .audit-empty { padding:32px 15px; text-align:center; color:#63788d; }
+    #auditLogReportRoot .audit-empty i { display:block; margin-bottom:8px; color:#9b8bc6; font-size:30px; }
+    .audit-modal { position:fixed; inset:0; z-index:10060; display:flex; align-items:flex-start; justify-content:center; padding:7vh 14px 14px; background:rgba(18,26,40,.53); }
+    .audit-modal.hidden { display:none; }
+    .audit-modal-box { width:min(760px,calc(100vw - 28px)); max-height:86vh; display:flex; flex-direction:column; overflow:hidden; border-radius:13px; background:#fff; box-shadow:0 18px 45px rgba(0,0,0,.27); }
+    .audit-modal-header { flex:0 0 auto; display:grid; grid-template-columns:minmax(210px,auto) minmax(0,1fr) auto; align-items:center; gap:10px; padding:12px 14px; border-bottom:1px solid #dce3ec; background:linear-gradient(90deg,#eef5ff,#f5f0ff); }
+    .audit-modal-header h3 { grid-column:1; margin:0; color:#174d7d; font-size:18px; }
+    .audit-modal-header .audit-modal-message { grid-column:2; min-width:0; color:#66788a; font-size:12px; font-style:italic; text-align:right; }
+    .audit-modal-header #auditExportModalMessage { grid-column:2; min-width:0; margin:0; padding:0; border:0; background:transparent; box-shadow:none; font-size:12px; font-style:italic; text-align:right; }
+    .audit-modal-header #auditExportModalMessage.success { color:#198754; }
+    .audit-modal-header #auditExportModalMessage.error { color:#b02a37; }
+    .audit-modal-header #auditExportModalMessage.info { color:#0c5460; }
+    .audit-modal-header .btn-close { grid-column:3; justify-self:end; }
+    .audit-modal-body { flex:1 1 auto; min-height:0; overflow-y:auto; padding:14px; font-size:13px; }
+    .audit-modal-footer { flex:0 0 auto; display:flex; justify-content:flex-end; gap:8px; padding:9px 14px; border-top:1px solid #dce3ec; background:#fafbfc; }
+    .audit-modal-footer .btn { height:34px; font-size:13px; }
+    .audit-session-meta { display:grid; grid-template-columns:repeat(3,minmax(150px,1fr)); gap:8px; margin-bottom:12px; }
+    .audit-session-meta > div { padding:8px 10px; border-radius:8px; background:#f3f6fa; border-left:3px solid #6a59ad; }
+    .audit-session-meta span { display:block; color:#6c7e91; font-size:10.5px; }
+    .audit-session-meta strong { color:#23445f; font-size:12.5px; }
+    .audit-action-list { display:grid; gap:7px; }
+    .audit-action-entry { display:grid; grid-template-columns:auto minmax(0,1fr); gap:8px; align-items:start; padding:8px 10px; border:1px solid #dbe3ec; border-radius:8px; background:#fbfcfe; }
+    .audit-action-tag { min-width:64px; padding:3px 7px; border-radius:10px; color:#fff; font-size:10px; font-weight:800; text-align:center; }
+    .audit-action-tag.create { background:#17815e; }
+    .audit-action-tag.update { background:#336bb0; }
+    .audit-action-tag.delete { background:#c84d4d; }
+    .audit-action-tag.import { background:#7654b4; }
+    .audit-action-tag.other { background:#68788b; }
+    .audit-info-note { padding:9px 11px; margin-bottom:9px; border-radius:8px; border-left:4px solid #d79527; background:#fff6e5; color:#76521c; line-height:1.45; }
+    @media (max-width:900px) { #auditLogReportRoot .audit-filter-grid { grid-template-columns:repeat(2,minmax(140px,1fr)); } .audit-session-meta { grid-template-columns:1fr 1fr; } }
+    @media (max-width:767px) {
+        #auditLogReportRoot .audit-page-header { grid-template-columns:1fr; }
+        #auditLogReportRoot #reportMessageAL { justify-self:start; text-align:left; }
+        #auditLogReportRoot .audit-filter-grid { grid-template-columns:1fr; }
+        #auditLogReportRoot .audit-filter-heading { align-items:flex-start; }
+        .audit-modal-header { grid-template-columns:minmax(0,1fr) auto; }
+        .audit-modal-header h3 { grid-column:1; }
+        .audit-modal-header .btn-close { grid-column:2; }
+        .audit-modal-header .audit-modal-message { grid-column:1 / -1; grid-row:2; text-align:left; }
+        .audit-modal-header #auditExportModalMessage { grid-column:1 / -1; grid-row:2; text-align:left; }
+        .audit-session-meta { grid-template-columns:1fr; }
     }
 </style>
-<div class="container">
-    <div class="header-wrapper qlbt-sticky-page-header">
-        <h2 class="section-header top-header mb-0">Báo cáo Lịch sử Hoạt động (Audit Log)</h2>
-        <div id="reportMessageAL" class="message-inline header-alert-wrapper"></div>
-    </div>
-        
-    <!-- Khu vực bộ lọc sử dụng Bootstrap grid và form classes -->
-    <div class="report-filter-area row g-3 align-items-end mb-4">
-        <!-- Cột 1: Cấp độ Lọc NV -->
-        <div class="col-md-3 col-sm-6">
-            <label for="filterLevelNV" class="form-label fw-bold">Cấp độ Lọc NV:</label>
-            <select id="filterLevelNV" class="form-select">
-                <option value="ALL">-- Tất cả Nhân viên --</option>
-                <option value="INDIVIDUAL">Từng Nhân viên</option>
-            </select>
-        </div>
-        
-        <!-- Cột 2: Chọn Mã NV (Ẩn mặc định) -->
-        <div class="col-md-2 col-sm-6 hidden" id="nvFilterDiv">
-            <label for="maNvSelect" class="form-label fw-bold">Chọn Mã NV:</label>
-            <select id="maNvSelect" class="form-select"></select>
-        </div>
-        
-        <!-- Cột 3: Từ ngày -->
-        <div class="col-md-3 col-sm-6">
-            <label for="startDateAL" class="form-label fw-bold">Từ ngày:</label>
-            <input type="date" id="startDateAL" class="form-control">
-        </div>
-        
-        <!-- Cột 4: Đến ngày -->
-        <div class="col-md-3 col-sm-6">
-            <label for="endDateAL" class="form-label fw-bold">Đến ngày:</label>
-            <input type="date" id="endDateAL" class="form-control">
-        </div>
 
-        <!-- Hàng 2: Nút Hành động -->
-        <div class="col-md-3 col-sm-6">
-            <button class="btn btn-primary w-100" id="generateAuditReportBtn">
-                <i class="fas fa-search me-2"></i> Tạo báo cáo
-            </button>
-        </div>
-        <div class="col-md-3 col-sm-6">
-            <button class="btn btn-info w-100" id="exportAuditReportBtn" style="display: none;">
-                <i class="fas fa-file-excel me-2"></i> Xuất File
-            </button>
-        </div>
+<div class="container" id="auditLogReportRoot">
+    <div class="audit-page-header qlbt-sticky-page-header">
+        <h2 class="section-header top-header mb-0">Nhật ký hoạt động hệ thống</h2>
+        <div id="reportMessageAL" class="message-inline"></div>
     </div>
-    
-    <div id="reportResultsAL">
-        <!-- Bảng báo cáo sẽ được hiển thị ở đây -->
+    <section class="audit-filter-panel">
+        <div class="audit-filter-heading">
+            <div class="audit-filter-title"><span class="audit-filter-icon"><i class="fas fa-shield-alt"></i></span><div>Theo dõi phiên làm việc<div class="audit-filter-subtitle">Mỗi dòng là một phiên đăng nhập và các thao tác phát sinh trong phiên đó.</div></div></div>
+            <button type="button" class="btn btn-sm audit-help-btn" id="auditHelpBtn"><i class="fas fa-question-circle"></i> Nhật ký ghi gì?</button>
+        </div>
+        <div class="audit-filter-grid">
+            <div><label for="startDateAL" class="form-label">Từ ngày</label><input type="date" id="startDateAL" class="form-control"></div>
+            <div><label for="endDateAL" class="form-label">Đến ngày</label><input type="date" id="endDateAL" class="form-control"></div>
+            <div><label for="filterLevelNV" class="form-label">Phạm vi người dùng</label><select id="filterLevelNV" class="form-select"><option value="ALL">Tất cả nhân viên</option><option value="INDIVIDUAL">Một nhân viên</option></select></div>
+            <div class="hidden" id="nvFilterDiv"><label for="maNvSelect" class="form-label">Nhân viên</label><select id="maNvSelect" class="form-select"></select></div>
+        </div>
+        <div class="audit-actions"><button class="btn btn-primary" id="generateAuditReportBtn"><i class="fas fa-search"></i> Tạo báo cáo</button><button class="btn btn-success hidden" id="exportAuditReportBtn"><i class="fas fa-file-export"></i> Xuất file</button></div>
+    </section>
+    <div class="audit-summary-row hidden" id="auditSummaryRow">
+        <button type="button" class="audit-summary-card total filterable active" data-status-filter="ALL"><span class="summary-icon"><i class="fas fa-list"></i></span><span class="audit-summary-label">Tổng số phiên</span><span class="audit-summary-value" id="auditTotalSessions">0</span></button>
+        <button type="button" class="audit-summary-card open filterable" data-status-filter="OPEN"><span class="summary-icon"><i class="fas fa-exclamation"></i></span><span class="audit-summary-label">Chưa ghi nhận đăng xuất</span><span class="audit-summary-value" id="auditOpenSessions">0</span></button>
+        <button type="button" class="audit-summary-card closed filterable" data-status-filter="CLOSED"><span class="summary-icon"><i class="fas fa-check"></i></span><span class="audit-summary-label">Đã kết thúc</span><span class="audit-summary-value" id="auditClosedSessions">0</span></button>
+        <div class="audit-summary-card users"><span class="summary-icon"><i class="fas fa-users"></i></span><span class="audit-summary-label">Người dùng</span><span class="audit-summary-value" id="auditUniqueUsers">0</span></div>
+        <div class="audit-summary-card actions"><span class="summary-icon"><i class="fas fa-bolt"></i></span><span class="audit-summary-label">Thao tác dữ liệu</span><span class="audit-summary-value" id="auditActionCount">0</span></div>
     </div>
+    <section class="audit-results-card hidden" id="auditResultsCard"><div class="audit-results-heading"><strong>Danh sách phiên hoạt động</strong><span class="audit-results-hint">Chọn “Xem chi tiết” để đọc từng thao tác trong phiên.</span></div><div class="audit-table-area" id="reportResultsAL"></div></section>
 </div>
-<div id="auditExportModal" class="modal hidden">
-    <div class="modal-content" style="max-width: 520px;">
-        <span class="close-button" id="closeAuditExportModalBtn">&times;</span>
-        <h3 class="mb-3">Xuất File Báo Cáo Audit Log</h3>
-        <div class="mb-3">
-            <label for="auditFileNameInput" class="form-label">Tên file:</label>
-            <input type="text" id="auditFileNameInput" class="form-control">
-        </div>
-        <div class="mb-3">
-            <label for="auditFolderDisplay" class="form-label">Nơi lưu:</label>
-            <input type="text" id="auditFolderDisplay" class="form-control-plaintext" value="Thư mục Downloads của trình duyệt" readonly>
-        </div>
-        <div class="mb-3">
-            <label for="auditExportFormatSelect" class="form-label">Định dạng xuất:</label>
-            <select id="auditExportFormatSelect" class="form-select">
-                <option value="csv">CSV (.csv) - Nhanh</option>
-                <option value="xlsx">Excel (.xlsx) - Tùy chọn</option>
-            </select>
-        </div>
-        <div class="modal-buttons d-flex justify-content-end gap-2">
-            <button class="btn btn-success" id="confirmAuditExportBtn"><i class="fas fa-file-export me-2"></i> Xác nhận Xuất</button>
-        </div>
-        <div id="auditExportModalMessage" class="message mt-3"></div>
-    </div>
-</div>
+
+<div id="auditDetailModal" class="audit-modal hidden" role="dialog" aria-modal="true" aria-labelledby="auditDetailTitle"><div class="audit-modal-box"><div class="audit-modal-header"><h3 id="auditDetailTitle">Chi tiết phiên hoạt động</h3><div id="auditDetailMessage" class="audit-modal-message"></div><button type="button" class="btn-close" id="closeAuditDetailBtn" aria-label="Đóng"></button></div><div class="audit-modal-body" id="auditDetailBody"></div><div class="audit-modal-footer"><button type="button" class="btn btn-outline-secondary" id="closeAuditDetailFooterBtn">Đóng</button></div></div></div>
+<div id="auditExportModal" class="audit-modal hidden" role="dialog" aria-modal="true" aria-labelledby="auditExportTitle"><div class="audit-modal-box" style="width:min(560px,calc(100vw - 28px));"><div class="audit-modal-header"><h3 id="auditExportTitle">Xuất nhật ký hoạt động</h3><div id="auditExportModalMessage" class="audit-modal-message"></div><button type="button" class="btn-close" id="closeAuditExportModalBtn" aria-label="Đóng"></button></div><div class="audit-modal-body"><div class="mb-3"><label for="auditFileNameInput" class="form-label fw-bold">Tên file</label><input type="text" id="auditFileNameInput" class="form-control"></div><div class="mb-3"><label class="form-label fw-bold">Nơi lưu</label><div class="form-control-plaintext">Thư mục Downloads của trình duyệt</div></div><div><label for="auditExportFormatSelect" class="form-label fw-bold">Định dạng</label><select id="auditExportFormatSelect" class="form-select"><option value="csv">CSV (.csv) - Nhanh</option><option value="xlsx">Excel (.xlsx)</option></select></div></div><div class="audit-modal-footer"><button type="button" class="btn btn-outline-secondary" id="cancelAuditExportBtn">Hủy</button><button type="button" class="btn btn-success" id="confirmAuditExportBtn"><i class="fas fa-file-export me-1"></i> Xuất file</button></div></div></div>
 
 <script>
-    function initAuditLogReportPage() { 
-        debugLog("initAuditLogReportPage: Initializing Audit Log Report page.");
-        
-        const startDateInput = document.getElementById('startDateAL');
-        const endDateInput = document.getElementById('endDateAL');
-        const reportMessageDiv = document.getElementById('reportMessageAL');
-        const reportResultsDiv = document.getElementById('reportResultsAL');
-        const generateReportBtn = document.getElementById('generateAuditReportBtn');
-        const exportReportBtn = document.getElementById('exportAuditReportBtn');
-        const auditExportModal = document.getElementById('auditExportModal');
-        const auditFileNameInput = document.getElementById('auditFileNameInput');
-        const auditExportFormatSelect = document.getElementById('auditExportFormatSelect');
-        const auditExportModalMessage = document.getElementById('auditExportModalMessage');
-        const confirmAuditExportBtn = document.getElementById('confirmAuditExportBtn');
-        const closeAuditExportModalBtn = document.getElementById('closeAuditExportModalBtn');
-        
-        const filterLevelSelect = document.getElementById('filterLevelNV');
-        const nvFilterDiv = document.getElementById('nvFilterDiv');
-        const maNvSelect = document.getElementById('maNvSelect');
-
-        let allStaff = []; 
-        let dataTableInstance = null; 
-        let exportSuccessTimer = null;
-        
-        window.initializeReportFilters(startDateInput, endDateInput);
-        const todayISO = new Date().toISOString().split('T')[0];
-        startDateInput.setAttribute('max', todayISO);
-        endDateInput.setAttribute('max', todayISO);
-
-        // ====================================================================
-        // HÀM TẢI DỮ LIỆU BỘ LỌC
-        // ====================================================================
-        const loadFilterData = async () => {
-           try {
-              // SỬ DỤNG HÀM ĐÃ CÓ ĐỂ LẤY DANH SÁCH NHÂN VIÊN
-              allStaff = await window.googleScriptRunPromise('getStaffList');
-            
-              const nvOptions = [{ value: '', text: '-- Chọn Mã NV --' }, ...allStaff.map(nv => ({ value: nv.Ma_NV, text: `${nv.Ma_NV} - ${nv.Ten_NV}` }))];
-            
-              populateDropdown(maNvSelect, nvOptions, 'value', 'text');
-            
-              toggleFilterVisibility();
-            } catch (e) {
-              console.error('AuditLogReport.html: Lỗi tải dữ liệu bộ lọc:', e.message);
-              showMessage(reportMessageDiv.id, 'Lỗi tải dữ liệu bộ lọc: ' + e.message, 'error');
-            }
-         };
-    
-        // ====================================================================
-        // HÀM ẨN/HIỆN BỘ LỌC
-        // ====================================================================
-        const toggleFilterVisibility = () => {
-          const level = filterLevelSelect.value;
-          nvFilterDiv.classList.toggle('hidden', level !== 'INDIVIDUAL');
-          
-          exportReportBtn.style.display = 'none'; 
-          reportResultsDiv.innerHTML = '';
-          if (dataTableInstance) {
-            dataTableInstance.destroy();
-            dataTableInstance = null;
-          }
-        };
-        
-        // ====================================================================
-        // HÀM TẠO BÁO CÁO
-        // ====================================================================
-        const generateReport = async () => { 
-            const startDate = startDateInput.value;
-            const endDate = endDateInput.value;
-            const filterLevel = filterLevelSelect.value;
-            const maNvFilter = maNvSelect.value;
-
-            if (!startDate || !endDate) {
-                showMessage(reportMessageDiv.id, 'Vui lòng chọn đầy đủ ngày bắt đầu và ngày kết thúc.', 'error');
-                return;
-            }
-            if (filterLevel === 'INDIVIDUAL' && !maNvFilter) {
-                showMessage(reportMessageDiv.id, 'Vui lòng chọn Mã Nhân viên.', 'error');
-                return;
-            }
-
-            window.setLoadingState(generateReportBtn.id, reportMessageDiv.id, true, 'Đang tạo báo cáo...');
-            reportResultsDiv.innerHTML = '';
-            exportReportBtn.style.display = 'none';
-
-            if (dataTableInstance) {
-                dataTableInstance.destroy();
-                dataTableInstance = null;
-            }
-
-            try {
-                const reportData = await window.googleScriptRunPromise('getAuditLogReportData', startDate, endDate, filterLevel, maNvFilter);
-
-                window.setLoadingState(generateReportBtn.id, reportMessageDiv.id, false);
-                showMessage(reportMessageDiv.id, '', '');
-                                                   
-                if (reportData.length > 0) {
-                        let tableHtml = `
-                            <div class="table-responsive">
-                                <table class="table table-striped table-bordered table-hover align-middle" id="auditReportTable">
-                                    <thead class="table-primary">
-                                        <tr>
-                                            <th>STT</th>
-                                            <th>Mã NV</th>
-                                            <th>Tên NV</th>
-                                            <th>Vai trò</th>
-                                            <th>Ngày Giờ IN</th>
-                                            <th>Ngày Giờ OUT</th>
-                                            <th>Sheet Bị Ảnh Hưởng</th>
-                                            <th>Chi Tiết Hoạt Động</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>`;
-                        
-                        reportData.forEach(row => {
-                            tableHtml += `<tr>
-                                <td>${row.STT}</td>
-                                <td><strong>${row.Ma_NV_Ref}</strong></td>
-                                <td>${row.Ten_NV}</td>
-                                <td>${row.Vai_Tro}</td>
-                                <td>${formatDisplayDateTime(row.Ngay_Gio_IN)}</td>
-                                <td>${row.Ngay_Gio_OUT ? formatDisplayDateTime(row.Ngay_Gio_OUT) : '<span class="badge bg-warning text-dark">Đang hoạt động</span>'}</td>
-                                <td>${row.Sheet_Bi_Anh_Huong}</td>
-                                <td>${row.Chi_Tiet}</td>
-                            </tr>`;
-                        });
-                        tableHtml += '</tbody></table></div>';
-                        reportResultsDiv.innerHTML = tableHtml;
-                        
-                        $(document).ready(function() {
-                            dataTableInstance = $('#auditReportTable').DataTable({
-                                paging: true, 
-                                searching: true,
-                                ordering: true,
-                                info: true, 
-                                responsive: true,
-                                pageLength: 9, 
-                                dom: '<"top"f>rt<"bottom"ip>', 
-                                language: {
-                                    url: 'https://cdn.datatables.net/plug-ins/1.10.25/i18n/Vietnamese.json'
-                                }
-                            });
-                        });
-                      exportReportBtn.style.display = 'block'; 
-                        
-                    } else {
-                        reportResultsDiv.innerHTML = '<div class="alert alert-info">Không tìm thấy dữ liệu hoạt động trong khoảng thời gian đã chọn.</div>';
-                        exportReportBtn.style.display = 'none'; 
-                    }
-                }catch (error) {
-                window.setLoadingState(generateReportBtn.id, reportMessageDiv.id, false);
-                console.error('Lỗi khi tạo báo cáo Audit Log:', error.message);
-                showMessage(reportMessageDiv.id, 'Lỗi khi tạo báo cáo: ' + error.message, 'error');
-                exportReportBtn.style.display = 'none'; 
-            }
-         };
-        
-        // ====================================================================
-        // HÀM XUẤT FILE
-        // ====================================================================
-        const closeAuditExportModal = () => {
-            auditExportModal.classList.add('hidden');
-            window.setLoadingState(confirmAuditExportBtn.id, auditExportModalMessage.id, false);
-            showMessage(auditExportModalMessage.id, '', '');
-        };
-
-        const openAuditExportModal = () => {
-            const startDate = startDateInput.value;
-            const endDate = endDateInput.value;
-            auditFileNameInput.value = `AuditLogReport_${startDate}_to_${endDate}`;
-            auditExportFormatSelect.value = 'csv';
-            showMessage(auditExportModalMessage.id, '', '');
-            auditExportModal.classList.remove('hidden');
-        };
-
-        const confirmAuditExport = async () => {
-            const startDate = startDateInput.value;
-            const endDate = endDateInput.value;
-            const filterLevel = filterLevelSelect.value;
-            const maNvFilter = maNvSelect.value;
-            const exportFormat = (auditExportFormatSelect.value || 'csv').toLowerCase();
-            const fileName = (auditFileNameInput.value || '').trim() || `AuditLogReport_${startDate}_to_${endDate}`;
-            const loadingText = exportFormat === 'csv' ? 'Đang xuất file CSV...' : 'Đang xuất file Excel...';
-
-            window.setLoadingState(confirmAuditExportBtn.id, auditExportModalMessage.id, true, loadingText);
-            try {
-                const downloadResult = await window.exportReportFileFromServer(
-                    'exportAuditLogReport',
-                    [startDate, endDate, filterLevel, maNvFilter],
-                    fileName,
-                    exportFormat
-                );
-                window.setLoadingState(confirmAuditExportBtn.id, auditExportModalMessage.id, false);
-                closeAuditExportModal();
-                showMessage(reportMessageDiv.id, window.getExportSuccessMessage(fileName, downloadResult), 'success');
-                if (exportSuccessTimer) clearTimeout(exportSuccessTimer);
-                exportSuccessTimer = setTimeout(() => showMessage(reportMessageDiv.id, '', ''), 20000);
-            } catch (e) {
-                window.setLoadingState(confirmAuditExportBtn.id, auditExportModalMessage.id, false);
-                window.showExportError(auditExportModalMessage.id, e, 'exportAuditLogReport');
-            }
-        };
-
-        generateReportBtn.onclick = generateReport;
-        exportReportBtn.onclick = openAuditExportModal;
-        filterLevelSelect.onchange = toggleFilterVisibility;
-        maNvSelect.onchange = toggleFilterVisibility;
-        if (confirmAuditExportBtn) confirmAuditExportBtn.onclick = confirmAuditExport;
-        if (closeAuditExportModalBtn) closeAuditExportModalBtn.onclick = closeAuditExportModal;
-        if (auditExportModal) {
-            auditExportModal.addEventListener('click', function(event) {
-                if (event.target === auditExportModal) closeAuditExportModal();
-            });
-        }
-
-        loadFilterData();
+    function initAuditLogReportPage() {
+        const el = id => document.getElementById(id);
+        const startDateInput=el('startDateAL'), endDateInput=el('endDateAL'), reportMessageDiv=el('reportMessageAL'), reportResultsDiv=el('reportResultsAL');
+        const resultsCard=el('auditResultsCard'), summaryRow=el('auditSummaryRow'), generateReportBtn=el('generateAuditReportBtn'), exportReportBtn=el('exportAuditReportBtn');
+        const filterLevelSelect=el('filterLevelNV'), nvFilterDiv=el('nvFilterDiv'), maNvSelect=el('maNvSelect'), detailModal=el('auditDetailModal'), exportModal=el('auditExportModal'), confirmExportBtn=el('confirmAuditExportBtn');
+        let reportRows=[], dataTableInstance=null, exportSuccessTimer=null;
+        const escapeHtml=value=>String(value===null||value===undefined?'':value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+        const formatDuration=minutes=>{ const value=Number(minutes); if(!Number.isFinite(value)) return 'Không xác định'; const days=Math.floor(value/1440),hours=Math.floor((value%1440)/60),mins=Math.round(value%60); return [days?days+' ngày':'',hours?hours+' giờ':'',(!days&&!hours)||mins?mins+' phút':''].filter(Boolean).join(' '); };
+        const parseActions=detail=>String(detail||'').split(/\s*\|\s*/).map(item=>item.trim()).filter(item=>item&&!/^LOGIN\s*:/i.test(item));
+        const getActionType=entry=>{ const match=String(entry||'').match(/^(CREATE|UPDATE|DELETE|IMPORT)\b/i); return match?match[1].toUpperCase():'OTHER'; };
+        const actionLabel=type=>({CREATE:'THÊM',UPDATE:'CẬP NHẬT',DELETE:'XÓA',IMPORT:'NHẬP FILE',OTHER:'KHÁC'}[type]||type);
+        const renderSheets=value=>String(value||'').split(',').map(item=>item.trim()).filter(Boolean).map(item=>`<span class="audit-sheet-badge">${escapeHtml(item)}</span>`).join('')||'<span class="text-muted">Không có</span>';
+        window.initializeReportFilters(startDateInput,endDateInput);
+        const today=new Date(),todayISO=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`; startDateInput.max=todayISO; endDateInput.max=todayISO;
+        const destroyResults=()=>{ if(dataTableInstance){dataTableInstance.destroy();dataTableInstance=null;} reportRows=[];reportResultsDiv.innerHTML='';resultsCard.classList.add('hidden');summaryRow.classList.add('hidden');exportReportBtn.classList.add('hidden'); };
+        const toggleFilterVisibility=()=>{nvFilterDiv.classList.toggle('hidden',filterLevelSelect.value!=='INDIVIDUAL');destroyResults();showMessage(reportMessageDiv.id,'','');};
+        const loadFilterData=async()=>{try{const allStaff=await window.googleScriptRunPromise('getStaffList');const options=(allStaff||[]).map(nv=>({value:nv.Ma_NV,text:`${nv.Ma_NV} - ${nv.Ten_NV}`}));populateDropdown(maNvSelect,options,'value','text');toggleFilterVisibility();}catch(error){showMessage(reportMessageDiv.id,'Không tải được danh sách nhân viên: '+window.getErrorMessage(error),'error');}};
+        const updateSummary=rows=>{const openCount=rows.filter(row=>row.Trang_Thai_Phien!=='Đã kết thúc').length;el('auditTotalSessions').textContent=rows.length;el('auditOpenSessions').textContent=openCount;el('auditClosedSessions').textContent=rows.length-openCount;el('auditUniqueUsers').textContent=new Set(rows.map(row=>String(row.Ma_NV_Ref||'').trim()).filter(Boolean)).size;el('auditActionCount').textContent=rows.reduce((sum,row)=>sum+(Number(row.So_Thao_Tac)||0),0);summaryRow.classList.remove('hidden');};
+        const activateSummary=filter=>{summaryRow.querySelectorAll('.audit-summary-card.filterable').forEach(card=>card.classList.toggle('active',card.dataset.statusFilter===filter));if(!dataTableInstance)return;if(filter==='OPEN')dataTableInstance.column(6).search('^Chưa ghi nhận đăng xuất$',true,false).draw();else if(filter==='CLOSED')dataTableInstance.column(6).search('^Đã kết thúc$',true,false).draw();else dataTableInstance.column(6).search('').draw();};
+        const renderTable=rows=>{const body=rows.map((row,index)=>{const isClosed=row.Trang_Thai_Phien==='Đã kết thúc';return `<tr><td>${index+1}</td><td><span class="audit-code">${escapeHtml(row.Ma_NV_Ref)}</span></td><td>${escapeHtml(row.Ten_NV)}</td><td>${escapeHtml(row.Vai_Tro)}</td><td>${escapeHtml(formatDisplayDateTime(row.Ngay_Gio_IN))}</td><td>${isClosed?escapeHtml(formatDisplayDateTime(row.Ngay_Gio_OUT)):'<span class="text-muted">Chưa có</span>'}<div class="small text-muted">${escapeHtml(formatDuration(row.Thoi_Luong_Phut))}</div></td><td><span class="badge ${isClosed?'bg-success':'bg-warning text-dark'}">${escapeHtml(row.Trang_Thai_Phien)}</span></td><td>${renderSheets(row.Sheet_Bi_Anh_Huong)}</td><td class="text-center fw-bold">${Number(row.So_Thao_Tac)||0}</td><td><button type="button" class="btn btn-outline-primary audit-detail-btn" data-audit-index="${index}"><i class="fas fa-eye me-1"></i>Xem chi tiết</button></td></tr>`;}).join('');reportResultsDiv.innerHTML=`<table class="table table-striped table-bordered table-hover align-middle mb-0" id="auditReportTable"><thead><tr><th>STT</th><th>Mã NV</th><th>Tên NV</th><th>Vai trò</th><th>Đăng nhập</th><th>Đăng xuất / Thời lượng</th><th>Trạng thái</th><th>Sheet tác động</th><th>Thao tác</th><th>Chi tiết</th></tr></thead><tbody>${body}</tbody></table>`;resultsCard.classList.remove('hidden');dataTableInstance=$('#auditReportTable').DataTable({paging:true,searching:true,ordering:true,info:true,responsive:false,pageLength:25,scrollX:true,scrollY:'46vh',scrollCollapse:true,dom:'<"top"f>rt<"bottom"ip>',language:{url:'https://cdn.datatables.net/plug-ins/1.10.25/i18n/Vietnamese.json'}});};
+        const generateReport=async()=>{const startDate=startDateInput.value,endDate=endDateInput.value,maNv=maNvSelect.value;if(!startDate||!endDate)return showMessage(reportMessageDiv.id,'Hãy chọn đủ ngày bắt đầu và kết thúc.','error');if(startDate>endDate)return showMessage(reportMessageDiv.id,'Từ ngày không được sau Đến ngày.','error');if(filterLevelSelect.value==='INDIVIDUAL'&&!maNv)return showMessage(reportMessageDiv.id,'Hãy chọn nhân viên cần xem.','error');destroyResults();window.setLoadingState(generateReportBtn.id,reportMessageDiv.id,true,'Đang tải nhật ký...');try{reportRows=await window.googleScriptRunPromise('getAuditLogReportData',startDate,endDate,filterLevelSelect.value,maNv);if(!reportRows.length){resultsCard.classList.remove('hidden');reportResultsDiv.innerHTML='<div class="audit-empty"><i class="fas fa-clipboard-check"></i>Không có phiên hoạt động trong phạm vi đã chọn.</div>';showMessage(reportMessageDiv.id,'Không tìm thấy dữ liệu phù hợp.','info');return;}updateSummary(reportRows);renderTable(reportRows);exportReportBtn.classList.remove('hidden');activateSummary('ALL');showMessage(reportMessageDiv.id,`Đã tải ${reportRows.length} phiên hoạt động.`,'success');}catch(error){showMessage(reportMessageDiv.id,'Không tạo được báo cáo: '+window.getErrorMessage(error),'error');}finally{window.setLoadingState(generateReportBtn.id,reportMessageDiv.id,false);}};
+        const closeDetail=()=>detailModal.classList.add('hidden');
+        const openHelp=()=>{el('auditDetailTitle').textContent='Nhật ký hoạt động ghi nhận gì?';el('auditDetailMessage').textContent='Giải thích nhanh cách đọc báo cáo';el('auditDetailBody').innerHTML='<div class="audit-info-note"><strong>Mỗi dòng là một phiên đăng nhập</strong>, không phải một thao tác riêng lẻ.</div><p><strong>Thao tác dữ liệu</strong> gồm thêm, cập nhật, xóa hoặc nhập file phát sinh trong phiên.</p><p><strong>Sheet tác động</strong> cho biết những vùng dữ liệu đã bị thay đổi.</p><div class="audit-info-note"><strong>Chưa ghi nhận đăng xuất</strong> chỉ có nghĩa là nhật ký chưa có giờ OUT. Trạng thái này không khẳng định người dùng vẫn đang online, vì họ có thể đã đóng trình duyệt mà không bấm Đăng xuất.</div>';detailModal.classList.remove('hidden');};
+        const openSessionDetail=index=>{const row=reportRows[index];if(!row)return;const actions=parseActions(row.Chi_Tiet);el('auditDetailTitle').textContent=`Phiên của ${row.Ma_NV_Ref} - ${row.Ten_NV}`;el('auditDetailMessage').textContent=row.Trang_Thai_Phien==='Đã kết thúc'?'Phiên đã kết thúc':'Chưa ghi nhận đăng xuất';const actionHtml=actions.length?actions.map(entry=>{const type=getActionType(entry);return `<div class="audit-action-entry"><span class="audit-action-tag ${type.toLowerCase()}">${actionLabel(type)}</span><div>${escapeHtml(entry.replace(/^(CREATE|UPDATE|DELETE|IMPORT)\s*/i,''))}</div></div>`;}).join(''):'<div class="audit-empty"><i class="fas fa-mouse-pointer"></i>Phiên này không phát sinh thao tác thay đổi dữ liệu.</div>';el('auditDetailBody').innerHTML=`<div class="audit-session-meta"><div><span>Đăng nhập</span><strong>${escapeHtml(formatDisplayDateTime(row.Ngay_Gio_IN))}</strong></div><div><span>Đăng xuất</span><strong>${row.Trang_Thai_Phien==='Đã kết thúc'?escapeHtml(formatDisplayDateTime(row.Ngay_Gio_OUT)):'Chưa ghi nhận'}</strong></div><div><span>Thời lượng</span><strong>${escapeHtml(formatDuration(row.Thoi_Luong_Phut))}</strong></div><div><span>Vai trò</span><strong>${escapeHtml(row.Vai_Tro)}</strong></div><div><span>Sheet tác động</span><strong>${escapeHtml(row.Sheet_Bi_Anh_Huong||'Không có')}</strong></div><div><span>Số thao tác</span><strong>${actions.length}</strong></div></div>${row.Trang_Thai_Phien!=='Đã kết thúc'?'<div class="audit-info-note">Phiên chưa có giờ OUT; điều này không đồng nghĩa người dùng vẫn đang online.</div>':''}<h5 class="mb-2 text-primary">Diễn biến thao tác</h5><div class="audit-action-list">${actionHtml}</div>`;detailModal.classList.remove('hidden');};
+        const closeExport=()=>{exportModal.classList.add('hidden');window.setLoadingState(confirmExportBtn.id,'auditExportModalMessage',false);showMessage('auditExportModalMessage','','');};
+        const openExport=()=>{el('auditFileNameInput').value=`NhatKyHoatDong_${startDateInput.value}_den_${endDateInput.value}`;el('auditExportFormatSelect').value='csv';showMessage('auditExportModalMessage','','');exportModal.classList.remove('hidden');};
+        const confirmExport=async()=>{const format=(el('auditExportFormatSelect').value||'csv').toLowerCase(),fileName=(el('auditFileNameInput').value||'').trim()||'NhatKyHoatDong';window.setLoadingState(confirmExportBtn.id,'auditExportModalMessage',true,`Đang xuất ${format.toUpperCase()}...`);try{const result=await window.exportReportFileFromServer('exportAuditLogReport',[startDateInput.value,endDateInput.value,filterLevelSelect.value,maNvSelect.value],fileName,format);closeExport();showMessage(reportMessageDiv.id,window.getExportSuccessMessage(fileName,result),'success');if(exportSuccessTimer)clearTimeout(exportSuccessTimer);exportSuccessTimer=setTimeout(()=>showMessage(reportMessageDiv.id,'',''),20000);}catch(error){window.setLoadingState(confirmExportBtn.id,'auditExportModalMessage',false);window.showExportError('auditExportModalMessage',error,'exportAuditLogReport');}};
+        generateReportBtn.onclick=generateReport;exportReportBtn.onclick=openExport;filterLevelSelect.onchange=toggleFilterVisibility;maNvSelect.onchange=destroyResults;el('auditHelpBtn').onclick=openHelp;
+        summaryRow.addEventListener('click',event=>{const card=event.target.closest('[data-status-filter]');if(card)activateSummary(card.dataset.statusFilter);});reportResultsDiv.addEventListener('click',event=>{const button=event.target.closest('[data-audit-index]');if(button)openSessionDetail(Number(button.dataset.auditIndex));});
+        el('closeAuditDetailBtn').onclick=closeDetail;el('closeAuditDetailFooterBtn').onclick=closeDetail;el('closeAuditExportModalBtn').onclick=closeExport;el('cancelAuditExportBtn').onclick=closeExport;confirmExportBtn.onclick=confirmExport;
+        detailModal.addEventListener('click',event=>{if(event.target===detailModal)closeDetail();});exportModal.addEventListener('click',event=>{if(event.target===exportModal)closeExport();});document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeDetail();closeExport();}});loadFilterData();
     }
-
-    registerViewInit('AuditLogReport', initAuditLogReportPage);
+    registerViewInit('AuditLogReport',initAuditLogReportPage);
 </script>
-<!--- END OF FILE AuditLogReport.html --->

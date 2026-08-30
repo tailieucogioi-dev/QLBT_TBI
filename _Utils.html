@@ -40,6 +40,112 @@
     }
     window.showMessage = showMessage;
 
+    function calculateQlbtTooltipPosition(targetRect, tooltipWidth, tooltipHeight, viewportWidth) {
+        const edgeGap = 8;
+        const targetCenter = targetRect.left + (targetRect.width / 2);
+        const maxLeft = Math.max(edgeGap, viewportWidth - tooltipWidth - edgeGap);
+        const left = Math.min(Math.max(targetCenter - (tooltipWidth / 2), edgeGap), maxLeft);
+        const preferredTop = targetRect.top - tooltipHeight - edgeGap;
+        const top = preferredTop >= edgeGap ? preferredTop : targetRect.bottom + edgeGap;
+        return { left: Math.round(left), top: Math.round(top), placement: preferredTop >= edgeGap ? 'top' : 'bottom' };
+    }
+    window.calculateQlbtTooltipPosition = calculateQlbtTooltipPosition;
+
+    (function installQlbtFloatingTooltip() {
+        if (window.__qlbtFloatingTooltipInstalled) return;
+        window.__qlbtFloatingTooltipInstalled = true;
+
+        let tooltipElement = null;
+        let activeTarget = null;
+
+        const ensureTooltip = () => {
+            if (tooltipElement && tooltipElement.isConnected) return tooltipElement;
+            tooltipElement = document.createElement('div');
+            tooltipElement.id = 'qlbtFloatingTooltip';
+            tooltipElement.className = 'qlbt-floating-tooltip';
+            tooltipElement.setAttribute('role', 'tooltip');
+            document.body.appendChild(tooltipElement);
+            return tooltipElement;
+        };
+        const findTarget = node => {
+            if (!node || typeof node.closest !== 'function') return null;
+            const target = node.closest('[data-tooltip], [data-help], [title], [data-qlbt-original-title]');
+            if (!target) return null;
+            // Hai mẫu này đã có tooltip HTML riêng và đều mở phía trên.
+            if (target.closest('.checklist-scope-action')) return null;
+            if (target.classList.contains('summary-card') && target.querySelector('.help')) return null;
+            if (target.classList.contains('ps-help-th')) return null;
+            return target;
+        };
+        const tooltipText = target => String(
+            target.getAttribute('data-tooltip')
+            || target.getAttribute('data-help')
+            || target.getAttribute('title')
+            || target.getAttribute('data-qlbt-original-title')
+            || ''
+        ).trim();
+        const restoreNativeTitle = target => {
+            if (!target || !target.hasAttribute('data-qlbt-original-title')) return;
+            target.setAttribute('title', target.getAttribute('data-qlbt-original-title'));
+            target.removeAttribute('data-qlbt-original-title');
+        };
+        const positionTooltip = () => {
+            if (!activeTarget || !activeTarget.isConnected || !tooltipElement) return;
+            const rect = activeTarget.getBoundingClientRect();
+            const position = calculateQlbtTooltipPosition(rect, tooltipElement.offsetWidth, tooltipElement.offsetHeight, window.innerWidth);
+            tooltipElement.style.left = position.left + 'px';
+            tooltipElement.style.top = position.top + 'px';
+            tooltipElement.dataset.placement = position.placement;
+        };
+        const hideTooltip = () => {
+            if (tooltipElement) tooltipElement.classList.remove('is-visible');
+            restoreNativeTitle(activeTarget);
+            if (activeTarget) {
+                activeTarget.classList.remove('qlbt-tooltip-active');
+                activeTarget.removeAttribute('aria-describedby');
+            }
+            activeTarget = null;
+        };
+        const showTooltip = target => {
+            const text = tooltipText(target);
+            if (!text) return;
+            if (activeTarget && activeTarget !== target) hideTooltip();
+            activeTarget = target;
+            if (target.hasAttribute('title')) {
+                target.setAttribute('data-qlbt-original-title', target.getAttribute('title'));
+                target.removeAttribute('title');
+            }
+            const tooltip = ensureTooltip();
+            tooltip.textContent = text;
+            target.classList.add('qlbt-tooltip-active');
+            target.setAttribute('aria-describedby', tooltip.id);
+            tooltip.classList.add('is-visible');
+            positionTooltip();
+        };
+
+        document.addEventListener('mouseover', event => {
+            const target = findTarget(event.target);
+            if (target) showTooltip(target);
+        });
+        document.addEventListener('mouseout', event => {
+            if (!activeTarget || activeTarget.contains(event.relatedTarget) || document.activeElement === activeTarget) return;
+            hideTooltip();
+        });
+        document.addEventListener('focusin', event => {
+            const target = findTarget(event.target);
+            if (target) showTooltip(target);
+        });
+        document.addEventListener('focusout', event => {
+            if (!activeTarget || activeTarget.matches(':hover')) return;
+            hideTooltip();
+        });
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') hideTooltip();
+        });
+        window.addEventListener('resize', positionTooltip);
+        document.addEventListener('scroll', positionTooltip, true);
+    })();
+
     function getErrorMessage(error, fallbackMessage) {
         const fallback = String(fallbackMessage || 'Không thể hoàn tất thao tác. Vui lòng thử lại.').trim();
         if (error === null || error === undefined) return fallback;

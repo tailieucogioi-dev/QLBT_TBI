@@ -176,6 +176,38 @@
         z-index: 4;
         box-shadow: 0 2px 0 rgba(0,0,0,.12);
     }
+    /* Tooltip dùng chung: gắn trực tiếp vào body để không bị bảng/modal có
+       overflow cắt mất. Vị trí được _Utils.html tính phía trên phần tử. */
+    .qlbt-floating-tooltip {
+        position: fixed;
+        z-index: 10000;
+        width: max-content;
+        max-width: min(300px, calc(100vw - 16px));
+        padding: 6px 8px;
+        border-radius: 5px;
+        background: #1f2937;
+        color: #fff;
+        font-size: 11px;
+        font-weight: 500;
+        line-height: 1.35;
+        text-align: left;
+        white-space: normal;
+        box-shadow: 0 3px 9px rgba(15, 23, 42, .22);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity .12s ease, visibility .12s ease;
+    }
+    .qlbt-floating-tooltip.is-visible {
+        opacity: 1;
+        visibility: visible;
+    }
+    /* Chỉ ẩn tooltip CSS của đúng phần tử đang được lớp nổi xử lý.
+       Nếu JavaScript chưa sẵn sàng, tooltip CSS cũ vẫn là phương án dự phòng. */
+    [data-tooltip].qlbt-tooltip-active::after,
+    [data-help].qlbt-tooltip-active::after {
+        content: none !important;
+    }
     h3 {
         color: #0056b3;
         border-bottom: 2px solid #007bff;
@@ -1455,7 +1487,7 @@
         let latestNavigationRequestId = 0;
         let isViewLoading = false;
         const VIEW_HTML_CACHE_TTL_MS = 10 * 60 * 1000;
-        const VIEW_CACHE_PREFIX = 'VIEW_HTML_CACHE_20260822_PERFORMANCE_FIX_V49_';
+        const VIEW_CACHE_PREFIX = 'VIEW_HTML_CACHE_20260828_HOURS_NOTICE_TOOLTIP_V54_';
         const viewHtmlCache = {};
         let pendingLoginPerfSessionId = null;
         let hasMarkedFirstViewForLogin = false;
@@ -2012,10 +2044,7 @@
                     'StartRepair',
                     'EndRepair',
                     'LogEquipmentHours',
-                    'KTPT_Plan',
-                    'KTPT_Report',
                     'BreakdownReport',
-                    'EquipmentStatusReport',
                     'EquipmentHoursReport'
                 ];
             let idx = 0;
@@ -2136,16 +2165,6 @@
             if (currentUserRole === 'Quản lý') {
                 menuHtml += `
                     <li class="nav-item">
-                        <a class="nav-link menu-header d-flex justify-content-between align-items-center" href="#" data-toggle-menu="ktptMenu">
-                            <i class="fas fa-anchor me-2"></i> KH-Khai thác &amp; Bố trí PT <i class="fas fa-chevron-down ms-auto arrow"></i>
-                        </a>
-                        <ul id="ktptMenu" class="hidden nav flex-column ps-3">
-                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="KTPT_Plan">Kế hoạch KT_PT</a></li>
-                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="KTPT_Report">Báo cáo KT_PT</a></li>
-                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="KTPT_MasterData">Quản lý Danh mục</a></li>
-                        </ul>
-                    </li>
-                    <li class="nav-item">
                         <a class="nav-link menu-header d-flex justify-content-between align-items-center" href="#" data-toggle-menu="manageRepairMenu">
                             <i class="fas fa-tools me-2"></i> Quản lý Sửa chữa <i class="fas fa-chevron-down ms-auto arrow"></i>
                         </a>
@@ -2176,7 +2195,6 @@
                         <ul id="reportMenu" class="hidden nav flex-column ps-3">
                             <li class="nav-item"><a class="nav-link" href="#" data-view-name="BreakdownReport">Thời gian sửa chữa các PT</a></li>
                             <li class="nav-item"><a class="nav-link" href="#" data-view-name="DamageGroupReport">Nhóm mã hư hỏng</a></li>
-                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="EquipmentStatusReport">Tình trạng PT tại thời điểm báo cáo</a></li>
                             <li class="nav-item"><a class="nav-link" href="#" data-view-name="PlannedRepairStatus">Sửa chữa có kế hoạch</a></li>
                             <li class="nav-item"><a class="nav-link" href="#" data-view-name="EquipmentHoursReport">Giờ hoạt động phương tiện</a></li>
                             <li class="nav-item"><a class="nav-link" href="#" data-view-name="InactiveStaffReport">Nhân viên nghỉ/chuyển công tác</a></li>
@@ -2195,13 +2213,23 @@
                         </ul>
                     </li>
                     <li class="nav-item">
+                        <a class="nav-link menu-header d-flex justify-content-between align-items-center" href="#" data-toggle-menu="checklistMenu">
+                            <i class="fas fa-clipboard-check me-2"></i> Checklist <i class="fas fa-chevron-down ms-auto arrow"></i>
+                        </a>
+                        <ul id="checklistMenu" class="hidden nav flex-column ps-3">
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="ChecklistImportManager">Auto Checklist &amp; Thiếu giờ HĐ</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="SettingsChecklist">Quản lý File Checklist</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="ChecklistAbnormalReport">Báo cáo Checklist hằng ngày</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link menu-header d-flex justify-content-between align-items-center" href="#" data-toggle-menu="systemMenu">
                             <i class="fas fa-cogs me-2"></i> Hệ thống <i class="fas fa-chevron-down ms-auto arrow"></i>
                         </a>
                         <ul id="systemMenu" class="hidden nav flex-column ps-3">
                             <li class="nav-item"><a class="nav-link" href="#" data-view-name="ArchivingSettings">Lưu trữ & Bảo trì</a></li>
                             <li class="nav-item"><a class="nav-link" href="#" data-view-name="AuditLogReport">Nhật ký hoạt động (Audit)</a></li>
-                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="ChecklistImportManager">Auto Checklist & Thiếu giờ HĐ</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="ClearCache">Xóa Cache dữ liệu &amp; Cấu hình phiên</a></li>
                         </ul>
                     </li>
                     <li class="nav-item">
@@ -2209,11 +2237,9 @@
                             <i class="fas fa-cog me-2"></i> Cài đặt <i class="fas fa-chevron-down ms-auto arrow"></i>
                         </a>
                         <ul id="configMenu" class="hidden nav flex-column ps-3">
-                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="SettingsChecklist"><i class="fas fa-sliders-h me-2"></i> Quản lý File Checklist</a></li>
                             <li class="nav-item"><a class="nav-link" href="#" data-view-name="ConfigAgeFactors">Hệ số điều chỉnh MTTR/MTBF</a></li>
                             <li class="nav-item"><a class="nav-link" href="#" data-view-name="ConfigRepairAlerts">Ngưỡng chuyển đổi sửa chữa</a></li>
                             <li class="nav-item"><a class="nav-link" href="#" data-view-name="EmailConfig">Cấu hình Email tự động</a></li>
-                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="ClearCache">Xóa Cache dữ liệu & Cấu hình phiên</a></li>
                             
                         </ul>
                     </li>

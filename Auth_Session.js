@@ -5,7 +5,7 @@
 const SESSION_CONFIG_CACHE_KEY = 'SESSION_CONFIG_CACHE_V1';
 const SESSION_CONFIG_CACHE_TTL_SECONDS = 300;
 const SESSION_CONFIG_EXEC_TTL_MS = 30000;
-const VIEW_HTML_CACHE_VERSION = 'v22_20260822_performance_fix';
+const VIEW_HTML_CACHE_VERSION = 'v41_20260828_hours_notice_tooltip';
 const VIEW_HTML_CACHE_TTL_SECONDS = 600;
 const SESSION_VERBOSE_LOG = false;
 const SESSION_LOGIN_LOCK_WAIT_MS = 5000;
@@ -15,7 +15,7 @@ const APP_SESSION_TOKEN_SEPARATOR = '.';
 const SESSION_ERROR_REQUIRED = 'SESSION_REQUIRED';
 const SESSION_ERROR_EXPIRED = 'SESSION_EXPIRED';
 const SESSION_ERROR_REPLACED = 'SESSION_REPLACED';
-const MANAGER_VIEW_NAMES = Object.freeze(['ExtendPlannedRepair', 'ManageEquipment', 'ManageStaff', 'ManageDamageTypes', 'ManageAssignment', 'BreakdownReport', 'DamageGroupReport', 'DailyRepairLog', 'EquipmentStatusReport', 'EquipmentHoursReport', 'LogEquipmentHours', 'PerformanceSummary', 'PlannedRepairStatus', 'GeneralStatistics', 'ArchivingSettings', 'AuditLogReport', 'RecurrentFailureAnalysis', 'ConfigAgeFactors', 'ConfigRepairAlerts', 'ConvertRepair', 'ClearCache', 'MaintenanceEfficiency', 'ImportData', 'ChecklistImportManager', 'Dashboard', 'EmailConfig', 'InactiveStaffReport', 'LiquidatedEquipmentReport', 'SettingsChecklist', 'KTPT_Plan', 'KTPT_Report', 'KTPT_MasterData']);
+const MANAGER_VIEW_NAMES = Object.freeze(['ExtendPlannedRepair', 'ManageEquipment', 'ManageStaff', 'ManageDamageTypes', 'ManageAssignment', 'BreakdownReport', 'DamageGroupReport', 'DailyRepairLog', 'EquipmentHoursReport', 'LogEquipmentHours', 'PerformanceSummary', 'PlannedRepairStatus', 'GeneralStatistics', 'ArchivingSettings', 'AuditLogReport', 'RecurrentFailureAnalysis', 'ConfigAgeFactors', 'ConfigRepairAlerts', 'ConvertRepair', 'ClearCache', 'MaintenanceEfficiency', 'ImportData', 'ChecklistImportManager', 'ChecklistAbnormalReport', 'Dashboard', 'EmailConfig', 'InactiveStaffReport', 'LiquidatedEquipmentReport', 'SettingsChecklist']);
 const OPERATOR_VIEW_NAMES = Object.freeze(['OperatorBreakdownReport', 'StartRepair', 'EndRepair', 'OperatorStatus']);
 
 function normalizeLoginMaNv_(value) {
@@ -178,15 +178,6 @@ function requireManagerSession_() {
 // Chỉ các hàm thực sự được giao diện gọi mới được phép đi qua cổng RPC có token.
 // Các hàm nội bộ, trigger tự động và hàm bảo trì không nằm trong danh sách này.
 const AUTHENTICATED_RPC_METHODS = Object.freeze([
-    'KTPT_adjustAllocation', 'KTPT_cancelBoTriPlan', 'KTPT_confirmAllocationDispatch',
-    'KTPT_confirmTerminalDepartureReport', 'KTPT_confirmVesselTimes', 'KTPT_deletePlan',
-    'KTPT_getEquipmentAvailabilityForPlan', 'KTPT_getPendingAllocationConfirmations',
-    'KTPT_getPendingVesselTimeConfirmations', 'KTPT_getPlanDeletePreview', 'KTPT_getPlanInitData',
-    'KTPT_getPlanManagementData', 'KTPT_getReportData', 'KTPT_getReportFilterData',
-    'KTPT_getReportInitData', 'KTPT_previewImportFile', 'KTPT_previewTerminalDepartureReport',
-    'KTPT_resolveSourcePlanMatch', 'KTPT_savePlanEntries',
-    'KTPT_setupFoundationSheets',
-    'KTPT_updateBoTriPlan', 'KTPT_updateTauPlan',
     'addAssignment', 'addChecklistConfig', 'addDamageType', 'addEquipment', 'addStaff',
     'archiveSpecificYear', 'checkEquipmentStatusAndActiveRepair', 'clearStaticCache',
     'convertRepairToPlanned', 'deleteAssignment', 'deleteDamageType', 'deleteEquipment',
@@ -196,16 +187,18 @@ const AUTHENTICATED_RPC_METHODS = Object.freeze([
     'exportPerformanceSummary', 'exportPlannedRepairStatus', 'generateNewMaHH',
     'generatePerformanceSummary', 'getActiveRepairData', 'getAgeFactorConfig',
     'getAssignmentRelatedData', 'getAuditLogReportData', 'getAutoImportStatus',
-    'getBreakdownDetails', 'getBreakdownReportData', 'getChecklistConfigHistory',
+    'getBreakdownDetails', 'getBreakdownReportData', 'getChecklistAbnormalReport', 'getChecklistDailyHourReport',
+    'getChecklistDailyHourReportRange', 'getChecklistMissingSummary', 'getChecklistConfigHistory',
     'getChecklistConfigList', 'getChecklistImportStatus', 'getConversionThreshold',
     'getConvertibleRepairPageData', 'getConvertibleRepairs', 'getDailyRepairWork',
     'getDamageGroupReportData', 'getDamageGroupReportInitData', 'getDamageTypeFilterData',
     'getDamageTypeList', 'getDamageTypeRelatedDataForAdd', 'getDashboardData',
-    'getDeepArchiveConfig', 'getEmailConfig', 'getEquipmentHoursChartData',
+    'getArchivePreview', 'getArchivingStatus', 'getDeepArchiveConfig', 'getEmailConfig', 'getEquipmentHoursChartData',
     'getEquipmentHoursReportData', 'getEquipmentList', 'getEquipmentStatusReportData',
     'getExtensionsForEdit', 'getFailureDetailsByPtAndHh', 'getFilterDataForAnalysis',
     'getGeneralStatisticsBundle', 'getGeneralStatisticsPtDetails', 'getGlobalInitData',
     'getInactiveStaffReportData', 'getIndividualHoursReportData', 'getInitialStartRepairData',
+    'getStartRepairEquipmentStates',
     'getLastHourLog', 'getLiquidatedEquipmentReportData', 'getMaintenanceEfficiencyData',
     'getMissingHourLogsDashboardData', 'getOperatorBreakdownReportData',
     'getOperatorStatusData', 'getPendingHourMeterConfirmations',
@@ -519,10 +512,34 @@ function forceLogoutSession() {
 }
 
 /**
+ * Dọn trigger KT_PT còn sót của chính tài khoản đang sở hữu deployment cũ.
+ * Chạy một lần sau cutover; lỗi dọn trigger không được làm gián đoạn đăng nhập.
+ */
+function cleanupKtptTriggersAfterCutover_() {
+  const properties = PropertiesService.getScriptProperties();
+  const markerKey = 'KTPT_CUTOVER_TRIGGER_CLEANUP_20260830';
+  if (properties.getProperty(markerKey) === 'DONE') return;
+  const obsoleteHandlers = ['KTPT_scanPendingConfirmations', 'KTPT_scanPendingVesselTimes'];
+  let deleted = 0;
+  try {
+    ScriptApp.getProjectTriggers().forEach(function(trigger) {
+      if (obsoleteHandlers.indexOf(trigger.getHandlerFunction()) === -1) return;
+      ScriptApp.deleteTrigger(trigger);
+      deleted++;
+    });
+    properties.setProperty(markerKey, 'DONE');
+    Logger.log('KTPT cutover: đã xóa ' + deleted + ' trigger cũ của tài khoản deployment.');
+  } catch (error) {
+    Logger.log('WARNING: chưa dọn được trigger KTPT sau cutover: ' + error.message);
+  }
+}
+
+/**
  * HÀM KHỞI ĐẦU CHÍNH CỦA WEB APP.
  * Trả về nội dung HTML cho trình duyệt.
  */
 function doGet(e) {
+  cleanupKtptTriggersAfterCutover_();
   if (FORCE_RELOGIN_ON_DO_GET) {
     PropertiesService.getUserProperties().deleteAllProperties(); 
     Logger.log("Code.gs: User session cleared by doGet for forced re-login (DEBUG MODE).");

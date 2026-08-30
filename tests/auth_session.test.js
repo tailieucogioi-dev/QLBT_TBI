@@ -214,7 +214,7 @@ function makeContext() {
 
 (function testEveryLiteralClientRpcIsServerAllowListed() {
   const htmlSources = fs.readdirSync(root)
-    .filter(file => file.endsWith('.html'))
+    .filter(file => file.endsWith('.html') && !file.startsWith('KTPT_'))
     .map(file => fs.readFileSync(path.join(root, file), 'utf8'))
     .join('\n');
   const usedMethods = [...htmlSources.matchAll(/googleScriptRunPromise\(\s*['"]([^'"]+)['"]/g)]
@@ -223,11 +223,7 @@ function makeContext() {
   const allowedMethods = new Set([...allowListBlock.matchAll(/'([^']+)'/g)].map(match => match[1]));
   const missing = [...new Set(usedMethods)].filter(name => !allowedMethods.has(name));
   assert.deepStrictEqual(missing, [], `client RPC methods missing from authenticated allow-list: ${missing.join(', ')}`);
-  [
-    'KTPT_adjustAllocation', 'KTPT_cancelBoTriPlan', 'KTPT_confirmTerminalDepartureReport',
-    'KTPT_getReportData', 'KTPT_previewTerminalDepartureReport',
-    'KTPT_updateBoTriPlan', 'KTPT_updateTauPlan'
-  ].forEach(name => assert.ok(allowedMethods.has(name), `${name} must pass through the authenticated dispatcher`));
+  assert.ok(![...allowedMethods].some(name => name.startsWith('KTPT_')), 'QLBT_TBI không còn mở RPC KT_PT.');
 })();
 
 (function testEverySidebarViewIsServerAllowListed() {
@@ -237,6 +233,7 @@ function makeContext() {
   const allowedSource = managerList + operatorList;
   const missing = [...new Set(menuViews)].filter(view => !allowedSource.includes(`'${view}'`));
   assert.deepStrictEqual(missing, [], `sidebar views missing from server allow-list: ${missing.join(', ')}`);
+  assert.ok(!menuViews.some(view => view.startsWith('KTPT_')), 'Sidebar QLBT_TBI không còn màn hình KT_PT.');
 })();
 
 (function testMasterDataMutationsRequireManagerSession() {
@@ -336,6 +333,12 @@ function makeContext() {
     ROLE_OPERATOR: 'Điều khiển',
     SHEET_NAMES: { NK_SC: 'NK_SC', LS_GH: 'LS_GH', DM_PT: 'DM_PT' },
     requireAuthenticatedSession_: () => ({ isLoggedIn: true, maNv: 'NV02', role: 'Điều khiển' }),
+    parseDateSafe: value => value instanceof Date ? new Date(value.getTime()) : new Date(value),
+    buildReportDateRange_: (start, end, parser) => {
+      const startDate = parser(start); startDate.setHours(0, 0, 0, 0);
+      const endDate = parser(end); endDate.setHours(23, 59, 59, 999);
+      return { startDate, endDate, startMs: startDate.getTime(), endMs: endDate.getTime() };
+    },
     getAssignedMaPtsForUser_: (...args) => {
       assignedArgs = args;
       return new Set(['PT-ASSIGNED']);

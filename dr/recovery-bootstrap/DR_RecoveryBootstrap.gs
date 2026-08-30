@@ -9,9 +9,7 @@ const DR_RECOVERY_MANAGED_HANDLERS = Object.freeze([
   'sendEmailHangTuan',
   'sendEmailHangThang',
   'autoImportHourLogs',
-  'autoArchiveOldData',
-  'KTPT_scanPendingConfirmations',
-  'KTPT_scanPendingVesselTimes'
+  'autoArchiveOldData'
 ]);
 
 function DR_assertRecoveryEnvironment_() {
@@ -45,10 +43,6 @@ function DR_installRecoveryTriggers() {
   }
 
   DR_deleteRecoveryManagedTriggers_();
-  [7, 19].forEach(function(hour) {
-    ScriptApp.newTrigger('KTPT_scanPendingConfirmations').timeBased().everyDays(1).atHour(hour).nearMinute(0).create();
-  });
-
   var externalEnabled = String(properties.getProperty(DR_RECOVERY_EXTERNAL_AUTOMATION_KEY) || '').trim().toUpperCase()
     === DR_RECOVERY_EXTERNAL_AUTOMATION_ENABLED;
   if (externalEnabled) {
@@ -61,7 +55,7 @@ function DR_installRecoveryTriggers() {
 
   return {
     success: true,
-    internalTriggerCount: 2,
+    internalTriggerCount: 0,
     externalAutomationEnabled: externalEnabled,
     totalManagedTriggerCount: ScriptApp.getProjectTriggers().filter(function(trigger) {
       return DR_RECOVERY_MANAGED_HANDLERS.indexOf(trigger.getHandlerFunction()) >= 0;

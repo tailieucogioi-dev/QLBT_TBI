@@ -1,0 +1,5 @@
+interface:
+  display_name: "QLBT_TBI UI Design"
+  short_description: "Standardize QLBT_TBI screens and messages"
+  brand_color: "#18796F"
+  default_prompt: "Use $design-qlbt-tbi-ui to review and standardize this QLBT_TBI screen."

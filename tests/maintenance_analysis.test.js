@@ -88,6 +88,20 @@ assert.strictEqual(empty.pctDX, null);
 assert.strictEqual(empty.ratioLate, null);
 assert.strictEqual(empty.avgExtensions, null);
 
+const trendSource = extractFunction(code, 'getTrendData');
+assert.ok(
+  trendSource.includes('getCombinedDataByRange_(') && trendSource.includes("'Ngay_Gio_BD'"),
+  'Xu hướng thời gian phải đọc NK_SC hiện hành và archive theo khoảng báo cáo.'
+);
+assert.ok(
+  trendSource.includes("trendDependencySheets.push(SHEET_NAMES.NK_SC + '_' + year)"),
+  'Cache xu hướng phải phụ thuộc các sheet NK_SC_YYYY liên quan.'
+);
+assert.ok(
+  !trendSource.includes('getCachedSheetData_(SHEET_NAMES.NK_SC)'),
+  'Không được quay lại cách chỉ đọc NK_SC hiện hành.'
+);
+
 assert(ui.includes('function kpiExplanation(key,d)'));
 assert(ui.includes('function badgeRange(val,min,max,warnMargin)'));
 assert(ui.includes("window.PROJECT_CACHE.equipment || []"));

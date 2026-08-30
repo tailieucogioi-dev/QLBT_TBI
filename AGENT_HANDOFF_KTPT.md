@@ -1,5 +1,32 @@
 # Agent Handoff - Module Khai Thac Va Bo Tri Phuong Tien
 
+## 94. Xóa dữ liệu KT_PT khỏi file QLBT_TBI ngày 30/08/2026
+
+- Sau khi người dùng xác nhận dữ liệu đã chuyển sang file mới, đã xóa khỏi `QLBT_TBI` đúng 7 sheet do app KT_PT sở hữu: `KH_Tau`, `Bo_Tri_PT`, `DM_Cau_Cang`, `DM_Loai_Hang_Hoa`, `DM_Loai_Bo_Tri`, `DM_Nhom_PT_KT`, `KTPT_Xac_Nhan_KTPT`.
+- Trước khi xóa đã xác nhận file `KTPT_STANDALONE` có đủ 7 sheet và `QLBT_TBI_BACKUP_LATEST` còn tồn tại. Sau khi xóa, cả 7 sheet vẫn còn trong file KTPT mới và không còn trong file QLBT_TBI.
+- Các sheet tham chiếu của app KT_PT vẫn giữ nguyên trong QLBT_TBI: `DM_PT`, `DM_NV`, `DM_HU_HONG`, `NK_SC` và các dữ liệu bảo trì khác.
+- Smoke test deployment QLBT_TBI `@HEAD` mở được màn hình đăng nhập sau khi xóa sheet. Không `clasp push`, không deploy, không commit hoặc push GitHub trong thao tác dữ liệu này.
+
+## 93. Dời mã nguồn KT_PT ra khỏi repository QLBT_TBI ngày 30/08/2026
+
+- App độc lập đã dời từ `standalone/KTPT_STANDALONE` sang thư mục ngang cấp `D:\ĐỘI TBI\LẬP TRÌNH\Codex\KTPT_STANDALONE`.
+- Đã xóa 12 file `KTPT_*.js/html` khỏi thư mục gốc QLBT_TBI; bản nghiệp vụ hoạt động chỉ còn trong app độc lập. `KTPT_DataSource.js` của app độc lập giữ bản định tuyến hai nguồn và guard chống ghi nhầm.
+- Đã chuyển 16 test nghiệp vụ/runtime KTPT sang `KTPT_STANDALONE/tests`; hai test cắt tách tiếp tục nằm trong QLBT_TBI và tham chiếu thư mục ngang cấp.
+- Trước khi dọn, đã đối chiếu trực tiếp Apps Script API: mã nguồn QLBT_TBI local khớp `54/54` file online, online có `0` file `KTPT_*`.
+- Không `clasp push`, không deploy, không xóa sheet/dữ liệu và không thay đổi quyền chia sẻ trong bước dọn local này.
+
+## 91. Chốt tách KT_PT thành app riêng ngày 30/08/2026
+
+- Người dùng đồng ý tách toàn bộ Kế hoạch khai thác và Bố trí PT khỏi QLBT_TBI thành app riêng + file dữ liệu riêng.
+- Đã kiểm kê file, API, sheet, menu, Dashboard và trigger liên quan trong `KTPT_APP_SEPARATION_20260830.md`.
+- Đã tạo bộ mã nguồn app độc lập; vị trí hiện tại là thư mục ngang cấp `D:\ĐỘI TBI\LẬP TRÌNH\Codex\KTPT_STANDALONE`. Các file nghiệp vụ giữ mốc đã nghiệm thu, riêng `KTPT_DataSource.js` được điều chỉnh tối thiểu để định tuyến hai file và chặn xóa nguồn tham chiếu.
+- Đã có `KTPT_StandaloneConfig.js`, `KTPT_StandaloneCore.js`, `KTPT_StandaloneAuth.js`, shell `KTPT_Index.html`, manifest và kiểm thử hợp đồng độc lập.
+- `.claspignore` của QLBT_TBI loại `KTPT_*.js/html`; app mới nằm ngoài repository nên không thể bị `clasp push` nhầm lên project cũ.
+- Dữ liệu sở hữu của app mới: `KH_Tau`, `Bo_Tri_PT`, `KTPT_Xac_Nhan_KTPT` và danh mục KT_PT. Nguồn QLBT_TBI chỉ đọc: `DM_PT`, `NK_SC`, `DM_HU_HONG`, `DM_NV`.
+- Nội dung trên là trạng thái chuẩn bị ban đầu; trạng thái cắt project mới nhất được ghi ở mục 92 cuối tài liệu.
+- Kiểm thử local đã đạt: cú pháp toàn bộ JavaScript standalone, định tuyến hai nguồn, guard ghi, hợp đồng giao diện - máy chủ và test KT_PT hiện có. Hai harness PDF actual/batch vẫn cần fixture JSON qua stdin như tài liệu handoff đã ghi.
+- Đợt tiếp theo đã được người dùng cho phép và triển khai theo mục 92.
+
 Cap nhat: 23/08/2026
 Workspace: `D:\ĐỘI TBI\LẬP TRÌNH\Codex\03-08-2026(524)`
 Repository: `https://github.com/tailieucogioi-dev/QLBT_TBI.git`
@@ -807,3 +834,14 @@ Skill yeu cau doc file handoff va thiet ke truoc khi hanh dong, giu dung thu tu 
 - Ra soat `Bao cao hieu suat tong hop`: chua sua cong thuc. Can xin y kien truoc neu doi cach danh gia hien chi dua vao chenh lech MTTR; co the nang cap rieng de dong nhat gia tri N/A giua man hinh/file xuat, chuan hoa modal/canh bao va escape du lieu hien thi.
 - Kiem tra local: syntax server/HTML, test export dong, contract/auth/report UI va 23/23 bo test thuong dat.
 - Cache view tang server `v16`, client `V43`; da `clasp push` len Apps Script `/dev`. Can nghiem thu nut xuat XLSX/CSV tren trinh duyet voi tung mode bao cao.
+## 92. Cắt KT_PT khỏi QLBT_TBI và tạo project riêng ngày 30/08/2026
+
+- Đã tạo Apps Script KT_PT riêng `1DmE6-gYvKNvWLS7SoHjbOknl4Xgp4uDGM4cMuMUyAed2cg3moDlYpmq0`, gắn với Google Sheet dữ liệu riêng `1-sXqO3iKStzo69ZXIjQib9VTodawIg6zVd62UQgcL1A`.
+- App độc lập đọc tham chiếu QLBT_TBI bằng ID `1JaVQvyMH1NJLxsiGpbKW8cl3cUyP-3A5AVMi7DiPjuo`; chỉ các sheet KT_PT mới được ghi vào file riêng.
+- `KTPT_StandaloneSetup.js` sao chép một lần toàn bộ sheet KT_PT hiện có và archive theo năm; nếu sheet đích đã tồn tại thì giữ nguyên, không ghi đè.
+- QLBT_TBI đã bỏ nhóm menu KT_PT, view/RPC KT_PT, thẻ `Tàu đang khai thác`, đọc `KH_Tau` của Dashboard và trigger KTPT trong backup/recovery.
+- `.claspignore` QLBT_TBI loại `KTPT_*.js` và `KTPT_*.html`. Các file KTPT gốc đã được xóa khỏi repository local; app độc lập nằm tại thư mục ngang cấp `D:\ĐỘI TBI\LẬP TRÌNH\Codex\KTPT_STANDALONE`.
+- Chưa xóa sheet KT_PT khỏi file QLBT_TBI; phải đối chiếu số dòng/khóa chính ở file mới trước. Chưa commit/GitHub push.
+- Đã push QLBT_TBI: Apps Script online còn 54 file và 0 file `KTPT_*`; menu/RPC/thẻ tàu không còn trong source online. Đã mở `/dev` để chạy dọn trigger cũ một lần.
+- Đã push 19 file và tạo hai deployment cho app KTPT riêng. Chủ app mới `tailieucogioi@gmail.com` cũng là chủ file QLBT_TBI nên nguồn tham chiếu có quyền đọc; cấu hình đã sửa đúng parent ID của QLBT_TBI.
+- Chưa chuyển dữ liệu vì tài khoản đang dùng `tailieukythuat.tt@gmail.com` chưa được chia sẻ file KTPT mới. Không tự thay đổi quyền chia sẻ; cần người dùng xác nhận cấp Editor file KTPT mới cho tài khoản này, không gửi email thông báo, rồi mở app để chạy migration.

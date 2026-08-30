@@ -88,6 +88,39 @@
       border-color: #0c64df;
       padding: 11px 18px;
     }
+    .end-repair-page .end-elapsed-preview {
+      margin-top: 7px;
+      color: #315b88;
+      font-weight: 700;
+      min-height: 21px;
+    }
+    .end-repair-page .end-next-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .end-repair-page .select2-container { width: 100% !important; }
+    .end-repair-page .select2-container--default .select2-selection--single {
+      min-height: 42px;
+      border-color: #bfd1e8;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+    }
+    .end-repair-page .select2-container--default .select2-selection--single .select2-selection__rendered {
+      line-height: 40px;
+      padding-left: 12px;
+      color: #23436d;
+    }
+    .end-repair-nk-dropdown .select2-results__group,
+    .end-repair-nk-dropdown .select2-results__option {
+      font-weight: 400;
+    }
+    .end-repair-nk-dropdown .end-repair-option-code,
+    .end-repair-page .select2-selection__rendered .end-repair-option-code {
+      font-weight: 700;
+      color: #173a67;
+    }
     .end-repair-page .single-detail-card {
       background: linear-gradient(180deg, #e1efff 0%, #eef6ff 48%, #e7f1ff 100%);
       border: 1px solid #afd0fb;
@@ -421,6 +454,7 @@
     <div class="mb-3">
       <label for="ngayGioHT" class="form-label">Ngày giờ hoàn thành thực tế</label>
       <input type="datetime-local" id="ngayGioHT" class="form-control">
+      <div id="endElapsedPreview" class="end-elapsed-preview" aria-live="polite"></div>
     </div>
 
     <div class="mb-1">
@@ -429,6 +463,10 @@
     </div>
     <div class="single-action-row">
       <button class="btn btn-primary single-submit-btn" id="submitEndRepairBtn">Ghi nhận hoàn thành</button>
+      <div class="end-next-actions hidden" id="endNextActions">
+        <button type="button" class="btn btn-outline-primary" id="endNextRepairBtn">Phiếu tiếp theo</button>
+        <button type="button" class="btn btn-outline-success" id="endGoStartBtn">Bắt đầu sửa chữa</button>
+      </div>
     </div>
   </div>
 
@@ -500,7 +538,12 @@
     const endQuickMetaDiv = document.getElementById('endQuickMeta');
     const endSelectionHintDiv = document.getElementById('endSelectionHint');
     const END_REPAIR_LAST_NK_KEY = 'end_repair_last_nk_operator';
+    const END_REPAIR_DRAFTS_KEY = 'end_repair_drafts_v1';
     const endOperatorShortcutsDiv = document.getElementById('endOperatorShortcuts');
+    const endElapsedPreviewDiv = document.getElementById('endElapsedPreview');
+    const endNextActionsDiv = document.getElementById('endNextActions');
+    const endNextRepairBtn = document.getElementById('endNextRepairBtn');
+    const endGoStartBtn = document.getElementById('endGoStartBtn');
 
     const multiEndModalMask = document.getElementById('multiEndModalMask');
     const multiModalTitle = document.getElementById('multiModalTitle');
@@ -514,7 +557,9 @@
 
     const getPtName = (maPt) => {
       const item = allPhuongTien.find(pt => String(pt.maPt || pt.Ma_PT).trim() === String(maPt).trim());
-      return item ? String(item.tenPt || item.Ten_PT || '').trim() : String(maPt || '').trim();
+      if (item) return String(item.tenPt || item.Ten_PT || '').trim();
+      const active = currentActiveRepairs.find(repair => String(repair.maPt || '').trim() === String(maPt || '').trim());
+      return active && active.tenPt ? String(active.tenPt).trim() : String(maPt || '').trim();
     };
     const isOperatorRole = () => String(window.currentUserRole || '').trim() === 'Điều khiển';
     const syncOperatorShortcutsVisibility = () => {
@@ -556,6 +601,35 @@
     const persistLastNk = () => {
       const maNk = String(maNkEndSelect.value || '').trim();
       if (maNk) sessionStorage.setItem(END_REPAIR_LAST_NK_KEY, maNk);
+    };
+    const readEndDrafts = () => {
+      try { return JSON.parse(sessionStorage.getItem(END_REPAIR_DRAFTS_KEY) || '{}') || {}; }
+      catch (_) { return {}; }
+    };
+    const writeEndDrafts = drafts => {
+      try { sessionStorage.setItem(END_REPAIR_DRAFTS_KEY, JSON.stringify(drafts || {})); } catch (_) {}
+    };
+    const saveEndDraft = () => {
+      const maNk = String(maNkEndSelect.value || '').trim();
+      if (!maNk || isSubmittingSingleRepair || isSubmittingMultipleRepairs) return;
+      const drafts = readEndDrafts();
+      drafts[maNk] = {
+        ngayGioHT: String(ngayGioHTInput.value || '').trim(),
+        ketQuaSC: String(ketQuaSCTextarea.value || '')
+      };
+      writeEndDrafts(drafts);
+    };
+    const clearEndDrafts = maNkList => {
+      const drafts = readEndDrafts();
+      (maNkList || []).forEach(maNk => delete drafts[String(maNk || '').trim()]);
+      writeEndDrafts(drafts);
+    };
+    const restoreEndDraft = maNk => {
+      const draft = readEndDrafts()[String(maNk || '').trim()];
+      const nowValue = getNowLocalValue();
+      ngayGioHTInput.value = draft && draft.ngayGioHT ? draft.ngayGioHT : nowValue;
+      ngayGioHTInput.setAttribute('max', nowValue);
+      ketQuaSCTextarea.value = draft && typeof draft.ketQuaSC === 'string' ? draft.ketQuaSC : '';
     };
 
     const getHuHongLabel = (maHhRef) => {
@@ -610,6 +684,92 @@
 
     const getNowLocalValue = () => formatDateTimeLocal(new Date());
 
+    const renderEndRepairOption = data => {
+      if (!data.id || !data.element) return data.text;
+      const maPt = String(data.element.dataset.maPt || '').trim();
+      const detail = String(data.element.dataset.detail || '').trim();
+      const row = document.createElement('span');
+      const code = document.createElement('strong');
+      code.className = 'end-repair-option-code';
+      code.textContent = maPt;
+      row.appendChild(code);
+      if (detail) row.appendChild(document.createTextNode(` | ${detail}`));
+      return $(row);
+    };
+
+    const populateEndRepairDropdown = () => {
+      if (typeof $.fn.select2 !== 'undefined' && $(maNkEndSelect).data('select2')) {
+        $(maNkEndSelect).select2('destroy');
+      }
+      maNkEndSelect.innerHTML = '<option value="">-- Chọn phiếu đang sửa chữa --</option>';
+      const byPt = groupByPt(currentActiveRepairs);
+      Object.keys(byPt).sort((a, b) => a.localeCompare(b, 'vi', { numeric: true })).forEach(maPt => {
+        (byPt[maPt] || [])
+          .slice()
+          .sort((a, b) => {
+            const ta = parseDateSafeClient(a.ngayGioBD)?.getTime() || 0;
+            const tb = parseDateSafeClient(b.ngayGioBD)?.getTime() || 0;
+            return tb - ta;
+          })
+          .forEach(repair => {
+            const detail = `${repair.maNk} | ${formatDisplayDateTime(repair.ngayGioBD)}`;
+            const option = document.createElement('option');
+            option.value = repair.maNk;
+            option.textContent = `${maPt} | ${detail}`;
+            option.dataset.maPt = maPt;
+            option.dataset.detail = detail;
+            option.dataset.search = `${repair.maPt} ${getPtName(repair.maPt)} ${repair.maNk} ${repair.ngayGioBD || ''} ${repair.loaiSc || ''} ${repair.maHHRef || ''} ${repair.moTaHh || ''}`.toLowerCase();
+            maNkEndSelect.appendChild(option);
+          });
+      });
+      if (typeof $.fn.select2 !== 'undefined') {
+        $(maNkEndSelect).select2({
+          width: '100%',
+          placeholder: '-- Chọn phiếu đang sửa chữa --',
+          dropdownCssClass: 'end-repair-nk-dropdown',
+          templateResult: renderEndRepairOption,
+          templateSelection: renderEndRepairOption,
+          matcher: function(params, data) {
+            const term = String(params.term || '').trim().toLowerCase();
+            if (!term) return data;
+            if (data.children) {
+              const children = data.children.filter(child => {
+                const search = child.element ? String(child.element.dataset.search || child.text || '').toLowerCase() : String(child.text || '').toLowerCase();
+                return search.includes(term);
+              });
+              return children.length ? Object.assign({}, data, { children: children }) : null;
+            }
+            const search = data.element ? String(data.element.dataset.search || data.text || '').toLowerCase() : String(data.text || '').toLowerCase();
+            return search.includes(term) ? data : null;
+          }
+        });
+      }
+    };
+    const formatElapsedRepair = milliseconds => {
+      if (!Number.isFinite(milliseconds) || milliseconds < 0) return '';
+      const totalMinutes = Math.floor(milliseconds / 60000);
+      const days = Math.floor(totalMinutes / 1440);
+      const hours = Math.floor((totalMinutes % 1440) / 60);
+      const minutes = totalMinutes % 60;
+      const parts = [];
+      if (days) parts.push(`${days} ngày`);
+      if (hours || days) parts.push(`${hours} giờ`);
+      parts.push(`${minutes} phút`);
+      return parts.join(' ');
+    };
+    const updateElapsedPreview = () => {
+      if (!endElapsedPreviewDiv) return;
+      const repair = currentActiveRepairs.find(r => String(r.maNk || '').trim() === String(maNkEndSelect.value || '').trim());
+      const bd = repair ? parseDateSafeClient(repair.ngayGioBD) : null;
+      const ht = parseDateSafeClient(ngayGioHTInput.value);
+      if (!bd || !ht || ht.getTime() < bd.getTime()) {
+        endElapsedPreviewDiv.textContent = '';
+        return;
+      }
+      const elapsedMs = ht.getTime() - bd.getTime();
+      endElapsedPreviewDiv.textContent = `Thời gian sửa chữa: ${formatElapsedRepair(elapsedMs)}`;
+    };
+
     const syncModalFieldsFromMain = () => {
       const mainDate = String(ngayGioHTInput.value || '').trim();
       const mainResult = String(ketQuaSCTextarea.value || '').trim();
@@ -633,8 +793,14 @@
       const nowValue = getNowLocalValue();
       const defaultNgayGioHT = ngayGioHTInput.value || nowValue;
       const defaultKetQua = String(ketQuaSCTextarea.value || '').trim();
+      const savedDrafts = readEndDrafts();
 
-      multiEndTableBody.innerHTML = list.map((r, idx) => `
+      multiEndTableBody.innerHTML = list.map((r, idx) => {
+        const draft = savedDrafts[String(r.maNk || '').trim()] || {};
+        const rowNgayGioHT = draft.ngayGioHT || defaultNgayGioHT;
+        const rowKetQua = typeof draft.ketQuaSC === 'string' ? draft.ketQuaSC : defaultKetQua;
+        const rowChecked = draft.selected === false ? '' : ' checked';
+        return `
         <tr data-mank="${String(r.maNk).replace(/"/g, '&quot;')}" data-bd="${getLocalDateTimeValue(r.ngayGioBD)}">
           <td>${idx + 1}</td>
           <td>${r.maHHRef || ''}</td>
@@ -642,16 +808,22 @@
           <td>${formatDisplayDateTime(r.ngayGioBD)}</td>
           <td>${repairTypeLabel(r.loaiSc)}</td>
           <td>${r.nguoiBc || ''}</td>
-          <td><input type="datetime-local" class="form-control form-control-sm mini-input multi-ngaygioht" value="${defaultNgayGioHT}" max="${nowValue}"></td>
-          <td><textarea class="form-control form-control-sm mini-text multi-ketquasc" rows="2">${defaultKetQua}</textarea></td>
-          <td class="check-cell"><input type="checkbox" class="form-check-input multi-check" checked></td>
+          <td><input type="datetime-local" class="form-control form-control-sm mini-input multi-ngaygioht" value="${rowNgayGioHT}" max="${nowValue}"></td>
+          <td><textarea class="form-control form-control-sm mini-text multi-ketquasc" rows="2">${rowKetQua}</textarea></td>
+          <td class="check-cell"><input type="checkbox" class="form-check-input multi-check"${rowChecked}></td>
         </tr>
-      `).join('');
-      multiEndMobileList.innerHTML = list.map((r, idx) => `
+      `;
+      }).join('');
+      multiEndMobileList.innerHTML = list.map((r, idx) => {
+        const draft = savedDrafts[String(r.maNk || '').trim()] || {};
+        const rowNgayGioHT = draft.ngayGioHT || defaultNgayGioHT;
+        const rowKetQua = typeof draft.ketQuaSC === 'string' ? draft.ketQuaSC : defaultKetQua;
+        const rowChecked = draft.selected === false ? '' : ' checked';
+        return `
         <div class="mobile-modal-card is-selected" data-mank="${String(r.maNk).replace(/"/g, '&quot;')}" data-bd="${getLocalDateTimeValue(r.ngayGioBD)}">
           <div class="mobile-modal-card-head">
             <div class="mobile-modal-card-title">Phiếu ${idx + 1}: ${r.maHHRef || ''}</div>
-            <input type="checkbox" class="form-check-input multi-check" checked>
+            <input type="checkbox" class="form-check-input multi-check"${rowChecked}>
           </div>
           <div class="mobile-modal-grid">
             <div class="mobile-modal-field">
@@ -673,17 +845,30 @@
           </div>
           <div class="mb-2">
             <label class="form-label fw-bold">Ngày giờ HT</label>
-            <input type="datetime-local" class="form-control form-control-sm mini-input multi-ngaygioht" value="${defaultNgayGioHT}" max="${nowValue}">
+            <input type="datetime-local" class="form-control form-control-sm mini-input multi-ngaygioht" value="${rowNgayGioHT}" max="${nowValue}">
           </div>
           <div>
             <label class="form-label fw-bold">Kết quả sửa chữa</label>
-            <textarea class="form-control form-control-sm mini-text multi-ketquasc" rows="2">${defaultKetQua}</textarea>
+            <textarea class="form-control form-control-sm mini-text multi-ketquasc" rows="2">${rowKetQua}</textarea>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
 
-      // Nếu sửa trường kết quả/ngày giờ chung, đẩy xuống toàn bộ dòng trong modal.
-      syncModalFieldsFromMain();
+      const saveMultiRowDraft = row => {
+        const maNk = String(row.getAttribute('data-mank') || '').trim();
+        if (!maNk || isSubmittingMultipleRepairs) return;
+        const drafts = readEndDrafts();
+        const dateInput = row.querySelector('.multi-ngaygioht');
+        const resultInput = row.querySelector('.multi-ketquasc');
+        const checkbox = row.querySelector('.multi-check');
+        drafts[maNk] = {
+          ngayGioHT: String((dateInput || {}).value || '').trim(),
+          ketQuaSC: String((resultInput || {}).value || ''),
+          selected: !checkbox || checkbox.checked
+        };
+        writeEndDrafts(drafts);
+      };
 
       const bindMultiRowEvents = (row) => {
         const checkbox = row.querySelector('.multi-check');
@@ -696,12 +881,16 @@
             row.classList.toggle('row-selected', checkbox.checked);
             row.classList.toggle('is-selected', checkbox.checked);
             updateMultiSelectedInfo();
+            saveMultiRowDraft(row);
           });
         }
 
         if (dateInput) {
           dateInput.setAttribute('max', getNowLocalValue());
+          dateInput.addEventListener('change', () => saveMultiRowDraft(row));
         }
+        const resultInput = row.querySelector('.multi-ketquasc');
+        if (resultInput) resultInput.addEventListener('input', () => saveMultiRowDraft(row));
       };
 
       multiEndTableBody.querySelectorAll('tr[data-mank]').forEach(bindMultiRowEvents);
@@ -737,6 +926,7 @@
 
       if (!maNk) {
         repairDetailsSummaryDiv.style.display = 'none';
+        updateElapsedPreview();
         return;
       }
 
@@ -744,6 +934,7 @@
       if (!repair) {
         repairDetailsSummaryDiv.style.display = 'none';
         updateEndQuickMeta();
+        updateElapsedPreview();
         return;
       }
       persistLastNk();
@@ -765,6 +956,7 @@
         openMultiModalForPt(repair.maPt);
       }
       updateEndQuickMeta();
+      updateElapsedPreview();
     };
 
     const validateSingle = (repair, ngayGioHT, ketQuaSC) => {
@@ -787,7 +979,8 @@
       if (doneSet.size === 0) return;
       currentActiveRepairs = currentActiveRepairs.filter(r => !doneSet.has(String(r.maNk).trim()));
       groupedRepairsByPt = groupByPt(currentActiveRepairs);
-      populateDropdown(maNkEndSelect, currentActiveRepairs, 'maNk', 'displayText');
+      populateEndRepairDropdown();
+      clearEndDrafts(Array.from(doneSet));
       updateEndSelectionHint();
       updateEndQuickMeta();
       renderSingleSummary();
@@ -802,10 +995,9 @@
         const tempMaPt = window.getTempAssignedMaPt();
         const data = await window.googleScriptRunPromise('getActiveRepairData', tempMaPt);
         currentActiveRepairs = [...(data.activeRepairs || [])];
-        currentActiveRepairs.sort((a, b) => String(a.maNk || '').localeCompare(String(b.maNk || '')));
         groupedRepairsByPt = groupByPt(currentActiveRepairs);
 
-        populateDropdown(maNkEndSelect, currentActiveRepairs, 'maNk', 'displayText');
+        populateEndRepairDropdown();
         updateEndSelectionHint();
 
         const nowValue = getNowLocalValue();
@@ -816,11 +1008,14 @@
         const matchedStored = currentActiveRepairs.find(r => String(r.maNk || '').trim() === storedNk);
         if (matchedStored) {
           maNkEndSelect.value = matchedStored.maNk;
+          if (typeof $.fn.select2 !== 'undefined') $(maNkEndSelect).val(matchedStored.maNk).trigger('change.select2');
         } else if (currentActiveRepairs.length === 1) {
           maNkEndSelect.value = String(currentActiveRepairs[0].maNk || '').trim();
+          if (typeof $.fn.select2 !== 'undefined') $(maNkEndSelect).val(maNkEndSelect.value).trigger('change.select2');
           persistLastNk();
         }
 
+        restoreEndDraft(maNkEndSelect.value);
         updateEndQuickMeta();
         renderSingleSummary();
       } catch (error) {
@@ -862,6 +1057,7 @@
         if (response && response.success) {
           showMessage(endMessageDiv.id, response.message || 'Đã ghi nhận hoàn thành.', 'success');
           removeCompletedFromLocal([maNk]);
+          if (endNextActionsDiv) endNextActionsDiv.classList.remove('hidden');
         } else {
           showMessage(endMessageDiv.id, (response && response.message) || 'Không thể ghi nhận hoàn thành.', 'error');
         }
@@ -943,8 +1139,9 @@
           removeCompletedFromLocal(completed);
         }
         if (response && response.success) {
-          showMessage(endMessageDiv.id, response.message || 'Đã ghi nhận hoàn thành nhiều mã.', 'success');
           closeMultiModal();
+          showMessage(endMessageDiv.id, response.message || 'Đã ghi nhận hoàn thành nhiều mã.', 'success');
+          if (endNextActionsDiv) endNextActionsDiv.classList.remove('hidden');
         } else {
           showMessage(endMessageDiv.id, (response && response.message) || 'Có lỗi khi xử lý nhiều mã.', 'error');
         }
@@ -959,10 +1156,16 @@
       }
     };
 
-    maNkEndSelect.addEventListener('change', () => {
+    const handleEndRepairSelection = () => {
       persistLastNk();
+      restoreEndDraft(maNkEndSelect.value);
       renderSingleSummary();
-    });
+    };
+    if (typeof $.fn.select2 !== 'undefined') {
+      $(maNkEndSelect).off('change.endRepair').on('change.endRepair', handleEndRepairSelection);
+    } else {
+      maNkEndSelect.addEventListener('change', handleEndRepairSelection);
+    }
     submitEndRepairBtn.addEventListener('click', handleSubmitSingle);
 
     multiCheckAll.addEventListener('click', () => {
@@ -998,10 +1201,32 @@
     ngayGioHTInput.addEventListener('change', () => {
       ngayGioHTInput.setAttribute('max', getNowLocalValue());
       if (multiEndModalMask.style.display === 'flex') syncModalFieldsFromMain();
+      saveEndDraft();
+      updateElapsedPreview();
     });
     ketQuaSCTextarea.addEventListener('input', () => {
       if (multiEndModalMask.style.display === 'flex') syncModalFieldsFromMain();
+      saveEndDraft();
     });
+    if (endNextRepairBtn) {
+      endNextRepairBtn.addEventListener('click', () => {
+        const next = currentActiveRepairs[0];
+        if (!next) {
+          showMessage(endMessageDiv.id, 'Hiện không còn phiếu đang sửa chữa.', 'info');
+          return;
+        }
+        maNkEndSelect.value = next.maNk;
+        if (typeof $.fn.select2 !== 'undefined') $(maNkEndSelect).val(next.maNk).trigger('change');
+        else maNkEndSelect.dispatchEvent(new Event('change'));
+        ketQuaSCTextarea.focus();
+      });
+    }
+    if (endGoStartBtn) {
+      endGoStartBtn.addEventListener('click', () => {
+        if (typeof window.requestNavigate === 'function') window.requestNavigate('StartRepair');
+        else if (typeof window.navigateTo === 'function') window.navigateTo('StartRepair');
+      });
+    }
 
     loadInitialData();
     syncOperatorShortcutsVisibility();
