@@ -2,15 +2,60 @@
 // HÀM HỖ TRỢ ĐỌC DỮ LIỆU TỔNG HỢP CHO DASHBOARD
 // ====================================================================
 
-const DASHBOARD_CACHE_TTL_SECONDS = 180;
+const DASHBOARD_CACHE_TTL_SECONDS = 600;
 
-function parseDashboardCache_(cachedValue) {
-    return JSON.parse(cachedValue, (key, value) => {
-        if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)) {
-            return new Date(value);
-        }
-        return value;
-    });
+function dashboardCacheDigest_(value) {
+    const text = String(value || '');
+    if (typeof digestToHex_ === 'function') return digestToHex_(text);
+    let hash = 2166136261;
+    for (let i = 0; i < text.length; i++) {
+        hash ^= text.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+    }
+    return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
+function makeDashboardCacheKey_(version, scope, sheetVersionToken, userRole, userMaNv, startDate, endDate) {
+    const spreadsheet = typeof SPREADSHEET_ID === 'undefined' ? '' : SPREADSHEET_ID;
+    const identity = JSON.stringify([spreadsheet, sheetVersionToken, userRole, userMaNv, startDate, endDate]);
+    return `dashboard_${version}_${scope}_${dashboardCacheDigest_(identity)}`;
+}
+
+function dashboardRepairRangeDependencies_(startDate, endDate) {
+    const sheets = [SHEET_NAMES.NK_SC];
+    const currentYear = new Date().getFullYear();
+    for (let year = parseDateSafe(startDate).getFullYear(), endYear = parseDateSafe(endDate).getFullYear(); year <= endYear && year < currentYear; year++) {
+        sheets.push(SHEET_NAMES.NK_SC + '_' + year);
+    }
+    return sheets;
+}
+
+function parseDashboardPayload_(json) {
+    // Apps Script HTML RPC requires dates to stay in their serialized form.
+    const result = JSON.parse(json);
+    const sections = [result?.statusSummary, result?.statsSummary, result?.preConversionAlerts?.counts];
+    if (!sections.every(section => section && typeof section === 'object' && !Array.isArray(section))) {
+        throw new Error('Dữ liệu Dashboard chưa đầy đủ.');
+    }
+    return result;
+}
+
+function readDashboardCache_(cache, key, parsePayload) {
+    let raw;
+    try {
+        raw = cache.get(key);
+    } catch (error) {
+        Logger.log(`WARNING: Đọc cache Dashboard thất bại: ${error.message}`);
+        return null;
+    }
+    if (!raw) return null;
+    try {
+        return parsePayload(raw);
+    } catch (error) {
+        try { cache.remove(key); } catch (ignore) {}
+        Logger.log(`WARNING: Cache Dashboard không hợp lệ: ${error.message}`);
+        return null;
+    }
 }
 
 function logDashboardPerformance_(requestedScope, returnedScope, cacheState, startedAtMs, cacheWriteState) {
@@ -19,6 +64,86 @@ function logDashboardPerformance_(requestedScope, returnedScope, cacheState, sta
         `DASHBOARD_PERF requested=${requestedScope} returned=${returnedScope} ` +
         `cache=${cacheState} durationMs=${Date.now() - startedAtMs}${writeInfo}`
     );
+}
+
+function attachDashboardPerformanceDiagnostics_(result, requestedScope, returnedScope, cacheState, startedAtMs, cacheWriteState) {
+    return Object.assign({}, result, {
+        performanceDiagnostics: {
+            requestedScope: requestedScope,
+            returnedScope: returnedScope,
+            cacheState: cacheState,
+            ...(cacheWriteState ? { cacheWriteState } : {}),
+            serverDurationMs: Date.now() - startedAtMs
+        }
+    });
+}
+
+function summarizeMaintenanceWarningsForDashboard_(rows) {
+    const byPt = {};
+    (Array.isArray(rows) ? rows : []).forEach(row => {
+        const maPt = String(row && row.maPt || '').trim();
+        const category = String(row && row.category || '').trim();
+        if (!maPt || (category !== 'QUA_HAN' && category !== 'SAP_DEN_HAN')) return;
+        if (category === 'QUA_HAN' || !byPt[maPt]) byPt[maPt] = category;
+    });
+    return Object.keys(byPt).reduce((summary, maPt) => {
+        if (byPt[maPt] === 'QUA_HAN') summary.overdue++;
+        else summary.upcoming++;
+        return summary;
+    }, { overdue: 0, upcoming: 0 });
+}
+
+function buildMaintenanceOverviewForDashboard_(rows) {
+    const selectedDueByPt = {};
+    const activeByPt = {};
+    const duePriority = { QUA_HAN: 1, SAP_DEN_HAN: 2 };
+    (Array.isArray(rows) ? rows : []).forEach(row => {
+        const maPt = String(row && row.maPt || '').trim();
+        const category = String(row && row.category || '').trim();
+        if (!maPt) return;
+        if (category === 'DANG_BAO_DUONG') {
+            if (!activeByPt[maPt]) activeByPt[maPt] = row;
+            return;
+        }
+        if (!duePriority[category]) return;
+        const existing = selectedDueByPt[maPt];
+        const remaining = Number(row.khoangCachDenHan);
+        const existingRemaining = existing ? Number(existing.khoangCachDenHan) : NaN;
+        if (!existing || duePriority[category] < duePriority[existing.category] ||
+            (category === existing.category && Number.isFinite(remaining) &&
+             (!Number.isFinite(existingRemaining) || remaining < existingRemaining))) {
+            selectedDueByPt[maPt] = row;
+        }
+    });
+
+    const result = { counts: { upcoming: 0, overdue: 0, active: 0 }, upcoming: [], overdue: [], active: [] };
+    const appendRow = (maPt, row, key) => {
+        result.counts[key]++;
+        result[key].push({
+            maPt: maPt,
+            tenPt: String(row.tenPt || '').trim(),
+            nhomPt: String(row.nhomPt || '').trim(),
+            phanHe: String(row.phanHe || '').trim(),
+            capKeTiep: String(row.capKeTiep || '').trim(),
+            mocGioDenHan: row.mocGioDenHan == null ? null : Number(row.mocGioDenHan),
+            ngayDenHan: row.ngayDenHan || '',
+            chiSoHienTai: row.chiSoHienTai == null ? null : Number(row.chiSoHienTai),
+            khoangCachDenHan: row.khoangCachDenHan == null ? null : Number(row.khoangCachDenHan),
+            donViDenHan: String(row.donViDenHan || '').trim(),
+            maNkBd: row.activeRecord ? String(row.activeRecord.maNkBd || '').trim() : '',
+            maPhienBd: row.activeRecord && row.activeRecord.openSession ? String(row.activeRecord.openSession.maPhienBd || '').trim() : '',
+            batDau: row.activeRecord && row.activeRecord.openSession ? row.activeRecord.openSession.batDau || '' : ''
+        });
+    };
+    Object.keys(selectedDueByPt).forEach(maPt => {
+        const row = selectedDueByPt[maPt];
+        appendRow(maPt, row, row.category === 'QUA_HAN' ? 'overdue' : 'upcoming');
+    });
+    Object.keys(activeByPt).forEach(maPt => appendRow(maPt, activeByPt[maPt], 'active'));
+    ['upcoming', 'overdue', 'active'].forEach(key => result[key].sort((a, b) =>
+        a.nhomPt.localeCompare(b.nhomPt, 'vi') || a.maPt.localeCompare(b.maPt, 'vi', { numeric: true })
+    ));
+    return result;
 }
 
 /**
@@ -31,89 +156,102 @@ function logDashboardPerformance_(requestedScope, returnedScope, cacheState, sta
  */
 function getDashboardData(startDateString, endDateString, forceRefresh, loadScope) {
     const userSession = requireManagerSession_();
+    const invoke = () => getDashboardDataMeasuredImpl_(userSession, startDateString, endDateString, forceRefresh, loadScope);
+    return typeof withOperationPerformance_ === 'function' ? withOperationPerformance_(invoke) : invoke();
+}
+
+function getDashboardDataMeasuredImpl_(userSession, startDateString, endDateString, forceRefresh, loadScope) {
     const requestStartedAtMs = Date.now();
     const userMaNV = userSession.maNv;
     const userRole = userSession.role;
     const refreshRequested = forceRefresh === true;
     const requestedScope = String(loadScope || '').toUpperCase() === 'CORE' ? 'CORE' : 'FULL';
     const coreOnly = requestedScope === 'CORE';
+    const measure = (stage, callback) => {
+        try {
+            return typeof operationPerformanceStage_ === 'function' ? operationPerformanceStage_(stage, callback) : callback();
+        } catch (error) {
+            if (/\bDEADLINE_EXCEEDED\b/i.test(String(error.message || error))) {
+                Logger.log(`DASHBOARD_READ_ERROR stage=${stage} code=DEADLINE_EXCEEDED`);
+            }
+            throw error;
+        }
+    };
+    const repairRangeSheets = dashboardRepairRangeDependencies_(startDateString, endDateString);
 
-    // Chỉnh sửa trực tiếp trên Google Sheet không đi qua các hàm ghi của app,
-    // nên không tự xóa cache/tăng phiên bản dữ liệu. Nút Làm mới phải
-    // vô hiệu hóa toàn bộ nguồn thực sự được Dashboard sử dụng.
-    if (refreshRequested && typeof invalidateSheetCaches_ === 'function') {
-        [
-            SHEET_NAMES.NK_SC,
+    // Nút Làm mới vô hiệu hóa cache nguồn mà không báo thay đổi nghiệp vụ.
+    if (refreshRequested) {
+        refreshSheetReadCaches_([
+            ...repairRangeSheets,
             SHEET_NAMES.LS_GH,
             SHEET_NAMES.DM_HU_HONG,
             SHEET_NAMES.DM_PT,
+            SHEET_NAMES.DM_NHOM_PT,
+            SHEET_NAMES.DM_DAC_TINH_PT,
             SHEET_NAMES.DM_NV,
-            SHEET_NAMES.PHAN_CONG_PT
-        ].forEach(invalidateSheetCaches_);
+            SHEET_NAMES.PHAN_CONG_PT,
+            SHEET_NAMES.KH_BD_PT,
+            SHEET_NAMES.NK_BD,
+            SHEET_NAMES.LS_PHIEN_BD,
+            SHEET_NAMES.DM_CAP_BD,
+            SHEET_NAMES.LS_GIO_HD,
+            SHEET_NAMES.LS_GIO_DC
+        ].filter(Boolean));
     }
     
     // THÊM: Kiểm tra Service Cache cho Dashboard (Lưu ngắn hạn để tăng tốc đăng nhập)
     const cache = CacheService.getScriptCache();
     // THÊM: Sử dụng Phiên bản Cache (v2) để tránh dữ liệu cũ bị lệch mốc thời gian
-    const APP_CACHE_VERSION = "v8_20260830_ktpt_cutover";
+    const APP_CACHE_VERSION = "v13_20261111_manager_scope";
+    // Managers see the same fleet. Keep the employee in the key for restricted scopes.
+    const cacheUser = typeof ROLE_MANAGER !== 'undefined' && userRole === ROLE_MANAGER ? '' : userMaNV;
 
-    // Khi màn hình yêu cầu CORE, ưu tiên trả cache FULL nếu đã có. Nhờ đó
-    // lần mở Dashboard chỉ cần một lượt gọi máy chủ mà vẫn nhận đủ dữ liệu.
-    if (coreOnly) {
-        const fullDependencies = [
-            SHEET_NAMES.NK_SC,
-            SHEET_NAMES.LS_GH,
-            SHEET_NAMES.DM_PT,
-            SHEET_NAMES.PHAN_CONG_PT
-        ];
-        const fullVersionToken = typeof getSheetVersionToken_ === 'function'
-            ? getSheetVersionToken_(fullDependencies)
-            : '0';
-        const fullCacheKey = `dashboard_${APP_CACHE_VERSION}_full_${fullVersionToken}_${userRole}_${userMaNV}_${startDateString}_${endDateString}`;
-        const cachedFullDashboard = cache.get(fullCacheKey);
-        if (cachedFullDashboard) {
-            try {
-                const fullResult = parseDashboardCache_(cachedFullDashboard);
-                safeLog(`Code.gs: Trả về Dashboard FULL từ Cache Service cho ${userMaNV}.`);
-                logDashboardPerformance_(requestedScope, 'FULL', 'HIT', requestStartedAtMs);
-                return fullResult;
-            } catch (cacheError) {
-                cache.remove(fullCacheKey);
-                Logger.log(`WARNING: Cache Dashboard FULL không hợp lệ, đã xóa (${userMaNV}): ${cacheError.message}`);
-            }
+    const dashboardDependencies = [
+        ...repairRangeSheets,
+        SHEET_NAMES.LS_GH,
+        SHEET_NAMES.DM_PT,
+        SHEET_NAMES.PHAN_CONG_PT,
+        SHEET_NAMES.DM_DAC_TINH_PT,
+        SHEET_NAMES.KH_BD_PT,
+        SHEET_NAMES.NK_BD,
+        SHEET_NAMES.LS_PHIEN_BD,
+        SHEET_NAMES.DM_CAP_BD,
+        SHEET_NAMES.LS_GIO_HD,
+        SHEET_NAMES.LS_GIO_DC,
+        'CONFIG_CONVERSION_THRESHOLD',
+        'CONFIG_ARCHIVE'
+    ].filter(Boolean);
+    const dashboardVersionToken = measure('dashboardVersionReadMs', () => typeof getSheetVersionToken_ === 'function'
+        ? getSheetVersionToken_(dashboardDependencies)
+        : '0');
+    // A cached FULL result also satisfies a CORE request with the same data and access scope.
+    if (coreOnly && !refreshRequested) {
+        const fullCacheKey = makeDashboardCacheKey_(APP_CACHE_VERSION, 'full', dashboardVersionToken, userRole, cacheUser, startDateString, endDateString);
+        const fullResult = measure('dashboardCacheReadMs', () => readDashboardCache_(cache, fullCacheKey, parseDashboardPayload_));
+        if (fullResult) {
+            logDashboardPerformance_(requestedScope, 'FULL', 'HIT', requestStartedAtMs);
+            return attachDashboardPerformanceDiagnostics_(fullResult, requestedScope, 'FULL', 'HIT', requestStartedAtMs);
         }
     }
 
-    const dashboardDependencies = [SHEET_NAMES.NK_SC, SHEET_NAMES.LS_GH, SHEET_NAMES.DM_PT, SHEET_NAMES.PHAN_CONG_PT];
-    const dashboardVersionToken = typeof getSheetVersionToken_ === 'function'
-        ? getSheetVersionToken_(dashboardDependencies)
-        : '0';
     const dashboardScopeKey = coreOnly ? 'core' : 'full';
-    const dashboardCacheKey = `dashboard_${APP_CACHE_VERSION}_${dashboardScopeKey}_${dashboardVersionToken}_${userRole}_${userMaNV}_${startDateString}_${endDateString}`;
-    const cachedDashboard = cache.get(dashboardCacheKey);
-    if (cachedDashboard) {
-        try {
-            const cachedResult = parseDashboardCache_(cachedDashboard);
-            safeLog(`Code.gs: Trả về Dashboard từ Cache Service cho ${userMaNV}.`);
-            logDashboardPerformance_(requestedScope, requestedScope, 'HIT', requestStartedAtMs);
-            return cachedResult;
-        } catch (cacheError) {
-            cache.remove(dashboardCacheKey);
-            Logger.log(`WARNING: Cache Dashboard ${requestedScope} không hợp lệ, đã xóa (${userMaNV}): ${cacheError.message}`);
-        }
+    const dashboardCacheKey = makeDashboardCacheKey_(APP_CACHE_VERSION, dashboardScopeKey, dashboardVersionToken, userRole, cacheUser, startDateString, endDateString);
+    const cachedResult = refreshRequested ? null
+        : measure('dashboardCacheReadMs', () => readDashboardCache_(cache, dashboardCacheKey, parseDashboardPayload_));
+    if (cachedResult) {
+        logDashboardPerformance_(requestedScope, requestedScope, 'HIT', requestStartedAtMs);
+        return attachDashboardPerformanceDiagnostics_(cachedResult, requestedScope, requestedScope, 'HIT', requestStartedAtMs);
     }
     
     Logger.log("Code.gs: Recalculating Dashboard Data...");
     
     const nowLog = new Date();
     safeLog(`Code.gs: getDashboardData [${nowLog.toISOString()}] - Input: ${startDateString} to ${endDateString}`);
-    // 1. Đọc tất cả dữ liệu cần thiết CHỈ MỘT LẦN (Sử dụng EXEC_DATA_CACHE của getCombinedDataByRange)
-    const allNkScData = coreOnly
-        ? null
-        : getCombinedDataByRange_(SHEET_NAMES.NK_SC, startDateString, endDateString, 'Ngay_Gio_BD');
-    const allNkScCurrentData = getCachedSheetData_(SHEET_NAMES.NK_SC);
-    const allLsGhCurrentData = getCachedSheetData_(SHEET_NAMES.LS_GH);
-    const allPhuongTien = getCachedSheetData_(SHEET_NAMES.DM_PT);
+    const { allNkScCurrentData, allLsGhCurrentData, allPhuongTien } = measure('dashboardCurrentSourcesMs', () => ({
+        allNkScCurrentData: getCachedSheetData_(SHEET_NAMES.NK_SC),
+        allLsGhCurrentData: getCachedSheetData_(SHEET_NAMES.LS_GH),
+        allPhuongTien: getCachedSheetData_(SHEET_NAMES.DM_PT)
+    }));
     // Chỉ người Điều khiển mới cần đọc phân công. Dashboard không
     // hiển thị tên người báo cáo nên không cần nạp DM_NV ban đầu.
     const pcPtData = userRole === ROLE_OPERATOR
@@ -125,16 +263,32 @@ function getDashboardData(startDateString, endDateString, forceRefresh, loadScop
         const assignedMaPts = new Set();
         for (const pc of pcPtData) {
             if (String(pc.Ma_NV_Ref).trim() === String(userMaNV).trim()) {
-                assignedMaPts.add(String(pc.Ma_PT_Ref).trim());
+                assignmentPtCodes_(pc.Ma_PT_Ref).forEach(code => assignedMaPts.add(code));
             }
         }
-        filteredPhuongTien = allPhuongTien.filter(pt => assignedMaPts.has(String(pt.Ma_PT).trim()));
+        const allowedByGroup=new Set(assignmentFilterStaffCodes_(userMaNV,Array.from(assignedMaPts),allPhuongTien));
+        filteredPhuongTien = allPhuongTien.filter(pt => allowedByGroup.has(String(pt.Ma_PT).trim()));
     }
     // 2. Tính toán Trạng thái Thiết bị
     const dashboardOpenRepairMap = typeof buildOpenRepairMapByMaPt_ === 'function'
         ? buildOpenRepairMapByMaPt_(allNkScCurrentData)
         : {};
-    const statusReport = calculateEquipmentStatus_(filteredPhuongTien, allNkScCurrentData, [], dashboardOpenRepairMap);
+    const dashboardOpenMaintenanceMap = measure('dashboardOpenMaintenanceMs', () =>
+        typeof buildOpenMaintenanceMapByMaPt_ === 'function' ? buildOpenMaintenanceMapByMaPt_() : {});
+    const statusReport = calculateEquipmentStatus_(filteredPhuongTien, allNkScCurrentData, [], dashboardOpenRepairMap, dashboardOpenMaintenanceMap);
+    let maintenanceWarnings = { overdue: 0, upcoming: 0 };
+    let maintenanceOverview = { counts: { upcoming: 0, overdue: 0, active: 0 }, upcoming: [], overdue: [], active: [] };
+    try {
+        // Dashboard dùng mốc đến hạn và trạng thái, không cần tính ngày dự kiến của từng kế hoạch.
+        const maintenancePlanData = measure('dashboardMaintenanceMs', () => typeof getMaintenancePlanDataMeasuredImpl_ === 'function'
+            ? getMaintenancePlanDataMeasuredImpl_(false, '', true)
+            : null);
+        maintenanceWarnings = summarizeMaintenanceWarningsForDashboard_(maintenancePlanData && maintenancePlanData.rows);
+        maintenanceOverview = buildMaintenanceOverviewForDashboard_(maintenancePlanData && maintenancePlanData.rows);
+    } catch (maintenanceWarningError) {
+        safeLog(`Dashboard: Không tổng hợp được cảnh báo bảo dưỡng (${maintenanceWarningError.message}).`);
+        throw new Error('Không đọc được số liệu bảo dưỡng. Vui lòng tải lại Dashboard. ' + maintenanceWarningError.message);
+    }
 
     // 3. Tính toán Thống kê (30 ngày gần nhất)
     const stats = coreOnly
@@ -145,7 +299,9 @@ function getDashboardData(startDateString, endDateString, forceRefresh, loadScop
             breakdownChartData: [['Phương tiện', 'Số phiếu HH']],
             totalBreakdownTickets: 0
         }
-        : calculateStatistics_(startDateString, endDateString, allNkScData, filteredPhuongTien);
+        : measure('dashboardStatisticsMs', () => calculateStatistics_(startDateString, endDateString, () =>
+            measure('dashboardRepairRangeMs', () => getCombinedDataByRange_(SHEET_NAMES.NK_SC, startDateString, endDateString, 'Ngay_Gio_BD')),
+            filteredPhuongTien, refreshRequested));
     
     // ====================================================================
     // 4. TÍNH TOÁN CẢNH BÁO QUÁ HẠN (TÍCH HỢP LOGIC)
@@ -271,6 +427,20 @@ function getDashboardData(startDateString, endDateString, forceRefresh, loadScop
              tgBdSc: formatDateTime(r.tgBdSc),
             elapsedHoursFormatted: r.elapsedHoursFormatted
         })),
+        maintenanceDetails: statusReport.maintenance.map(r => ({
+            maPt: r.maPt,
+            tenPt: r.tenPt,
+            nhomPt: r.nhomPt,
+            maNkBd: r.maNkBd,
+            capBd: r.capBd,
+            phanHe: r.phanHe,
+            maPhienBd: r.maPhienBd,
+            tgBd: r.tgBd,
+            elapsedHoursFormatted: r.elapsedHoursFormatted
+        })),
+        maintenanceWarnings: maintenanceWarnings,
+        maintenanceOverview: maintenanceOverview,
+        statusMismatchDetails: statusReport.mismatch,
         // Dữ liệu cho Modal "PT có nhiều phiếu HH nhất"
         statsSummary: {
             mostFrequentBreakdownEquipment: stats.mostFrequentBreakdownEquipment,
@@ -286,18 +456,13 @@ function getDashboardData(startDateString, endDateString, forceRefresh, loadScop
         endDate: endDateString
     };
     
-    // THÊM: Lưu kết quả vào Cache Service trước khi trả về
-    let cacheWriteState = 'FAILED';
+    // Use the same transport format whether the result comes from Sheets or cache.
+    const serializedResult = JSON.stringify(result);
+    const clientResult = parseDashboardPayload_(serializedResult);
+    let cacheWriteState;
     try {
-        const cache = CacheService.getScriptCache(); // Đảm bảo có cache object
-        const dashboardCacheKey = `dashboard_${APP_CACHE_VERSION}_${dashboardScopeKey}_${dashboardVersionToken}_${userRole}_${userMaNV}_${startDateString}_${endDateString}`;
-        cache.put(dashboardCacheKey, JSON.stringify(result), DASHBOARD_CACHE_TTL_SECONDS);
-        if (cache.get(dashboardCacheKey)) {
-            cacheWriteState = 'OK';
-            safeLog(`Code.gs: Đã lưu Dashboard vào Cache Service trong ${DASHBOARD_CACHE_TTL_SECONDS} giây cho ${userMaNV}.`);
-        } else {
-            Logger.log(`WARNING: Cache Dashboard không lưu được sau khi ghi (${dashboardScopeKey}, ${userMaNV}).`);
-        }
+        cache.put(dashboardCacheKey, serializedResult, DASHBOARD_CACHE_TTL_SECONDS);
+        cacheWriteState = 'PUT';
     } catch (e) {
         cacheWriteState = 'ERROR';
         Logger.log(`WARNING: Ghi cache Dashboard thất bại (${dashboardScopeKey}, ${userMaNV}): ${e.message}`);
@@ -305,7 +470,7 @@ function getDashboardData(startDateString, endDateString, forceRefresh, loadScop
     }
 
     logDashboardPerformance_(requestedScope, requestedScope, 'MISS', requestStartedAtMs, cacheWriteState);
-    return result;
+    return attachDashboardPerformanceDiagnostics_(clientResult, requestedScope, requestedScope, 'MISS', requestStartedAtMs, cacheWriteState);
 }
 
 /**
@@ -336,17 +501,21 @@ function getBreakdownDetails(maPt, startDate, endDate) {
  * @param {Array<object>} dmNvData Dữ liệu DM_NV.
  * @returns {object} Dữ liệu báo cáo trạng thái.
  */
-function calculateEquipmentStatus_(phuongTienList, allNkScData, dmNvData, precomputedOpenRepairMap) {
+function calculateEquipmentStatus_(phuongTienList, allNkScData, dmNvData, precomputedOpenRepairMap, precomputedOpenMaintenanceMap) {
     const reportData = {
         summary: {
             total: 0,
             active: 0,
             reserve: 0,
             repairing: 0,
+            maintenance: 0,
+            mismatch: 0,
             damaged: 0
         },
         activeReserve: [],
-        repairing: [], 
+        repairing: [],
+        maintenance: [],
+        mismatch: [],
         damaged: []
     };
     
@@ -362,6 +531,9 @@ function calculateEquipmentStatus_(phuongTienList, allNkScData, dmNvData, precom
     const openRepairMap = precomputedOpenRepairMap || (typeof buildOpenRepairMapByMaPt_ === 'function'
         ? buildOpenRepairMapByMaPt_(allNkScData)
         : {});
+    const openMaintenanceMap = precomputedOpenMaintenanceMap || (typeof buildOpenMaintenanceMapByMaPt_ === 'function'
+        ? buildOpenMaintenanceMapByMaPt_()
+        : {});
     // Hàm tiện ích định dạng giờ (Đã có trong Code.gs)
     const formatHours = (hours) => {
         const days = Math.floor(hours / 24);
@@ -375,40 +547,61 @@ function calculateEquipmentStatus_(phuongTienList, allNkScData, dmNvData, precom
         const trangThai = String(pt.Trang_thai).trim();
         const tenPt = ptNameMap[maPt] || maPt;
 
-        // Báo cáo tình trạng hiện hành chỉ có hai trạng thái nghiệp vụ.
-        if (trangThai === 'Hoạt động') {
-            reportData.summary.total++;
-            reportData.summary.active++;
-            reportData.activeReserve.push({ maPt, tenPt, nhomPt: String(pt.Nhom_PT).trim(), trangThai });
-        } else if (trangThai === 'Đang sửa chữa') {
+        const activeRepair = openRepairMap[maPt] || null;
+        const activeMaintenance = openMaintenanceMap[maPt] || null;
+        // Thứ tự ưu tiên loại trừ trùng: sửa chữa > bảo dưỡng > hoạt động.
+        if (activeRepair) {
             reportData.summary.total++;
             reportData.summary.repairing++;
-            const activeRepair = openRepairMap[maPt] || null;
-
             let elapsedHoursFormatted = '';
-            if (activeRepair && activeRepair.Ngay_Gio_BD) {
+            if (activeRepair.Ngay_Gio_BD) {
                 const bdTime = parseDateSafe(activeRepair.Ngay_Gio_BD).getTime();
-                const elapsedHours = (now - bdTime) / 36e5;
-                elapsedHoursFormatted = formatHours(elapsedHours);
-            }    
+                elapsedHoursFormatted = formatHours((now - bdTime) / 36e5);
+            }
             const formatDate = (val) => {
                 if (!val) return '';
                 const d = parseDateSafe(val);
                 return isNaN(d.getTime()) ? String(val) : Utilities.formatDate(d, Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss");
             };
             reportData.repairing.push({
-                maPt, 
+                maPt,
                 tenPt,
                 nhomPt: String(pt.Nhom_PT).trim(),
-                activeRepairMaNk: activeRepair ? String(activeRepair.Ma_NK).trim() : 'N/A', 
-                loaiSC: activeRepair ? String(activeRepair.Loai_SC).trim() : 'Lỗi dữ liệu',
-                maHh: activeRepair ? String(activeRepair.Ma_HH_Ref || '').trim() : '',
-                moTaHh: activeRepair ? String(activeRepair.Mo_Ta_HH).trim() : 'Không tìm thấy nhật ký',
-                tgBdSc: activeRepair ? formatDate(activeRepair.Ngay_Gio_BD) : '',
+                activeRepairMaNk: String(activeRepair.Ma_NK || '').trim(),
+                loaiSC: String(activeRepair.Loai_SC || '').trim(),
+                maHh: String(activeRepair.Ma_HH_Ref || '').trim(),
+                moTaHh: String(activeRepair.Mo_Ta_HH || '').trim(),
+                tgBdSc: formatDate(activeRepair.Ngay_Gio_BD),
                 trangThai,
-                nguoiBc: activeRepair ? (nvMap[String(activeRepair.Nguoi_BC_Ref).trim()] || String(activeRepair.Nguoi_BC_Ref).trim()) : '',
-                elapsedHoursFormatted: elapsedHoursFormatted
+                nguoiBc: nvMap[String(activeRepair.Nguoi_BC_Ref || '').trim()] || String(activeRepair.Nguoi_BC_Ref || '').trim(),
+                elapsedHoursFormatted
             });
+        } else if (activeMaintenance) {
+            reportData.summary.total++;
+            reportData.summary.maintenance++;
+            const record = activeMaintenance.record || {};
+            const session = activeMaintenance.session || {};
+            const start = parseDateSafe(session.Ngay_Gio_BD);
+            reportData.maintenance.push({
+                maPt,
+                tenPt,
+                nhomPt: String(pt.Nhom_PT).trim(),
+                maNkBd: String(record.Ma_NK_BD || '').trim(),
+                capBd: String(record.Cap_BD || '').trim(),
+                phanHe: String(record.Phan_He || '').trim(),
+                maPhienBd: String(session.Ma_Phien_BD || '').trim(),
+                tgBd: start && !isNaN(start.getTime()) ? Utilities.formatDate(start, Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss") : '',
+                elapsedHoursFormatted: start && !isNaN(start.getTime()) ? formatHours((now - start.getTime()) / 36e5) : '',
+                trangThai: 'Đang bảo dưỡng'
+            });
+        } else if (trangThai === 'Hoạt động') {
+            reportData.summary.total++;
+            reportData.summary.active++;
+            reportData.activeReserve.push({ maPt, tenPt, nhomPt: String(pt.Nhom_PT).trim(), trangThai });
+        } else if (trangThai === 'Đang sửa chữa') {
+            reportData.summary.total++;
+            reportData.summary.mismatch++;
+            reportData.mismatch.push({ maPt, tenPt, nhomPt: String(pt.Nhom_PT).trim(), trangThai, reason: 'PT ở trạng thái Đang sửa chữa nhưng không có NK-SC hoặc phiên bảo dưỡng đang mở.' });
         }
     });
     
@@ -418,6 +611,8 @@ function calculateEquipmentStatus_(phuongTienList, allNkScData, dmNvData, precom
         String(a.maPt || '').localeCompare(String(b.maPt || ''), 'vi', { numeric: true });
     reportData.activeReserve.sort(compareByGroupAndCode);
     reportData.repairing.sort(compareByGroupAndCode);
+    reportData.maintenance.sort(compareByGroupAndCode);
+    reportData.mismatch.sort(compareByGroupAndCode);
     return reportData;
 }
 
@@ -429,7 +624,7 @@ function calculateEquipmentStatus_(phuongTienList, allNkScData, dmNvData, precom
  * @param {Array<object>} filteredPhuongTien Danh sách PT đã được lọc.
  * @returns {object} Dữ liệu thống kê.
  */
-function calculateStatistics_(startDateString, endDateString, allNkScData, filteredPhuongTien) {
+function calculateStatistics_(startDateString, endDateString, repairRowsOrLoad, filteredPhuongTien, forceRefresh = false) {
     const startDate = parseDateSafe(startDateString);
     const endDate = parseDateSafe(endDateString);
     endDate.setHours(23, 59, 59, 999); 
@@ -438,25 +633,20 @@ function calculateStatistics_(startDateString, endDateString, allNkScData, filte
         return { message: 'Khoảng thời gian không hợp lệ.', mostFrequentBreakdownMaPt: null };
     }
 
-    const ptNameMap = {};
-    filteredPhuongTien.forEach(pt => ptNameMap[String(pt.Ma_PT).trim()] = String(pt.Ten_PT).trim());
     const filteredMaPts = new Set(filteredPhuongTien.map(pt => String(pt.Ma_PT).trim()));
 
     const cache = CacheService.getScriptCache();
     const versionToken = typeof getSheetVersionToken_ === 'function'
-        ? getSheetVersionToken_([SHEET_NAMES.NK_SC])
+        ? getSheetVersionToken_([...dashboardRepairRangeDependencies_(startDateString, endDateString), 'CONFIG_ARCHIVE'])
         : '0';
     const maPtsSorted = Array.from(filteredMaPts).sort().join('|');
-    const maPtsHash = Utilities.base64EncodeWebSafe(maPtsSorted).substring(0, 32);
-    const statsAggCacheKey = `stats_agg_v2_tickets_${versionToken}_${startDateString}_${endDateString}_${maPtsHash}`;
+    const spreadsheet = typeof SPREADSHEET_ID === 'undefined' ? '' : SPREADSHEET_ID;
+    const statsAggCacheKey = 'stats_agg_v3_tickets_' + dashboardCacheDigest_(JSON.stringify([spreadsheet, versionToken, startDateString, endDateString, maPtsSorted]));
 
-    let statsAgg = null;
-    const cachedAggRaw = cache.get(statsAggCacheKey);
-    if (cachedAggRaw) {
-        try { statsAgg = JSON.parse(cachedAggRaw); } catch (e) { cache.remove(statsAggCacheKey); }
-    }
+    let statsAgg = forceRefresh ? null : readDashboardCache_(cache, statsAggCacheKey, JSON.parse);
 
-    if (!statsAgg) {
+    if (!statsAgg || !Array.isArray(statsAgg.topBreakdown)) {
+        const allNkScData = typeof repairRowsOrLoad === 'function' ? repairRowsOrLoad() : repairRowsOrLoad;
         const nkScData = allNkScData.filter(nk => {
             if (!nk.Ngay_Gio_BD) return false;
             const bdDate = parseDateSafe(nk.Ngay_Gio_BD);

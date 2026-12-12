@@ -142,22 +142,43 @@
         border-color: transparent !important;
         color: #64748b !important;
     }
+
+#equipmentEditModal .col-md-6 label {min-height:52px;display:flex;align-items:flex-end}
+#equipmentEditModal .col-md-6 {display:flex;flex-direction:column}
+
+#equipmentGroupModal .modal-content {width:min(1050px,calc(100vw - 32px));max-width:1050px;max-height:calc(100vh - 32px);padding:16px;display:flex;flex-direction:column;overflow:hidden}
+#equipmentGroupModal .group-body {overflow-y:auto;min-height:0;padding:10px 0}
+#equipmentGroupModal .group-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+#equipmentGroupModal .group-table-wrap {max-height:420px;overflow:auto;margin-top:16px;border:1px solid #d7e3ef;border-radius:8px}
+#equipmentGroupModal th {position:sticky;top:0;background:#e9f2fd;z-index:1;color:#005caf}
+#equipmentGroupModal th,#equipmentGroupModal td {font-size:13px;padding:8px;vertical-align:middle}
+#equipmentGroupModal .modal-buttons {margin:12px 0 0;padding-top:12px;border-top:1px solid #d7e3ef}
+#equipmentGroupModal .modal-buttons button {width:140px;height:34px;margin:0;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+#equipmentGroupModal .close-button {cursor:pointer}
+#equipmentGroupModal .close-button[aria-disabled="true"] {pointer-events:none;opacity:.5}
+#equipmentGroupModal .qlbt-form-modal-header {grid-template-columns:auto minmax(0,1fr) auto}
+#equipmentGroupMessage {text-align:right;justify-self:stretch}
+#equipmentGroupModal .group-code-link {border:0;background:none;color:#005caf;text-decoration:underline;font-weight:600;padding:0;cursor:pointer}
+#equipmentGroupActionMenu {z-index:1105;padding:4px}
+#equipmentGroupActionMenu button {display:block;width:100%;text-align:left;background:none;border:0;padding:8px 12px;font-size:13px}
+#equipmentGroupActionMenu button:hover,#equipmentGroupActionMenu button:focus-visible {background:#e9f2fd}
+#equipmentGroupActionMenu button:disabled {color:#8993a0;cursor:not-allowed}
+#equipmentGroupDeleteModal {z-index:1106}
+.equipment-catalog-actions {display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+#equipmentCreationReminder {border-left:3px solid #07876d;padding:8px 12px;background:#effbf7;font-size:13px;margin:10px 0}
+#equipmentCreationReminder button {margin-left:8px;font-size:13px}
+@media(max-width:680px){#equipmentGroupModal .group-fields{grid-template-columns:1fr}#equipmentGroupModal .qlbt-form-modal-header{grid-template-columns:1fr auto}#equipmentGroupMessage{grid-column:1/-1;grid-row:2}#equipmentGroupModal .group-table-wrap{max-height:330px}#equipmentGroupModal .modal-content{width:calc(100vw - 16px);max-height:calc(100dvh - 16px);padding:12px}}
 </style>
-<div class="container">
+<div class="container master-catalog">
     <!-- KHỐI TIÊU ĐỀ VÀ THÔNG BÁO (CÙNG HÀNG) -->
-    <div class="header-wrapper">
+    <div class="header-wrapper qlbt-master-page-header">
         <h3 class="top-header">Danh sách Phương tiện</h3> 
-        <div class="alert alert-info small mb-0 header-alert-wrapper">
-            Click chuột phải vào Mã PT để thao tác.
-        </div>
+        <div id="manageEquipmentMessage" class="message info">Nhấn tiêu đề có dấu ＋ để thêm; nhấn mã trong bảng để thao tác.</div>
     </div> 
     
-    <!-- KHỐI CHỨA Ô SEARCH (HÀNG ĐỘC LẬP) -->
-    <div id="topControls">
-        <!-- DataTables search box sẽ được chèn vào đây -->
-    </div>
+    <div class="master-toolbar"><div id="topControls"></div></div>
 
-    <div id="manageEquipmentMessage" class="message mt-3"></div>
+    <div id="equipmentCreationReminder" class="hidden"><span>Đã thêm PT. Hãy kiểm tra thiết lập Checklist và khai báo đặc tính.</span><button type="button" class="btn btn-outline-primary btn-sm" id="equipmentReminderTrait">Khai báo đặc tính</button><button type="button" class="btn btn-outline-secondary btn-sm" id="equipmentReminderChecklist">Thiết lập Checklist</button></div>
     <div id="equipmentSummary" class="asset-summary"></div>
 
     <div id="equipmentList" class="table-responsive">
@@ -165,22 +186,59 @@
     </div>
 </div>
 
+<div id="equipmentDeleteConfirmModal" class="modal hidden qlbt-catalog-modal qlbt-delete-confirm-modal">
+    <div class="modal-content">
+        <div class="qlbt-form-modal-header">
+            <h3>Xác nhận xóa</h3>
+            <div class="message info">Kiểm tra đúng mã phương tiện trước khi xóa.</div>
+            <span class="close-button" id="closeEquipmentDeleteConfirmBtn">&times;</span>
+        </div>
+        <div id="equipmentDeleteConfirmText" class="qlbt-delete-confirm-body"></div>
+        <div class="modal-buttons qlbt-compact-modal-buttons d-flex justify-content-end gap-2">
+            <button class="btn btn-outline-secondary" id="cancelEquipmentDeleteBtn">Hủy</button>
+            <button class="btn btn-danger" id="confirmEquipmentDeleteBtn"><i class="fas fa-trash-alt me-2"></i>Xóa</button>
+        </div>
+    </div>
+</div>
+
+
+<div id="equipmentGroupModal" class="modal hidden qlbt-catalog-modal" role="dialog" aria-modal="true" aria-labelledby="equipmentGroupTitle">
+ <div class="modal-content">
+  <div class="qlbt-form-modal-header"><h3 id="equipmentGroupTitle">Danh mục nhóm PT</h3><div id="equipmentGroupMessage" class="message info"></div><button type="button" class="close-button btn btn-link" id="closeEquipmentGroupsBtn" aria-label="Đóng">&times;</button></div>
+  <div class="group-body">
+   <form id="equipmentGroupForm">
+    <div class="group-fields">
+     <div><label for="groupName" class="form-label">Tên nhóm</label><input id="groupName" class="form-control" maxlength="100" required></div>
+     <div><label for="groupCode" class="form-label">Mã viết tắt nhóm</label><input id="groupCode" class="form-control" minlength="2" maxlength="8" pattern="[A-Za-z][A-Za-z0-9]{1,7}" placeholder="Ví dụ: MP" required></div>
+     <div><label for="groupDamageSet" class="form-label">Bộ mã hư hỏng sử dụng</label><select id="groupDamageSet" class="form-select" required></select></div>
+     <div><label for="groupStatus" class="form-label">Trạng thái</label><select id="groupStatus" class="form-select"><option value="DANG_DUNG">Đang dùng</option><option value="NGUNG_DUNG">Ngừng dùng</option></select></div>
+    </div>
+   </form>
+   <div class="group-table-wrap"><table class="table table-striped mb-0"><thead><tr><th>Tên nhóm</th><th>Mã nhóm</th><th><span style="white-space:nowrap">Bộ mã</span><br>HH</th><th>Trạng thái</th></tr></thead><tbody id="equipmentGroupRows"></tbody></table></div>
+  </div>
+  <div class="modal-buttons d-flex justify-content-end gap-2"><button type="button" class="btn btn-outline-secondary" id="cancelEquipmentGroupBtn">Đóng</button><button type="submit" form="equipmentGroupForm" class="btn btn-primary" id="saveEquipmentGroupBtn">Thêm nhóm</button></div>
+ </div>
+</div>
+
+<div id="equipmentGroupActionMenu" class="context-menu hidden" role="menu"><button type="button" role="menuitem" data-group-action="edit">Sửa nhóm</button><button type="button" role="menuitem" data-group-action="status">Đổi trạng thái</button><button type="button" role="menuitem" data-group-action="delete" class="text-danger">Xóa nhóm</button></div>
+<div id="equipmentGroupDeleteModal" class="modal hidden qlbt-catalog-modal qlbt-delete-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="equipmentGroupDeleteTitle"><div class="modal-content"><div class="qlbt-form-modal-header"><h3 id="equipmentGroupDeleteTitle">Xác nhận xóa nhóm PT</h3><div id="equipmentGroupDeleteMessage" class="message"></div><button type="button" class="close-button btn btn-link" id="closeGroupDeleteBtn" aria-label="Đóng">&times;</button></div><div id="equipmentGroupDeleteText" class="qlbt-delete-confirm-body"></div><div class="modal-buttons qlbt-compact-modal-buttons d-flex justify-content-end gap-2"><button type="button" class="btn btn-outline-secondary" id="cancelGroupDeleteBtn">Hủy</button><button type="button" class="btn btn-danger" id="confirmGroupDeleteBtn">Xóa nhóm</button></div></div></div>
+
 <!-- HTML cho Context Menu (Ẩn mặc định) -->
 <ul id="equipmentContextMenu" class="context-menu hidden">
-    <li data-action="add">➕ Thêm mới</li>
-    <li class="separator"></li>
+    <li data-action="profile">📋 Hồ sơ tổng hợp</li>
     <li data-action="edit">✏️ Cập nhật/Sửa</li>
     <li data-action="liquidate"><i class="fas fa-exchange-alt me-1"></i> Thanh lý/chuyển đơn vị</li>
     <li data-action="delete">🗑️ Xóa</li>
 </ul>
 
 <!-- Modal Thêm/Sửa Phương tiện -->
-<div id="equipmentEditModal" class="modal hidden">
+<div id="equipmentEditModal" class="modal hidden qlbt-catalog-modal">
     <div class="modal-content">
-        <span class="close-button" id="closeEquipmentModalBtn">&times;</span>
-        <h3 class="mb-3"><span id="equipmentModalTitle">Thêm Phương tiện mới</span></h3>
-        
-        <div id="modalMessage" class="message"></div>
+        <div class="qlbt-form-modal-header">
+            <h3><span id="equipmentModalTitle">Thêm Phương tiện mới</span></h3>
+            <div id="modalMessage" class="message qlbt-modal-message"></div>
+            <span class="close-button" id="closeEquipmentModalBtn">&times;</span>
+        </div>
         
         <div class="row g-3 mb-4">
             <div class="col-md-6">
@@ -195,12 +253,7 @@
                 <label for="modalNhomPt" class="form-label">Nhóm Phương tiện:</label>
                 <select id="modalNhomPt" class="form-select" required>
                     <option value="">-- Chọn nhóm --</option>
-                    <option value="Xe Đầu kéo">Xe Đầu kéo</option>
-                    <option value="Xe Nâng container">Xe Nâng container</option>
-                    <option value="Xe Nâng">Xe Nâng</option>
-                    <option value="Cần cẩu Gantry">Cần cẩu Gantry</option>
-                    <option value="Cần cẩu bờ di động">Cần cẩu bờ di động</option>
-                    <option value="Cần cẩu RTG">Cần cẩu RTG</option>
+                    <option value="__NEW_GROUP__">Nhóm khác — thêm nhóm mới…</option>
                 </select>
             </div>
             <div class="col-md-6">
@@ -218,7 +271,6 @@
             <div class="col-md-6">
                 <label for="modalNamSD" class="form-label">
                     Năm đưa vào sử dụng:
-                    <small class="text-muted">(để trống = dùng Năm SX)</small>
                 </label>
                 <input type="number" id="modalNamSD" min="1900" max="2100" class="form-control"
                        placeholder="VD: 2012">
@@ -227,24 +279,24 @@
                 <label for="modalTrangThai" class="form-label">Trạng thái:</label>
                 <select id="modalTrangThai" class="form-select">
                     <option value="Hoạt động">Hoạt động</option>
-                    <option value="Đang bảo trì">Đang bảo trì</option>
-                    <option value="Hư hỏng">Hư hỏng</option>
-                    <option value="Dự phòng">Dự phòng</option>
+                    <option value="Đang sửa chữa">Đang sửa chữa</option>
                     <option value="Thanh lý">Thanh lý</option>
                     <option value="Chuyển đơn vị">Chuyển đơn vị</option>
                 </select>
             </div>
         </div>
         
-        <div class="modal-buttons d-flex justify-content-end gap-2">
+        <div class="modal-buttons qlbt-compact-modal-buttons d-flex justify-content-end gap-2">
+            <button class="btn btn-outline-secondary" id="cancelEquipmentModalBtn">Hủy</button>
+            <button class="btn btn-outline-success hidden" id="saveEquipmentOnlyBtn">Lưu</button>
             <button class="btn btn-success" id="saveEquipmentModalBtn"><i class="fas fa-save me-2"></i> Lưu</button>
-            <button class="btn btn-secondary" id="cancelEquipmentModalBtn"><i class="fas fa-times-circle me-2"></i> Hủy</button>
         </div>
     </div>
 </div>
 
 <script>
-    function initManageEquipmentPage() { 
+    function initManageEquipmentPage() {
+        const catalogEscape = v => String(v == null ? '' : v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         debugLog("initManageEquipmentPage: Initializing Manage Equipment page.");
         
         let currentEquipmentList = []; 
@@ -272,6 +324,191 @@
         const equipmentSummaryDiv = document.getElementById('equipmentSummary');
         const equipmentListDiv = document.getElementById('equipmentList');
         const topControlsDiv = document.getElementById('topControls');
+        const equipmentDeleteConfirmModal = document.getElementById('equipmentDeleteConfirmModal');
+        const equipmentDeleteConfirmText = document.getElementById('equipmentDeleteConfirmText');
+        let pendingDeleteEquipmentCode = '';
+        const closeEquipmentDeleteConfirm = () => {
+            pendingDeleteEquipmentCode = '';
+            equipmentDeleteConfirmModal.classList.add('hidden');
+        };
+        const openEquipmentDeleteConfirm = maPt => {
+            pendingDeleteEquipmentCode = String(maPt || '').trim();
+            equipmentDeleteConfirmText.textContent = `Xóa phương tiện ${pendingDeleteEquipmentCode} khỏi danh mục. Hệ thống sẽ từ chối nếu phương tiện đang được dữ liệu khác sử dụng.`;
+            equipmentDeleteConfirmModal.classList.remove('hidden');
+        };
+        if (typeof window.clearFieldInvalid !== 'function') {
+            window.clearFieldInvalid = field => {
+                if (!field || !field.classList) return;
+                field.classList.remove('qlbt-field-invalid');
+                field.removeAttribute('aria-invalid');
+            };
+        }
+        if (typeof window.markFieldInvalid !== 'function') {
+            window.markFieldInvalid = field => {
+                if (!field || !field.classList) return;
+                field.classList.add('qlbt-field-invalid');
+                field.setAttribute('aria-invalid', 'true');
+                if (typeof field.focus === 'function') field.focus();
+            };
+        }
+        if (typeof window.bindModalFieldValidation !== 'function') {
+            window.bindModalFieldValidation = (fields, messageElement) => {
+                (fields || []).forEach(field => {
+                    if (!field || field.dataset.qlbtValidationBound === '1') return;
+                    field.dataset.qlbtValidationBound = '1';
+                    ['input', 'change'].forEach(eventName => field.addEventListener(eventName, () => {
+                        window.clearFieldInvalid(field);
+                        if (messageElement && /\berror\b/.test(messageElement.className || '')) showMessage(messageElement.id, '', '');
+                    }));
+                });
+            };
+        }
+        const equipmentModalFields = [modalMaPtInput, modalTenPtInput, modalNhomPtSelect, modalModelInput, modalSoSeriInput, modalNamSXInput, modalNamSDInput, modalTrangThaiSelect];
+        window.bindModalFieldValidation(equipmentModalFields, modalMessageDiv);
+        const clearEquipmentFieldErrors = () => equipmentModalFields.forEach(window.clearFieldInvalid);
+        const showEquipmentFieldError = (field, message) => {
+            window.markFieldInvalid(field);
+            showMessage(modalMessageDiv.id, message, 'error');
+        };
+        let equipmentGroups = [], damageSets = [], groupBusy = false, groupFromAdd = false, previousGroup = '', groupLoaded = false;
+        const groupModal = document.getElementById('equipmentGroupModal');
+        const groupMessage = document.getElementById('equipmentGroupMessage');
+        const groupEscape = v => String(v == null ? '' : v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const fillGroupOptions = (selected = modalNhomPtSelect.value) => {
+            const options = equipmentGroups.filter(g=>g.Trang_Thai==='DANG_DUNG'||(isEditing&&g.Ten_Nhom===selected));
+            modalNhomPtSelect.innerHTML='<option value="">-- Chọn nhóm --</option>'+options.map(g=>`<option value="${groupEscape(g.Ten_Nhom)}">${groupEscape(g.Ten_Nhom)}${g.Trang_Thai==='DANG_DUNG'?'':' (Ngừng dùng)'}</option>`).join('')+'<option value="__NEW_GROUP__">Nhóm khác — thêm nhóm mới…</option>';
+            modalNhomPtSelect.value=options.some(g=>g.Ten_Nhom===selected)?selected:'';
+        };
+        let editingGroupCode='', editingGroupStatusOnly=false, pendingGroupDelete=null;
+        const resetGroupEditor = () => {
+            editingGroupCode='';editingGroupStatusOnly=false;
+            document.getElementById('equipmentGroupForm').reset();
+            ['groupName','groupCode','groupDamageSet'].forEach(id=>document.getElementById(id).disabled=groupBusy);
+            document.getElementById('saveEquipmentGroupBtn').textContent='Thêm nhóm';
+        };
+        const damageSetLabel = prefix => {
+            const defaults={FTR:'Xe nâng, xe nâng cont và đầu kéo','GW.LB':'Cần cẩu bờ di động','QC.RTG':'Cần cẩu QC và RTG'};
+            const names=equipmentGroups.filter(g=>g.Bo_Ma_HH===prefix).map(g=>g.Ten_Nhom);
+            return prefix+': '+(defaults[prefix]||names.join(', ')||'Bộ mã hư hỏng riêng');
+        };
+        const groupActionMenu=document.getElementById('equipmentGroupActionMenu');
+        const openGroupActions=(event,code)=>{
+            if(groupBusy)return;event.preventDefault();event.stopPropagation();window.hideContextMenu();
+            const group=equipmentGroups.find(g=>g.Ma_Nhom===code);if(!group||group.Nhom_Cu)return;
+            groupActionMenu.dataset.code=code;groupActionMenu._trigger=event.target.closest('[data-group-code]');
+            const edit=groupActionMenu.querySelector('[data-group-action="edit"]'),del=groupActionMenu.querySelector('[data-group-action="delete"]');
+            edit.disabled=del.disabled=!!group.Da_Su_Dung;edit.title=del.title=group.Ly_Do_Khoa||'';
+            groupActionMenu.querySelector('[data-group-action="status"]').textContent=group.Trang_Thai==='DANG_DUNG'?'Ngừng dùng':'Dùng lại';
+            groupActionMenu.classList.remove('hidden');
+            const box=groupActionMenu.getBoundingClientRect(),anchor=groupActionMenu._trigger.getBoundingClientRect();
+            groupActionMenu.style.left=Math.max(8,Math.min(event.clientX||anchor.left,innerWidth-box.width-8))+'px';
+            groupActionMenu.style.top=Math.max(8,Math.min(event.clientY||anchor.bottom,innerHeight-box.height-8))+'px';
+        };
+        const beginGroupEdit=(group,statusOnly)=>{
+            editingGroupCode=group.Ma_Nhom;editingGroupStatusOnly=statusOnly;
+            document.getElementById('groupName').value=group.Ten_Nhom;document.getElementById('groupCode').value=group.Ma_Nhom;
+            document.getElementById('groupDamageSet').value=group.Bo_Ma_HH;document.getElementById('groupStatus').value=statusOnly?(group.Trang_Thai==='DANG_DUNG'?'NGUNG_DUNG':'DANG_DUNG'):group.Trang_Thai;
+            ['groupName','groupCode','groupDamageSet'].forEach(id=>document.getElementById(id).disabled=statusOnly);
+            document.getElementById('saveEquipmentGroupBtn').textContent='Lưu thay đổi';
+            showMessage(groupMessage.id,statusOnly?'Đổi trạng thái nhóm '+group.Ten_Nhom+'.':'Sửa nhóm chưa sử dụng: '+group.Ten_Nhom+'.','info');
+            document.getElementById(statusOnly?'groupStatus':'groupName').focus();
+        };
+        groupActionMenu.onclick=event=>{
+            const button=event.target.closest('[data-group-action]');if(!button||button.disabled||groupBusy)return;
+            const group=equipmentGroups.find(g=>g.Ma_Nhom===groupActionMenu.dataset.code);window.hideContextMenu();if(!group)return;
+            if(button.dataset.groupAction==='delete'){
+                showMessage('equipmentGroupDeleteMessage','','');pendingGroupDelete=group;document.getElementById('equipmentGroupDeleteText').textContent='Xóa nhóm '+group.Ma_Nhom+' — '+group.Ten_Nhom+'. App chỉ xóa khi nhóm chưa có PT hoặc liên kết nghiệp vụ.';
+                document.getElementById('equipmentGroupDeleteModal').classList.remove('hidden');document.getElementById('cancelGroupDeleteBtn').focus();
+            }else beginGroupEdit(group,button.dataset.groupAction==='status');
+        };
+        groupActionMenu.addEventListener('keydown',event=>{
+            if(!['ArrowDown','ArrowUp','Escape','Tab'].includes(event.key))return;event.stopPropagation();
+            if(event.key==='Tab'){window.hideContextMenu();return;}event.preventDefault();
+            if(event.key==='Escape'){window.hideContextMenu();groupActionMenu._trigger?.focus();return;}
+            const buttons=[...groupActionMenu.querySelectorAll('button')].filter(b=>!b.disabled),i=buttons.indexOf(document.activeElement);
+            buttons[(i+(event.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length].focus();
+        });
+        const closeGroupDelete=()=>{if(groupBusy)return;pendingGroupDelete=null;document.getElementById('equipmentGroupDeleteModal').classList.add('hidden');groupActionMenu._trigger?.focus();};
+        document.getElementById('cancelGroupDeleteBtn').onclick=closeGroupDelete;
+        document.getElementById('closeGroupDeleteBtn').onclick=closeGroupDelete;
+        document.getElementById('equipmentGroupDeleteModal').addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeGroupDelete();}});
+        document.getElementById('confirmGroupDeleteBtn').onclick=async()=>{
+            if(groupBusy||!pendingGroupDelete)return;setGroupBusy(true);const group=pendingGroupDelete;
+            showMessage('equipmentGroupDeleteMessage','Đang kiểm tra và xóa nhóm…','info');
+            try{
+                const response=await window.googleScriptRunPromise('deleteEquipmentGroup',group.Ma_Nhom);if(!response.success)throw Error(response.message);
+                equipmentGroups=equipmentGroups.filter(g=>g.Ma_Nhom!==group.Ma_Nhom);resetGroupEditor();fillGroupOptions();renderGroupList();
+                let note='';try{await window.refreshProjectCache('lite');}catch(e){note=' Đã xóa; cần tải lại trang để đồng bộ.';}
+                document.getElementById('equipmentGroupDeleteModal').classList.add('hidden');pendingGroupDelete=null;
+                showMessage(groupMessage.id,response.message+note,'success');
+            }catch(e){showMessage('equipmentGroupDeleteMessage',e.message,'error');}finally{setGroupBusy(false);}
+        };
+        const renderGroupList = () => {
+            const rows=document.getElementById('equipmentGroupRows');
+            rows.innerHTML=equipmentGroups.length?equipmentGroups.map(g=>`<tr><td>${groupEscape(g.Ten_Nhom)}</td><td>${g.Nhom_Cu?`<span title="Nhóm cũ được bảo vệ">${groupEscape(g.Ma_Nhom||'—')}</span>`:`<button type="button" class="group-code-link" data-group-code="${groupEscape(g.Ma_Nhom)}" aria-haspopup="menu">${groupEscape(g.Ma_Nhom)}</button>`}</td><td>${groupEscape(g.Bo_Ma_HH||'Chưa cấu hình')}</td><td>${g.Trang_Thai==='DANG_DUNG'?'Đang dùng':'Ngừng dùng'}</td></tr>`).join(''):'<tr><td colspan="4">Chưa có nhóm PT. Khai báo nhóm trước khi thêm phương tiện.</td></tr>';
+            const selected=document.getElementById('groupDamageSet').value;
+            document.getElementById('groupDamageSet').innerHTML='<option value="">-- Chọn bộ mã HH --</option>'+damageSets.map(s=>`<option value="${groupEscape(s.prefix)}">${groupEscape(damageSetLabel(s.prefix))}</option>`).join('');
+            document.getElementById('groupDamageSet').value=selected;
+            rows.querySelectorAll('[data-group-code]').forEach(button=>button.onclick=event=>openGroupActions(event,button.dataset.groupCode));
+            rows.querySelectorAll('[data-group-code]').forEach(button=>button.onkeydown=event=>{if(['Enter',' '].includes(event.key)){openGroupActions(event,button.dataset.groupCode);groupActionMenu.querySelector('button:not(:disabled)').focus();}});
+        };
+
+        const reloadGroupCatalog = async () => {
+            const result=await window.googleScriptRunPromise('getEquipmentGroupCatalog');
+            if(!result||!result.success||!Array.isArray(result.groups)||!Array.isArray(result.equipment))throw new Error(result&&result.message||'Không tải được danh mục nhóm PT.');
+            equipmentGroups=result.groups;damageSets=result.damageSets||[];groupLoaded=true;
+            fillGroupOptions();renderGroupList();
+            return result.equipment;
+        };
+        const setGroupBusy = busy => {
+            groupBusy=busy;window.hideContextMenu();
+            document.getElementById('equipmentGroupDeleteModal').querySelectorAll('button').forEach(el=>el.disabled=busy);
+            groupModal.querySelectorAll('input,select,button').forEach(el=>el.disabled=busy);
+            if(!busy&&editingGroupStatusOnly)['groupName','groupCode','groupDamageSet'].forEach(id=>document.getElementById(id).disabled=true);
+            groupModal.querySelector('.close-button').setAttribute('aria-disabled',String(busy));
+            document.getElementById('equipmentGroupForm').setAttribute('aria-busy',String(busy));
+        };
+        const closeGroupModal = () => {
+            if(groupBusy)return;
+            window.hideContextMenu();groupModal.classList.add('hidden');
+            if(groupFromAdd){equipmentEditModal.classList.remove('hidden');fillGroupOptions(previousGroup);modalNhomPtSelect.focus();}
+            else document.getElementById('openEquipmentGroupsBtn').focus();
+            groupFromAdd=false;
+        };
+        const openGroupModal = fromAdd => {
+            groupFromAdd=fromAdd;
+            resetGroupEditor();
+            showMessage(groupMessage.id,'Nhóm cũ được bảo vệ. Nhấn mã nhóm mới để thao tác.','info');
+            if(fromAdd)equipmentEditModal.classList.add('hidden');
+            groupModal.classList.remove('hidden');
+            document.getElementById('groupName').focus();
+        };
+        modalNhomPtSelect.addEventListener('focus',()=>{if(modalNhomPtSelect.value!=='__NEW_GROUP__')previousGroup=modalNhomPtSelect.value;});
+        modalNhomPtSelect.addEventListener('change',()=>{if(modalNhomPtSelect.value==='__NEW_GROUP__'){modalNhomPtSelect.value=previousGroup;openGroupModal(true);}else previousGroup=modalNhomPtSelect.value;});
+        document.getElementById('closeEquipmentGroupsBtn').onclick=closeGroupModal;
+        document.getElementById('cancelEquipmentGroupBtn').onclick=closeGroupModal;
+        document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.contains(groupModal)&&!groupModal.classList.contains('hidden')){e.preventDefault();closeGroupModal();}});
+        groupModal.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeGroupModal();}if(e.key==='Tab'){const els=[...groupModal.querySelectorAll('input,select,button,[tabindex="0"]')].filter(el=>!el.disabled&&el.getClientRects().length);const first=els[0],last=els[els.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
+        document.getElementById('equipmentGroupForm').onsubmit=async event=>{
+            event.preventDefault();if(groupBusy)return;
+            const input={Ten_Nhom:document.getElementById('groupName').value,Ma_Nhom:document.getElementById('groupCode').value,Bo_Ma_HH:document.getElementById('groupDamageSet').value,Trang_Thai:document.getElementById('groupStatus').value};
+            setGroupBusy(true);showMessage(groupMessage.id,'Đang lưu nhóm PT…','info');
+            try{
+                const original=equipmentGroups.find(g=>g.Ma_Nhom===editingGroupCode);
+                const result=editingGroupCode?await window.googleScriptRunPromise(editingGroupStatusOnly?'setEquipmentGroupStatus':'updateEquipmentGroup',editingGroupCode,editingGroupStatusOnly?input.Trang_Thai:input):await window.googleScriptRunPromise('addEquipmentGroup',input);
+                if(!result.success)throw new Error(result.message);
+                // Nhóm đã được lưu: gán ngay; đồng bộ lại thất bại không báo như giao dịch ghi thất bại.
+                const row=Object.assign({},original||{},result.group||{},editingGroupStatusOnly?{Trang_Thai:input.Trang_Thai}:{},{Nhom_Cu:false});
+                if(editingGroupCode)equipmentGroups=equipmentGroups.filter(g=>g.Ma_Nhom!==editingGroupCode);equipmentGroups.push(row);fillGroupOptions(row.Ten_Nhom);renderGroupList();resetGroupEditor();
+                let syncNote='';try{await window.refreshProjectCache('lite');}catch(e){syncNote=' Đã lưu nhóm; cần tải lại trang để đồng bộ các màn hình khác.';}
+                showMessage(groupMessage.id,result.message+syncNote,'success');
+                if(groupFromAdd){previousGroup=row.Trang_Thai==='DANG_DUNG'?row.Ten_Nhom:'';groupBusy=false;closeGroupModal();showMessage(modalMessageDiv.id,result.message+(previousGroup?'':' Nhóm ngừng dùng; hãy chọn nhóm đang dùng.'),'info');}
+            }catch(e){showMessage(groupMessage.id,e.message,'error');}finally{setGroupBusy(false);}
+        };
+        ['groupName','groupCode','groupDamageSet','groupStatus'].forEach(id=>document.getElementById(id).addEventListener('input',()=>showMessage(groupMessage.id,'','')));
+        document.getElementById('equipmentReminderTrait').onclick=()=>{window.maintenanceConfigRequest={maintenanceAction:'trait',maPt:document.getElementById('equipmentCreationReminder').dataset.maPt};navigateTo('MaintenanceConfig');};
+        document.getElementById('equipmentReminderChecklist').onclick=()=>navigateTo('ChecklistImportManager');
+
         const DATA_TABLE_VI_LANGUAGE = {
             emptyTable: 'Không có dữ liệu trong bảng',
             info: 'Hiển thị _START_ đến _END_ của _TOTAL_ mục',
@@ -299,23 +536,15 @@
             }
             window.hideContextMenu();
 
-            const menuHeight = 190; 
-            
-            let finalTop = event.clientY;
-            let finalLeft = event.clientX;
-
-            if (event.clientY + menuHeight > window.innerHeight) {
-                finalTop = event.clientY - menuHeight;
-                if (finalTop < 0) finalTop = 0; 
-            }
-            
-            if (event.clientX + 200 > window.innerWidth) {
-                 finalLeft = event.clientX - 200; 
-            }
-            
-            contextMenu.style.top = `${finalTop}px`;
-            contextMenu.style.left = `${finalLeft}px`;
             contextMenu.classList.remove('hidden');
+            const trigger = event.target.closest('.context-trigger-cell');
+            const bounds = trigger ? trigger.getBoundingClientRect() : {left:8,bottom:8};
+            const menuBounds = contextMenu.getBoundingClientRect();
+            const x = event.clientX || bounds.left, y = event.clientY || bounds.bottom;
+            contextMenu.style.left = Math.max(8,Math.min(x,window.innerWidth-menuBounds.width-8))+'px';
+            contextMenu.style.top = Math.max(8,Math.min(y,window.innerHeight-menuBounds.height-8))+'px';
+            contextMenu._trigger = trigger;
+
 
             // Sử dụng DataTables API để tìm dòng và highlight
             if (dataTableInstance) {
@@ -327,16 +556,62 @@
             }
         };
 
-        const FULL_STATUS_OPTIONS = ['Hoạt động', 'Đang bảo trì', 'Hư hỏng', 'Dự phòng', 'Thanh lý', 'Chuyển đơn vị'];
+        const FULL_STATUS_OPTIONS = ['Hoạt động', 'Đang sửa chữa', 'Thanh lý', 'Chuyển đơn vị'];
+        let equipmentStatusCheckId = 0;
+        const checkRepairStatusChoice = async () => {
+            const request = ++equipmentStatusCheckId;
+            const targetStatus = modalTrangThaiSelect.value;
+            if (!['Đang sửa chữa', 'Thanh lý', 'Chuyển đơn vị'].includes(targetStatus)) {
+                saveEquipmentModalBtn.disabled = false;
+                document.getElementById('saveEquipmentOnlyBtn').disabled = false;
+                showMessage(modalMessageDiv.id, '', '');
+                return true;
+            }
+            const code = String(modalMaPtInput.value || '').trim();
+            saveEquipmentModalBtn.disabled = true;
+            document.getElementById('saveEquipmentOnlyBtn').disabled = true;
+            showMessage(modalMessageDiv.id, 'Đang kiểm tra SC/BD của PT...', 'info');
+            try {
+                const response = isEditing
+                    ? await window.googleScriptRunPromise('checkEquipmentRepairStatusAllowed', code, targetStatus)
+                    : targetStatus === 'Đang sửa chữa'
+                        ? { success:false, message:'PT mới chưa có SC/BD. Hãy chọn Hoạt động, lưu PT rồi ghi nhận Bắt đầu SC/BD.' }
+                        : { success:true };
+                if (request !== equipmentStatusCheckId || code !== String(modalMaPtInput.value || '').trim() || modalTrangThaiSelect.value !== targetStatus) return false;
+                saveEquipmentModalBtn.disabled = !response.success;
+                document.getElementById('saveEquipmentOnlyBtn').disabled = !response.success;
+                showMessage(modalMessageDiv.id, response.success ? '' : response.message, response.success ? '' : 'error');
+                return response.success === true;
+            } catch (error) {
+                if (request === equipmentStatusCheckId) showMessage(modalMessageDiv.id, 'Không kiểm tra được SC/BD. Nội dung nhập vẫn được giữ; hãy chọn lại trạng thái để kiểm tra.', 'error');
+                return false;
+            }
+        };
+        modalTrangThaiSelect.addEventListener('change', checkRepairStatusChoice);
+        let equipmentYearIsManual = false;
+        const syncDefaultEquipmentYear = () => {
+            if (!equipmentYearIsManual) modalNamSDInput.value = modalNamSXInput.value;
+        };
+        modalNamSXInput.addEventListener('input', syncDefaultEquipmentYear);
+        modalNamSDInput.addEventListener('input', () => {
+            equipmentYearIsManual = modalNamSDInput.value !== '';
+            syncDefaultEquipmentYear();
+        });
         const LIFECYCLE_STATUS_OPTIONS = ['Thanh lý', 'Hoạt động', 'Chuyển đơn vị'];
 
         const setStatusOptions = (options, selectedValue) => {
             const allowedOptions = options || FULL_STATUS_OPTIONS;
             const valueToKeep = selectedValue || modalTrangThaiSelect.value || 'Hoạt động';
             modalTrangThaiSelect.innerHTML = allowedOptions
-                .map(option => `<option value="${option}">${option}</option>`)
+                .map(option => `<option value="${catalogEscape(option)}">${catalogEscape(option)}</option>`)
                 .join('');
             modalTrangThaiSelect.value = allowedOptions.includes(valueToKeep) ? valueToKeep : allowedOptions[0];
+            if (!allowedOptions.includes(valueToKeep)) {
+                const currentOption = new Option(valueToKeep, valueToKeep, true, true);
+                currentOption.disabled = true;
+                modalTrangThaiSelect.add(currentOption);
+                modalTrangThaiSelect.value = valueToKeep;
+            }
         };
 
         const setEquipmentFieldsEditable = (editable) => {
@@ -349,6 +624,9 @@
         };
 
         const resetForm = () => {
+            equipmentStatusCheckId++;
+            saveEquipmentModalBtn.disabled = false;
+            document.getElementById('saveEquipmentOnlyBtn').disabled = false;
             window.contextTargetMa = null;
             isEditing = false;
             isLifecycleStatusOnly = false;
@@ -360,10 +638,11 @@
             modalSoSeriInput.value = '';
             modalNamSXInput.value = '';
             modalNamSDInput.value = '';
+            equipmentYearIsManual = false;
             setEquipmentFieldsEditable(true);
             setStatusOptions(FULL_STATUS_OPTIONS, 'Hoạt động');
-            showMessage(manageEquipmentMessageDiv.id, '', ''); 
             showMessage(modalMessageDiv.id, '', ''); 
+            clearEquipmentFieldErrors();
 
             // Reset DataTables highlight
             if (dataTableInstance) {
@@ -398,7 +677,8 @@
                 def.matches.some(token => source.includes(token)) &&
                 !(def.excludes || []).some(token => source.includes(token))
             );
-            return matched ? matched.key : '';
+            const declared=equipmentGroups.find(g=>g.Ten_Nhom===String(row.Nhom_PT||'').trim());
+            return declared&&!declared.Nhom_Cu?'custom:'+declared.Ma_Nhom:(matched ? matched.key : '');
         };
 
         // Bộ lọc đang được áp dụng cho bảng (null = hiển thị tất cả)
@@ -407,7 +687,8 @@
         const renderEquipmentSummary = (rows) => {
             if (!equipmentSummaryDiv) return;
             const activeRows = (rows || []).filter(isAssignableEquipmentRow);
-            const counts = equipmentGroupDefs.reduce((acc, def) => {
+            const allGroupDefs=equipmentGroupDefs.concat(equipmentGroups.filter(g=>!g.Nhom_Cu).map(g=>({key:'custom:'+g.Ma_Nhom,label:g.Ten_Nhom,icon:'fas fa-cogs'})));
+            const counts = allGroupDefs.reduce((acc, def) => {
                 acc[def.key] = 0;
                 return acc;
             }, {});
@@ -429,30 +710,25 @@
                 <span class="asset-summary-icon"><i class="fas fa-cogs"></i></span>
                 <span><span class="asset-summary-label">Đang quản lý</span><span class="asset-summary-value">${activeRows.length}</span></span>
             </div>`;
-            const groupHtml = equipmentGroupDefs.map(def => {
+            const groupHtml = allGroupDefs.map(def => {
                 const activeClass = isActive({ type: 'group', value: def.key }) ? ' active' : '';
-                return `<div class="asset-summary-item clickable${activeClass}" title="${def.label}" data-filter-type="group" data-filter-value="${def.key}">
+                return `<div class="asset-summary-item clickable${activeClass}" title="${groupEscape(def.label)}" data-filter-type="group" data-filter-value="${def.key}">
                 <span class="asset-summary-icon"><i class="${def.icon}"></i></span>
-                <span><span class="asset-summary-label">${def.label}</span><span class="asset-summary-value">${counts[def.key]}</span></span>
+                <span><span class="asset-summary-label">${groupEscape(def.label)}</span><span class="asset-summary-value">${counts[def.key]}</span></span>
             </div>`;
             }).join('');
             equipmentSummaryDiv.innerHTML = totalHtml + groupHtml;
 
             // Gán sự kiện click cho từng thẻ
             equipmentSummaryDiv.querySelectorAll('.asset-summary-item.clickable').forEach(el => {
+                el.tabIndex=0;el.setAttribute('role','button');
+                el.addEventListener('keydown',event=>{if(['Enter',' '].includes(event.key)){event.preventDefault();el.click();}});
                 el.addEventListener('click', () => {
                     const filterType = el.dataset.filterType;
                     const filterValue = el.dataset.filterValue;
                     let newFilter = (filterType === 'total') ? { type: 'total' } : { type: filterType, value: filterValue };
 
-                    // Toggle off nếu click lại thẻ đang active
-                    if (activeSummaryFilter &&
-                        activeSummaryFilter.type === newFilter.type &&
-                        activeSummaryFilter.value === newFilter.value) {
-                        activeSummaryFilter = null;
-                    } else {
-                        activeSummaryFilter = newFilter;
-                    }
+                    activeSummaryFilter = newFilter;
                     applySummaryFilter();
                     renderEquipmentSummary(currentEquipmentList);
                 });
@@ -466,13 +742,12 @@
         };
 
         // Đăng ký custom search filter (chỉ 1 lần) - lọc theo activeSummaryFilter
-        $.fn.dataTable.ext.search.push(function (settings, searchData, dataIndex, rowData, counter) {
-            if (settings.nTable.id !== 'equipmentTable') return true;
+        const summaryFilter = function (settings, searchData, dataIndex) {
+            if (settings.nTable !== document.getElementById('equipmentTable')) return true;
             if (!activeSummaryFilter) return true;
 
-            const nhomPt = String(rowData[3] || '').trim();
-            const trangThai = String(rowData[8] || '').trim();
-            const row = { Nhom_PT: nhomPt, Trang_thai: trangThai };
+            const row = currentEquipmentList[dataIndex];
+            if (!row) return false;
 
             if (activeSummaryFilter.type === 'total') {
                 return isAssignableEquipmentRow(row);
@@ -482,7 +757,13 @@
                 return getEquipmentGroupKey(row) === activeSummaryFilter.value;
             }
             return true;
-        });
+        };
+        summaryFilter.qlbtCatalogTableId = 'equipmentTable';
+        const registeredFilters = $.fn.dataTable.ext.search;
+        for (let i=registeredFilters.length-1;i>=0;i--) {
+            if (registeredFilters[i].qlbtCatalogTableId === 'equipmentTable') registeredFilters.splice(i,1);
+        }
+        registeredFilters.push(summaryFilter);
 
         const displayEquipmentList = (data) => {
             if (topControlsDiv) {
@@ -493,30 +774,26 @@
                 dataTableInstance = null;
                 equipmentListDiv.innerHTML = '';
             } 
-            if (data.length === 0) {
-                activeSummaryFilter = null;
-                renderEquipmentSummary([]);
-                equipmentListDiv.innerHTML = '<div class="alert alert-info">Chưa có phương tiện nào.</div>';
-                return;
-            }
+            currentEquipmentList = data;
+            if (data.length === 0) activeSummaryFilter = null;
 
             currentEquipmentList = data; 
             let htmlContent = '';
             
             let tableHtml = '<table class="table table-striped table-bordered table-hover align-middle" id="equipmentTable"><thead><tr>' +
-                '<th>STT</th><th>Mã PT</th><th>Tên PT</th><th>Nhóm PT</th><th>Model</th><th>Seri</th><th>Năm SX</th><th>Năm SD</th><th>Trạng thái</th>' +
+                '<th>STT</th><th class="catalog-action-heading" data-catalog-label="Mã PT"><span class="catalog-header-controls"><button type="button" class="catalog-header-add" id="openEquipmentAddBtn" title="Thêm PT" aria-label="Thêm PT"><span class="catalog-header-label">Mã PT</span><span class="catalog-header-plus" aria-hidden="true">＋</span></button><button type="button" class="catalog-header-sort" data-catalog-sort="1" aria-label="Sắp xếp theo Mã PT">↕</button></span></th><th>Tên PT</th><th class="catalog-action-heading" data-catalog-label="Nhóm PT"><span class="catalog-header-controls"><button type="button" class="catalog-header-add" id="openEquipmentGroupsBtn" title="Thêm nhóm PT" aria-label="Thêm nhóm PT"><span class="catalog-header-label">Nhóm PT</span><span class="catalog-header-plus" aria-hidden="true">＋</span></button><button type="button" class="catalog-header-sort" data-catalog-sort="3" aria-label="Sắp xếp theo Nhóm PT">↕</button></span></th><th>Model</th><th>Seri</th><th>Năm SX</th><th>Năm SD</th><th>Trạng thái</th>' +
                 '</tr></thead><tbody>';
             data.forEach((row, index) => {
-                tableHtml += `<tr data-mapt="${row.Ma_PT}">
-                    <td>${row.STT || (index + 1)}</td>
-                    <td class="context-trigger-cell" data-mapt="${row.Ma_PT}">${row.Ma_PT}</td>
-                    <td>${row.Ten_PT}</td>
-                    <td>${row.Nhom_PT}</td>
-                    <td>${row.Model || ''}</td>
-                    <td>${row.So_Seri || ''}</td>
-                    <td>${row.Nam_SX || ''}</td>
-                    <td>${row.Nam_Su_Dung || ''}</td>
-                    <td>${row.Trang_thai || ''}</td>
+                tableHtml += `<tr data-mapt="${catalogEscape(row.Ma_PT)}">
+                    <td>${catalogEscape(index + 1)}</td>
+                    <td class="context-trigger-cell" tabindex="0" role="button" aria-haspopup="menu" data-mapt="${catalogEscape(row.Ma_PT)}">${catalogEscape(row.Ma_PT)}</td>
+                    <td>${catalogEscape(row.Ten_PT)}</td>
+                    <td>${catalogEscape(row.Nhom_PT)}</td>
+                    <td>${catalogEscape(row.Model || '')}</td>
+                    <td>${catalogEscape(row.So_Seri || '')}</td>
+                    <td>${catalogEscape(row.Nam_SX || '')}</td>
+                    <td>${catalogEscape(row.Nam_Su_Dung || '')}</td>
+                    <td>${catalogEscape(row.Trang_thai || '')}</td>
                 </tr>`;
             });
             htmlContent += tableHtml + '</tbody></table>';
@@ -524,23 +801,47 @@
             
             // THAY ĐỔI CỐT LÕI 5: KHỞI TẠO DATATABLES VÀ ĐỊNH VỊ LẠI SEARCH
             dataTableInstance = $('#equipmentTable').DataTable({
-                paging: true, 
+                paging: false,
                 searching: true,
                 ordering: true,
-                info: true, 
-                responsive: true,
-                pageLength: 9, 
-                dom: '<"top"f>rt<"bottom"lip>', 
-                language: DATA_TABLE_VI_LANGUAGE
+                info: false,
+                lengthChange: false,
+                autoWidth: false,
+                pageLength: 17,
+                dom: '<"top"f>rt',
+                order: [],
+                columnDefs: [
+                    {targets:0,orderable:false,searchable:false,className:'text-center'},
+                    {targets:0,width:'5%'},
+                    {targets:1,width:'12%'},
+                    {targets:2,width:'14%'},
+                    {targets:3,width:'13%'},
+                    {targets:4,width:'17%'},
+                    {targets:5,width:'13%'},
+                    {targets:6,width:'7%'},
+                    {targets:7,width:'7%'},
+                    {targets:8,width:'12%'}
+                ],
+                drawCallback: function() {
+                    const api=this.api();
+                    const labels=api.columns().header().toArray().map(th=>th.dataset.catalogLabel || th.textContent.trim());
+                    api.rows({search:'applied',order:'applied'}).nodes().each((row,index)=>{
+                        row.cells[0].textContent=index+1;
+                        Array.from(row.cells).forEach((cell,column)=>{cell.dataset.label=labels[column];});
+                    });
+                },
+                language: Object.assign({}, DATA_TABLE_VI_LANGUAGE, {emptyTable: 'Chưa có phương tiện nào.'})
             });
             // Di chuyển ô Search (f) vào #topControls
             $('#equipmentTable_filter').appendTo(topControlsDiv);
+            const tableElement = document.getElementById('equipmentTable');
+            const tableScroll = document.createElement('div');tableScroll.className='master-table-scroll';
+            tableElement.parentNode.insertBefore(tableScroll,tableElement);tableScroll.appendChild(tableElement);
+            tableScroll.addEventListener('scroll',window.hideContextMenu);
+            if (window.configureQlbtCatalogHeaders) window.configureQlbtCatalogHeaders(tableElement, dataTableInstance, { openEquipmentAddBtn: openAddModal, openEquipmentGroupsBtn: () => { if (!groupLoaded) { showMessage(manageEquipmentMessageDiv.id, 'Danh mục nhóm chưa tải được. Hãy tải lại trang.', 'error'); return; } openGroupModal(false); } });
             
             // GÁN SỰ KIỆN CONTEXT MENU BẰNG JAVASCRIPT
-            $('#equipmentTable').on('contextmenu', '.context-trigger-cell', function(event) {
-                  const maPt = String($(this).attr('data-mapt') || '').trim();
-                  showContextMenuCustom(event, maPt); 
-              });
+
 
             // Render thẻ tổng hợp sau khi DataTables đã sẵn sàng (cần cho việc filter)
             renderEquipmentSummary(data);
@@ -552,15 +853,7 @@
         const loadEquipmentList = async () => { // CHUYỂN THÀNH ASYNC
             debugLog("Loading equipment list...");
             try {
-                const cachedEquipment = window.PROJECT_CACHE && Array.isArray(window.PROJECT_CACHE.equipment)
-                    ? window.PROJECT_CACHE.equipment
-                    : [];
-                if (cachedEquipment.length > 0) {
-                    displayEquipmentList(cachedEquipment);
-                    resetForm();
-                    return;
-                }
-                const equipmentData = await window.googleScriptRunPromise('getEquipmentList'); // SỬ DỤNG AWAIT
+                const equipmentData = await reloadGroupCatalog();
                 
                 debugLog("Equipment data received:", equipmentData);
                 displayEquipmentList(equipmentData);
@@ -571,7 +864,31 @@
             }
         };
 
-        const saveEquipment = async () => {
+        let characteristicViewPromise=null;
+        const openCharacteristicDirect = async () => {
+            let host=document.getElementById('equipmentCharacteristicHost');
+            const code=window.pendingEquipmentCreation.equipment.Ma_PT.trim().toUpperCase();
+            if(host&&host.dataset.equipmentCode===code&&host.reopenCharacteristic){equipmentEditModal.classList.add('hidden');host.reopenCharacteristic();return}
+            if(host){host.remove();host=null}
+            if(!host){
+                let html=await (characteristicViewPromise||window.googleScriptRunPromise('loadView','MaintenanceConfig'));
+                if(!html)html=await window.googleScriptRunPromise('loadView','MaintenanceConfig');
+                host=document.createElement('div');host.id='equipmentCharacteristicHost';host.dataset.equipmentCode=code;host.innerHTML=html;
+                host.querySelector('.bdcfg-page').hidden=true;
+                document.getElementById('equipmentEditModal').parentNode.appendChild(host);
+                for(const old of [...host.querySelectorAll('script')]){const script=document.createElement('script');script.textContent=old.textContent;old.replaceWith(script)}
+            }
+            equipmentEditModal.classList.add('hidden');
+            await initMaintenanceConfigPage({embedded:true,onBack:()=>{
+                const draft=window.pendingEquipmentCreation.equipment;
+                if(![...modalNhomPtSelect.options].some(o=>o.value===draft.Nhom_PT))modalNhomPtSelect.add(new Option(draft.Nhom_PT,draft.Nhom_PT));
+                modalNhomPtSelect.value=draft.Nhom_PT;
+                equipmentEditModal.classList.remove('hidden');
+            },onSaved:async notice=>{await loadEquipmentList();showMessage(manageEquipmentMessageDiv.id,notice,'success')}});
+            equipmentEditModal.classList.add('hidden');
+        };
+        const saveEquipment = async (onlyCatalog=false) => {
+            if (['Đang sửa chữa', 'Thanh lý', 'Chuyển đơn vị'].includes(modalTrangThaiSelect.value) && !(await checkRepairStatusChoice())) return;
             const selectedOriginal = isLifecycleStatusOnly
                 ? currentEquipmentList.find(pt => String(pt.Ma_PT || '').trim() === String(window.contextTargetMa || '').trim())
                 : null;
@@ -582,16 +899,28 @@
                 Model: selectedOriginal ? String(selectedOriginal.Model || '').trim() : (modalModelInput.value ? modalModelInput.value.trim() : ''),
                 So_Seri: selectedOriginal ? String(selectedOriginal.So_Seri || '').trim() : (modalSoSeriInput.value ? modalSoSeriInput.value.trim() : ''),
                 Nam_SX: selectedOriginal ? selectedOriginal.Nam_SX : modalNamSXInput.value,
-                Nam_Su_Dung: selectedOriginal ? selectedOriginal.Nam_Su_Dung : modalNamSDInput.value,
+                Nam_Su_Dung: selectedOriginal ? (selectedOriginal.Nam_Su_Dung || selectedOriginal.Nam_SX) : (modalNamSDInput.value || modalNamSXInput.value),
                 Trang_thai: modalTrangThaiSelect.value
             };
 
-            if (!equipmentData.Ma_PT) { showMessage(modalMessageDiv.id, 'Vui lòng điền Mã Phương tiện.', 'error'); return; }
-            if (!equipmentData.Ten_PT) { showMessage(modalMessageDiv.id, 'Vui lòng điền Tên Phương tiện.', 'error'); return; }
-            if (!equipmentData.Nhom_PT) { showMessage(modalMessageDiv.id, 'Vui lòng chọn Nhóm Phương tiện.', 'error'); return; }
+            clearEquipmentFieldErrors();
+            if (!equipmentData.Ma_PT) { showEquipmentFieldError(modalMaPtInput, 'Chưa có Mã phương tiện. Hãy nhập mã để tiếp tục.'); return; }
+            if (!equipmentData.Ten_PT) { showEquipmentFieldError(modalTenPtInput, 'Chưa có Tên phương tiện. Hãy nhập tên để tiếp tục.'); return; }
+            if (!equipmentData.Nhom_PT || equipmentData.Nhom_PT === '__NEW_GROUP__') { showEquipmentFieldError(modalNhomPtSelect, 'Chưa chọn Nhóm phương tiện. Hãy chọn một nhóm để tiếp tục.'); return; }
             
+            if (!isEditing && !onlyCatalog) {
+                if (currentEquipmentList.some(row=>String(row.Ma_PT||'').trim().toUpperCase()===equipmentData.Ma_PT.toUpperCase())) { showEquipmentFieldError(modalMaPtInput,'Mã Phương tiện đã tồn tại.'); return; }
+                const previous=window.pendingEquipmentCreation;
+                if(previous&&previous.equipment.Ma_PT.trim().toUpperCase()===equipmentData.Ma_PT.toUpperCase()){previous.equipment=equipmentData;window.pendingEquipmentCreation=previous}else window.pendingEquipmentCreation={equipment:equipmentData,characteristic:null};
+                window.setLoadingState(saveEquipmentModalBtn.id,modalMessageDiv.id,true,'Đang mở khai báo đặc tính...');
+                document.getElementById('saveEquipmentOnlyBtn').disabled=true;
+                try{await openCharacteristicDirect()}catch(error){equipmentEditModal.classList.remove('hidden');showMessage(modalMessageDiv.id,error.message,'error')}finally{window.setLoadingState(saveEquipmentModalBtn.id,modalMessageDiv.id,false);document.getElementById('saveEquipmentOnlyBtn').disabled=false}
+                return;
+            }
+            document.getElementById('saveEquipmentOnlyBtn').disabled=true;
             const buttonToSetLoading = saveEquipmentModalBtn;
             window.setLoadingState(buttonToSetLoading.id, modalMessageDiv.id, true, '<i class="fas fa-spinner fa-spin me-2"></i> Đang lưu...');
+            window.setMasterDataSyncState(true, 'Đang lưu và đồng bộ danh sách phương tiện...');
 
             try {
                 let response;
@@ -602,33 +931,48 @@
                 }
                 
                 window.setLoadingState(buttonToSetLoading.id, modalMessageDiv.id, false);
-                showMessage(modalMessageDiv.id, response.message, response.success ? 'success' : 'error');
-                if (response.success) { 
-                    await window.refreshProjectCache('full');
-                    equipmentEditModal.classList.add('hidden'); 
-                    loadEquipmentList(); 
+                if (!response.success) showMessage(modalMessageDiv.id, response.message, 'error');
+                if (!response.success && /mã phương tiện.*tồn tại/i.test(String(response.message || ''))) {
+                    window.markFieldInvalid(modalMaPtInput);
+                }
+                if (response.success) {
+                    const usedGroup=equipmentGroups.find(g=>g.Ten_Nhom===equipmentData.Nhom_PT);
+                    if(usedGroup){usedGroup.Da_Su_Dung=true;usedGroup.Ly_Do_Khoa='Nhóm đã có PT; chỉ được đổi trạng thái.';renderGroupList();}
+                    if(!isEditing)delete window.pendingEquipmentCreation;
+                    const createdCode = !isEditing ? equipmentData.Ma_PT : '';
+                    equipmentEditModal.classList.add('hidden');
+                    if(createdCode){const reminder=document.getElementById('equipmentCreationReminder');reminder.dataset.maPt=createdCode;reminder.classList.remove('hidden');}
+                    let syncNote='';try{await window.refreshProjectCache('lite');await loadEquipmentList();}catch(e){syncNote=' Đã lưu phương tiện; cần tải lại danh sách để đồng bộ dữ liệu.';}
+                    showMessage(manageEquipmentMessageDiv.id, response.message+syncNote, 'success');
                 } 
             } catch (error) {
                 window.setLoadingState(buttonToSetLoading.id, modalMessageDiv.id, false);
                 console.error('Lỗi khi lưu phương tiện:', error.message);
                 showMessage(modalMessageDiv.id, 'Lỗi khi lưu phương tiện: ' + error.message, 'error');
+            } finally {
+                document.getElementById('saveEquipmentOnlyBtn').disabled=false;
+                window.setMasterDataSyncState(false);
             }
         };
         
         const deleteEquipment = async (maPt) => { // CHUYỂN THÀNH ASYNC
             showMessage(manageEquipmentMessageDiv.id, `<i class="fas fa-spinner fa-spin me-2"></i> Đang xóa phương tiện ${maPt}...`, 'info');
+            window.setMasterDataSyncState(true, `Đang xóa phương tiện ${maPt} và đồng bộ dữ liệu...`);
 
             try {
                 const response = await window.googleScriptRunPromise('deleteEquipment', maPt); // SỬ DỤNG AWAIT
                 
-                showMessage(manageEquipmentMessageDiv.id, response.message, response.success ? 'success' : 'error');
                 if (response.success) { 
-                    await window.refreshProjectCache('full');
-                    loadEquipmentList(); 
-                } 
+                    await window.refreshProjectCache('lite');
+                    await loadEquipmentList();
+                    showMessage(manageEquipmentMessageDiv.id, response.message, 'success');
+
+                } else showMessage(manageEquipmentMessageDiv.id, response.message, 'error');
             } catch (error) {
                 console.error('Lỗi khi xóa phương tiện:', error.message);
                 showMessage(manageEquipmentMessageDiv.id, 'Lỗi khi xóa phương tiện: ' + error.message, 'error');
+            } finally {
+                window.setMasterDataSyncState(false);
             }
         };
         
@@ -643,6 +987,7 @@
 
             resetForm(); 
             isEditing = true;
+            saveEquipmentModalBtn.textContent='Lưu';document.getElementById('saveEquipmentOnlyBtn').classList.add('hidden');
             window.contextTargetMa = targetMaPt;
             equipmentModalTitle.textContent = `Cập nhật Phương tiện: ${targetMaPt}`;
             setStatusOptions(FULL_STATUS_OPTIONS, selected.Trang_thai || 'Hoạt động');
@@ -650,11 +995,12 @@
             modalMaPtInput.value = selected.Ma_PT;
             modalMaPtInput.readOnly = true; 
             modalTenPtInput.value = selected.Ten_PT;
-            modalNhomPtSelect.value = selected.Nhom_PT;
+            fillGroupOptions(selected.Nhom_PT);previousGroup=selected.Nhom_PT;
             modalModelInput.value = selected.Model || '';
             modalSoSeriInput.value = selected.So_Seri || '';
             modalNamSXInput.value    = selected.Nam_SX || '';
-            modalNamSDInput.value    = selected.Nam_Su_Dung || '';
+            modalNamSDInput.value    = selected.Nam_Su_Dung || selected.Nam_SX || '';
+            equipmentYearIsManual = !!selected.Nam_Su_Dung && String(selected.Nam_Su_Dung) !== String(selected.Nam_SX);
             modalTrangThaiSelect.value = selected.Trang_thai || 'Hoạt động';
 
             equipmentEditModal.classList.remove('hidden');
@@ -670,17 +1016,40 @@
         };
 
         const openAddModal = () => {
+            if (!groupLoaded) { showMessage(manageEquipmentMessageDiv.id, 'Danh mục nhóm chưa tải được. Hãy tải lại trang.', 'error'); return; }
+            // Chỉ tải đặc tính khi người dùng chọn Lưu và khai báo đặc tính.
             resetForm();
-            equipmentModalTitle.textContent = `Thêm Phương tiện mới`;
+            equipmentModalTitle.textContent = `Thêm phương tiện`;
+            fillGroupOptions('');previousGroup='';
+            saveEquipmentModalBtn.textContent='Lưu';document.getElementById('saveEquipmentOnlyBtn').textContent='Lưu và khai báo đặc tính';document.getElementById('saveEquipmentOnlyBtn').classList.remove('hidden');
             equipmentEditModal.classList.remove('hidden');
         };
         
         // GÁN SỰ KIỆN CONTEXT MENU SỬ DỤNG DELEGATION CHO PHẦN TỬ CHA
-        equipmentListDiv.addEventListener('contextmenu', function(event) {
+        equipmentListDiv.addEventListener('click', function(event) {
             const targetCell = event.target.closest('.context-trigger-cell');
             if (targetCell) {
                 const maPt = targetCell.dataset.mapt;
                 showContextMenuCustom(event, maPt); // DÙNG HÀM TÙY CHỈNH
+            }
+        });
+
+        equipmentListDiv.addEventListener('keydown', event => {
+            const cell=event.target.closest('.context-trigger-cell');
+            if(cell&&['Enter',' '].includes(event.key)){showContextMenuCustom(event,cell.dataset.mapt);equipmentContextMenu.querySelector('[data-action]').focus();}
+        });
+        equipmentContextMenu.setAttribute('role','menu');
+        equipmentContextMenu.querySelectorAll('[data-action]').forEach(item=>{item.tabIndex=-1;item.setAttribute('role','menuitem');});
+        equipmentContextMenu.addEventListener('keydown', event => {
+            const items=[...equipmentContextMenu.querySelectorAll('[data-action]')];
+            const index=items.indexOf(document.activeElement);
+            if(['ArrowDown','ArrowUp','Home','End','Enter',' ','Escape','Tab'].includes(event.key)){
+                event.stopPropagation();
+                if(event.key==='Tab'){window.hideContextMenu();return;}
+                event.preventDefault();
+                if(event.key==='Escape'){window.hideContextMenu();equipmentContextMenu._trigger?.focus();}
+                else if(['Enter',' '].includes(event.key))document.activeElement.click();
+                else items[event.key==='Home'?0:event.key==='End'?items.length-1:(index+(event.key==='ArrowDown'?1:-1)+items.length)%items.length].focus();
             }
         });
 
@@ -690,21 +1059,33 @@
             const action = menuItem ? menuItem.dataset.action : '';
             window.hideContextMenu(); 
 
-            if (action === window.contextMenuActions.ADD) {
-                openAddModal();
+            if (action === 'profile' && window.contextTargetMa) {
+                window.pendingEquipmentInsightCode = window.contextTargetMa;
+                navigateTo('EquipmentProfile');
             } else if (action === window.contextMenuActions.EDIT && window.contextTargetMa) {
                 openEditModal(window.contextTargetMa);
             } else if (action === 'liquidate' && window.contextTargetMa) {
                 openLiquidateModal(window.contextTargetMa);
             } else if (action === window.contextMenuActions.DELETE && window.contextTargetMa) {
-                deleteEquipment(window.contextTargetMa);
+                openEquipmentDeleteConfirm(window.contextTargetMa);
             }
         });
         
         // Gán sự kiện cho các nút Modal
-        saveEquipmentModalBtn.onclick = saveEquipment;
-        document.getElementById('closeEquipmentModalBtn').onclick = () => equipmentEditModal.classList.add('hidden');
-        document.getElementById('cancelEquipmentModalBtn').onclick = () => equipmentEditModal.classList.add('hidden');
+        saveEquipmentModalBtn.onclick = ()=>saveEquipment(true);
+        document.getElementById('saveEquipmentOnlyBtn').onclick=()=>saveEquipment(false);
+        document.getElementById('closeEquipmentModalBtn').onclick = () => {equipmentEditModal.classList.add('hidden');if(!isEditing)delete window.pendingEquipmentCreation};
+        document.getElementById('cancelEquipmentModalBtn').onclick = () => {equipmentEditModal.classList.add('hidden');if(!isEditing)delete window.pendingEquipmentCreation};
+        document.getElementById('closeEquipmentDeleteConfirmBtn').onclick = closeEquipmentDeleteConfirm;
+        document.getElementById('cancelEquipmentDeleteBtn').onclick = closeEquipmentDeleteConfirm;
+        document.getElementById('confirmEquipmentDeleteBtn').onclick = () => {
+            const maPt = pendingDeleteEquipmentCode;
+            closeEquipmentDeleteConfirm();
+            if (maPt) deleteEquipment(maPt);
+        };
+        equipmentDeleteConfirmModal.addEventListener('click', event => {
+            if (event.target === equipmentDeleteConfirmModal) closeEquipmentDeleteConfirm();
+        });
         
         // THÊM: ẨN MENU KHI CUỘN
         window.addEventListener('scroll', window.hideContextMenu);
@@ -716,7 +1097,10 @@
             mainContainer.addEventListener('scroll', window.hideContextMenu);
         }
         
-        loadEquipmentList();
+        loadEquipmentList().then(()=>{
+            if(window.pendingEquipmentCreation){const row=window.pendingEquipmentCreation.equipment;openAddModal();modalMaPtInput.value=row.Ma_PT;modalTenPtInput.value=row.Ten_PT;modalNhomPtSelect.value=row.Nhom_PT;modalModelInput.value=row.Model||'';modalSoSeriInput.value=row.So_Seri||'';modalNamSXInput.value=row.Nam_SX||'';modalNamSDInput.value=row.Nam_Su_Dung||row.Nam_SX||'';equipmentYearIsManual=!!row.Nam_Su_Dung&&String(row.Nam_Su_Dung)!==String(row.Nam_SX);modalTrangThaiSelect.value=row.Trang_thai;showMessage(modalMessageDiv.id,'Thông tin đang nhập được giữ lại; PT chưa được lưu.','info')}
+            if(window.equipmentCreatedNotice){showMessage(manageEquipmentMessageDiv.id,window.equipmentCreatedNotice,'success');delete window.equipmentCreatedNotice}
+        });
     }
     registerViewInit('ManageEquipment', initManageEquipmentPage);
 </script>

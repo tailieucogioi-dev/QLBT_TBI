@@ -1,0 +1,183 @@
+<style>
+.rht-code{border:0;background:none;color:#0064aa;font:inherit;font-weight:600;text-decoration:underline dotted;text-underline-offset:4px;padding:0;cursor:pointer}
+.rht-menu{position:fixed;z-index:20000;min-width:235px;max-width:calc(100vw - 16px);padding:6px;background:#fff;border:1px solid #b6d0e9;border-radius:9px;box-shadow:0 5px 22px #173e6633}
+.rht-menu button{display:block;text-align:left;width:100%;padding:10px 12px;color:#17436f;border:0;background:#fff;border-radius:5px;font:inherit}.rht-menu button:hover,.rht-menu button:focus{background:#eaf4ff}
+.rht-overlay{position:fixed;inset:0;z-index:19000;background:#183b6080;display:flex;align-items:flex-start;justify-content:center;padding:16px}
+.rht-dialog{width:100%;max-height:calc(100dvh - 32px);display:flex;flex-direction:column;background:#fff;border-radius:12px;box-shadow:0 16px 45px #152f4b40;color:#234361;overflow:hidden;font-size:14px}
+.rht-header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid #cfe0ee;flex-shrink:0}.rht-header h3{margin:0;padding:0;border:0;font-size:21px;color:#075cac}.rht-title{display:flex;align-items:center;gap:10px;min-width:0}.rht-title h3{min-width:0}.rht-message{max-width:355px;font-size:12px;font-style:italic;color:#247389;line-height:1.5}.rht-message[data-kind=warning]{color:#936000}.rht-message[data-kind=error]{color:#b02b37}.rht-header button,.rht-controls button,.rht-data-toggle{border:1px solid #afcce5;background:#fff;color:#075cac;border-radius:7px;padding:8px 12px;font:inherit;cursor:pointer}.rht-header button{flex-shrink:0;white-space:nowrap}
+.rht-header-actions{display:flex;gap:8px;align-items:center}.rht-body{padding:14px 20px;overflow:auto;min-height:0}.rht-controls{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:14px;margin-bottom:14px}.rht-tabs{display:flex;gap:8px}.rht-controls button,.rht-controls select,.rht-stat{box-sizing:border-box;height:44px;margin:0;line-height:20px}.rht-controls button{white-space:nowrap}.rht-controls button[aria-selected=true]{background:#075cac;color:white;border-color:#075cac;font-weight:600;box-shadow:0 2px 5px #075cac22}.rht-controls label{justify-self:end;display:flex;align-items:center;gap:8px;font-weight:600;width:auto;white-space:nowrap;margin:0}.rht-controls select{width:auto;min-width:110px;border:1px solid #afcce5;border-radius:7px;color:#17436f;padding:5px 10px;background:white}
+.rht-totals{display:flex;justify-content:center;gap:8px;min-width:0}.rht-stat{padding:8px 12px;display:flex;gap:10px;align-items:center;justify-content:center;white-space:nowrap;border:1px solid #c6dceb;border-left:4px solid var(--accent);border-radius:7px;background:#f5f9fe}.rht-stat strong{color:var(--accent);font-size:18px}
+.rht-plot{border:1px solid #d3e2ef;border-radius:10px;padding:12px 14px;margin-bottom:12px;background:linear-gradient(180deg,#f7faff 0,#fff 64px);box-shadow:0 2px 6px #173e6606}.rht-legend{display:flex;align-items:center;gap:20px;flex-wrap:wrap;font-weight:600;margin-bottom:4px}.rht-legend span{display:flex;align-items:center;gap:8px}.rht-legend i{width:24px;height:3px;background:var(--accent);border-radius:2px;position:relative}.rht-legend i:after{content:'';position:absolute;left:9px;top:-2px;width:7px;height:7px;background:var(--accent);border-radius:50%;box-shadow:0 0 0 1px white}.rht-chart-scroll{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}.rht-svg{display:block;max-width:none;font-family:inherit}.rht-value{font-size:12px;font-weight:600;paint-order:stroke;stroke:white;stroke-width:4px;stroke-linejoin:round;pointer-events:none}.rht-point{cursor:crosshair;outline:none}.rht-point:hover circle,.rht-point:focus circle{stroke:#234361;stroke-width:2.5px}.rht-tooltip{position:fixed;z-index:19001;max-width:min(315px,calc(100vw - 20px));padding:10px 13px;border:1px solid #c6dceb;border-radius:8px;background:#fff;box-shadow:0 5px 20px #173e6630;color:#234361;line-height:1.65;white-space:pre-line;font-size:13px;pointer-events:none}.rht-note{font-size:13px;color:#64798a;margin:8px 0}
+.rht-guide{padding:12px 16px;background:#eef7ff;border-radius:8px;margin-bottom:12px;line-height:1.7}.rht-guide p{margin:0 0 6px}.rht-data-wrap{overflow:auto;max-height:450px;border:1px solid #c6dceb;border-radius:8px;margin-top:10px}.rht-table{width:100%;border-collapse:collapse}.rht-table th{position:sticky;top:0;background:#075cac;color:white}.rht-table th,.rht-table td{padding:9px 12px;text-align:right;white-space:nowrap}.rht-table th:first-child,.rht-table td:first-child{text-align:left}.rht-table tr:nth-child(even){background:#f1f7fe}.rht-empty{padding:28px;text-align:center;color:#63788e}.rht-dialog [hidden]{display:none!important}
+@media(max-width:1200px){.rht-controls{grid-template-columns:1fr auto;gap:10px}.rht-totals{grid-row:2;grid-column:1/-1}.rht-header{grid-template-columns:minmax(0,1fr) auto}.rht-header>.rht-header-actions{grid-column:2;grid-row:1}.rht-message{grid-column:1/-1;grid-row:2;max-width:none}.rht-message:empty{display:none}}
+@media(max-width:700px){.rht-overlay{padding:6px}.rht-dialog{max-height:calc(100dvh - 12px)}.rht-header,.rht-body{padding:10px}.rht-header h3{font-size:16px;line-height:1.45}.rht-header{gap:8px;grid-template-columns:minmax(0,1fr)}.rht-header>.rht-title{grid-column:1;grid-row:1}.rht-header>.rht-header-actions{grid-column:1;grid-row:2;justify-content:flex-end}.rht-header>.rht-message{grid-column:1;grid-row:3}.rht-title{gap:6px}.rht-title button{padding:6px}.rht-controls{grid-template-columns:1fr}.rht-tabs{justify-content:center}.rht-controls label{grid-row:3;justify-self:center}.rht-totals{flex-wrap:wrap}.rht-stat{padding:6px 9px;font-size:13px;gap:6px}.rht-stat strong{font-size:16px}.rht-plot{padding:8px}.rht-legend{font-size:12px;gap:12px}}
+.rht-export-menu{position:fixed;z-index:19004;width:218px;padding:6px;border:1px solid #afcce5;border-radius:8px;background:#fff;box-shadow:0 8px 24px #173e6633}.rht-export-menu button{display:block;width:100%;text-align:left;border:0;padding:10px;color:#17436f;background:white;font:inherit;border-radius:5px}.rht-export-menu button:focus,.rht-export-menu button:hover{background:#eaf4ff}.rht-export-menu button[aria-checked=true]:after{content:'✓';float:right;color:#075cac}
+.rht-data-dialog{position:fixed;z-index:19002;width:max-content;max-width:calc(100vw - 20px);max-height:calc(100dvh - 20px);display:flex;flex-direction:column;background:#fff;border:1px solid #9abfdf;border-radius:9px;box-shadow:0 9px 30px #173e6640;overflow:hidden;font-size:13px}.rht-data-head{display:flex;align-items:center;gap:8px;background:#edf5fe;padding:6px 8px;border-bottom:1px solid #c6dceb;flex-shrink:0}.rht-data-handle{cursor:move;touch-action:none;user-select:none;flex:1;padding:4px;color:#075cac;font-weight:600}.rht-data-handle:focus-visible{outline:2px solid #075cac;border-radius:4px}.rht-data-head button{font:inherit;height:28px;width:28px;padding:0;border:1px solid #afcce5;border-radius:5px;color:#075cac;background:#fff}.rht-data-dialog .rht-data-wrap{margin:0;border:0;border-radius:0;max-height:min(310px,calc(100dvh - 88px))}.rht-data-dialog .rht-table{width:max-content;min-width:100%;table-layout:auto;margin:0;font-size:13px;line-height:1.4}.rht-data-dialog .rht-table th,.rht-data-dialog .rht-table td{padding:7px 9px;width:auto;min-width:0;border-bottom:1px solid #dce8f3}.rht-data-dialog .rht-table th{z-index:1}.rht-data-dialog .rht-table td:first-child{white-space:normal;max-width:165px}.rht-data-dialog .rht-table th:first-child{max-width:165px}.rht-data-dialog .rht-empty{padding:16px}
+.rht-tabs>[data-open-data]{color:#0c7184;background:#edf9fb;border-color:#a8d8df}.rht-tabs>[data-open-data][aria-expanded=true]{background:#0c7184;color:#fff}.rht-controls button:focus-visible,.rht-header button:focus-visible{outline:2px solid #075cac;outline-offset:2px}
+@media(min-width:1201px) and (max-width:1450px){.rht-controls{gap:8px}.rht-controls button{padding:8px}.rht-stat{padding:8px;gap:6px}.rht-tabs{gap:5px}.rht-controls label{font-size:13px;gap:5px}.rht-controls select{min-width:90px}}
+@media(max-width:700px){.rht-tabs{gap:5px}.rht-controls button{padding:8px;font-size:13px}.rht-data-dialog .rht-table th,.rht-data-dialog .rht-table td{padding:7px}.rht-data-handle{font-size:12px}}
+</style>
+<script>
+(function(){
+  let menu=null, modal=null, sequence=0, returnFocus=null, oldOverflow='', resizeHandler=null, originObserver=null, messageTimer=null;
+  const esc=value=>String(value==null?'':value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fmt=value=>value==null?'—':Number(value).toLocaleString('vi-VN',{maximumFractionDigits:2});
+  const date=value=>String(value).split('-').reverse().join('/');
+  function hideMenu(){if(menu){menu.remove();menu=null}}
+  function close(){sequence++;clearTimeout(messageTimer);if(originObserver){originObserver.disconnect();originObserver=null}if(resizeHandler){window.removeEventListener('resize',resizeHandler);resizeHandler=null}if(modal){modal.remove();modal=null;document.body.style.overflow=oldOverflow;if(returnFocus&&returnFocus.isConnected)returnFocus.focus()}}
+  window.openRepairHoursChart=function(options,anchor){hideMenu();window.hideContextMenu?.();open(options,anchor)};
+  window.showRepairHoursPtMenu=function(event,options){
+    event.preventDefault();event.stopPropagation();hideMenu();window.hideContextMenu?.();
+    const anchor=event.currentTarget,rect=anchor.getBoundingClientRect();
+    menu=document.createElement('div');menu.className='rht-menu';menu.setAttribute('role','menu');menu.setAttribute('aria-label','Chức năng '+options.maPt);
+    function item(label,action){const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');b.textContent=label;b.onclick=()=>{hideMenu();action()};menu.appendChild(b)}
+    if(options.onDetail)item('Xem chi tiết',options.onDetail);
+    item('Biểu đồ giờ HĐ & SC',()=>open(options,anchor));document.body.appendChild(menu);
+    menu.style.left=Math.max(8,Math.min(rect.left,innerWidth-menu.offsetWidth-8))+'px';menu.style.top=Math.max(8,Math.min(rect.bottom+5,innerHeight-menu.offsetHeight-8))+'px';menu.firstChild.focus();
+    menu.onkeydown=e=>{const items=Array.from(menu.querySelectorAll('button'));if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();items[(items.indexOf(document.activeElement)+(e.key==='ArrowDown'?1:items.length-1))%items.length].focus()}if(e.key==='Escape'){e.preventDefault();hideMenu();anchor.focus()}};
+  };
+  document.addEventListener('click',e=>{if(menu&&!menu.contains(e.target))hideMenu()});
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&modal){e.preventDefault();e.stopImmediatePropagation();const exportMenu=modal.querySelector('.rht-export-menu');if(exportMenu&&!exportMenu.hidden){exportMenu.hidden=true;modal.querySelector('[data-export]').setAttribute('aria-expanded','false');modal.querySelector('[data-export]').focus()}else if(modal.querySelector('.rht-data-dialog'))modal.querySelector('[data-close-data]').click();else close();return}
+    if(!modal||e.key!=='Tab')return;
+    const items=Array.from(modal.querySelectorAll('button,select,[tabindex="0"]')).filter(el=>!el.disabled&&el.getClientRects().length);
+    const first=items[0],last=items[items.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
+  },true);
+  function plot(rows,keys,labels,colors,ratio){
+    // Keep every value legible: dense periods scroll inside the plot, not the modal.
+    const left=54,right=34,top=32,bottom=ratio?48:56,h=ratio?225:350;
+    const spacing=Math.max(64,...rows.flatMap(row=>keys.map(key=>fmt(row[key]).length*8+20)));
+    const w=Math.max(320,(modal?.querySelector('.rht-content').clientWidth||1000)-30,left+right+Math.max(0,rows.length-1)*spacing);
+    const values=rows.flatMap(row=>keys.map(key=>row[key])).filter(v=>v!=null&&Number.isFinite(v));
+    const maximum=Math.max(0,...values);
+    const rough=Math.max(1,maximum)*1.08/4,magnitude=10**Math.floor(Math.log10(rough));
+    const ratioCeiling=Math.min(100,Math.max(10,Math.ceil(maximum*1.1/10)*10));
+    const increment=ratio?ratioCeiling/4:([1,2,2.5,5,10].find(n=>n*magnitude>=rough)||10)*magnitude;
+    const ceiling=ratio?ratioCeiling:Math.max(increment,Math.ceil(maximum/increment)*increment);
+    const x=i=>left+(rows.length===1?(w-left-right)/2:i*(w-left-right)/Math.max(1,rows.length-1));
+    const y=value=>top+(h-top-bottom)*(1-value/ceiling);
+    let svg=`<svg class="rht-svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="group" aria-label="${esc(labels.join(' và '))} theo thời gian"><text x="8" y="16" fill="#64798a" font-size="12">${ratio?'%':'Giờ'}</text>`;
+    for(let i=0;i<=Math.round(ceiling/increment);i++){const v=increment*i;svg+=`<line x1="${left}" x2="${w-right}" y1="${y(v)}" y2="${y(v)}" stroke="${i?'#e5edf4':'#b8cddd'}" ${i?'stroke-dasharray="3 5"':''}/><text x="${left-10}" y="${y(v)+4}" text-anchor="end" fill="#64798a" font-size="12">${fmt(v)}</text>`}
+    const acrossYears=rows.length>1&&rows[0].from.slice(-4)!==rows[rows.length-1].from.slice(-4);
+    const tick=r=>modal.querySelector('[data-time-unit]').value==='MONTH'?r.from.slice(3):acrossYears?r.from.slice(0,6)+r.from.slice(-2):r.from.slice(0,5);
+    const step=Math.max(1,Math.ceil(rows.length/Math.max(2,Math.floor(w/110))));rows.forEach((r,i)=>{if(i%step===0||i===rows.length-1)svg+=`<text x="${x(i)}" y="${h-18}" text-anchor="middle" fill="#597086" font-size="13">${esc(tick(r))}</text>`});
+    keys.forEach((key,k)=>{
+      let points=[];
+      const flush=()=>{if(points.length)svg+=`<polyline fill="none" stroke="${colors[k]}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${points.join(' ')}"/>`;points=[]};
+      rows.forEach((r,i)=>{if(r[key]==null){flush();return}points.push(x(i)+','+y(r[key]))});flush();
+    });
+    rows.forEach((r,i)=>{
+      const occupied=[];
+      keys.forEach((key,k)=>{
+        if(r[key]==null)return;
+        const value=fmt(r[key])+(ratio?'%':''),px=x(i),py=y(r[key]);
+        // Stagger coincident values (including zero) without moving the data points.
+        const candidates=[-12,20,-29,37,-46,54].map(offset=>py+offset);
+        const labelY=candidates.find(pos=>pos>=15&&pos<=h-29&&occupied.every(other=>Math.abs(pos-other)>=17));
+        occupied.push(labelY);
+        let detail=r.from+' – '+r.to+'\n'+labels[k]+': '+fmt(r[key])+(ratio?'%':' giờ');
+        if(key==='sc')detail+='\nĐột xuất (ĐX): '+fmt(r.dx)+' giờ\nChủ động (CĐ): '+fmt(r.cd)+' giờ\nKế hoạch (KH): '+fmt(r.kh)+' giờ';
+        if(key==='ratio')detail+='\nGiờ HĐ: '+fmt(r.hd)+' giờ\nGiờ SC: '+fmt(r.sc)+' giờ\nSC / (HĐ + SC) × 100\n= '+fmt(r.sc)+' / ('+fmt(r.hd)+' + '+fmt(r.sc)+') × 100 = '+fmt(r.ratio)+'%';
+        svg+=`<g class="rht-point" tabindex="0" data-series="${key}" data-index="${i}" data-tooltip="${esc(detail)}" aria-label="${esc(detail)}"><circle cx="${px}" cy="${py}" r="4.5" fill="${colors[k]}" stroke="white" stroke-width="1.5"/><text class="rht-value" x="${px}" y="${labelY}" text-anchor="middle" fill="${colors[k]}">${value}</text></g>`;
+      });
+    });
+    return `<div class="rht-plot ${ratio?'rht-ratio':''}"><div class="rht-legend">${labels.map((s,i)=>`<span><i style="--accent:${colors[i]}"></i>${esc(s)}</span>`).join('')}</div><div class="rht-chart-scroll">${svg}</svg></div></div>`;
+  }
+  function open(options,anchor){
+    close();returnFocus=anchor;oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';
+    const rangeDays=(new Date(options.to)-new Date(options.from))/86400000+1;
+    modal=document.createElement('div');modal.className='rht-overlay';
+    modal.innerHTML=`<section class="rht-dialog" role="dialog" aria-modal="true" aria-labelledby="rht-title"><header class="rht-header"><div class="rht-title"><h3 id="rht-title">${esc(options.maPt)} · Giờ HĐ & SC · ${date(options.from)} – ${date(options.to)}</h3><button type="button" data-help aria-label="Hướng dẫn biểu đồ" title="Hướng dẫn biểu đồ">ⓘ</button></div><span class="rht-message" role="status"></span><div class="rht-header-actions"><button type="button" data-export aria-haspopup="menu" aria-expanded="false" disabled>Xuất file/ảnh ▾</button><button type="button" data-close>Đóng ×</button></div></header><div class="rht-body"><div class="rht-guide" hidden><p><b>Giờ SC trong kỳ:</b> cộng giờ ĐX, CĐ và KH trên các phiếu đã được app phân bổ. Phiếu trước kỳ lấy từ đầu kỳ; kết thúc sau kỳ chốt cuối kỳ; đang SC lấy đến cuối kỳ hoặc hiện tại. Phiếu Đã chuyển đổi chốt tại giờ chuyển đổi; phần sau thuộc phiếu KH.</p><p><b>Giờ HĐ:</b> chênh lệch số đo, nối đúng khi thay đồng hồ. Mỗi điểm là tổng trong ngày/tuần/tháng, không lũy kế. Thiếu mốc chốt thì để trống, không chia đều giờ sang ngày thiếu.</p><p><b>Tỷ lệ SC = SC / (HĐ + SC) × 100%.</b> Bao gồm KH; đây là tỷ trọng giờ SC, không phải chỉ tiêu giờ dừng hay điểm hiệu suất. Bảng Thời gian SC PT vẫn tính trọn phiếu như trước.</p><p><b>Xem từng điểm:</b> số bên cạnh điểm là số giờ hoặc tỷ lệ. Rê chuột hoặc dùng phím Tab đến điểm để xem khoảng ngày; điểm Giờ SC có chi tiết ĐX, CĐ và KH. Khi nhiều điểm, cuộn ngang trong biểu đồ.</p><p><b>Xuất file/ảnh:</b> chọn File Excel (mặc định) hoặc Ảnh PNG; lấy biểu đồ đang chọn, đủ phần cuộn ngang, kèm PT, kỳ và chú giải. Excel có bảng số liệu cùng trang Biểu đồ; ô thiếu mốc giờ HĐ để trống.</p><p><b>Số liệu:</b> mở bảng nhỏ cạnh biểu đồ. Kéo thanh tiêu đề để di chuyển; khi thanh tiêu đề được chọn, dùng phím mũi tên để dịch chuyển. Escape đóng bảng trước, giữ biểu đồ. Rê vào điểm tỷ lệ để xem giờ HĐ, giờ SC và phép tính.</p><p class="rht-data-quality"></p></div><div class="rht-controls"><div class="rht-tabs" role="tablist" aria-label="Loại biểu đồ"><button type="button" role="tab" data-tab="compare" aria-selected="true">Giờ HĐ & SC</button><button type="button" role="tab" data-tab="types" aria-selected="false">ĐX · CĐ · KH</button><button type="button" data-open-data aria-haspopup="dialog" aria-expanded="false" disabled>Số liệu</button></div><div class="rht-totals" aria-label="Tổng số liệu trong kỳ"></div><label>Nhịp thời gian <select data-time-unit aria-label="Nhịp thời gian"><option value="DAY">Ngày</option><option value="WEEK">Tuần</option><option value="MONTH">Tháng</option></select></label></div><div class="rht-content"></div></div><div class="rht-tooltip" role="tooltip" hidden></div></section>`;
+    document.body.appendChild(modal);const root=modal,content=root.querySelector('.rht-content'),message=root.querySelector('.rht-message'),select=root.querySelector('[data-time-unit]');
+    originObserver=new MutationObserver(()=>{if(!anchor.isConnected)close()});originObserver.observe(document.body,{childList:true,subtree:true});
+    const totals=root.querySelector('.rht-totals'),tooltip=root.querySelector('.rht-tooltip');
+    function setMessage(text,kind='',expire=false){
+      clearTimeout(messageTimer);message.textContent=text;message.dataset.kind=kind;
+      if(expire)messageTimer=setTimeout(()=>{if(modal===root){message.textContent='';message.dataset.kind=''}},5000);
+    }
+    function showPoint(point){
+      tooltip.textContent=point.dataset.tooltip;tooltip.hidden=false;
+      const rect=point.querySelector('circle').getBoundingClientRect();
+      tooltip.style.left=Math.max(10,Math.min(rect.left+14,innerWidth-tooltip.offsetWidth-10))+'px';
+      tooltip.style.top=Math.max(10,Math.min(rect.top-tooltip.offsetHeight-10,innerHeight-tooltip.offsetHeight-10))+'px';
+    }
+    content.addEventListener('pointerover',e=>{const point=e.target.closest('.rht-point');if(point)showPoint(point)});
+    content.addEventListener('pointerout',e=>{if(e.target.closest('.rht-point'))tooltip.hidden=true});
+    content.addEventListener('focusin',e=>{const point=e.target.closest('.rht-point');if(point)showPoint(point)});
+    content.addEventListener('focusout',()=>{tooltip.hidden=true});
+    root.querySelector('.rht-body').addEventListener('scroll',()=>{tooltip.hidden=true},true);
+    const exportButton=root.querySelector('[data-export]'),dataButton=root.querySelector('[data-open-data]');
+    const exportMenu=document.createElement('div');exportMenu.className='rht-export-menu';exportMenu.hidden=true;exportMenu.setAttribute('role','menu');exportMenu.setAttribute('aria-label','Định dạng xuất');
+    exportMenu.innerHTML='<button type="button" role="menuitemradio" aria-checked="true" data-format="xlsx">File Excel (.xlsx)</button><button type="button" role="menuitemradio" aria-checked="false" data-format="png">Ảnh PNG (.png)</button>';root.querySelector('.rht-dialog').appendChild(exportMenu);
+    let exportFormat='xlsx',exporting=false,dataPanel=null;
+    function hideExport(){exportMenu.hidden=true;exportButton.setAttribute('aria-expanded','false')}
+    const setExportBusy=busy=>{exportButton.disabled=busy;if(busy)hideExport()};
+    exportButton.onclick=()=>{if(!exportMenu.hidden){hideExport();return}exportMenu.hidden=false;exportButton.setAttribute('aria-expanded','true');const rect=exportButton.getBoundingClientRect();exportMenu.style.left=Math.max(8,Math.min(rect.right-exportMenu.offsetWidth,innerWidth-exportMenu.offsetWidth-8))+'px';exportMenu.style.top=Math.max(8,Math.min(rect.bottom+6,innerHeight-exportMenu.offsetHeight-8))+'px';exportMenu.querySelector('[data-format="'+exportFormat+'"]').focus()};
+    root.addEventListener('click',e=>{if(!exportMenu.contains(e.target)&&!exportButton.contains(e.target))hideExport()});
+    exportMenu.onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const items=Array.from(exportMenu.children);items[(items.indexOf(document.activeElement)+1)%items.length].focus()}};
+    exportMenu.querySelectorAll('[data-format]').forEach(button=>button.onclick=()=>{exportFormat=button.dataset.format;exportMenu.querySelectorAll('[data-format]').forEach(b=>b.setAttribute('aria-checked',String(b===button)));hideExport();exportButton.focus();exportChart(exportFormat)});
+    function placeData(left,top){if(!dataPanel)return;const rect=dataPanel.getBoundingClientRect();dataPanel.style.left=Math.max(10,Math.min(left,innerWidth-rect.width-10))+'px';dataPanel.style.top=Math.max(10,Math.min(top,innerHeight-rect.height-10))+'px'}
+    function renderData(){
+      if(!dataPanel)return;
+      dataPanel.querySelector('[data-drag]').textContent='⠿ Số liệu · '+options.maPt+' · '+select.selectedOptions[0].text;
+      const wrap=dataPanel.querySelector('.rht-data-wrap');wrap.innerHTML=data?'<table class="rht-table"><thead><tr><th>Khoảng ngày</th><th>Giờ HĐ</th><th>Giờ SC</th><th>ĐX</th><th>CĐ</th><th>KH</th><th>Tỷ lệ SC</th></tr></thead><tbody>'+data.series.map(r=>'<tr><td>'+esc(r.from===r.to?r.from:r.from+' – '+r.to)+'</td>'+['hd','sc','dx','cd','kh','ratio'].map(key=>'<td>'+fmt(r[key])+(key==='ratio'&&r[key]!=null?'%':'')+'</td>').join('')+'</tr>').join('')+'</tbody></table>':'<div class="rht-empty">Chưa có số liệu.</div>';
+      if(dataPanel.style.left)placeData(parseFloat(dataPanel.style.left),parseFloat(dataPanel.style.top));
+    }
+    dataButton.onclick=()=>{
+      if(dataPanel){dataPanel.querySelector('[data-drag]').focus();return}
+      if(!data)return;
+      dataPanel=document.createElement('section');dataPanel.className='rht-data-dialog';dataPanel.setAttribute('role','dialog');dataPanel.setAttribute('aria-modal','false');dataPanel.setAttribute('aria-label','Bảng số liệu '+options.maPt);
+      dataPanel.innerHTML='<header class="rht-data-head"><div class="rht-data-handle" data-drag role="button" tabindex="0" aria-label="Di chuyển bảng số liệu" title="Kéo để di chuyển; hoặc chọn rồi dùng phím mũi tên"></div><button type="button" data-close-data aria-label="Đóng bảng số liệu">×</button></header><div class="rht-data-wrap" tabindex="0" aria-label="Số liệu theo thời gian"></div>';
+      root.querySelector('.rht-dialog').appendChild(dataPanel);dataButton.setAttribute('aria-expanded','true');renderData();placeData(innerWidth-dataPanel.offsetWidth-32,innerHeight-dataPanel.offsetHeight-32);
+      dataPanel.querySelector('[data-close-data]').onclick=()=>{dataPanel.remove();dataPanel=null;dataButton.setAttribute('aria-expanded','false');dataButton.focus()};
+      const handle=dataPanel.querySelector('[data-drag]');let drag=null;
+      handle.onpointerdown=e=>{if(e.button!==0)return;const rect=dataPanel.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:rect.left,top:rect.top};handle.setPointerCapture(e.pointerId);handle.focus();e.preventDefault()};
+      handle.onpointermove=e=>{if(drag&&drag.id===e.pointerId)placeData(drag.left+e.clientX-drag.x,drag.top+e.clientY-drag.y)};
+      handle.onpointerup=handle.onpointercancel=handle.onlostpointercapture=()=>{drag=null};
+      handle.onkeydown=e=>{const delta={ArrowLeft:[-20,0],ArrowRight:[20,0],ArrowUp:[0,-20],ArrowDown:[0,20]}[e.key];if(delta){e.preventDefault();const rect=dataPanel.getBoundingClientRect();placeData(rect.left+delta[0],rect.top+delta[1])}};handle.focus();
+    };
+    async function exportChart(format){
+      if(!data||exporting)return;
+      const version=sequence;exporting=true;setExportBusy(true);setMessage(format==='png'?'Đang xuất ảnh…':'Đang xuất Excel…');
+      const context={title:root.querySelector('#rht-title').textContent,subtitle:'Nhịp thời gian: '+select.selectedOptions[0].text,
+        summary:Array.from(totals.querySelectorAll('.rht-stat')).map(el=>el.innerText.replace(/\s+/g,' ')).join(' · '),
+        charts:Array.from(content.querySelectorAll('.rht-plot')).map(el=>({element:el.querySelector('svg'),legend:Array.from(el.querySelectorAll('.rht-legend span')).map(item=>({label:item.textContent,color:getComputedStyle(item.querySelector('i')).backgroundColor}))})),
+        notes:[root.querySelector('.rht-data-quality').textContent,content.querySelector('.rht-note')?.textContent],
+        fileName:options.maPt+'_Gio_HD_SC_'+options.from+'_'+options.to+'_'+select.value+'_'+tab};
+      try{
+        if(format==='png')await window.exportQlbtChartPng(context);
+        else {
+          const rows=[[context.title],[context.subtitle],[context.summary],...context.notes.filter(Boolean).map(note=>[note]),[],['Từ ngày','Đến ngày','Giờ HĐ','Giờ SC','ĐX','CĐ','KH','Tỷ lệ SC (%)'],...data.series.map(row=>[row.from,row.to,...['hd','sc','dx','cd','kh','ratio'].map(key=>row[key]==null?'':row[key])])];
+          const csv=rows.map(row=>row.map(value=>String(value).includes(',')||String(value).includes('"')||String(value).includes('\n')?'"'+String(value).replace(/"/g,'""')+'"':String(value)).join(',')).join('\r\n');
+          await window.downloadReportFileFromCsv(csv,context.fileName,'xlsx',{chartContext:context});
+        }
+        if(modal===root&&sequence===version)setMessage(format==='png'?'Đã xuất ảnh PNG.':'Đã xuất Excel kèm biểu đồ.','',true)
+      }
+      catch(error){if(modal===root&&sequence===version)setMessage(error.message,'error')}
+      finally{exporting=false;if(modal===root)setExportBusy(!data)}
+    };
+    let data=null,tab='compare';select.value=rangeDays<=31?'DAY':rangeDays<=180?'WEEK':'MONTH';
+    root.querySelector('[data-close]').onclick=close;root.querySelector('[data-help]').onclick=()=>{const help=root.querySelector('.rht-guide');help.hidden=!help.hidden};root.querySelector('[data-close]').focus();
+    function render(){
+      if(!data)return;const t=data.totals,stats=tab==='compare'?[['Giờ HĐ',t.hd,'#087a9e'],['Giờ SC',t.sc,'#d65b18'],['Tỷ lệ SC',t.ratio,'#7544b5']]:[['Đột xuất',t.dx,'#d93045'],['Chủ động',t.cd,'#087a9e'],['Kế hoạch',t.kh,'#7544b5']];
+      tooltip.hidden=true;
+      totals.innerHTML=stats.map((s,i)=>`<div class="rht-stat" style="--accent:${s[2]}"><span>${s[0]}</span><strong>${fmt(s[1])}${tab==='compare'&&i===2&&s[1]!=null?'%':''}</strong></div>`).join('');
+      content.innerHTML='';
+      const quality=data.missingHourBuckets?data.missingHourBuckets+' khoảng thiếu mốc giờ HĐ; để trống giờ HĐ và tỷ lệ tương ứng.':'';
+      root.querySelector('.rht-data-quality').textContent=quality;
+      totals.title=[quality,data.partial?'Kỳ đang diễn ra · SC tính đến '+data.asOf+'; HĐ theo số đo đã ghi nhận.':''].filter(Boolean).join('\n');
+      if(data.partial)content.innerHTML+=`<p class="rht-note">Kỳ đang diễn ra · SC tính đến ${esc(data.asOf)}; HĐ theo số đo đã ghi nhận.</p>`;
+      content.innerHTML+=tab==='compare'?plot(data.series,['hd','sc'],['Giờ HĐ','Giờ SC (ĐX + CĐ + KH)'],['#087a9e','#d65b18'],false)+plot(data.series,['ratio'],['Tỷ lệ SC / (HĐ + SC)'],['#7544b5'],true):plot(data.series,['dx','cd','kh'],['Đột xuất','Chủ động','Kế hoạch'],['#d93045','#087a9e','#7544b5'],false);
+      renderData();
+    }
+    root.querySelectorAll('[data-tab]').forEach(button=>button.onclick=()=>{tab=button.dataset.tab;root.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b===button)));render()});
+    async function load(){
+      const request=++sequence;if(dataPanel)dataPanel.querySelector('[data-close-data]').click();data=null;dataButton.disabled=true;setExportBusy(true);tooltip.hidden=true;content.innerHTML='';totals.innerHTML='';setMessage('Đang tải số liệu…');select.disabled=true;
+      try{const response=await window.googleScriptRunPromise('getRepairHoursTrendData',options.maPt,options.from,options.to,select.value);if(request!==sequence||modal!==root)return;if(!response||!Array.isArray(response.series)||!response.totals)throw new Error('Máy chủ chưa trả đủ dữ liệu.');data=response;dataButton.disabled=false;setExportBusy(exporting);render();setMessage(data.missingHourBuckets?data.missingHourBuckets+' khoảng thiếu mốc giờ HĐ; để trống giờ HĐ và tỷ lệ tương ứng.':'', 'warning',true)}
+      catch(error){if(request!==sequence||modal!==root)return;setMessage('Không tải được số liệu','error');content.innerHTML=`<div class="rht-empty">${esc(error.message)} <button type="button" class="rht-data-toggle">Thử lại</button></div>`;content.querySelector('button').onclick=load}
+      finally{if(modal===root)select.disabled=false}
+    }
+    resizeHandler=()=>{if(modal===root){const saved=[...root.querySelectorAll('.rht-body,.rht-chart-scroll,.rht-data-wrap')].map(el=>[el.scrollTop,el.scrollLeft]);hideExport();render();root.querySelectorAll('.rht-body,.rht-chart-scroll,.rht-data-wrap').forEach((el,i)=>{if(saved[i]){el.scrollTop=saved[i][0];el.scrollLeft=saved[i][1]}})}};window.addEventListener('resize',resizeHandler);root.addEventListener('qlbt:modalresize',resizeHandler);select.onchange=load;load();
+  }
+})();
+</script>

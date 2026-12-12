@@ -87,6 +87,8 @@
     </div>
 </div>
 <script>
+function reportDataEscape_(value) { return String(value==null?'':value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
     function initExtendPlannedRepairPage() { 
         debugLog("initExtendPlannedRepairPage: Initializing Extend Planned Repair form.");
         
@@ -401,15 +403,15 @@ const openEditExtensionModal = (maLsGh) => {
                     '<th>Lần GH</th><th>Ngày KT Cũ</th><th>Ngày KT Mới</th><th>Thời gian GH (ngày)</th><th>Lý do</th><th>Hành động</th>' +
                     '</tr></thead><tbody>';
                 history.forEach(row => {
-                    tableHtml += `<tr data-mals-gh="${row.Ma_LSGH}">
-                        <td>${row.Lan_Gia_Han_Thu || '-'}</td>
+                    tableHtml += `<tr data-mals-gh="${reportDataEscape_(row.Ma_LSGH)}">
+                        <td>${reportDataEscape_(row.Lan_Gia_Han_Thu || '-')}</td>
                         <td>${formatDisplayDate(row.Ngay_KT_Cu)}</td>
                         <td>${formatDisplayDate(row.Ngay_KT_Moi)}</td>
-                        <td>${row.Thoi_Gian_GH}</td>
-                        <td>${row.Ly_Do_GH}</td>
+                        <td>${reportDataEscape_(row.Thoi_Gian_GH)}</td>
+                        <td>${reportDataEscape_(row.Ly_Do_GH)}</td>
                         <td>
-                            <button class="btn btn-sm btn-primary edit-ext-btn" data-mals-gh="${row.Ma_LSGH}">Sửa</button>
-                            <button class="btn btn-sm btn-danger delete-ext-btn" data-mals-gh="${row.Ma_LSGH}">Xóa</button>
+                            <button class="btn btn-sm btn-primary edit-ext-btn" data-mals-gh="${reportDataEscape_(row.Ma_LSGH)}">Sửa</button>
+                            <button class="btn btn-sm btn-danger delete-ext-btn" data-mals-gh="${reportDataEscape_(row.Ma_LSGH)}">Xóa</button>
                         </td>
                     </tr>`;
                 });
@@ -427,7 +429,7 @@ const openEditExtensionModal = (maLsGh) => {
                 extensionHistoryDiv.innerHTML = '<div class="alert alert-info">Chưa có lịch sử gia hạn nào.</div>';
             }
         } catch (e) {
-            extensionHistoryDiv.innerHTML = `<div class="alert alert-danger">Lỗi tải lịch sử: ${e.message}</div>`;
+            extensionHistoryDiv.innerHTML = `<div class="alert alert-danger">Lỗi tải lịch sử: ${reportDataEscape_(e.message)}</div>`;
         }
     };
         const loadExtendRepairInitialData = async () => { // CHUYỂN THÀNH ASYNC

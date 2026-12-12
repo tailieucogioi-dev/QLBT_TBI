@@ -1,0 +1,387 @@
+<section id="appSupportRoot" data-tab="send">
+<style>
+#appSupportRoot{color:#29445f;font-size:14px}#appSupportRoot .as-head{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}#appSupportRoot h2{font-size:24px;color:#075eb5;margin:0}#appSupportRoot .as-message{flex:1;font-size:12px;font-style:italic;background:none;border:0;margin:0;padding:0}#appSupportRoot .as-tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid #d7e3ee;margin-bottom:14px}#appSupportRoot .as-tabs button{border:0;background:transparent;padding:10px 14px;color:#536d85;border-bottom:3px solid transparent}#appSupportRoot .as-tabs button[aria-selected="true"]{color:#075eb5;background:#eaf3ff;border-color:#075eb5}#appSupportRoot .as-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}#appSupportRoot .as-toolbar input{max-width:330px}#appSupportRoot .as-toolbar select{max-width:180px}#appSupportRoot .as-note{font-size:13px;color:#64748b;margin:8px 0}#appSupportRoot .as-table-wrap{max-height:660px;overflow:auto;border:1px solid #d7e3ee;border-radius:7px}#appSupportRoot table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}#appSupportRoot th{position:sticky;top:0;background:#e8f0f9;z-index:1;text-align:center;padding:10px 7px}#appSupportRoot td{padding:9px 7px;border-top:1px solid #e2eaf2;vertical-align:top;overflow-wrap:anywhere}#appSupportRoot .as-code{background:none;border:0;color:#00838f;font-weight:600;text-decoration:underline dotted;padding:0}#appSupportRoot .as-empty{padding:22px;text-align:center;color:#64748b}#appSupportRoot .as-overlay{position:fixed;inset:0;background:#17334e80;z-index:1065;display:flex;align-items:center;justify-content:center;padding:14px}#appSupportRoot [hidden]{display:none!important}#appSupportRoot .as-dialog{background:#fff;border-radius:10px;width:min(100%,1000px);max-height:calc(100dvh - 28px);display:flex;flex-direction:column;box-shadow:0 10px 30px #16324b40}#appSupportRoot .as-modal-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid #d7e3ee}#appSupportRoot .as-modal-head h3{grid-column:1;font-size:19px;margin:0;color:#075eb5}#appSupportRoot .as-modal-head .as-message{grid-column:2}#appSupportRoot .as-close{grid-column:3;border:0;background:none;font-size:25px;color:#58718a}#appSupportRoot .as-modal-body{overflow:auto;padding:16px 18px}#appSupportRoot .as-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}#appSupportRoot .as-fields label{display:block;font-weight:600;font-size:13px;margin-bottom:5px}#appSupportRoot .as-wide{grid-column:1/-1}#appSupportRoot .as-footer{display:flex;justify-content:flex-end;gap:8px;align-items:center;padding:12px 18px;border-top:1px solid #d7e3ee}#appSupportRoot .as-footer .btn,#appSupportRoot .as-toolbar .btn{height:34px;min-height:34px;font-size:13px;margin:0;display:inline-flex;align-items:center;justify-content:center;padding:0 14px;box-sizing:border-box}#appSupportRoot .as-footer .btn{min-width:100px}#appSupportRoot pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f9fc;padding:10px;border-radius:5px;font-size:13px}#appSupportRoot .as-label{font-size:12px;color:#64748b;margin-top:10px}#appSupportRoot .as-links a{display:block;overflow-wrap:anywhere}#appSupportRoot .login-performance-page .page-head{margin-top:8px}
+@media(max-width:680px){#appSupportRoot .as-fields{grid-template-columns:1fr}#appSupportRoot h2{font-size:21px}#appSupportRoot .as-modal-head{grid-template-columns:minmax(0,1fr) auto;gap:6px}#appSupportRoot .as-modal-head .as-message{grid-column:1;grid-row:2}#appSupportRoot .as-close{grid-column:2;grid-row:1}#appSupportRoot table{min-width:860px}#appSupportRoot .as-toolbar input,#appSupportRoot .as-toolbar select{max-width:none;flex:1 1 150px}#appSupportRoot .as-footer{flex-wrap:wrap}#appSupportRoot .as-tabs button{padding:9px}}
+#appSupportRoot{--as-accent:#075eb5;--as-tint:#eaf3ff}#appSupportRoot[data-tab="track"]{--as-accent:#008580;--as-tint:#e9f7f5}#appSupportRoot[data-tab="performance"]{--as-accent:#7650b1;--as-tint:#f4effc}#appSupportRoot .as-tabs button{color:var(--tab-accent)}#appSupportRoot #asTabSend{--tab-accent:#075eb5;--tab-tint:#eaf3ff}#appSupportRoot #asTabTrack{--tab-accent:#008580;--tab-tint:#e9f7f5}#appSupportRoot #asTabPerf{--tab-accent:#7650b1;--tab-tint:#f4effc}#appSupportRoot .as-tabs button[aria-selected="true"]{color:var(--tab-accent);border-color:var(--tab-accent);background:var(--tab-tint);font-weight:600}#appSupportRoot>.as-head h2{color:var(--as-accent)}#appSupportRoot #asReportsPanel,#appSupportRoot #asPerformancePanel{border-top:3px solid var(--as-accent);background:linear-gradient(var(--as-tint),#fff 150px);padding:10px;border-radius:6px}#appSupportRoot th{background:var(--as-tint);color:var(--as-accent)}#appSupportRoot .as-icon{width:34px;min-width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;padding:0!important}#appSupportRoot #asRefresh{margin-left:auto}#appSupportRoot .as-modal-head .as-title-actions{grid-column:1;display:flex;align-items:center;gap:8px}#appSupportRoot .as-form-grid{border:0;margin:0;min-width:0}#appSupportRoot .as-combo{position:relative}#appSupportRoot .as-combo-input{display:flex}#appSupportRoot .as-combo-input input{min-width:0;border-radius:5px 0 0 5px}#appSupportRoot .as-combo-input button{border:1px solid #b9cadd;background:#f3f7fc;border-radius:0 5px 5px 0}#appSupportRoot .as-options{position:absolute;top:100%;left:0;right:0;max-height:230px;overflow:auto;background:#fff;border:1px solid #a9bfd3;border-radius:5px;z-index:2;box-shadow:0 3px 9px #203b5126}#appSupportRoot .as-options button{display:block;width:100%;border:0;text-align:left;background:#fff;padding:8px 10px;font-size:13px}#appSupportRoot .as-options button:hover,#appSupportRoot .as-options button:focus{background:#eaf3ff}#appSupportRoot .as-invalid{border-color:#c83f49;background:#fff0f0}#appSupportRoot .as-file-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #e1e8ef;overflow-wrap:anywhere}#appSupportRoot .as-file-row img{width:64px;height:48px;object-fit:contain}#appSupportRoot .as-file-row span{flex:1;min-width:0}#appSupportRoot .as-file-hint{font-size:12px;color:#64748b;margin-top:5px}#appSupportRoot #asHelpModal{z-index:1068}#appSupportRoot #asHelpBody li{margin-bottom:10px}#appSupportRoot .as-modal-head h3{color:#075eb5}
+#appSupportRoot .as-list-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-left:auto}
+#appSupportRoot .as-table-wrap{max-height:min(660px,calc(100dvh - 215px))}
+#appSupportRoot .as-row-number,#appSupportRoot .as-time,#appSupportRoot td:last-child{text-align:center}
+#appSupportRoot th.as-row-number{width:44px}
+#appSupportRoot:not([data-tab="track"]) th.as-row-number{display:none}
+#appSupportRoot .as-status{display:inline-block;padding:2px 6px;border-radius:4px;background:#eaf3ff;color:#1e5281}
+#appSupportRoot .as-status[data-status="Đang xử lý"]{background:#e9f7f5;color:#126962}
+#appSupportRoot .as-status[data-status="Cần bổ sung"]{background:#fff4db;color:#855300}
+#appSupportRoot .as-issue-summary h4{font-size:16px;color:#075eb5;margin:0 0 8px}
+#appSupportRoot .as-issue-summary p{margin:0 0 10px}
+#appSupportRoot .as-issue-title{display:block;font-weight:600;margin-bottom:3px}
+#appSupportRoot .as-technical{border-top:1px solid #d7e3ee;margin:12px 0;padding-top:10px}
+#appSupportRoot .as-technical summary{color:#075eb5;cursor:pointer}
+</style>
+<header class="as-head"><h2>Chẩn đoán &amp; Góp ý</h2><div id="asMessage" class="as-message" role="status" aria-live="polite"></div><button type="button" id="asHelp" class="btn btn-outline-primary" title="Hướng dẫn chức năng"><i class="fas fa-compass" aria-hidden="true"></i> Hướng dẫn</button></header>
+<nav class="as-tabs" role="tablist" aria-label="Chẩn đoán và góp ý">
+ <button type="button" id="asTabSend" role="tab" aria-controls="asReportsPanel" aria-selected="true" data-as-tab="send">Báo lỗi / Góp ý</button>
+ <button type="button" id="asTabTrack" role="tab" aria-controls="asReportsPanel" aria-selected="false" data-as-tab="track">Lỗi tự động</button>
+ <button type="button" id="asTabPerf" role="tab" aria-controls="asPerformancePanel" aria-selected="false" data-as-tab="performance">Đo tốc độ</button>
+</nav>
+<div id="asReportsPanel" role="tabpanel" aria-labelledby="asTabSend">
+ <div id="asScopeNote" class="as-note">Báo lỗi, tình huống chưa hỗ trợ và góp ý do người dùng gửi.</div>
+ <form id="asFilters" class="as-toolbar">
+  <input id="asSearch" class="form-control" placeholder="Tìm mã, chức năng hoặc nội dung…" aria-label="Từ khóa">
+  <select id="asStatusFilter" class="form-select" aria-label="Trạng thái"><option value="">Tất cả trạng thái</option><option>Mới nhận</option><option>Đang xử lý</option><option>Cần bổ sung</option></select>
+  <button type="submit" class="btn btn-outline-primary">Tìm kiếm</button>
+  <div class="as-list-actions">
+   <button type="button" id="asNew" class="btn btn-primary">Gửi báo lỗi / Góp ý</button>
+   <button type="button" id="asExport" class="btn btn-outline-primary" title="Xuất các báo cáo đang hiển thị" disabled><i class="fas fa-file-excel me-1" aria-hidden="true"></i> Xuất Excel</button>
+   <button type="button" id="asRefresh" class="btn btn-outline-secondary as-icon" title="Tải lại" aria-label="Tải lại"><i class="fas fa-sync-alt" aria-hidden="true"></i></button>
+  </div>
+ </form>
+ <div class="as-table-wrap"><table><thead><tr><th scope="col" class="as-row-number">STT</th><th style="width:120px">Mã báo cáo</th><th style="width:120px">Thời điểm</th><th style="width:135px">Loại ghi nhận</th><th style="width:145px">Chức năng</th><th>Nội dung</th><th style="width:105px">Trạng thái</th></tr></thead><tbody id="asRows"></tbody></table></div>
+ <p id="asCount" class="as-note"></p>
+</div>
+<div id="asPerformancePanel" role="tabpanel" aria-labelledby="asTabPerf" hidden></div>
+<div id="asReportModal" class="as-overlay" hidden>
+ <form id="asReportForm" class="as-dialog" role="dialog" aria-modal="true" aria-labelledby="asReportTitle">
+  <header class="as-modal-head"><div class="as-title-actions"><h3 id="asReportTitle">Báo lỗi / Góp ý</h3><button type="button" id="asFormHelp" class="btn as-icon" title="Hướng dẫn gửi báo cáo" aria-label="Hướng dẫn gửi báo cáo"><i class="fas fa-compass" aria-hidden="true"></i></button></div><div id="asFormMessage" class="as-message" role="status" aria-live="polite"></div><button type="button" class="as-close" data-as-close="report" aria-label="Đóng">×</button></header>
+  <fieldset id="asReportFields" class="as-modal-body as-fields as-form-grid">
+   <div><label for="asType">Loại ghi nhận *</label><select id="asType" class="form-select"><option>Báo lỗi</option><option>Tình huống chưa hỗ trợ</option><option>Góp ý</option></select></div>
+   <div><label for="asFunction">Chức năng *</label><div class="as-combo"><div class="as-combo-input"><input id="asFunction" class="form-control" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="asFunctionOptions" autocomplete="off" placeholder="Gõ tìm hoặc mở danh sách"><button type="button" id="asFunctionToggle" aria-label="Mở danh sách chức năng">▾</button></div><div id="asFunctionOptions" class="as-options" hidden aria-label="Danh sách chức năng"></div></div><div id="asOtherWrap" hidden><label for="asFunctionOther">Tên chức năng khác *</label><input id="asFunctionOther" class="form-control" maxlength="100"></div></div>
+   <div><label for="asAction">Thao tác liên quan</label><input id="asAction" class="form-control" maxlength="160"></div>
+   <div><label for="asReference">Mã PT / hồ sơ liên quan</label><input id="asReference" class="form-control" maxlength="600"></div>
+   <div class="as-wide"><label for="asAppMessage">Thông báo app</label><textarea id="asAppMessage" class="form-control" rows="2" readonly></textarea></div>
+   <div class="as-wide"><label for="asContent">Nội dung *</label><textarea id="asContent" class="form-control" rows="5" maxlength="12000" required placeholder="Bạn vừa thực hiện việc gì? Mong muốn kết quả gì? App thực tế hiển thị hoặc thực hiện thế nào?"></textarea></div>
+   <div class="as-wide"><label for="asFiles">Ảnh / tài liệu minh chứng</label><input id="asFiles" type="file" class="form-control" accept="image/jpeg,image/png,image/gif,image/webp,application/pdf" multiple><div class="as-file-hint">Tối đa 10 ảnh/PDF; mỗi tệp 10 MB, tổng 20 MB. Khi mất mạng, giữ cửa sổ này để thử lại; tải lại app cần chọn lại tệp.</div><div id="asFileList"></div></div>
+   <div class="as-wide"><label for="asEvidence">Link minh chứng bổ sung (nếu có)</label><textarea id="asEvidence" class="form-control" rows="2" maxlength="2000" placeholder="Mỗi link http hoặc https một dòng"></textarea></div>
+  </fieldset>
+  <footer class="as-footer"><button type="button" class="btn btn-outline-secondary" data-as-close="report">Hủy</button><button type="submit" id="asSubmit" class="btn btn-primary">Gửi</button></footer>
+ </form>
+</div>
+<div id="asDetailModal" class="as-overlay" hidden>
+ <div class="as-dialog" role="dialog" aria-modal="true" aria-labelledby="asDetailTitle">
+  <header class="as-modal-head"><h3 id="asDetailTitle">Chi tiết báo cáo</h3><div id="asDetailMessage" class="as-message" role="status" aria-live="polite"></div><button type="button" class="as-close" data-as-close="detail" aria-label="Đóng">×</button></header>
+  <div class="as-modal-body"><div id="asDetailBody"></div><div class="as-fields"><div><label for="asEditStatus">Trạng thái</label><select id="asEditStatus" class="form-select"><option>Mới nhận</option><option>Đang xử lý</option><option>Cần bổ sung</option></select></div><div class="as-wide"><label for="asEditNote">Ghi chú xử lý</label><textarea id="asEditNote" class="form-control" rows="4" maxlength="12000" placeholder="Ghi bước đã kiểm tra hoặc thông tin cần bổ sung"></textarea><div class="as-file-hint">Lưu tiến độ để bàn giao. Báo cáo chỉ được dọn khi bản nâng cấp có xác nhận xử lý khớp với báo cáo.</div></div></div></div>
+  <footer class="as-footer"><button type="button" class="btn btn-outline-secondary" data-as-close="detail">Đóng</button><button type="button" id="asCopy" class="btn btn-outline-primary">Sao chép thông tin xử lý</button><button type="button" id="asUpdate" class="btn btn-primary">Lưu tiến độ</button></footer>
+ </div>
+</div>
+<div id="asHelpModal" class="as-overlay" hidden><div class="as-dialog" role="dialog" aria-modal="true" aria-labelledby="asHelpTitle"><header class="as-modal-head"><h3 id="asHelpTitle">Hướng dẫn</h3><div class="as-message"></div><button type="button" id="asHelpClose" class="as-close" aria-label="Đóng hướng dẫn">×</button></header><div id="asHelpBody" class="as-modal-body"></div><footer class="as-footer"><button type="button" id="asHelpDone" class="btn btn-outline-secondary">Đóng</button></footer></div></div>
+</section>
+<script>
+function initAppSupportPage(loadPerformance){
+ const root=document.getElementById('appSupportRoot');if(!root||root.dataset.bound)return;root.dataset.bound='1';
+ const $=id=>root.querySelector('#'+id),state={rows:[],visible:[],search:'',status:'',tab:'send',selected:null,busy:false,perf:false,perfLoading:false,requestId:'',focus:null,loaded:false,exporting:false,functionId:'',files:[],urls:[],refreshing:false,refreshQueued:false};
+ const catalog=(window.qlbtAppFunctionCatalog||[]).filter(f=>f&&f.id&&f.label),functionLabel=id=>catalog.find(f=>f.id===id)?.label||id;
+ const msg=(id,text,type='info')=>{const e=$(id);e.textContent=text||'';e.style.color=type==='error'?'#b42318':type==='success'?'#187747':'#075eb5';};
+ const dateFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+ const date=value=>{const d=new Date(value);if(isNaN(d.getTime()))return String(value||'');const p=Object.fromEntries(dateFormat.formatToParts(d).map(p=>[p.type,p.value]));return p.day+'/'+p.month+'/'+p.year+' '+p.hour+':'+p.minute;};
+ const role=()=>String(window.currentUserRole||'');
+ function releasePreviews(){state.urls.forEach(url=>URL.revokeObjectURL(url));state.urls=[];}
+ const reportClose=kind=>{if(state.busy)return;$(kind==='report'?'asReportModal':'asDetailModal').hidden=true;if(kind==='report'){releasePreviews();state.files=[];}$('asFunctionOptions').hidden=true;state.focus?.focus();};
+ window.disposeAppSupportPage=()=>{releasePreviews();window.removeEventListener('qlbt:data-versions-changed',window.__appSupportVersionHandler);};
+ function open(kind,focusTarget){state.focus=document.activeElement;$(kind==='report'?'asReportModal':'asDetailModal').hidden=false;(focusTarget||$(kind==='report'?'asContent':'asEditStatus')).focus();}
+ function chooseFunction(id){state.functionId=id;$('asFunction').value=id==='OTHER'?'Khác':functionLabel(id);$('asOtherWrap').hidden=id!=='OTHER';if(id!=='OTHER')$('asFunctionOther').value='';$('asFunctionOptions').hidden=true;$('asFunction').setAttribute('aria-expanded','false');$('asFunction').className='form-control';}
+ function showFunctions(filter=''){
+  const list=$('asFunctionOptions');list.replaceChildren();const q=filter.toLocaleLowerCase('vi');
+  for(const item of catalog.concat([{id:'OTHER',label:'Khác'}]).filter(f=>(f.label+' '+f.id).toLocaleLowerCase('vi').includes(q))){const button=document.createElement('button');button.type='button';button.textContent=item.label;button.onclick=()=>{chooseFunction(item.id);state.functionFocusSuppressed=true;(item.id==='OTHER'?$('asFunctionOther'):$('asFunction')).focus();state.functionFocusSuppressed=false;};list.append(button);}
+  if(!list.children.length){const text=document.createElement('div');text.textContent='Không có kết quả. Mở danh sách để chọn Khác.';list.append(text);}list.hidden=false;$('asFunction').setAttribute('aria-expanded','true');
+ }
+ function help(context=state.tab){
+  state.helpFocus=document.activeElement;const send=['Chọn loại và chức năng cần phản ánh. Danh sách cho gõ tìm hoặc mở để chọn; chọn Khác nếu chưa có chức năng phù hợp.','Nhập thao tác, thông báo và nội dung để người sửa hiểu cách tái hiện. App tự gắn người ghi nhận và phiên bản.','Chọn ảnh/PDF trực tiếp; tối đa 10 tệp, mỗi tệp 10 MB, tổng 20 MB. Có thể bỏ tệp trước khi gửi hoặc thêm link. Tệp lưu riêng tư, quản lý tải từ chi tiết báo cáo.','Chỉ khi app xác nhận mới là đã lưu hệ thống. Báo cáo không có tệp có thể giữ hàng chờ trên thiết bị khi mất mạng. Báo cáo có tệp cần giữ cửa sổ này để thử lại; đóng/tải lại app cần chọn lại tệp.','Cùng yêu cầu gửi lại không tạo báo cáo hoặc tệp trùng. Hệ thống chỉ giữ mục chưa giải quyết; đổi Ver đơn thuần không xóa mục.'];
+  const listHelp=[
+   context==='track'?'Danh sách lỗi do app tự ghi nhận. Nhấn mã báo cáo để xem việc cần làm. Mở Chi tiết kỹ thuật khi cần xem thông báo gốc.':'Danh sách báo lỗi, tình huống chưa hỗ trợ và góp ý do người dùng gửi.',
+   'Các tài khoản Quản lý dùng chung danh sách trong cùng môi trường. Báo cáo hiện khi mở tab. Nhập từ khóa hoặc chọn trạng thái rồi bấm Tìm kiếm để lọc.',
+   'Mới nhận là báo cáo chưa được chuyển trạng thái. Đang xử lý là đã bắt đầu kiểm tra. Cần bổ sung là đang chờ thêm thông tin. Cả ba trạng thái do quản lý cập nhật và không tự đổi theo số ngày.',
+   'Nhấn mã để xem chi tiết hoặc lưu tiến độ. Sau khi Quản lý đăng nhập, bản sửa lỗi tự xóa báo cáo đã xác minh nếu nội dung vẫn khớp. Các báo cáo còn chờ kiểm tra hoặc đã được bổ sung vẫn hiện trong danh sách.',
+   'Xuất Excel tải các dòng đang hiển thị trong tab. Tệp Excel ghi link và tên minh chứng. Ảnh/PDF tải riêng ở chi tiết. Nút Tải lại làm mới danh sách và thử gửi các mục còn chờ trên thiết bị.'
+  ];
+  const texts=context==='performance'?['Chọn công cụ đo hiện có, thực hiện thao tác và xem/sao chép kết quả theo hướng dẫn của công cụ.','Kết quả phụ thuộc mạng, cache và dữ liệu; không tự coi thời gian mô phỏng là thời gian Google thật.']:context==='form'?send:listHelp;
+  $('asHelpTitle').textContent='Hướng dẫn · '+(context==='performance'?'Đo tốc độ':context==='track'?'Lỗi tự động':'Báo lỗi / Góp ý');const list=document.createElement('ul');for(const text of texts){const li=document.createElement('li');li.textContent=text;list.append(li);}$('asHelpBody').replaceChildren(list);$('asHelpModal').hidden=false;$('asHelpClose').focus();
+ }
+ function closeHelp(){$('asHelpModal').hidden=true;state.helpFocus?.focus();}
+ $('asHelp').onclick=()=>help();$('asFormHelp').onclick=()=>help('form');$('asHelpClose').onclick=closeHelp;$('asHelpDone').onclick=closeHelp;
+ function renderFiles(){releasePreviews();const list=$('asFileList');list.replaceChildren();state.files.forEach((file,index)=>{const row=document.createElement('div');row.className='as-file-row';if(file.type.startsWith('image/')){const img=document.createElement('img'),url=URL.createObjectURL(file);state.urls.push(url);img.src=url;img.alt=file.name;row.append(img);}const label=document.createElement('span');label.textContent=file.name+' · '+(file.size/1024/1024).toFixed(2)+' MB';const remove=document.createElement('button');remove.type='button';remove.className='btn btn-outline-secondary';remove.textContent='Bỏ';remove.onclick=()=>{if(state.busy)return;state.files.splice(index,1);renderFiles();};row.append(label,remove);list.append(row);});}
+ $('asFiles').onchange=()=>{const added=Array.from($('asFiles').files||[]),all=state.files.concat(added),types=['image/jpeg','image/png','image/gif','image/webp','application/pdf'];$('asFiles').value='';if(all.length>10||all.some(f=>!types.includes(f.type)||f.size>10*1024*1024)||all.reduce((n,f)=>n+f.size,0)>20*1024*1024){msg('asFormMessage','Chọn tối đa 10 ảnh/PDF, mỗi tệp 10 MB và tổng 20 MB.','error');return;}state.files=all;renderFiles();msg('asFormMessage','Đã chọn '+all.length+' tệp; bấm Gửi để lưu cùng báo cáo.');};
+ const readFile=file=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(Error('Chưa đọc được tệp '+file.name+'. Hãy chọn lại.'));reader.onload=()=>resolve({name:file.name,mimeType:file.type,base64:String(reader.result).split(',')[1]||''});reader.readAsDataURL(file);});
+ async function download(row,ref,button){button.disabled=true;msg('asDetailMessage','Đang tải tệp…');try{const file=await window.googleScriptRunPromise('getAppIssueFile',row.Ma_Bao_Cao,ref.fileId);if(!root.isConnected)return;const bytes=Uint8Array.from(atob(file.base64),c=>c.charCodeAt(0)),url=URL.createObjectURL(new Blob([bytes],{type:file.mimeType})),a=document.createElement('a');a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);msg('asDetailMessage','Đã tải '+file.name+'.','success');}catch(error){if(root.isConnected)msg('asDetailMessage',error.message,'error');}finally{button.disabled=false;}}
+ const updateExportButton=()=>{$('asExport').disabled=!state.loaded||state.exporting||!state.visible.length;};
+ const issueProof=r=>({reportId:r.Ma_Bao_Cao,snapshotHash:r.snapshotHash,key:r.Khoa_Nhan_Dien,reportedVersion:r.Phien_Ban_App,verified:false});
+ const parseEvidence=value=>value.trim().startsWith('{')?JSON.parse(value):{links:value.split(/\s+/).filter(Boolean),files:[]};
+ const automaticFunctionLabels={
+  getEngineOverhaulData:'Quản lý đại tu động cơ',
+  convertRepairToPlanned:'Chuyển sửa chữa sang kế hoạch',
+  getDeepArchiveDashboardAlert:'Dashboard · Cảnh báo kho lưu trữ',
+  getGlobalInitData:'Tải dữ liệu dùng chung',
+  updateLastActivity:'Cập nhật phiên đăng nhập',
+  getDashboardData:'Tải số liệu Dashboard',
+  recordLoginAuditEvent:'Ghi nhật ký đăng nhập',
+  checkEquipmentStatusAndActiveRepair:'Kiểm tra trạng thái PT và phiếu sửa chữa',
+  getMaintenancePlanData:'Theo dõi kỳ bảo dưỡng kế tiếp',
+  getRepairDetailsForContextMenu:'Xem chi tiết phiếu sửa chữa',
+  updateHourLogsBatch:'Sửa mốc giờ hoạt động',
+  deleteHourLog:'Xóa mốc giờ hoạt động',
+  loadView:'Mở màn hình'
+ };
+ function describeIssue(row){
+  const code=String(row.Chuc_Nang||'').trim();
+  const label=catalog.find(f=>f.id===code)?.label;
+  const feature=Object.hasOwn(automaticFunctionLabels,code)?automaticFunctionLabels[code]:
+   label||(code&&!/^[a-zA-Z_$][\w$]*$/.test(code)?code:'Chức năng chưa xác định');
+  const raw=String(row.Thong_Bao_App||'');
+  const first=raw.trim().split(/\r?\n/,1)[0];
+  if(/\bDEADLINE_EXCEEDED\b/i.test(first)){
+   return {feature,title:'Máy chủ phản hồi quá hạn',
+    summary:'Yêu cầu vượt thời gian chờ. Nhật ký ghi mã DEADLINE_EXCEEDED.',
+    next:'Đối chiếu thời điểm ở báo cáo với nhật ký thực thi Apps Script để kiểm tra thao tác bị chậm.'};
+  }
+  if(/Vượt quá thời gian thực thi tối đa|Exceeded maximum execution time/i.test(first)){
+   return {feature,title:'Thao tác vượt thời gian thực thi',
+    summary:'Apps Script đã dừng lượt chạy do hết thời gian thực thi.',
+    next:'Tra lượt chạy theo thời điểm và tên hàm trong Chi tiết kỹ thuật để xác định phần xử lý chậm.'};
+  }
+  if(code==='loadView' && /Máy chủ chưa trả màn hình chính/i.test(first)){
+   return {feature,title:'Mở Dashboard quá thời gian chờ',
+    summary:'Sau đăng nhập, app chưa nhận được màn hình chính trong thời gian chờ.',
+    next:'Mở lại Dashboard. Nếu còn chậm, đối chiếu thời điểm với báo cáo Đo tốc độ.'};
+  }
+  if(code==='updateHourLogsBatch' && /Không sửa thành hai mốc trùng ngày/i.test(first)){
+   return {feature,title:'Ngày sửa trùng một mốc giờ của PT',summary:first,
+    next:'Đối chiếu ngày ghi nhận và các mốc giờ của phương tiện trước khi sửa lại.'};
+  }
+  if(code==='deleteHourLog' && /Không tìm thấy bản ghi với Mã LSGH/i.test(first)){
+   return {feature,title:'Không tìm thấy mốc giờ cần xóa',summary:first,
+    next:'Tải lại bảng giờ hoạt động để kiểm tra mã còn trong danh sách hay không.'};
+  }
+  const conflict=first.match(/Xung đột dữ liệu lịch sử ([A-Z0-9_]+), mã ([^\s,]+) giữa các nguồn/i);
+  if(conflict){
+   const [,sheet,id]=conflict;
+   const history=sheet==='LS_GIO_HD'?'lịch sử giờ hoạt động':sheet==='LS_GIO_DC'?'lịch sử giờ động cơ':'dữ liệu lịch sử';
+   return {
+    feature,title:code==='getEngineOverhaulData'?'Không tải được danh sách đại tu':'Không đọc được dữ liệu lịch sử',
+    summary:'Các nguồn '+history+' ('+sheet+') có bản ghi cùng mã '+id+' nhưng nội dung khác nhau.',
+    next:'Đối chiếu mã '+id+' trong sheet hiện hành và các kho lưu trữ. Sau khi xử lý trùng mã, mở lại chức năng để kiểm tra.'
+   };
+  }
+  if(/classList/i.test(first)&&/\bhideEngineHourMenu\b/.test(raw)){
+   return {feature,title:'Lỗi khi chuyển màn hình',
+    summary:'Menu giờ động cơ vẫn chạy sau khi màn hình Thiết lập bảo dưỡng đã đóng.',
+    next:'Tải lại app rồi thử chuyển màn hình lần nữa. Nếu lỗi lặp lại, gửi mã báo cáo và tên hai màn hình vừa chuyển.'};
+  }
+  if(/classList/i.test(first)&&/\binitMaintenanceConfigPage\b/.test(raw)){
+   return {feature,title:'Lỗi danh sách chọn phương tiện',
+    summary:'Danh sách chọn phương tiện của Thiết lập bảo dưỡng vẫn phản hồi sau khi rời màn hình.',
+    next:'Tải lại app rồi thử mở và rời Thiết lập bảo dưỡng. Nếu lỗi lặp lại, gửi mã báo cáo và thao tác vừa thực hiện.'};
+  }
+  if(/innerHTML/i.test(first)&&/\bacceptTraitData\b/.test(raw)&&/\bloadWithTraits\b/.test(raw)){
+   return {feature,title:'Lỗi khi tải đặc tính phương tiện',
+    summary:'Dữ liệu đặc tính phương tiện trả về sau khi người dùng đã chuyển sang màn hình khác.',
+    next:'Mở lại Thiết lập bảo dưỡng và chờ dữ liệu tải xong. Nếu lỗi lặp lại, gửi mã báo cáo và thao tác vừa thực hiện.'};
+  }
+  if(code==='convertRepairToPlanned'&&/Bạn cần đăng nhập/i.test(first)){
+   return {feature,title:'Chưa chuyển được phiếu sang Kế hoạch',
+    summary:'App báo chưa ghi giao dịch vì không xác nhận được phiên đăng nhập.',
+    next:'Đăng nhập lại, kiểm tra trạng thái phiếu rồi thử chuyển lại nếu phiếu vẫn ở trạng thái cũ.'};
+  }
+  return {feature,title:'Chức năng gặp sự cố khi đang xử lý',
+   summary:'App chưa xác định được nguyên nhân từ báo cáo này.',
+   next:'Nếu vừa bấm Lưu, kiểm tra dữ liệu trước khi thử lại. Gửi mã báo cáo và thao tác vừa thực hiện để được hỗ trợ.'};
+ }
+ function render(){
+  const {search,status}=state;
+  const automatic=state.tab==='track';
+  const rows=state.rows.filter(row=>automatic===(row.Loai_Ghi_Nhan==='Lỗi tự động')&&(!status||row.Trang_Thai===status))
+   .map(row=>({row,issue:automatic?describeIssue(row):null}))
+   .filter(({row,issue})=>!search||[row.Ma_Bao_Cao,row.Chuc_Nang,issue?.feature||functionLabel(row.Chuc_Nang),
+    issue?.title,issue?.summary,issue?.next,row.Noi_Dung,row.Thong_Bao_App,row.Ma_Tham_Chieu].join(' ').toLocaleLowerCase('vi').includes(search));
+  state.visible=rows.map(({row})=>row);
+  const body=$('asRows');body.replaceChildren();
+  for(const [rowIndex,{row,issue}] of rows.entries()){
+   const tr=document.createElement('tr');
+   if(automatic){
+    const number=document.createElement('td');number.className='as-row-number';
+    number.textContent=String(rowIndex+1);tr.append(number);
+   }
+   const cells=[row.Ma_Bao_Cao,date(row.Thoi_Diem),row.Loai_Ghi_Nhan,issue?.feature||functionLabel(row.Chuc_Nang),
+    row.Noi_Dung||row.Thong_Bao_App||'',row.Trang_Thai];
+   for(const [index,value] of cells.entries()){
+    const td=document.createElement('td');
+    if(index===1)td.className='as-time';
+    if(index===0){
+     const button=document.createElement('button');button.type='button';button.className='as-code';
+     button.textContent=value;button.onclick=()=>detail(row,issue);td.append(button);
+    }else if(index===4&&issue){
+     const title=document.createElement('strong'),summary=document.createElement('div');
+     title.className='as-issue-title';title.textContent=issue.title;summary.textContent=issue.summary;td.append(title,summary);
+    }else if(index===5){
+     const tag=document.createElement('span');tag.className='as-status';tag.dataset.status=value;tag.textContent=value;td.append(tag);
+    }else td.textContent=index===4&&value.length>160?value.slice(0,160)+'…':value;
+    tr.append(td);
+   }
+   body.append(tr);
+  }
+  if(!rows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=automatic?7:6;td.className='as-empty';td.textContent=state.loaded?'Không có báo cáo trong phạm vi đang xem.':state.refreshing?'Đang tải danh sách báo cáo…':'Chưa tải được danh sách báo cáo.';tr.append(td);body.append(tr);}
+  const pending=window.qlbtAppIssues?.pending()||0;
+  $('asCount').textContent=(state.loaded?rows.length+' báo cáo':'')+(pending?(state.loaded?' · ':'')+pending+' mục đang chờ gửi từ thiết bị':'');
+  updateExportButton();
+ }
+ function withReadDeadline(promise,message){
+  let timer;
+  const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(message)),20000);});
+  return Promise.race([promise,deadline]).finally(()=>clearTimeout(timer));
+ }
+ async function reload(queueIfBusy=false){
+  if(state.refreshing){state.refreshQueued||=queueIfBusy;return;}
+  state.refreshing=true;
+  $('asRefresh').disabled=true;
+  $('asRefresh').setAttribute('aria-busy','true');
+  if(!state.loaded)render();
+  if(state.tab!=='performance'&&!state.exporting)msg('asMessage','Đang tải danh sách báo cáo…');
+  try{
+   const data=await withReadDeadline(window.googleScriptRunPromise('getAppSupportData'),'Máy chủ chưa trả danh sách báo cáo. Bấm Tải lại để thử lại.');
+   if(!root.isConnected)return;
+   if(!Array.isArray(data?.rows))throw new Error('Máy chủ chưa trả đủ danh sách báo cáo. Bấm Tải lại để thử lại.');
+   state.rows=data.rows;
+   state.loaded=true;
+   render();
+   if(state.tab!=='performance'&&!state.exporting)msg('asMessage','');
+  }catch(error){
+   if(root.isConnected&&state.tab!=='performance'&&!state.exporting)msg('asMessage',error.message+(state.loaded?' Đang hiển thị danh sách lần trước.':''),'error');
+  }finally{
+   state.refreshing=false;
+   if(root.isConnected){
+    $('asRefresh').disabled=false;
+    $('asRefresh').setAttribute('aria-busy','false');
+    if(!state.loaded)render();
+    if(state.refreshQueued){state.refreshQueued=false;void reload();}
+   }
+  }
+ }
+ async function exportReports(){
+  if(role()!=='Quản lý'||!state.loaded||state.exporting||!state.visible.length)return;
+  const tab=state.tab,rows=state.visible.slice(),sheetName=tab==='track'?'Lỗi tự động':'Báo lỗi và góp ý';
+  state.exporting=true;updateExportButton();msg('asMessage','Đang tạo file Excel…');
+  try{
+   const headers=['Mã báo cáo','Thời điểm','Loại ghi nhận','Mã NV','Chức năng','Thao tác','Mã liên quan','Phiên bản app','Thông báo app','Nội dung','Minh chứng','Trạng thái','Ghi chú xử lý','Cập nhật gần nhất','Thông tin xác minh'];
+   const values=rows.map(r=>{
+    let evidence=String(r.Minh_Chung||'');
+    try{const parsed=parseEvidence(evidence);evidence=[...(parsed.links||[]),...(parsed.files||[]).map(file=>file.name)].join('\n');}
+    catch{evidence='Mở chi tiết báo cáo để kiểm tra minh chứng.';}
+    return [r.Ma_Bao_Cao,date(r.Thoi_Diem),r.Loai_Ghi_Nhan,r.Ma_NV_Ref,functionLabel(r.Chuc_Nang),r.Thao_Tac,r.Ma_Tham_Chieu,r.Phien_Ban_App,r.Thong_Bao_App,r.Noi_Dung,evidence,r.Trang_Thai,r.Ghi_Chu_Xu_Ly,date(r.Ngay_Cap_Nhat),JSON.stringify(issueProof(r))].map(value=>String(value??''));
+   });
+   const matrix=[headers,...values],XLSX=window.XLSX;
+   let downloaded=false;
+   if(XLSX?.utils&&typeof XLSX.writeFile==='function'){
+    try{
+     const sheet=XLSX.utils.aoa_to_sheet(matrix),book=XLSX.utils.book_new();
+     sheet['!autofilter']={ref:'A1:O'+matrix.length};
+     XLSX.utils.book_append_sheet(book,sheet,sheetName);
+     const applyTheme=window.applyQlbtExcelWorkbookTheme||window.applyQlbtShellExcelTheme;
+     if(typeof applyTheme==='function')applyTheme(XLSX,book,{headerRow:0});
+     XLSX.writeFile(book,(tab==='track'?'Loi-tu-dong':'Bao-loi-gop-y')+'.xlsx',{cellStyles:true});
+     downloaded=true;
+    }catch(error){console.warn('[APP_SUPPORT_LOCAL_EXPORT]',error);}
+   }
+   if(!downloaded){
+    const file=await withReadDeadline(window.googleScriptRunPromise('getAppSupportExportWorkbook',tab,matrix),'Máy chủ chưa tạo xong file. Bấm Xuất Excel để thử lại.');
+    if(!root.isConnected)return;
+    if(!file?.base64||!file?.name)throw new Error('Máy chủ chưa trả file Excel.');
+    const bytes=Uint8Array.from(atob(file.base64),character=>character.charCodeAt(0));
+    window.downloadQlbtBlob(new Blob([bytes],{type:file.mimeType}),file.name);
+   }
+   if(state.tab===tab)msg('asMessage','Đã xuất '+rows.length+' báo cáo.','success');
+  }catch(error){
+   console.error('[APP_SUPPORT_EXPORT]',error);
+   if(root.isConnected&&state.tab===tab)msg('asMessage','Chưa xuất được Excel. Bấm Xuất Excel để thử lại.','error');
+  }
+  finally{state.exporting=false;updateExportButton();}
+ }
+ function detail(row,issue){state.selected=row;const body=$('asDetailBody');body.replaceChildren();$('asDetailTitle').textContent=row.Ma_Bao_Cao;
+  msg('asDetailMessage','');
+  let heading;
+  if(issue){
+   const section=document.createElement('section');section.className='as-issue-summary';
+   heading=document.createElement('h4');heading.tabIndex=-1;heading.textContent=issue.title;
+   const summary=document.createElement('p'),next=document.createElement('p');
+   summary.textContent=issue.summary;next.textContent='Việc cần làm: '+issue.next;
+   section.append(heading,summary,next);body.append(section);
+  }
+  const context=[functionLabel(row.Chuc_Nang),row.Thao_Tac].filter(Boolean).join(' / ');
+  const fields=[['Loại',row.Loai_Ghi_Nhan],['Thời điểm',date(row.Thoi_Diem)],['Người ghi nhận',row.Ma_NV_Ref],
+   issue?['Chức năng',issue.feature]:['Chức năng / thao tác',context],['Mã liên quan',row.Ma_Tham_Chieu],['Phiên bản',row.Phien_Ban_App]];
+  if(!issue)fields.push(['Thông báo app',row.Thong_Bao_App]);
+  fields.push(['Nội dung',row.Noi_Dung],['Cập nhật gần nhất',date(row.Ngay_Cap_Nhat)]);
+  for(const [label,value] of fields){
+   if(!value)continue;
+   const title=document.createElement('div'),text=document.createElement('pre');
+   title.className='as-label';title.textContent=label;text.textContent=value;body.append(title,text);
+  }
+  if(issue){
+   const technical=document.createElement('details');technical.className='as-technical';
+   const toggle=document.createElement('summary'),raw=document.createElement('pre');
+   toggle.textContent='Chi tiết kỹ thuật';
+   raw.textContent=[row.Chuc_Nang,row.Thao_Tac,row.Thong_Bao_App].filter(Boolean).join('\n');
+   technical.append(toggle,raw);body.append(technical);
+  }
+  if(row.Minh_Chung){const links=document.createElement('div');links.className='as-links';try{const evidence=parseEvidence(row.Minh_Chung);for(const link of evidence.links||[]){if(!/^https?:\/\//i.test(link))continue;const a=document.createElement('a');a.href=link;a.target='_blank';a.rel='noopener noreferrer';a.textContent=link;links.append(a);}for(const ref of evidence.files||[]){const b=document.createElement('button');b.type='button';b.className='btn btn-outline-primary';b.textContent='Tải '+ref.name;b.onclick=()=>download(row,ref,b);links.append(b);}}catch(error){msg('asDetailMessage','Danh sách minh chứng không đọc được. Hãy liên hệ quản trị.','error');}body.append(links);}
+  $('asEditStatus').value=row.Trang_Thai;$('asEditNote').value=row.Ghi_Chu_Xu_Ly;open('detail',heading);
+ }
+ async function showPerformance(){
+  if(state.perf||state.perfLoading)return;
+  state.perfLoading=true;
+  const panel=$('asPerformancePanel');
+  msg('asMessage','Đang tải Đo tốc độ…');
+  try{
+   state.perf=(await loadPerformance(panel))===true;
+   if(root.isConnected&&state.tab==='performance')msg('asMessage','');
+  }catch(error){
+   if(root.isConnected&&state.tab==='performance')msg('asMessage','Chưa tải được Đo tốc độ. Chọn lại thẻ để thử.','error');
+  }finally{state.perfLoading=false;}
+ }
+ root.querySelectorAll('[data-as-tab]').forEach(button=>button.onclick=()=>{
+  if(state.tab===button.dataset.asTab){if(state.tab==='performance')void showPerformance();return;}
+  state.tab=button.dataset.asTab;
+  root.dataset.tab=state.tab;
+  msg('asMessage','');
+  root.querySelectorAll('[data-as-tab]').forEach(b=>b.setAttribute('aria-selected',String(b===button)));
+  const performance=state.tab==='performance',automatic=state.tab==='track';
+  $('asReportsPanel').hidden=performance;
+  $('asReportsPanel').setAttribute('aria-labelledby',button.id);
+  $('asPerformancePanel').hidden=!performance;
+  if(performance){
+   void showPerformance();
+   return;
+  }
+  $('asScopeNote').textContent=automatic?'Các lỗi do hệ thống tự ghi nhận.':'Báo lỗi, tình huống chưa hỗ trợ và góp ý do người dùng gửi.';
+  $('asNew').hidden=automatic;
+  $('asSearch').value=state.search='';
+  $('asStatusFilter').value=state.status='';
+  render();
+ });
+ root.querySelectorAll('[data-as-close]').forEach(b=>b.onclick=()=>reportClose(b.dataset.asClose));
+ root.addEventListener('keydown',e=>{if(e.defaultPrevented)return;const modal=!$('asHelpModal').hidden?$('asHelpModal'):!$('asReportModal').hidden?$('asReportModal'):!$('asDetailModal').hidden?$('asDetailModal'):null;if(!modal)return;if(e.key==='Escape'){e.preventDefault();if(modal.id==='asHelpModal')closeHelp();else reportClose(modal.id==='asReportModal'?'report':'detail');}if(e.key==='Tab'){const focusable=Array.from(modal.querySelectorAll('button,input,select,textarea,a[href],summary')).filter(e=>!e.disabled&&!e.hidden&&(!e.getClientRects||e.getClientRects().length)),first=focusable[0],last=focusable.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}});
+ $('asFunctionToggle').onclick=()=>showFunctions();$('asFunction').onfocus=()=>{if(!state.functionFocusSuppressed)showFunctions();};$('asFunction').oninput=()=>{state.functionId='';$('asOtherWrap').hidden=true;$('asFunction').className='form-control';showFunctions($('asFunction').value);};
+ $('asFunction').onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();if($('asFunctionOptions').hidden)showFunctions();$('asFunctionOptions').querySelector('button')?.focus();}if(e.key==='Escape'){e.preventDefault();$('asFunctionOptions').hidden=true;$('asFunction').setAttribute('aria-expanded','false');}};
+ $('asFunctionOptions').onkeydown=e=>{const buttons=Array.from($('asFunctionOptions').querySelectorAll('button')),at=buttons.indexOf(document.activeElement);if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();buttons[(at+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length]?.focus();}if(e.key==='Escape'){e.preventDefault();$('asFunction').focus();$('asFunctionOptions').hidden=true;$('asFunction').setAttribute('aria-expanded','false');}};
+ root.addEventListener('click',e=>{if(!e.target.closest?.('.as-combo')){$('asFunctionOptions').hidden=true;$('asFunction').setAttribute('aria-expanded','false');}});
+ $('asContent').oninput=()=>{$('asContent').className='form-control';};$('asFunctionOther').oninput=()=>{$('asFunctionOther').className='form-control';};
+ $('asNew').onclick=()=>{if(role()!=='Quản lý'||state.busy)return;state.requestId=crypto.randomUUID();$('asReportForm').reset();state.files=[];renderFiles();const context=window.__qlbtIssueContext||{},id=context.view||context.functionName;chooseFunction(catalog.some(f=>f.id===id)?id:'OTHER');if(state.functionId==='OTHER')$('asFunctionOther').value=id||'';$('asAction').value=context.action||'';$('asReference').value=context.references||'';$('asAppMessage').value=context.message||'';msg('asFormMessage','');open('report');};
+ $('asReportForm').onsubmit=async event=>{event.preventDefault();if(state.busy||role()!=='Quản lý')return;if(!$('asContent').value.trim()){$('asContent').className='form-control as-invalid';$('asContent').focus();msg('asFormMessage','Vui lòng nhập nội dung.','error');return;}
+  if(!state.functionId||state.functionId==='OTHER'&&!$('asFunctionOther').value.trim()){const field=state.functionId==='OTHER'?$('asFunctionOther'):$('asFunction');field.className='form-control as-invalid';field.focus();msg('asFormMessage','Chọn chức năng hoặc nhập tên ở mục Khác.','error');return;}
+  state.busy=true;$('asSubmit').disabled=true;$('asReportFields').disabled=true;msg('asFormMessage',state.files.length?'Đang đọc và gửi báo cáo cùng tệp…':'Đang gửi…');
+  try{const files=[];for(const file of state.files)files.push(await readFile(file));const result=await window.qlbtAppIssues.submit({requestId:state.requestId,type:$('asType').value,functionSelection:true,functionName:state.functionId,functionOther:$('asFunctionOther').value,action:$('asAction').value,references:$('asReference').value,message:$('asAppMessage').value,content:$('asContent').value,evidence:$('asEvidence').value,files});if(!root.isConnected)return;if(result.success||result.queued){$('asReportModal').hidden=true;releasePreviews();state.files=[];state.focus?.focus();msg('asMessage',result.message,result.success?'success':'info');if(result.success){await reload(true);msg('asMessage',result.message,'success');}else render();}else msg('asFormMessage',result.message||'Chưa gửi được báo cáo.','error');}catch(error){msg('asFormMessage',error.message,'error');}finally{state.busy=false;$('asSubmit').disabled=false;$('asReportFields').disabled=false;}
+ };
+ $('asUpdate').onclick=async()=>{if(state.busy||!state.selected)return;state.busy=true;$('asUpdate').disabled=true;msg('asDetailMessage','Đang cập nhật…');try{const r=await window.googleScriptRunPromise('updateAppIssue',{id:state.selected.Ma_Bao_Cao,snapshotHash:state.selected.snapshotHash,status:$('asEditStatus').value,note:$('asEditNote').value});if(!root.isConnected)return;if(r.success){$('asDetailModal').hidden=true;state.focus?.focus();await reload(true);msg('asMessage',r.message,'success');}else msg('asDetailMessage',r.message,'error');}catch(error){msg('asDetailMessage',error.message,'error');}finally{state.busy=false;$('asUpdate').disabled=false;}};
+ $('asCopy').onclick=async()=>{if(!state.selected)return;try{await navigator.clipboard.writeText(JSON.stringify(issueProof(state.selected),null,2));msg('asDetailMessage','Đã sao chép thông tin để chuyển người cập nhật code.');}catch(error){msg('asDetailMessage','Chưa sao chép được. Hãy kiểm tra quyền sao chép của trình duyệt.','error');}};
+ $('asRefresh').onclick=async()=>{await reload();if(root.isConnected)window.qlbtAppIssues?.start?.();};
+ $('asFilters').onsubmit=event=>{
+  event.preventDefault();
+  state.search=$('asSearch').value.trim().toLocaleLowerCase('vi');
+  state.status=$('asStatusFilter').value;
+  render();
+ };
+ $('asExport').onclick=exportReports;
+ if(window.__appSupportVersionHandler)window.removeEventListener('qlbt:data-versions-changed',window.__appSupportVersionHandler);
+ window.__appSupportVersionHandler=event=>{if(!root.isConnected)return;if(!(event.detail?.changedSheets||[]).includes('LOI_UNG_DUNG'))return;if(state.busy||!$('asReportModal').hidden||!$('asDetailModal').hidden){msg('asMessage','Danh sách đã thay đổi. Nội dung đang nhập được giữ; tải lại sau khi hoàn tất.');return;}void reload(true);};
+ window.addEventListener('qlbt:data-versions-changed',window.__appSupportVersionHandler);
+ if(role()!=='Quản lý'){msg('asMessage','Chỉ quản lý được sử dụng chức năng này.','error');$('asNew').disabled=true;return;}
+ void reload();
+}
+registerViewInit('AppSupport',initAppSupportPage);
+</script>

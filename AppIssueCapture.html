@@ -1,0 +1,105 @@
+<script>
+(function(){
+  'use strict';
+  if(window.qlbtAppIssues)return;
+  let busy=false,releaseOwner='',ready=false,timer=null,queuePaused=false,retryDelay=2000;
+  const seenErrors=new WeakSet();
+  const acknowledged=new Set();
+  const scope=()=>String(window.QLBT_DRAFT_SCOPE?.environment||'')+'|'+String(window.QLBT_DRAFT_SCOPE?.app||'');
+  const owner=()=>String(window.currentUserMaNV||'');
+  const version=()=>String(window.QLBT_APP_RELEASE?.version||'');
+  const key=()=> 'QLBT_ISSUES_V1|'+scope()+'|'+owner();
+  const clean=(value,max=8000)=>String(value??'').trim().slice(0,max).replace(/\bBearer\s+[A-Za-z0-9._~+\/-]+/gi,'Bearer [ẩn]').replace(/(["']?(?:access_?token|refresh_?token|session_?token|password|mat_khau|mật khẩu)["']?\s*[=:]\s*)(?:"[^"]*"|'[^']*'|[^\s&,;]+)/gi,'$1[ẩn]').replace(/([?&](?:token|key|auth|code)=)[^&#\s]+/gi,'$1[ẩn]');
+  function load(){try{const rows=JSON.parse(localStorage.getItem(key())||'[]');return Array.isArray(rows)?rows.slice(0,30):[];}catch(ignore){return [];}}
+  function persist(rows){try{const text=JSON.stringify(rows);if(text.length>120000)return false;localStorage.setItem(key(),text);return true;}catch(ignore){return false;}}
+  function put(item){
+    if(!owner())return false;
+    const rows=load(),signature=JSON.stringify([item.automatic,item.data.functionName,item.data.action,item.data.message,item.data.requestId,item.automatic?item.data.version:'',item.automatic?item.data.code:'']);
+    if(item.automatic&&acknowledged.has(key()+'|'+signature))return true;
+    if(rows.some(r=>r.signature===signature))return true;
+    if(rows.length>=30)return false;
+    rows.push({id:crypto.randomUUID(),owner:owner(),scope:scope(),signature:signature,...item});return persist(rows);
+  }
+  function activeFunction(){return typeof window.getActiveDataVersionView==='function'?window.getActiveDataVersionView()||'WebAppUI':'WebAppUI';}
+  function excluded(message){return /SESSION_|không có quyền|không được phép|network|failed to fetch|connection|kết nối|net::|HTTP\s*0\b/i.test(message);}
+  function canRun(){return ready&&!!owner()&&navigator.onLine!==false&&typeof window.googleScriptRunPromise==='function'&&typeof window.qlbtCanRunAppIssueWork==='function'&&window.qlbtCanRunAppIssueWork();}
+  const identity=()=>scope()+'|'+owner()+'|'+version();
+  const releasePending=()=>window.currentUserRole==='Quản lý'&&window.QLBT_APP_RELEASE?.hasResolutions===true&&releaseOwner!==identity();
+  function schedule(delay=600){
+    if(timer!==null||busy||!ready||!owner()||navigator.onLine===false)return;
+    const pending=!queuePaused&&load().some(r=>r.automatic||window.currentUserRole==='Quản lý');
+    if(!pending&&!releasePending())return;
+    const expected=identity();
+    timer=setTimeout(()=>{timer=null;if(expected!==identity()||!canRun())return;const run=()=>{if(expected===identity()&&canRun())void backgroundCycle();};if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(run);else run();},delay);
+  }
+  async function flush(force=false){
+    if(busy||!owner()||navigator.onLine===false||typeof window.googleScriptRunPromise!=='function'||!force&&(!canRun()||queuePaused))return;
+    busy=true;const capturedOwner=owner(),capturedScope=scope(),storageKey=key();
+    let retry=false;
+    try{
+      for(const item of load()){
+        if(owner()!==capturedOwner||scope()!==capturedScope)break;
+        if(item.owner!==capturedOwner||item.scope!==capturedScope)continue;
+        if(!item.automatic&&window.currentUserRole!=='Quản lý')continue;
+        if(!force&&!canRun())break;
+        let response;
+        try{response=await window.googleScriptRunPromise(item.automatic?'recordAppClientIssue':'saveAppIssue',{...item.data,background:true});}catch(ignore){retry=true;break;}
+        if(owner()!==capturedOwner||scope()!==capturedScope)break;
+        if(!response?.success){if(response?.retryable)retry=true;else queuePaused=true;break;}
+        if(item.automatic){acknowledged.add(storageKey+'|'+item.signature);if(acknowledged.size>256)acknowledged.delete(acknowledged.values().next().value);}
+        const current=JSON.parse(localStorage.getItem(storageKey)||'[]');
+        if(!persist(current.filter(r=>r.id!==item.id))){queuePaused=true;break;}
+        if(!force)break;
+      }
+    }catch(ignore){}finally{busy=false;if(retry){retryDelay=Math.min(30000,retryDelay*2);schedule(retryDelay);}else{retryDelay=2000;schedule();}}
+  }
+  async function backgroundCycle(){
+    if(!canRun()||busy)return;
+    if(releasePending()){
+      busy=true;const expected=identity();let retry=false;
+      try{const r=await window.googleScriptRunPromise('syncAppSupportRelease');if(expected===identity()){if(r?.retryable)retry=true;else releaseOwner=expected;}}
+      catch(ignore){retry=true;}
+      finally{busy=false;}
+      if(retry){retryDelay=Math.min(30000,retryDelay*2);schedule(retryDelay);return;}
+    }
+    if(canRun())await flush();
+  }
+  function capture(error,context={}){
+    const objectError=error&&typeof error==='object';
+    if(objectError&&seenErrors.has(error))return;
+    const message=clean(error?.message||error);
+    if(!message||!owner()||excluded(message)||/AppIssue|AppSupport|recordAppClientIssue/.test(context.functionName||''))return;
+    window.__qlbtIssueContext={functionName:activeFunction(),view:activeFunction(),action:clean(context.action||'',160),references:clean(context.references||'',600),message:message};
+    const item={automatic:true,data:{version:context.version||version(),occurredAt:new Date().toISOString(),functionName:clean(context.functionName||activeFunction(),120),action:clean(context.action||'Lỗi giao diện',160),message:message,diagnostics:clean(error?.stack||'',3000),code:clean(error?.code||'',120),references:clean(context.references||'',600)}};
+    if(put(item)){if(objectError)seenErrors.add(error);schedule();}
+  }
+  async function submit(data){
+    if(window.currentUserRole!=='Quản lý')return {success:false,message:'Chỉ quản lý được gửi báo lỗi hoặc góp ý.'};
+    const payload={...data,version:version(),occurredAt:data.occurredAt||new Date().toISOString(),content:clean(data.content,12000),message:clean(data.message),evidence:clean(data.evidence,2000)};
+    if(navigator.onLine!==false){
+      try{
+        const response=await window.googleScriptRunPromise('saveAppIssue',payload);
+        if(response?.success)return response;
+        return response||{success:false,message:'Chưa nhận được kết quả gửi báo cáo.'};
+      }catch(ignore){}
+    }
+    // File input/Blob data is not durable across reloads. Never put image/PDF
+    // base64 into the bounded metadata queue or send a report without its files.
+    if((payload.files||[]).length)return {success:false,queued:false,requiresFiles:true,message:'Chưa xác nhận gửi đủ báo cáo và tệp. Nội dung được giữ trong cửa sổ này; hãy thử lại cùng yêu cầu. Nếu đóng hoặc tải lại app, cần chọn lại tệp.'};
+    const kept=put({automatic:false,data:payload});
+    if(kept){queuePaused=false;schedule(3000);}
+    return {success:false,queued:kept,message:kept?'Đã giữ báo cáo trên thiết bị, chưa gửi lên hệ thống. App sẽ gửi lại khi có kết nối.':'Chưa gửi và chưa giữ được báo cáo. Hãy giữ nội dung để thử lại.'};
+  }
+  function start(){
+    queuePaused=false;schedule();
+  }
+  function beginLogin(){ready=false;queuePaused=false;if(timer!==null){clearTimeout(timer);timer=null;}}
+  function onViewReady(){ready=true;schedule();}
+  function captureServer(data){if(data)capture({message:data.message,code:data.code,stack:data.diagnostics},{...data});}
+  function references(args){const result=[];function walk(v,depth){if(!v||typeof v!=='object'||depth>2)return;Object.keys(v).slice(0,30).forEach(k=>{if(/^(maPt|maNk|sourceMaNk|maTd|maHs|requestId)$/i.test(k)&&result.length<8)result.push(k+':'+clean(v[k],80));else if(typeof v[k]==='object')walk(v[k],depth+1);});}walk(args,0);return result.join('; ');}
+  window.qlbtAppIssues={capture,captureServer,submit,flush,start,beginLogin,onViewReady,wake:()=>schedule(),references,pending:()=>load().length};
+  window.addEventListener('error',event=>{if(event.error)capture(event.error);});
+  window.addEventListener('unhandledrejection',event=>capture(event.reason));
+  window.addEventListener('online',start);
+})();
+</script>

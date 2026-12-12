@@ -236,8 +236,9 @@
         <div class="mb-3">
             <label for="rfaExportFormatSelect" class="form-label">Định dạng xuất:</label>
             <select id="rfaExportFormatSelect" class="form-select">
-                <option value="csv">CSV (.csv) - Nhanh</option>
-                <option value="xlsx">Excel (.xlsx) - Tùy chọn</option>
+                <option value="xlsx">Excel (.xlsx) - Mặc định</option>
+                <option value="csv">CSV (.csv)</option>
+                <option value="png">Ảnh biểu đồ (.png)</option>
             </select>
         </div>
         <div class="modal-buttons d-flex justify-content-end gap-2">
@@ -249,6 +250,7 @@
 
 <script>
     function initRecurrentFailureAnalysisPage() {
+    const qlbtDraw = window.drawQlbtModalChart || ((chart, target, data, options) => chart.draw(data, options));
         const start = document.getElementById('startDateRFA'), end = document.getElementById('endDateRFA');
         
         // THAY ĐỔI CỐT LÕI 2: KHAI BÁO DOM CHO BỘ LỌC MỚI
@@ -294,6 +296,7 @@
         const backToTopModalBtn = document.getElementById('backToTopModalBtn');
         const closeFailureDetailBtn = document.getElementById('closeFailureDetailBtn');
         let exportSuccessTimer = null;
+        let activeFailureDetail = null;
         const escapeHtml = value => String(value === null || value === undefined ? '' : value)
             .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -386,7 +389,8 @@
             }
         };
 
-        const drawChart = (data, chartDiv) => { 
+        const drawChart = (data, chartDiv) => {
+            chartDiv.innerHTML = '';
             google.charts.load('current', {'packages':['corechart']});
             google.charts.setOnLoadCallback(() => {
                 const chartData = [['Cặp PT - HH', 'Số lần xuất hiện', { role: 'style' }]];
@@ -414,7 +418,7 @@
                         bar: { groupWidth: 42 },
                         chartArea: { left: 58, right: 20, top: 48, bottom: 92, width: '74%', height: '68%' }
                     };
-                    new google.visualization.ColumnChart(chartDiv).draw(dataTable, options); 
+                    qlbtDraw(new google.visualization.ColumnChart(chartDiv), chartDiv, dataTable, options);
                 } else {
                     chartDiv.innerHTML = '<div class="alert alert-info text-center">Không có dữ liệu lỗi lặp lại để hiển thị biểu đồ.</div>';
                 }
@@ -422,6 +426,7 @@
         };
         
         const loadFailureDetailsModal = async (maPt, maHh) => {
+            activeFailureDetail = { maPt, maHh };
             modalPtHhTitle.textContent = `${maPt} - ${maHh}`;
             modalFailureDetailsDiv.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Đang tải chi tiết...';
             failureDetailModal.scrollTop = 0;
@@ -509,6 +514,7 @@
             const isSinglePtMode=filterLevel==='INDIVIDUAL';
             topModalTitle.textContent=(isSinglePtMode?`Lỗi lặp lại của PT ${(data[0]&&data[0].maPt)||''}`:'Xếp hạng lỗi lặp lại')+` từ ${formattedStartDate} đến ${formattedEndDate}`;
             topChartCard.classList.toggle('hidden',isSinglePtMode);
+            if(isSinglePtMode)topChartDiv.innerHTML='';
             if (rfaResultGrid) rfaResultGrid.classList.toggle('single',isSinglePtMode);
             if(rfaExportBtn) rfaExportBtn.style.display=data.length?'':'none';
             topFailureModal.scrollTop=0;topFailureModal.classList.remove('hidden');renderRfaResults();
@@ -578,25 +584,24 @@
             const sDate = document.getElementById('startDateRFA').value;
             const eDate = document.getElementById('endDateRFA').value;
             rfaFileNameInput.value = `Phan-tich-Loi-lap-lai_${sDate}_to_${eDate}`;
-            rfaExportFormatSelect.value = 'csv';
+            rfaExportFormatSelect.value = 'xlsx';
             showMessage(rfaExportModalMessage.id, '', '');
             rfaExportModal.classList.remove('hidden');
         };
 
         const confirmRfaExport = async () => {
             if (!rfaCurrentData || rfaCurrentData.length === 0) return;
-            const exportFormat = (rfaExportFormatSelect.value || 'csv').toLowerCase();
+            const exportFormat = (rfaExportFormatSelect.value || 'xlsx').toLowerCase();
             const sDate = document.getElementById('startDateRFA').value;
             const eDate = document.getElementById('endDateRFA').value;
             const fileName = (rfaFileNameInput.value || '').trim() || `Phan-tich-Loi-lap-lai_${sDate}_to_${eDate}`;
             const csvContent = buildRfaExportCsv();
-            const loadingText = exportFormat === 'csv' ? 'Đang xuất file CSV...' : 'Đang xuất file Excel...';
+            const loadingText = exportFormat === 'png' ? 'Đang xuất ảnh...' : exportFormat === 'csv' ? 'Đang xuất file CSV...' : 'Đang xuất file Excel...';
 
             window.setLoadingState(confirmRfaExportBtn.id, rfaExportModalMessage.id, true, loadingText);
             try {
-                window.setLoadingState(confirmRfaExportBtn.id, rfaExportModalMessage.id, false);
+                const downloadResult = await window.downloadReportFileFromCsv(csvContent, fileName, exportFormat, { chartContext: window.qlbtChartContext?.(topModalTitle.textContent, document.getElementById('rfaChartLegend').textContent, [['#topChart','Xếp hạng lỗi lặp lại đang xem']]) });
                 closeRfaExportModal();
-                const downloadResult = await window.downloadReportFileFromCsv(csvContent, fileName, exportFormat);
                 showMessage(msg.id, window.getExportSuccessMessage(fileName, downloadResult), 'success');
                 if (exportSuccessTimer) clearTimeout(exportSuccessTimer);
                 exportSuccessTimer = setTimeout(() => showMessage(msg.id, '', ''), 20000);
@@ -685,6 +690,17 @@
                 showMessage(msg.id, 'Lỗi: ' + e.message, 'error'); 
             }
         };
+        window.registerDataSyncRefreshHandler?.('RecurrentFailureAnalysis', async () => {
+            const detailState = !failureDetailModal.classList.contains('hidden') && activeFailureDetail
+                ? Object.assign({}, activeFailureDetail)
+                : null;
+            await btn.onclick();
+            if (detailState) {
+                topFailureModal.classList.add('hidden');
+                await loadFailureDetailsModal(detailState.maPt, detailState.maHh);
+            }
+            return true;
+        });
 
         // THAY ĐỔI CỐT LÕI 9: GÁN SỰ KIỆN CHO BỘ LỌC
         filterLevelSelect.onchange = function() { toggleFilterVisibility(); saveFilters(); };

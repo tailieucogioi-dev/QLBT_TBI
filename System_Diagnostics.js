@@ -1,4 +1,4 @@
-const SYSTEM_DIAGNOSTICS_VERSION = '2026.08.23-stage3b';
+const SYSTEM_DIAGNOSTICS_VERSION = '2026.10.10-data-safety';
 const SYSTEM_DIAGNOSTICS_HEADER_ROW = 3;
 
 function parseDiagnosticJson_(raw) {
@@ -43,6 +43,19 @@ function getSystemDiagnostics() {
 
   try {
     var ss = getSS_();
+    if (typeof qlbtOptionalSchemaDefinitions_ === 'function') requiredSheets = requiredSheets.concat(qlbtOptionalSchemaDefinitions_(ss));
+    let deepStore = null;
+    try { deepStore = getDeepSS_(); } catch (deepError) { problems.push(deepError.message); }
+    if (typeof qlbtRelationshipDiagnostics_ === 'function') {
+      const relationshipCheck = qlbtRelationshipDiagnostics_([ss, deepStore]);
+      problems.push(...relationshipCheck.errors);
+      warnings.push(...relationshipCheck.warnings);
+      if (deepStore) problems.push(...qlbtSchemaErrors_(deepStore, false));
+    }
+    const drState = ss.getSheetByName('_QLBT_DR_STATE');
+    if (!drState) warnings.push('Chưa chuẩn bị bản cấu hình/trạng thái phục hồi cho Backup Controller.');
+    else if (drState.getRange(2, 2).getValue() !== 'READY') problems.push('Dấu mốc phục hồi chưa READY; kiểm tra giao dịch bị ngắt trước khi chuẩn bị lại.');
+    if (ss.getSheets().some(sheet => sheet.getName().indexOf('__QLBT_ARCHIVE_RECOVERY_') === 0)) problems.push('Còn bản phục hồi lưu trữ: cần chạy lại lưu trữ để khôi phục nguồn trước khi sao lưu.');
     sheetChecks = requiredSheets.map(function(definition) {
       var sheet = ss.getSheetByName(definition.name);
       if (!sheet) {

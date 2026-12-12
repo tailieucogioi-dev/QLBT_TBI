@@ -29,6 +29,222 @@ function isRepairRecordOpen_(nk) {
   return !hasEndTime || isNkRepairingStatus_(nk.Trang_Thai);
 }
 
+const ACTIVE_REPAIR_CACHE_PREFIX_ = 'active_repair_rows_v1_';
+const ACTIVE_REPAIR_CACHE_TTL_SECONDS_ = 21600;
+
+function getActiveRepairCacheKey_() {
+  const versionToken = getSheetVersionToken_([SHEET_NAMES.NK_SC]);
+  const normalizedToken = String(versionToken || '0').replace(/[^A-Za-z0-9_-]/g, '_');
+  return ACTIVE_REPAIR_CACHE_PREFIX_ + normalizedToken;
+}
+
+/** Chỉ đọc cache hiện có; không quét sheet khi cache lạnh. */
+function peekActiveRepairRowsCache_() {
+  const cacheKey = getActiveRepairCacheKey_();
+  if (EXEC_DATA_CACHE[cacheKey]) {
+    EXEC_DATA_CACHE.__ACTIVE_REPAIR_CACHE_SOURCE__ = 'exec';
+    return EXEC_DATA_CACHE[cacheKey];
+  }
+  try {
+    const cached = CacheService.getScriptCache().get(cacheKey);
+    if (!cached) return null;
+    const parsed = JSON.parse(cached);
+    EXEC_DATA_CACHE[cacheKey] = parsed;
+    EXEC_DATA_CACHE.__ACTIVE_REPAIR_CACHE_SOURCE__ = 'service';
+    return parsed;
+  } catch (e) {
+    return null;
+  }
+}
+
+/** Ghi lại cache phiếu đang mở theo phiên bản NK_SC mới nhất sau giao dịch app. */
+function storeActiveRepairRowsCache_(rows) {
+  const cacheKey = getActiveRepairCacheKey_();
+  const serialized = JSON.stringify(Array.isArray(rows) ? rows : []);
+  const normalizedRows = JSON.parse(serialized);
+  EXEC_DATA_CACHE[cacheKey] = normalizedRows;
+  EXEC_DATA_CACHE.__ACTIVE_REPAIR_CACHE_SOURCE__ = 'write';
+  try {
+    CacheService.getScriptCache().put(cacheKey, serialized, ACTIVE_REPAIR_CACHE_TTL_SECONDS_);
+    return true;
+  } catch (e) {
+    safeLog('Không thể cập nhật cache phiếu sửa chữa đang mở: ' + e.message);
+    return false;
+  }
+}
+
+function formatRepairDateTimeForClient_(value) {
+  if (!value) return '';
+  const parsed = value instanceof Date ? value : new Date(value);
+  if (isNaN(parsed.getTime())) return String(value || '');
+  return Utilities.formatDate(parsed, Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss");
+}
+
+/**
+ * Cache nhỏ chỉ chứa các phiếu đang mở và số dòng thật trong NK_SC.
+ * Khóa gắn với phiên bản sheet nên mọi thay đổi qua app tự tạo cache mới.
+ */
+function getActiveRepairRowsCached_() {
+  const cachedRows = peekActiveRepairRowsCache_();
+  if (cachedRows) return cachedRows;
+
+  const snapshot=EXEC_DATA_CACHE[SHEET_NAMES.NK_SC];
+  let activeRows;
+  if(!Array.isArray(snapshot)&&typeof getActiveRepairRowsFreshForWrite_==='function'&&typeof getSS_==='function'){
+    activeRows=getActiveRepairRowsFreshForWrite_();
+  }else{
+    activeRows=[];
+    (Array.isArray(snapshot)?snapshot:getSheetDataOptimized_(SHEET_NAMES.NK_SC)||[]).forEach(function(row,index){
+      if(isRepairRecordOpen_(row))activeRows.push(Object.assign({},row,{__rowNumber:index+4}));
+    });
+  }
+  EXEC_DATA_CACHE.__ACTIVE_REPAIR_CACHE_SOURCE__ = 'sheet';
+  storeActiveRepairRowsCache_(activeRows);
+  EXEC_DATA_CACHE.__ACTIVE_REPAIR_CACHE_SOURCE__ = 'sheet';
+  return activeRows;
+}
+
+/**
+ * Đọc trực tiếp các phiếu đang mở trong giao dịch ghi.
+ * Không dùng cache vì một yêu cầu khác có thể đã kết thúc phiếu trong lúc
+ * yêu cầu hiện tại chờ ScriptLock.
+ */
+function getActiveRepairRowsFreshForWrite_() {
+  const invoke=()=>getActiveRepairRowsFreshForWrite_MeasuredImpl_();
+  return typeof operationPerformanceStage_==='function'?operationPerformanceStage_("freshScReadMs",invoke):invoke();
+}
+
+function getActiveRepairRowsFreshForWrite_MeasuredImpl_() {
+  const sheet = getSS_().getSheetByName(SHEET_NAMES.NK_SC);
+  if (!sheet) return [];
+  const lastRow = sheet.getLastRow();
+  if(lastRow<=3)return [];
+  const lastCol = sheet.getLastColumn();
+  const headers = sheet.getRange(3, 1, 1, lastCol).getValues()[0].map(value => String(value || '').trim());
+  const values = sheet.getRange(4, 1, lastRow - 3, lastCol).getValues();
+  const endIndex=headers.indexOf('Ngay_Gio_HT'),statusIndex=headers.indexOf('Trang_Thai'),active=[];
+  values.forEach(function(row,index) {
+    // Giữ predicate cũ: còn mở nếu thiếu ngày HT HOẶC trạng thái đang SC.
+    if (!isRepairRecordOpen_({Ngay_Gio_HT:row[endIndex],Trang_Thai:row[statusIndex]})) return;
+    const item={__rowNumber:index+4};
+    headers.forEach(function(header,columnIndex) { item[header]=row[columnIndex]==null?'':row[columnIndex]; });
+    active.push(item);
+  });
+  return active;
+}
+
+function repairAssertPtAccess_(session, maPt) {
+  const normalizedMaPt = String(maPt || '').trim();
+  if (!normalizedMaPt) throw new Error('Mã Phương tiện không hợp lệ.');
+  if (String(session.role || '').trim() === ROLE_MANAGER) return true;
+  const assigned = getAssignedMaPtsForUser_(session.maNv, true, session.tempMaPt || '');
+  if (!assigned.has(normalizedMaPt)) {
+    throw new Error(`Bạn không được phân công phương tiện ${normalizedMaPt}. Vui lòng tải lại màn hình.`);
+  }
+  return true;
+}
+
+function buildStartRepairEquipmentStates_(dmPtRows, nkRows) {
+  const openPtSet = new Set(
+    (nkRows || []).filter(isRepairRecordOpen_)
+      .map(nk => String(nk.Ma_PT_Ref || '').trim())
+      .filter(Boolean)
+  );
+  const states = {};
+  (dmPtRows || []).forEach(pt => {
+    const maPt = String(pt.Ma_PT || '').trim();
+    if (!maPt) return;
+    states[maPt] = isPtRepairingStatus_(pt.Trang_thai) || openPtSet.has(maPt) ? 'repairing' : 'active';
+  });
+  return states;
+}
+
+function reconcileActiveRepairRowsForStart_(dmPtRows, cachedActiveRows) {
+  const dmRepairing = new Set((dmPtRows || [])
+    .filter(pt => isPtRepairingStatus_(pt.Trang_thai))
+    .map(pt => String(pt.Ma_PT || '').trim())
+    .filter(Boolean));
+  const cachedRepairing = new Set((cachedActiveRows || [])
+    .filter(isRepairRecordOpen_)
+    .map(row => String(row.Ma_PT_Ref || '').trim())
+    .filter(Boolean));
+  const mismatch = Array.from(dmRepairing).some(code => !cachedRepairing.has(code))
+    || Array.from(cachedRepairing).some(code => !dmRepairing.has(code));
+  if (!mismatch) return cachedActiveRows || [];
+
+  // Cache lạnh vừa đọc NK_SC trong chính yêu cầu này: dùng kết quả đó,
+  // tránh quét lại toàn sheet khi DM_PT đang sửa chữa chỉ vì có BD mở.
+  if (EXEC_DATA_CACHE.__ACTIVE_REPAIR_CACHE_SOURCE__ === 'sheet') return cachedActiveRows || [];
+
+  // Chỉ đọc trực tiếp khi hai nguồn trạng thái không khớp. Trường hợp này
+  // thường xảy ra sau khi người dùng sửa/xóa NK_SC trực tiếp trên Sheet.
+  const freshRows = getActiveRepairRowsFreshForWrite_();
+  storeActiveRepairRowsCache_(freshRows);
+  EXEC_DATA_CACHE.__ACTIVE_REPAIR_CACHE_SOURCE__ = 'reconciled-sheet';
+  return freshRows;
+}
+
+/** Một lần gọi để tải toàn bộ dữ liệu cần cho màn hình Bắt đầu sửa chữa. */
+function getStartRepairPageData() {
+  const invoke=()=>getStartRepairPageDataMeasuredImpl_();
+  return typeof withOperationPerformance_==='function'?withOperationPerformance_(invoke):invoke();
+}
+
+function getStartRepairPageDataMeasuredImpl_() {
+  const startedAtMs = Date.now();
+  const userSession = requireAuthenticatedSession_([ROLE_MANAGER, ROLE_OPERATOR]);
+  const authFinishedAtMs = Date.now();
+  const allPhuongTien = getCachedSheetData_(SHEET_NAMES.DM_PT);
+  const allHuHong = getCachedSheetData_(SHEET_NAMES.DM_HU_HONG);
+  const masterFinishedAtMs = Date.now();
+  const allNkSc = reconcileActiveRepairRowsForStart_(allPhuongTien, getActiveRepairRowsCached_());
+  const activeFinishedAtMs = Date.now();
+  let assignedMaPts = null;
+  if (userSession.role === ROLE_OPERATOR) {
+    assignedMaPts = getAssignedMaPtsForUser_(userSession.maNv, true, userSession.tempMaPt || '');
+  }
+  const assignmentFinishedAtMs = Date.now();
+
+  const phuongTienList = allPhuongTien
+    .filter(pt => !assignedMaPts || assignedMaPts.has(String(pt.Ma_PT || '').trim()))
+    .map(pt => ({
+      maPt: String(pt.Ma_PT || '').trim(),
+      tenPt: `${String(pt.Ma_PT || '').trim()} - ${String(pt.Ten_PT || '').trim()}`,
+      nhomPt: String(pt.Nhom_PT || '').trim(),
+      trangThai: String(pt.Trang_thai || '').trim()
+    }));
+
+  const dataVersions = getClientDataVersions_();
+  return {
+    phuongTienList: phuongTienList,
+    huHongList: allHuHong.map(hh => ({
+      maHh: String(hh.Ma_HH || '').trim(),
+      tenHh: `${String(hh.Ma_HH || '').trim()} - ${String(hh.Ten_HH || '').trim()}`,
+      nhomHh: String(hh.Nhom_HH || '').trim()
+    })),
+    allPhuongTien: allPhuongTien.map(pt => ({
+      maPt: String(pt.Ma_PT || '').trim(),
+      Ten_PT: String(pt.Ten_PT || '').trim(),
+      nhomPt: String(pt.Nhom_PT || '').trim(),
+      trangThai: String(pt.Trang_thai || '').trim()
+    })),
+    equipmentStates: buildStartRepairEquipmentStates_(allPhuongTien, allNkSc),
+    phuongTienPrefixMap: (typeof equipmentGroupPrefixMap_ === 'function' ? equipmentGroupPrefixMap_() : PHUONG_TIEN_PREFIX_MAP),
+    nguoiBC: userSession.maNv,
+    userRole: userSession.role,
+    dataVersions: dataVersions,
+    performanceDiagnostics: {
+      serverMs: Date.now() - startedAtMs,
+      authMs: authFinishedAtMs - startedAtMs,
+      masterDataMs: masterFinishedAtMs - authFinishedAtMs,
+      activeLookupMs: activeFinishedAtMs - masterFinishedAtMs,
+      assignmentMs: assignmentFinishedAtMs - activeFinishedAtMs,
+      activeRepairCache: EXEC_DATA_CACHE.__ACTIVE_REPAIR_CACHE_SOURCE__ || 'unknown',
+      activeRepairCount: allNkSc.length
+    }
+  };
+}
+
 /**
  * Lấy dữ liệu khởi tạo cho form bắt đầu sửa chữa (dropdown PT, HH,...)
  */
@@ -56,10 +272,11 @@ function getInitialStartRepairData() {
     const assignedMaPts = new Set();
     for (const pc of pcPtData) {
       if (String(pc.Ma_NV_Ref).trim() == currentUserMaNV) {
-        assignedMaPts.add(String(pc.Ma_PT_Ref).trim());
+        assignmentPtCodes_(pc.Ma_PT_Ref).forEach(code => assignedMaPts.add(code));
       }
     }
-    assignedPhuongTien = phuongTienList.filter(pt => assignedMaPts.has(pt.maPt));
+    const allowedByGroup=new Set(assignmentFilterStaffCodes_(currentUserMaNV,Array.from(assignedMaPts),allPhuongTien));
+    assignedPhuongTien = phuongTienList.filter(pt => allowedByGroup.has(pt.maPt));
     Logger.log(`Code.gs: getInitialStartRepairData - Operator '${currentUserMaNV}' assigned PTs: ${JSON.stringify(assignedPhuongTien.map(p => p.maPt))}`);
   } else {
     assignedPhuongTien = phuongTienList;
@@ -74,7 +291,7 @@ function getInitialStartRepairData() {
         Ten_PT: String(pt.Ten_PT).trim(),
         nhomPt: String(pt.Nhom_PT).trim()
     })), 
-    phuongTienPrefixMap: PHUONG_TIEN_PREFIX_MAP, // Map ánh xạ
+    phuongTienPrefixMap: (typeof equipmentGroupPrefixMap_ === 'function' ? equipmentGroupPrefixMap_() : PHUONG_TIEN_PREFIX_MAP), // Map ánh xạ
     nguoiBC: currentUserMaNV,
     userRole: userRole
   };
@@ -87,23 +304,10 @@ function getInitialStartRepairData() {
  */
 function getStartRepairEquipmentStates() {
   requireAuthenticatedSession_([ROLE_MANAGER, ROLE_OPERATOR]);
-  const dmPtRows = getSheetDataOptimized_(SHEET_NAMES.DM_PT);
-  const nkRows = getSheetDataOptimized_(SHEET_NAMES.NK_SC);
-  const openPtSet = new Set(
-    (nkRows || [])
-      .filter(nk => isRepairRecordOpen_(nk))
-      .map(nk => String(nk.Ma_PT_Ref || '').trim())
-      .filter(Boolean)
+  return buildStartRepairEquipmentStates_(
+    getCachedSheetData_(SHEET_NAMES.DM_PT),
+    getCachedSheetData_(SHEET_NAMES.NK_SC)
   );
-  const states = {};
-  (dmPtRows || []).forEach(pt => {
-    const maPt = String(pt.Ma_PT || '').trim();
-    if (!maPt) return;
-    states[maPt] = isPtRepairingStatus_(pt.Trang_thai) || openPtSet.has(maPt)
-      ? 'repairing'
-      : 'active';
-  });
-  return states;
 }
 
 /**
@@ -145,9 +349,10 @@ function getInitialEndRepairData(tempMaPt = null) {
     const pcPtData = getSheetDataOptimized_(SHEET_NAMES.PHAN_CONG_PT);
     for (const pc of pcPtData) {
       if (String(pc.Ma_NV_Ref).trim() == currentUserMaNV) {
-        assignedMaPts.add(String(pc.Ma_PT_Ref).trim());
+        assignmentPtCodes_(pc.Ma_PT_Ref).forEach(code => assignedMaPts.add(code));
       }
     }
+    assignedMaPts=new Set(assignmentFilterStaffCodes_(currentUserMaNV,Array.from(assignedMaPts)));
     // THAY ĐỔI CỐT LÕI: THÊM PT TẠM THỜI VÀO DANH SÁCH ĐƯỢC PHÉP
     if (tempMaPt) {
         assignedMaPts.add(String(tempMaPt).trim());
@@ -198,7 +403,7 @@ function getInitialEndRepairData(tempMaPt = null) {
     activeRepairs: activeRepairs,
     userRole: userRole, 
     allPhuongTien: allPhuongTienList, // THÊM: Trả về toàn bộ PT để client tra cứu Nhom_PT
-    phuongTienPrefixMap: PHUONG_TIEN_PREFIX_MAP // THÊM: Map ánh xạ
+    phuongTienPrefixMap: (typeof equipmentGroupPrefixMap_ === 'function' ? equipmentGroupPrefixMap_() : PHUONG_TIEN_PREFIX_MAP) // THÊM: Map ánh xạ
   };
 }
 
@@ -206,14 +411,24 @@ function getInitialEndRepairData(tempMaPt = null) {
  * Hàm Rút gọn: Chỉ lấy danh sách các phiếu đang sửa chữa (dữ liệu động).
  */
 
-function getActiveRepairData(tempMaPt = null) {
+function getActiveRepairData(tempMaPt = null, catalogOptions = null) {
+  const invoke=()=>getActiveRepairDataMeasuredImpl_(tempMaPt,catalogOptions);
+  return typeof withOperationPerformance_==='function'?withOperationPerformance_(invoke):invoke();
+}
+
+function getActiveRepairDataMeasuredImpl_(tempMaPt = null, catalogOptions = null) {
+  const startedAtMs = Date.now();
   const userSession = requireAuthenticatedSession_([ROLE_MANAGER, ROLE_OPERATOR]);
   const userRole = userSession.role;
   const currentUserMaNV = userSession.maNv;
+  const options = catalogOptions && typeof catalogOptions === 'object' ? catalogOptions : {};
+  const includeEquipment = options.includeEquipment !== false;
+  const includeDamage = options.includeDamage !== false;
 
-  // Danh sách phiếu đang sửa chữa là dữ liệu nghiệp vụ động: luôn đọc nguồn hiện tại.
-  const allNkScData = getSheetDataOptimized_(SHEET_NAMES.NK_SC);
-  const allPhuongTienList = getSheetDataOptimized_(SHEET_NAMES.DM_PT);
+  const allNkScData = getActiveRepairRowsCached_();
+  const activeRepairCacheSource = EXEC_DATA_CACHE.__ACTIVE_REPAIR_CACHE_SOURCE__ || 'unknown';
+  const allPhuongTienList = includeEquipment ? getCachedSheetData_(SHEET_NAMES.DM_PT) : [];
+  const allHuHong = includeDamage ? getCachedSheetData_(SHEET_NAMES.DM_HU_HONG) : [];
   const phuongTienMap = {};
   allPhuongTienList.forEach(pt => {
     phuongTienMap[String(pt.Ma_PT).trim()] = String(pt.Ten_PT).trim();
@@ -222,7 +437,7 @@ function getActiveRepairData(tempMaPt = null) {
   let assignedMaPts = new Set();
   if (userRole === ROLE_OPERATOR) {
     assignedMaPts = typeof getAssignedMaPtsForUser_ === 'function'
-      ? getAssignedMaPtsForUser_(currentUserMaNV, true, tempMaPt)
+      ? getAssignedMaPtsForUser_(currentUserMaNV, true, userSession.tempMaPt || '')
       : new Set();
   }
 
@@ -236,10 +451,6 @@ function getActiveRepairData(tempMaPt = null) {
     })
     .map(nk => {
       const tenPt = phuongTienMap[String(nk.Ma_PT_Ref).trim()] || String(nk.Ma_PT_Ref).trim(); 
-       const formatDateTime = (val) => {
-          if (!val || !(val instanceof Date)) return val;
-          return Utilities.formatDate(val, Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss");
-      };
       return {
         maNk: String(nk.Ma_NK).trim(),
         displayText: `${String(nk.Ma_PT_Ref).trim()} - ${tenPt} | ${String(nk.Ma_NK).trim()} | ${String(nk.Ma_HH_Ref).trim()}`,
@@ -249,7 +460,7 @@ function getActiveRepairData(tempMaPt = null) {
         nguoiBc: String(nk.Nguoi_BC_Ref).trim(),
         moTaHh: String(nk.Mo_Ta_HH).trim(), 
         maHHRef: String(nk.Ma_HH_Ref).trim(),
-        ngayGioBD: formatDateTime(nk.Ngay_Gio_BD)
+        ngayGioBD: formatRepairDateTimeForClient_(nk.Ngay_Gio_BD)
       };
     })
     .sort((a, b) => {
@@ -260,7 +471,28 @@ function getActiveRepairData(tempMaPt = null) {
       return tb - ta;
     });
 
-  return { activeRepairs };
+  return {
+    activeRepairs: activeRepairs,
+    allPhuongTien: allPhuongTienList.map(pt => ({
+      maPt: String(pt.Ma_PT || '').trim(),
+      tenPt: String(pt.Ten_PT || '').trim(),
+      nhomPt: String(pt.Nhom_PT || '').trim(),
+      trangThai: String(pt.Trang_thai || '').trim()
+    })),
+    huHongList: allHuHong.map(hh => ({
+      maHh: String(hh.Ma_HH || '').trim(),
+      tenHh: `${String(hh.Ma_HH || '').trim()} - ${String(hh.Ten_HH || '').trim()}`,
+      nhomHh: String(hh.Nhom_HH || '').trim()
+    })),
+    dataVersions: getClientDataVersions_(),
+    performanceDiagnostics: {
+      serverMs: Date.now() - startedAtMs,
+      activeRepairCache: activeRepairCacheSource,
+      activeRepairCount: allNkScData.length,
+      equipmentCatalogIncluded: includeEquipment,
+      damageCatalogIncluded: includeDamage
+    }
+  };
 }
 /**
  * Xử lý việc gửi thông tin bắt đầu sửa chữa (có thể là nhiều hư hỏng).
@@ -270,17 +502,123 @@ function getActiveRepairData(tempMaPt = null) {
  */
 
 function submitStartRepair(repairData) {
+  const invoke=()=>submitStartRepairMeasuredImpl_(repairData);
+  return typeof withOperationPerformance_==='function'?withOperationPerformance_(invoke):invoke();
+}
+
+function submitStartRepairMeasuredImpl_(repairData) {
+  const startedAtMs = Date.now();
   requireAuthenticatedSession_([ROLE_MANAGER, ROLE_OPERATOR]);
   try {
-    return runSheetWriteTransaction_(function() {
+    const result = runSheetWriteTransaction_(function() {
       return submitStartRepairTransactional_(repairData);
     });
+    if (result && typeof result === 'object') {
+      result.performanceDiagnostics = Object.assign({}, result.performanceDiagnostics || {}, { serverTotalMs: Date.now() - startedAtMs });
+    }
+    return result;
   } catch (error) {
     return { success: false, message: 'Không ghi dữ liệu vì giao dịch bắt đầu sửa chữa bị lỗi: ' + error.message };
   }
 }
 
-function submitStartRepairTransactional_(repairData) {
+/**
+ * Bổ sung một hoặc nhiều mã hư hỏng vào đợt SC đang mở.
+ * ĐX/CĐ tạo phiếu HH cùng loại và mốc bắt đầu của nguồn trên máy chủ.
+ * Cả ba loại KH chỉ nối mã + mô tả vào Mo_Ta_HH của đúng phiếu đang mở.
+ */
+function isRepairRecordEligibleForAddition_(row) {
+  if (!row || isNkCompletedStatus_(row.Trang_Thai)) return false;
+  const end = String(row.Ngay_Gio_HT || '').trim();
+  return (!end || normalizeStatusToken_(end) === 'dangsuachua') && isRepairRecordOpen_(row);
+}
+
+function submitAdditionalRepair(additionalData) {
+  const invoke=()=>submitAdditionalRepairMeasuredImpl_(additionalData);
+  return typeof withOperationPerformance_==='function'?withOperationPerformance_(invoke):invoke();
+}
+
+function submitAdditionalRepairMeasuredImpl_(additionalData) {
+  const session = requireAuthenticatedSession_([ROLE_MANAGER, ROLE_OPERATOR]);
+  try {
+    return runSheetWriteTransaction_(function() {
+      const data = additionalData && typeof additionalData === 'object' ? additionalData : {};
+      const maPt = String(data.maPt || '').trim();
+      const sourceMaNk = String(data.sourceMaNk || '').trim();
+      if (!maPt || !sourceMaNk) {
+        return { success: false, message: 'Thiếu phiếu sửa chữa gốc để bổ sung hư hỏng.' };
+      }
+      repairAssertPtAccess_(session, maPt);
+      const activeRows = getActiveRepairRowsFreshForWrite_();
+      const source = activeRows.find(function(row) {
+        return String(row.Ma_NK || '').trim() === sourceMaNk
+          && String(row.Ma_PT_Ref || '').trim() === maPt
+          && isRepairRecordEligibleForAddition_(row);
+      });
+      if (!source) {
+        return { success: false, code: 'REPAIR_SOURCE_CLOSED', message: 'Đợt sửa chữa này đã kết thúc hoặc không còn tồn tại. Nội dung vừa nhập chưa được lưu. Hãy cập nhật trạng thái PT để ghi nhận phiếu sửa chữa mới.' };
+      }
+      const sourceType = String(source.Loai_SC || '').trim();
+      const isPlanned = ['Sửa chữa có kế hoạch', 'Kế hoạch từ Đột xuất', 'Kế hoạch từ Chủ động'].includes(sourceType);
+      if (isPlanned) {
+        if (session.role !== ROLE_MANAGER) {
+          return { success: false, code: 'PLANNED_REPAIR_MANAGER_ONLY', message: 'Chỉ quản lý được bổ sung hư hỏng cho sửa chữa có kế hoạch.' };
+        }
+        const items = Array.isArray(data.multiRepairData) ? data.multiRepairData : [];
+        if (!items.length) return { success: false, message: 'Vui lòng chọn ít nhất một Mã Hư hỏng và nhập mô tả.' };
+        const validCodes = new Set(getCachedSheetData_(SHEET_NAMES.DM_HU_HONG).map(function(row) { return String(row.Ma_HH || '').trim(); }));
+        const seenCodes = new Set();
+        const additions = [];
+        for (const item of items) {
+          const code = String(item && item.maHHRef || '').trim();
+          const description = String(item && item.moTaHH || '').trim();
+          if (!code || !description) return { success: false, message: 'Mỗi Mã Hư hỏng phải có mã và mô tả đầy đủ.' };
+          if (seenCodes.has(code)) return { success: false, message: `Mã Hư hỏng ${code} đang bị chọn trùng.` };
+          if (!validCodes.has(code)) return { success: false, message: `Mã Hư hỏng ${code} không tồn tại trong danh mục.` };
+          seenCodes.add(code);
+          additions.push(`[${code}] ${description}`);
+        }
+        // Nguồn được đọc sau khi lấy khóa: luôn nối vào mô tả mới nhất,
+        // không dùng mô tả cũ hoặc loại SC do trình duyệt gửi lên.
+        const previousDescription = String(source.Mo_Ta_HH == null ? '' : source.Mo_Ta_HH);
+        const nextDescription = previousDescription + (previousDescription ? '\n\n' : '') + 'Bổ sung:\n' + additions.join('\n');
+        if (nextDescription.length > 50000) return { success: false, message: 'Mô tả sau bổ sung vượt giới hạn 50.000 ký tự của ô dữ liệu. Nội dung chưa được lưu.' };
+        assertSheetColumnsForWrite_(SHEET_NAMES.NK_SC, ['Ma_NK', 'Mo_Ta_HH']);
+        updateRowsByNumberCheckedBatch_(SHEET_NAMES.NK_SC, 'Ma_NK', [{
+          rowNumber: source.__rowNumber,
+          pkValue: sourceMaNk,
+          updateData: { Mo_Ta_HH: nextDescription }
+        }]);
+        logAuditActionToSheet_('UPDATE', SHEET_NAMES.NK_SC, sourceMaNk, `Bổ sung HH vào mô tả KH: ${Array.from(seenCodes).join(', ')}, PT: ${maPt}`);
+        storeActiveRepairRowsCache_(activeRows.map(function(row) {
+          return row === source ? Object.assign({}, row, { Mo_Ta_HH: nextDescription }) : row;
+        }));
+        return { success: true, maNk: sourceMaNk, message: `Đã bổ sung ${items.length} hư hỏng vào mô tả phiếu ${sourceMaNk}.`, dataVersions: getClientDataVersions_() };
+      }
+      const repairData = {
+        loaiSC: sourceType,
+        maPt: maPt,
+        ngayGioBD: source.Ngay_Gio_BD,
+        hdTruocSC: String(source.HD_Truoc_SC || '').trim(),
+        multiRepairData: Array.isArray(data.multiRepairData) ? data.multiRepairData : []
+      };
+      if (source.Ngay_KH_BD_SC) repairData.ngayKHBD_SC = source.Ngay_KH_BD_SC;
+      if (source.Ngay_KH_KT_SC_BD) repairData.ngayKH_KT_SC = source.Ngay_KH_KT_SC_BD;
+      if (source.Tong_TG_Du_Kien_SC !== '' && source.Tong_TG_Du_Kien_SC != null) {
+        repairData.tongTGDuKien_SC = source.Tong_TG_Du_Kien_SC;
+      }
+      const result = submitStartRepairTransactional_(repairData, true);
+      if (result && result.success) {
+        result.message = `Đã bổ sung ${repairData.multiRepairData.length} hư hỏng. Mã NK mới: ${(result.maNkList || [result.maNk]).join(', ')}.`;
+      }
+      return result;
+    });
+  } catch (error) {
+    return { success: false, message: 'Không ghi dữ liệu vì giao dịch bổ sung hư hỏng bị lỗi: ' + error.message };
+  }
+}
+
+function submitStartRepairTransactional_(repairData, hasVerifiedOpenRepair) {
   if (!repairData || typeof repairData !== 'object') {
     return { success: false, message: 'Dữ liệu bắt đầu sửa chữa không hợp lệ.' };
   }
@@ -291,6 +629,10 @@ function submitStartRepairTransactional_(repairData) {
   const maPt = String(repairData.maPt || '').trim();
   const ngayGioBDDate = new Date(repairData.ngayGioBD);
   const multiRepairDataRaw = Array.isArray(repairData.multiRepairData) ? repairData.multiRepairData : [];
+  const ghiNhanKetThuc = repairData.ghiNhanKetThuc === true;
+  const completedDamageCodesRaw = Array.isArray(repairData.completedDamageCodes)
+    ? repairData.completedDamageCodes
+    : [];
 
   const allowedRepairTypes = userRole === ROLE_OPERATOR
     ? ['Đột xuất (Đang hoạt động)', 'Chủ động (Không hoạt động)']
@@ -303,11 +645,15 @@ function submitStartRepairTransactional_(repairData) {
   if (!maPt) {
     return { success: false, message: 'Vui lòng chọn Mã Phương tiện.' };
   }
+  repairAssertPtAccess_(userSession, maPt);
   if (isNaN(ngayGioBDDate.getTime())) {
     return { success: false, message: 'Ngày giờ bắt đầu không hợp lệ. Vui lòng kiểm tra lại.' };
   }
   if (multiRepairDataRaw.length === 0) {
     return { success: false, message: 'Vui lòng chọn ít nhất một Mã Hư hỏng và nhập mô tả.' };
+  }
+  if (loaiSC === 'Sửa chữa có kế hoạch' && multiRepairDataRaw.length !== 1) {
+    return { success: false, message: 'Sửa chữa có kế hoạch chỉ chọn một Mã HH chính. Các hư hỏng khác được ghi trong mô tả hoặc bổ sung vào phiếu KH đang mở.' };
   }
 
   const seenDamageCodes = new Set();
@@ -330,6 +676,43 @@ function submitStartRepairTransactional_(repairData) {
   if (ngayGioBDDate.getTime() > now.getTime()) {
       Logger.log(`Code.gs: submitStartRepair - Ngày giờ Bắt đầu ${repairData.ngayGioBD} nằm trong tương lai.`);
       return { success: false, message: 'Lỗi: Ngày giờ Bắt đầu không được chọn trong tương lai.' };
+  }
+
+  let ngayGioHTDate = null;
+  let ketQuaSC = '';
+  let completedDamageCodes = [];
+  if (ghiNhanKetThuc) {
+    ngayGioHTDate = new Date(repairData.ngayGioHT);
+    ketQuaSC = String(repairData.ketQuaSC || '').trim();
+    completedDamageCodes = [...new Set(completedDamageCodesRaw.map(function(code) {
+      return String(code || '').trim();
+    }).filter(Boolean))];
+    if (isNaN(ngayGioHTDate.getTime())) {
+      return { success: false, message: 'Vui lòng nhập Ngày giờ hoàn thành thực tế.' };
+    }
+    if (ngayGioHTDate.getTime() > now.getTime()) {
+      return { success: false, message: 'Lỗi: Ngày giờ Hoàn thành không được chọn trong tương lai.' };
+    }
+    if (!ketQuaSC) {
+      return { success: false, message: 'Kết quả sửa chữa không được để trống.' };
+    }
+    if (completedDamageCodes.length === 0) {
+      return { success: false, message: 'Vui lòng chọn ít nhất một Mã hư hỏng đã hoàn thành.' };
+    }
+    const validSelectedDamageCodes = new Set(multiRepairData.map(function(item) { return item.maHHRef; }));
+    const invalidCompletedCode = completedDamageCodes.find(function(code) {
+      return !validSelectedDamageCodes.has(code);
+    });
+    if (invalidCompletedCode) {
+      return { success: false, message: `Mã hư hỏng hoàn thành ${invalidCompletedCode} không có trong phiếu đang nhập.` };
+    }
+    const repairWindowMs = ngayGioHTDate.getTime() - ngayGioBDDate.getTime();
+    if (repairWindowMs <= 0) {
+      return { success: false, message: 'Ngày giờ Hoàn thành phải sau Ngày giờ Bắt đầu sửa chữa.' };
+    }
+    if (repairWindowMs < completedDamageCodes.length * 60000) {
+      return { success: false, message: 'Mỗi phiếu hoàn thành phải có thời gian sửa chữa tối thiểu 1 phút.' };
+    }
   }
 
   if (loaiSC === 'Đột xuất (Đang hoạt động)' && !String(repairData.hdTruocSC || '').trim()) {
@@ -368,32 +751,11 @@ function submitStartRepairTransactional_(repairData) {
   if (invalidDamage) {
     return { success: false, message: `Mã Hư hỏng ${invalidDamage.maHHRef} không tồn tại trong danh mục.` };
   }
+  assertSheetColumnsForWrite_(SHEET_NAMES.NK_SC, ['STT', 'Ma_NK', 'Ma_PT_Ref', 'Nguoi_BC_Ref', 'Loai_SC', 'Ngay_Gio_BD', 'Ngay_Gio_HT', 'Ma_HH_Ref', 'Mo_Ta_HH', 'Trang_Thai', 'Ket_Qua_SC']);
+  assertSheetColumnsForWrite_(SHEET_NAMES.DM_PT, ['Ma_PT', 'Trang_thai', 'Trang_thai_Truoc_SC']);
 
-  const currentTrangThai = String(phuongTien.Trang_thai).trim(); // Lấy trạng thái hiện tại
-  const maNkList = [];
-  let lastNewMaNK = null; // KHAI BÁO BIẾN MỚI ĐỂ LƯU MÃ NK CUỐI CÙNG
-
-  // THAY ĐỔI CỐT LÕI 2: VÒNG LẶP ĐỂ TẠO NHIỀU BẢN GHI
-  for (const repairItem of multiRepairData) {
-      const newMaNK = generateMaNK(loaiSC); 
-      maNkList.push(newMaNK);
-      lastNewMaNK = newMaNK; // LƯU MÃ NK CUỐI CÙNG
-  
-  const rowToAdd = {
-    Ma_NK: newMaNK,
-    Ma_PT_Ref: maPt,
-    Nguoi_BC_Ref: userSession.maNv,
-    Loai_SC: loaiSC,
-    Ngay_Gio_BD: ngayGioBDDate,
-    //Ngay_Gio_BD: new Date(repairData.ngayGioBD), 
-    //Ma_HH_Ref: String(repairData.maHHRefStart).trim(), 
-    //Mo_Ta_HH: String(repairData.moTaHH).trim(),
-    Ma_HH_Ref: String(repairItem.maHHRef).trim(), 
-    Mo_Ta_HH: String(repairItem.moTaHH).trim(),
-    Trang_Thai: 'Đang Sửa Chữa',
-    Ket_Qua_SC: ''
-  };
-
+  const currentTrangThai = String(phuongTien.Trang_thai).trim();
+  const maNkList = generateMaNKBatch_(loaiSC, multiRepairData.length);
   const loaiScNorm = String(loaiSC || '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -402,27 +764,71 @@ function submitStartRepairTransactional_(repairData) {
     .toLowerCase();
   const isDotXuat = loaiScNorm.includes('dot xuat') && !loaiScNorm.includes('ke hoach');
   const isKeHoachGoc = loaiScNorm.includes('sua chua') && loaiScNorm.includes('ke hoach');
+  const completedDamageCodeSet = new Set(completedDamageCodes);
+  const completedRowsInOrder = multiRepairData.filter(function(item) {
+    return completedDamageCodeSet.has(item.maHHRef);
+  });
+  const completedOrderByCode = new Map(completedRowsInOrder.map(function(item, index) {
+    return [item.maHHRef, index];
+  }));
+  const allocatedDurationMs = ghiNhanKetThuc && completedRowsInOrder.length > 0
+    ? (ngayGioHTDate.getTime() - ngayGioBDDate.getTime()) / completedRowsInOrder.length
+    : 0;
 
-  if (isDotXuat) {
-    rowToAdd.HD_Truoc_SC = String(repairData.hdTruocSC || '').trim();
-  } else if (isKeHoachGoc) {
-    rowToAdd.Ngay_KH_BD_SC = new Date(repairData.ngayKHBD_SC);
-    rowToAdd.Ngay_KH_KT_SC_BD = new Date(repairData.ngayKH_KT_SC); 
-    rowToAdd.Tong_TG_Du_Kien_SC = parseFloat(repairData.tongTGDuKien_SC); 
+  const rowsToAdd = multiRepairData.map(function(repairItem, index) {
+    const isCompletedNow = ghiNhanKetThuc && completedDamageCodeSet.has(repairItem.maHHRef);
+    const completedIndex = isCompletedNow ? completedOrderByCode.get(repairItem.maHHRef) : -1;
+    const allocatedStart = isCompletedNow
+      ? new Date(ngayGioBDDate.getTime() + allocatedDurationMs * completedIndex)
+      : (ghiNhanKetThuc ? new Date(ngayGioHTDate.getTime()) : ngayGioBDDate);
+    const allocatedEnd = isCompletedNow
+      ? (completedIndex === completedRowsInOrder.length - 1
+          ? new Date(ngayGioHTDate.getTime())
+          : new Date(ngayGioBDDate.getTime() + allocatedDurationMs * (completedIndex + 1)))
+      : '';
+    const rowToAdd = {
+      Ma_NK: maNkList[index],
+      Ma_PT_Ref: maPt,
+      Nguoi_BC_Ref: userSession.maNv,
+      Loai_SC: loaiSC,
+      Ngay_Gio_BD: allocatedStart,
+      Ngay_Gio_HT: allocatedEnd,
+      Ma_HH_Ref: repairItem.maHHRef,
+      Mo_Ta_HH: repairItem.moTaHH,
+      Trang_Thai: isCompletedNow ? 'Hoàn Thành' : 'Đang Sửa Chữa',
+      Ket_Qua_SC: isCompletedNow ? ketQuaSC : ''
+    };
+    if (isDotXuat) {
+      rowToAdd.HD_Truoc_SC = String(repairData.hdTruocSC || '').trim();
+    } else if (isKeHoachGoc) {
+      rowToAdd.Ngay_KH_BD_SC = new Date(repairData.ngayKHBD_SC);
+      rowToAdd.Ngay_KH_KT_SC_BD = new Date(repairData.ngayKH_KT_SC);
+      rowToAdd.Tong_TG_Du_Kien_SC = parseFloat(repairData.tongTGDuKien_SC);
+    }
+    return rowToAdd;
+  });
+  // Chỉ dùng cache đang có từ lúc mở màn hình; tuyệt đối không quét NK_SC
+  // thêm trong luồng Bắt đầu sửa chữa để giữ tốc độ đã được nghiệm thu.
+  const activeRowsBeforeAppend = typeof peekActiveRepairRowsCache_ === 'function'
+    ? peekActiveRepairRowsCache_()
+    : null;
+  appendRowsToSheet_(SHEET_NAMES.NK_SC, rowsToAdd);
+  let appendedActiveRows = [];
+  if (activeRowsBeforeAppend !== null) {
+    const nkSheet = getSS_().getSheetByName(SHEET_NAMES.NK_SC);
+    const lastRowAfterAppend = nkSheet ? nkSheet.getLastRow() : 0;
+    const firstAppendedRow = lastRowAfterAppend - rowsToAdd.length + 1;
+    appendedActiveRows = rowsToAdd.map(function(row, index) {
+      return Object.assign({}, row, { __rowNumber: firstAppendedRow + index });
+    }).filter(function(row) {
+      return String(row.Trang_Thai || '').trim() === 'Đang Sửa Chữa';
+    });
   }
-
-  Logger.log(`Code.gs: Dữ liệu chuẩn bị ghi vào NK_SC: ${JSON.stringify(rowToAdd)}`);
-
-  try {
-    appendRowToSheet_(SHEET_NAMES.NK_SC, rowToAdd);
-    Logger.log(`Code.gs: Started repair ${newMaNK} for PT ${maPt}.`);
-  } catch (e) {
-        Logger.log(`Code.gs: Lỗi khi ghi nhận bắt đầu sửa chữa: (Ma_NK: ${newMaNK}): ${e.message}`);
-        throw e;
-      }
-  }
+    const hasOpenRepairsCreated = rowsToAdd.some(function(row) {
+      return String(row.Trang_Thai || '').trim() === 'Đang Sửa Chữa';
+    });
     // CẬP NHẬT TRẠNG THÁI TRONG DM_PT (CHỈ CẦN THỰC HIỆN 1 LẦN)
-    if (!isPtRepairingStatus_(currentTrangThai)) {
+    if (hasOpenRepairsCreated && !isPtRepairingStatus_(currentTrangThai)) {
         const updateDmPtResult = updateRowInSheet_(
             SHEET_NAMES.DM_PT,
             'Ma_PT',
@@ -430,20 +836,48 @@ function submitStartRepairTransactional_(repairData) {
             {
                 Trang_thai_Truoc_SC: currentTrangThai, // Lưu trạng thái cũ
                 Trang_thai: 'Đang sửa chữa' // Đặt trạng thái mới
-            }
+            },
+            // Một phiếu đang mở hợp lệ không làm đổi kế hoạch BD của PT còn sử dụng.
+            { repairStartStatusOnly: isEquipmentAssignable_(phuongTien) }
         );
         if (updateDmPtResult.success) {
             Logger.log(`Code.gs: Updated DM_PT status for '${maPt}' to 'Đang sửa chữa'. Previous status: '${currentTrangThai}'.`);
         } else {
             throw new Error(`Không cập nhật được trạng thái phương tiện ${maPt} trong DM_PT.`);
         }
-    } else {
+    } else if (hasOpenRepairsCreated) {
+        // Nếu DM_PT đã ghi đang SC nhưng chưa thấy phiếu mở, phiếu mới có thể
+        // làm mất cảnh báo lệch trạng thái trên kế hoạch BD. Không đọc thêm Sheet.
+        if (!hasVerifiedOpenRepair && (!activeRowsBeforeAppend || !activeRowsBeforeAppend.some(row =>
+            String(row.Ma_PT_Ref || '').trim() === maPt && isRepairRecordOpen_(row)))) {
+          bumpSheetVersion_(MAINTENANCE_PLAN_EQUIPMENT_VERSION_);
+        }
         Logger.log(`Code.gs: DM_PT status for '${maPt}' remains ' Đang sửa chữa' (Phiếu bổ sung).`);
     }
      // THÊM CỐT LÕI: GHI AUDIT LOG CHO TẤT CẢ CÁC PHIẾU NK ĐÃ TẠO
      const maNkListString = maNkList.join(', ');
-     logAuditActionToSheet_('CREATE', SHEET_NAMES.NK_SC, maNkListString, `Loai_SC: ${loaiSC}, PT: ${maPt}`);
-     return { success: true, message: 'Đã ghi nhận yêu cầu sửa chữa bắt đầu.', maNk: lastNewMaNK, maNkList: maNkList };
+     const auditMode = ghiNhanKetThuc
+       ? `Ghi nhận bắt đầu/kết thúc; hoàn thành ${completedRowsInOrder.length}/${rowsToAdd.length} phiếu`
+       : 'Ghi nhận bắt đầu';
+     logAuditActionToSheet_('CREATE', SHEET_NAMES.NK_SC, maNkListString, `Loai_SC: ${loaiSC}, PT: ${maPt}, ${auditMode}`);
+     if (activeRowsBeforeAppend !== null && typeof storeActiveRepairRowsCache_ === 'function') {
+       storeActiveRepairRowsCache_(activeRowsBeforeAppend.concat(appendedActiveRows));
+     }
+     return {
+       success: true,
+       message: ghiNhanKetThuc
+         ? (hasOpenRepairsCreated
+             ? `Đã ghi nhận hoàn thành ${completedRowsInOrder.length} phiếu; ${rowsToAdd.length - completedRowsInOrder.length} phiếu tiếp tục sửa chữa.`
+             : 'Đã ghi nhận bắt đầu và hoàn thành sửa chữa.')
+         : 'Đã ghi nhận yêu cầu sửa chữa bắt đầu.',
+       maNk: maNkList[maNkList.length - 1],
+       maNkList: maNkList,
+       completedNkList: rowsToAdd.filter(function(row) {
+         return String(row.Trang_Thai || '').trim() === 'Hoàn Thành';
+       }).map(function(row) { return row.Ma_NK; }),
+       hasOpenRepairs: hasOpenRepairsCreated,
+       dataVersions: getClientDataVersions_()
+     };
   
 }
 
@@ -454,12 +888,18 @@ function submitStartRepairTransactional_(repairData) {
  */
 
 function checkEquipmentStatusAndActiveRepair(maPt) {
-    requireAuthenticatedSession_([ROLE_MANAGER, ROLE_OPERATOR]);
+  const invoke=()=>checkEquipmentStatusAndActiveRepairMeasuredImpl_(maPt);
+  return typeof withOperationPerformance_==='function'?withOperationPerformance_(invoke):invoke();
+}
+
+function checkEquipmentStatusAndActiveRepairMeasuredImpl_(maPt) {
+    const session = requireAuthenticatedSession_([ROLE_MANAGER, ROLE_OPERATOR]);
     const maPtTrimmed = String(maPt).trim();
+    repairAssertPtAccess_(session, maPtTrimmed);
     // 1. Lấy trạng thái PT từ DM_PT
     // Trạng thái dùng để quyết định màu/luồng nhập phải là dữ liệu hiện tại,
     // không dùng cache tĩnh của DM_PT.
-    const dmPtData = getSheetDataOptimized_(SHEET_NAMES.DM_PT);
+    const dmPtData = getCachedSheetData_(SHEET_NAMES.DM_PT);
     const phuongTien = dmPtData.find(pt => String(pt.Ma_PT).trim() === maPtTrimmed);
 
     if (!phuongTien) {
@@ -475,14 +915,13 @@ function checkEquipmentStatusAndActiveRepair(maPt) {
     //    (b) NK_SC có phiếu của PT mà Ngày_Gio_HT còn trống
     const isRepairingByDmPt = isPtRepairingStatus_(currentTrangThai);
 
-    const nkByPt = typeof getNkIndexByMaPt_ === 'function'
-      ? (getNkIndexByMaPt_(false)[maPtTrimmed] || [])
-      : (typeof buildNkIndexByMaPt_ === 'function'
-          ? (buildNkIndexByMaPt_(getSheetDataOptimized_(SHEET_NAMES.NK_SC))[maPtTrimmed] || [])
-          : getSheetDataOptimized_(SHEET_NAMES.NK_SC).filter(nk => String(nk.Ma_PT_Ref).trim() === maPtTrimmed));
+    // Lựa chọn phiếu bổ sung phải đối chiếu dữ liệu đang mở thực tế, không lấy phiếu lịch sử.
+    let activeRows = getActiveRepairRowsFreshForWrite_();
+    let nkByPt = activeRows
+      .filter(nk => String(nk.Ma_PT_Ref || '').trim() === maPtTrimmed);
 
     const openRepairsByNoEnd = nkByPt
-      .filter(nk => isRepairRecordOpen_(nk))
+      .filter(nk => isRepairRecordEligibleForAddition_(nk))
       .sort((a, b) => {
         const ta = a.Ngay_Gio_BD ? new Date(a.Ngay_Gio_BD).getTime() : 0;
         const tb = b.Ngay_Gio_BD ? new Date(b.Ngay_Gio_BD).getTime() : 0;
@@ -491,25 +930,17 @@ function checkEquipmentStatusAndActiveRepair(maPt) {
 
     if (openRepairsByNoEnd.length > 0) {
       activeRepair = openRepairsByNoEnd[0];
-    } else if (isRepairingByDmPt) {
-      // Fallback an toàn khi DM_PT đang sửa chữa nhưng NK_SC thiếu/cũ dữ liệu Ngày_Gio_HT:
-      // lấy phiếu gần nhất của PT (ưu tiên trạng thái đang sửa chữa) để vẫn có thông tin tham chiếu.
-      activeRepair = nkByPt
-        .sort((a, b) => {
-          const aRepairing = isNkRepairingStatus_(a.Trang_Thai) ? 1 : 0;
-          const bRepairing = isNkRepairingStatus_(b.Trang_Thai) ? 1 : 0;
-          if (bRepairing !== aRepairing) return bRepairing - aRepairing;
-          const ta = a.Ngay_Gio_BD ? new Date(a.Ngay_Gio_BD).getTime() : 0;
-          const tb = b.Ngay_Gio_BD ? new Date(b.Ngay_Gio_BD).getTime() : 0;
-          return tb - ta;
-        })[0] || null;
     }
 
-    if (isRepairingByDmPt || activeRepair) {
-      effectiveTrangThai = 'Đang sửa chữa';
-    }
+    const hasOpenMaintenance = typeof hasOpenMaintenanceSessionForPt_ === 'function'
+      && hasOpenMaintenanceSessionForPt_(maPtTrimmed);
+    const hasOpenRepair = Boolean(activeRepair);
+    if (hasOpenRepair) effectiveTrangThai = hasOpenMaintenance ? 'Đang SC và BD' : 'Đang sửa chữa';
+    else if (hasOpenMaintenance) effectiveTrangThai = 'Đang bảo dưỡng';
 
     if (activeRepair) {
+      const sourceType = String(activeRepair.Loai_SC || '').trim();
+      const plannedManagerOnly = ['Sửa chữa có kế hoạch', 'Kế hoạch từ Đột xuất', 'Kế hoạch từ Chủ động'].includes(sourceType);
       activeRepair = {
           maNk: String(activeRepair.Ma_NK || '').trim(),
           loaiSc: String(activeRepair.Loai_SC || '').trim(),
@@ -518,12 +949,16 @@ function checkEquipmentStatusAndActiveRepair(maPt) {
             : '',
           maHhRef: String(activeRepair.Ma_HH_Ref || '').trim(),
           moTaHh: String(activeRepair.Mo_Ta_HH || '').trim(),
-          hdTruocSc: String(activeRepair.HD_Truoc_SC || '').trim()
+          hdTruocSc: String(activeRepair.HD_Truoc_SC || '').trim(),
+          canSupplement: !plannedManagerOnly || session.role === ROLE_MANAGER
       };
     }
     const safeResult = {
       trangThai: String(effectiveTrangThai || ''),
-      activeRepair: activeRepair
+      activeRepair: activeRepair,
+      hasOpenMaintenance: Boolean(hasOpenMaintenance),
+      hasOpenRepair: hasOpenRepair,
+      stateConflict: isRepairingByDmPt && !hasOpenRepair && !hasOpenMaintenance
     };
     return JSON.parse(JSON.stringify(safeResult));
 }
@@ -587,18 +1022,36 @@ function debugCheckStartRepairState(maPt) {
  */
 
 function submitEndRepair(repairData) {
+  const invoke=()=>submitEndRepairMeasuredImpl_(repairData);
+  return typeof withOperationPerformance_==='function'?withOperationPerformance_(invoke):invoke();
+}
+
+function submitEndRepairMeasuredImpl_(repairData) {
+  const startedAtMs = Date.now();
   requireAuthenticatedSession_([ROLE_MANAGER, ROLE_OPERATOR]);
   try {
-    return runSheetWriteTransaction_(function() {
+    const result = runSheetWriteTransaction_(function() {
       return submitEndRepairTransactional_(repairData);
     });
+    if (result && typeof result === 'object') {
+      result.performanceDiagnostics = Object.assign({}, result.performanceDiagnostics || {}, {
+        serverTotalMs: Date.now() - startedAtMs,
+        activeRepairCache: result.performanceDiagnostics && result.performanceDiagnostics.activeRepairCacheRead
+          ? result.performanceDiagnostics.activeRepairCacheRead
+          : (EXEC_DATA_CACHE.__ACTIVE_REPAIR_CACHE_SOURCE__ || 'unknown'),
+        activeRepairCacheAfterWrite: EXEC_DATA_CACHE.__ACTIVE_REPAIR_CACHE_SOURCE__ || 'unknown'
+      });
+    }
+    return result;
   } catch (error) {
     return { success: false, message: 'Không ghi dữ liệu vì giao dịch kết thúc sửa chữa bị lỗi: ' + error.message };
   }
 }
 
 function submitEndRepairTransactional_(repairData) {
-  requireAuthenticatedSession_([ROLE_MANAGER, ROLE_OPERATOR]);
+  const performanceStartedAtMs = Date.now();
+  const performanceDiagnostics = {};
+  const userSession = requireAuthenticatedSession_([ROLE_MANAGER, ROLE_OPERATOR]);
   if (!repairData || typeof repairData !== 'object') {
     return { success: false, message: 'Dữ liệu kết thúc sửa chữa không hợp lệ.' };
   }
@@ -607,6 +1060,7 @@ function submitEndRepairTransactional_(repairData) {
   if (!maNk || !maPt) {
     return { success: false, message: 'Thiếu Mã Nhật ký hoặc Mã Phương tiện.' };
   }
+  repairAssertPtAccess_(userSession, maPt);
 
   const ngayGioHTDate = new Date(repairData.ngayGioHT);
   if (isNaN(ngayGioHTDate.getTime())) {
@@ -622,7 +1076,13 @@ function submitEndRepairTransactional_(repairData) {
   }
 
   // 1. Lấy Ngày giờ Bắt đầu gốc từ NK_SC
-  const allNkScData = getSheetDataOptimized_(SHEET_NAMES.NK_SC);
+  const activeLookupStartedAtMs = Date.now();
+  const allNkScData = typeof getActiveRepairRowsFreshForWrite_ === 'function'
+    ? getActiveRepairRowsFreshForWrite_()
+    : getActiveRepairRowsCached_();
+  EXEC_DATA_CACHE.__ACTIVE_REPAIR_CACHE_SOURCE__ = 'fresh-write';
+  performanceDiagnostics.activeLookupMs = Date.now() - activeLookupStartedAtMs;
+  performanceDiagnostics.activeRepairCacheRead = EXEC_DATA_CACHE.__ACTIVE_REPAIR_CACHE_SOURCE__ || 'unknown';
   const originalRepair = allNkScData.find(nk => String(nk.Ma_NK).trim() === maNk);
 
   if (!originalRepair || !originalRepair.Ngay_Gio_BD) {
@@ -651,97 +1111,75 @@ function submitEndRepairTransactional_(repairData) {
     Logger.log(`Code.gs: submitEndRepair - Ket_Qua_SC is empty for Ma_NK ${maNk}`);
     return { success: false, message: 'Kết quả sửa chữa không được để trống.' };
   }
+  assertSheetColumnsForWrite_(SHEET_NAMES.NK_SC, ['Ma_NK', 'Ma_PT_Ref', 'Ngay_Gio_BD', 'Ngay_Gio_HT', 'Ket_Qua_SC', 'Trang_Thai']);
+  assertSheetColumnsForWrite_(SHEET_NAMES.DM_PT, ['Ma_PT', 'Trang_thai', 'Trang_thai_Truoc_SC']);
 
-  Logger.log(`Code.gs: submitEndRepair - Attempting to update Ma_NK: ${maNk} with Ngay_Gio_HT: ${ngayGioHTDate}, Ket_Qua_SC: '${ketQuaSC_Trimmed}'`);
+  const bdTimeOfCompleted = ngayGioBDDate.getTime();
+  const remainingOpenSameBatch = allNkScData.filter(nk => {
+    if (String(nk.Ma_NK).trim() === maNk) return false;
+    if (String(nk.Ma_PT_Ref).trim() !== maPt || !isRepairRecordOpen_(nk)) return false;
+    const bdOther = nk.Ngay_Gio_BD ? new Date(nk.Ngay_Gio_BD).getTime() : null;
+    return bdOther !== null && bdOther === bdTimeOfCompleted;
+  });
+  const nkUpdates = [{
+    rowNumber: originalRepair.__rowNumber,
+    pkValue: maNk,
+    updateData: { Ngay_Gio_HT: ngayGioHTDate, Ket_Qua_SC: ketQuaSC_Trimmed, Trang_Thai: 'Hoàn Thành' }
+  }].concat(remainingOpenSameBatch.map(nk => ({
+    rowNumber: nk.__rowNumber,
+    pkValue: String(nk.Ma_NK).trim(),
+    updateData: { Ngay_Gio_BD: ngayGioHTDate }
+  })));
+  const nkWriteStartedAtMs = Date.now();
+  updateRowsByNumberCheckedBatch_(SHEET_NAMES.NK_SC, 'Ma_NK', nkUpdates);
+  performanceDiagnostics.nkWriteMs = Date.now() - nkWriteStartedAtMs;
 
-  // 2. Ghi nhận Hoàn Thành cho phiếu này
-  const updateResult = updateRowInSheet_(
-    SHEET_NAMES.NK_SC,
-    'Ma_NK',
-    maNk,
-    {
-      Ngay_Gio_HT: ngayGioHTDate,
-      Ket_Qua_SC: ketQuaSC_Trimmed,
-      Trang_Thai: 'Hoàn Thành'
-    }
-  );
+  const activeRepairsForThisPt = typeof getOpenRepairsForPt_ === 'function'
+    ? getOpenRepairsForPt_(maPt, allNkScData, new Set([maNk]))
+    : allNkScData.filter(nk => String(nk.Ma_PT_Ref).trim() === maPt && String(nk.Ma_NK).trim() !== maNk && isRepairRecordOpen_(nk));
 
-  if (updateResult.success) {
-    logAuditActionToSheet_('UPDATE', SHEET_NAMES.NK_SC, maNk, `Trang_Thai: Hoàn Thành, PT: ${maPt}`);
-    Logger.log(`Code.gs: submitEndRepair - Successfully ended repair ${maNk}.`);
-
-    // =====================================================================
-    // THÊM MỚI: Cập nhật Ngay_Gio_BD của các phiếu còn lại cùng đợt sửa
-    // Điều kiện cùng đợt: cùng maPt + Ngay_Gio_BD giống phiếu vừa hoàn thành
-    //   + còn trạng thái "Đang Sửa Chữa"
-    // Cập nhật: Ngay_Gio_BD của các phiếu còn lại = Ngay_Gio_HT vừa ghi
-    // =====================================================================
-    const bdTimeOfCompleted = ngayGioBDDate.getTime();
-
-    const remainingOpenSameBatch = allNkScData.filter(nk => {
-      if (String(nk.Ma_NK).trim() === maNk) return false;            // bỏ phiếu vừa xong
-      if (String(nk.Ma_PT_Ref).trim() !== maPt) return false;        // phải cùng PT
-      if (!isRepairRecordOpen_(nk)) return false;                     // phải đang sửa
-      const bdOther = nk.Ngay_Gio_BD ? new Date(nk.Ngay_Gio_BD).getTime() : null;
-      return bdOther !== null && bdOther === bdTimeOfCompleted;       // cùng Ngay_Gio_BD gốc
-    });
-
-    if (remainingOpenSameBatch.length > 0) {
-      Logger.log(`Code.gs: submitEndRepair - Updating Ngay_Gio_BD for ${remainingOpenSameBatch.length} remaining NK(s) of same batch (PT: ${maPt}).`);
-      for (const nk of remainingOpenSameBatch) {
-        const maNkOther = String(nk.Ma_NK).trim();
-        const bdUpdateResult = updateRowInSheet_(
-          SHEET_NAMES.NK_SC,
-          'Ma_NK',
-          maNkOther,
-          { Ngay_Gio_BD: ngayGioHTDate }
-        );
-        if (bdUpdateResult.success) {
-          Logger.log(`Code.gs: submitEndRepair - Updated Ngay_Gio_BD of NK ${maNkOther} to ${ngayGioHTDate}.`);
-        } else {
-          throw new Error(`Không cập nhật được thời gian bắt đầu của phiếu ${maNkOther}.`);
-        }
-      }
-    } else {
-      Logger.log(`Code.gs: submitEndRepair - No remaining open NK(s) in same batch for PT: ${maPt}.`);
-    }
-    // =====================================================================
-    // KẾT THÚC PHẦN THÊM MỚI
-    // =====================================================================
-
-    // 3. Cập nhật trạng thái DM_PT nếu không còn phiếu nào đang sửa
-    const activeRepairsForThisPt = typeof getOpenRepairsForPt_ === 'function'
-      ? getOpenRepairsForPt_(maPt, allNkScData, new Set([maNk]))
-      : allNkScData.filter(nk => String(nk.Ma_PT_Ref).trim() === maPt && String(nk.Ma_NK).trim() !== maNk && isRepairRecordOpen_(nk));
-
-    if (activeRepairsForThisPt.length === 0) {
-      const dmPtData = getSheetDataOptimized_(SHEET_NAMES.DM_PT);
-      const phuongTien = dmPtData.find(pt => String(pt.Ma_PT).trim() === maPt);
-      if (phuongTien) {
-        const previousTrangThai = String(phuongTien.Trang_thai_Truoc_SC).trim();
-        const updateDmPtResult = updateRowInSheet_(
-          SHEET_NAMES.DM_PT,
-          'Ma_PT',
-          maPt,
-          {
-            Trang_thai: previousTrangThai || 'Hoạt động',
-            Trang_thai_Truoc_SC: ''
-          }
-        );
-        if (updateDmPtResult.success) {
-          Logger.log(`Code.gs: Updated DM_PT status for '${maPt}' to '${previousTrangThai || 'Hoạt động'}' (restored from previous).`);
-        } else {
-          throw new Error(`Không khôi phục được trạng thái phương tiện ${maPt} trong DM_PT.`);
-        }
-      }
-    } else {
-      Logger.log(`Code.gs: PT '${maPt}' still has ${activeRepairsForThisPt.length} active repairs. DM_PT status remains 'Đang sửa chữa'.`);
-    }
-
-  } else {
-    Logger.log(`Code.gs: submitEndRepair - Failed to end repair ${maNk}: ${updateResult.message}`);
+  let hasOpenMaintenance = false;
+  if (activeRepairsForThisPt.length === 0 && typeof hasOpenMaintenanceSessionForPt_ === 'function') {
+    const maintenanceCheckStartedAtMs = Date.now();
+    hasOpenMaintenance = hasOpenMaintenanceSessionForPt_(maPt);
+    performanceDiagnostics.maintenanceCheckMs = Date.now() - maintenanceCheckStartedAtMs;
   }
-  return updateResult;
+  if (activeRepairsForThisPt.length === 0 && !hasOpenMaintenance) {
+    const dmPtWriteStartedAtMs = Date.now();
+    repairRestoreEquipmentAfterWork_(maPt);
+    performanceDiagnostics.dmPtWriteMs = Date.now() - dmPtWriteStartedAtMs;
+  }
+
+  const auditStartedAtMs = Date.now();
+  logAuditActionToSheet_('UPDATE', SHEET_NAMES.NK_SC, maNk, `Trang_Thai: Hoàn Thành, PT: ${maPt}`);
+  performanceDiagnostics.auditMs = Date.now() - auditStartedAtMs;
+
+  const shiftedCodes = new Set(remainingOpenSameBatch.map(nk => String(nk.Ma_NK || '').trim()));
+  const nextActiveRows = allNkScData
+    .filter(nk => String(nk.Ma_NK || '').trim() !== maNk)
+    .map(function(nk) {
+      const code = String(nk.Ma_NK || '').trim();
+      return shiftedCodes.has(code) ? Object.assign({}, nk, { Ngay_Gio_BD: ngayGioHTDate }) : nk;
+    });
+  const activeRepairUpdates = remainingOpenSameBatch.map(function(nk) {
+    return {
+      maNk: String(nk.Ma_NK || '').trim(),
+      ngayGioBD: formatRepairDateTimeForClient_(ngayGioHTDate)
+    };
+  });
+  const cacheSeedStartedAtMs = Date.now();
+  performanceDiagnostics.activeCacheSeeded = storeActiveRepairRowsCache_(nextActiveRows);
+  performanceDiagnostics.cacheSeedMs = Date.now() - cacheSeedStartedAtMs;
+  performanceDiagnostics.transactionLogicMs = Date.now() - performanceStartedAtMs;
+  return {
+    success: true,
+    message: 'Đã ghi nhận hoàn thành phiếu sửa chữa.',
+    rowNumber: null,
+    completedNkList: [maNk],
+    activeRepairUpdates: activeRepairUpdates,
+    dataVersions: getClientDataVersions_(),
+    performanceDiagnostics: performanceDiagnostics
+  };
 }
 
 /**
@@ -761,22 +1199,41 @@ function submitEndRepairTransactional_(repairData) {
  * @returns {object} Kết quả xử lý batch.
  */
 function submitEndRepairBatch(batchData) {
+  const invoke=()=>submitEndRepairBatchMeasuredImpl_(batchData);
+  return typeof withOperationPerformance_==='function'?withOperationPerformance_(invoke):invoke();
+}
+
+function submitEndRepairBatchMeasuredImpl_(batchData) {
+  const startedAtMs = Date.now();
   requireAuthenticatedSession_([ROLE_MANAGER, ROLE_OPERATOR]);
   try {
-    return runSheetWriteTransaction_(function() {
+    const result = runSheetWriteTransaction_(function() {
       return submitEndRepairBatchTransactional_(batchData);
     });
+    if (result && typeof result === 'object') {
+      result.performanceDiagnostics = Object.assign({}, result.performanceDiagnostics || {}, {
+        serverTotalMs: Date.now() - startedAtMs,
+        activeRepairCache: result.performanceDiagnostics && result.performanceDiagnostics.activeRepairCacheRead
+          ? result.performanceDiagnostics.activeRepairCacheRead
+          : (EXEC_DATA_CACHE.__ACTIVE_REPAIR_CACHE_SOURCE__ || 'unknown'),
+        activeRepairCacheAfterWrite: EXEC_DATA_CACHE.__ACTIVE_REPAIR_CACHE_SOURCE__ || 'unknown'
+      });
+    }
+    return result;
   } catch (error) {
     return { success: false, message: 'Không ghi dữ liệu vì giao dịch kết thúc nhiều phiếu bị lỗi: ' + error.message };
   }
 }
 
 function submitEndRepairBatchTransactional_(batchData) {
-  requireAuthenticatedSession_([ROLE_MANAGER, ROLE_OPERATOR]);
+  const performanceStartedAtMs = Date.now();
+  const performanceDiagnostics = {};
+  const userSession = requireAuthenticatedSession_([ROLE_MANAGER, ROLE_OPERATOR]);
   const maPt = String(batchData.maPt || '').trim();
   if (!maPt) {
     return { success: false, message: 'Lỗi: Thiếu mã phương tiện.' };
   }
+  repairAssertPtAccess_(userSession, maPt);
 
   // Hỗ trợ 2 chế độ:
   // 1) Mode mới: items [{maNk, ngayGioHT, ketQuaSC}]
@@ -807,8 +1264,19 @@ function submitEndRepairBatchTransactional_(batchData) {
   if (new Set(itemCodes).size !== itemCodes.length) {
     return { success: false, message: 'Lỗi: Danh sách có Mã Nhật ký bị trùng.' };
   }
+  assertSheetColumnsForWrite_(SHEET_NAMES.NK_SC, ['Ma_NK', 'Ma_PT_Ref', 'Ngay_Gio_BD', 'Ngay_Gio_HT', 'Ket_Qua_SC', 'Trang_Thai']);
+  assertSheetColumnsForWrite_(SHEET_NAMES.DM_PT, ['Ma_PT', 'Trang_thai', 'Trang_thai_Truoc_SC']);
 
-  const allNkScData = getCachedSheetData_(SHEET_NAMES.NK_SC);
+  const activeLookupStartedAtMs = Date.now();
+  const allNkScData = typeof getActiveRepairRowsFreshForWrite_ === 'function'
+    ? getActiveRepairRowsFreshForWrite_()
+    : getActiveRepairRowsCached_();
+  EXEC_DATA_CACHE.__ACTIVE_REPAIR_CACHE_SOURCE__ = 'fresh-write';
+  performanceDiagnostics.activeLookupMs = Date.now() - activeLookupStartedAtMs;
+  performanceDiagnostics.activeRepairCacheRead = EXEC_DATA_CACHE.__ACTIVE_REPAIR_CACHE_SOURCE__ || 'unknown';
+  const activeRepairByCode = new Map(allNkScData.map(function(nk) {
+    return [String(nk.Ma_NK || '').trim(), nk];
+  }));
   const validated = [];
   const now = new Date();
 
@@ -828,7 +1296,7 @@ function submitEndRepairBatchTransactional_(batchData) {
       return { success: false, message: `Lỗi: Ngày giờ Hoàn thành của phiếu ${maNk} không được chọn trong tương lai.` };
     }
 
-    const originalRepair = allNkScData.find(nk => String(nk.Ma_NK).trim() === maNk);
+    const originalRepair = activeRepairByCode.get(maNk);
     if (!originalRepair || !originalRepair.Ngay_Gio_BD) {
       return { success: false, message: `Lỗi: Không tìm thấy dữ liệu bắt đầu của phiếu ${maNk}.` };
     }
@@ -947,115 +1415,92 @@ function submitEndRepairBatchTransactional_(batchData) {
     }
   }
 
-  // --- Bước 3: Ghi dữ liệu vào sheet ---
-  const failed = [];
-  const done = [];
-  let lastHT = null; // HT của phiếu cuối cùng trong batch → dùng cập nhật BD phiếu còn lại
+  // --- Bước 3: Gom toàn bộ thay đổi và ghi NK_SC một lần ---
+  const done = toWrite.map(item => item.maNk);
+  const lastHT = toWrite.length ? toWrite[toWrite.length - 1].newHT : null;
+  const updatesByMaNk = {};
+  toWrite.forEach(function(item) {
+    const original = activeRepairByCode.get(item.maNk);
+    const originalBDMs = original && original.Ngay_Gio_BD ? new Date(original.Ngay_Gio_BD).getTime() : 0;
+    const updateData = {
+      Ngay_Gio_HT: item.newHT,
+      Ket_Qua_SC: item.ketQuaSC,
+      Trang_Thai: 'Hoàn Thành'
+    };
+    if (Math.abs(item.newBD.getTime() - originalBDMs) > 1000) updateData.Ngay_Gio_BD = item.newBD;
+    updatesByMaNk[item.maNk] = {
+      rowNumber: original && original.__rowNumber,
+      updateData: updateData
+    };
+  });
 
-  for (const item of toWrite) {
-    // Cập nhật BD trước (nếu có thay đổi so với gốc)
-    const originalBD = allNkScData.find(nk => String(nk.Ma_NK).trim() === item.maNk);
-    const originalBDMs = originalBD && originalBD.Ngay_Gio_BD
-      ? new Date(originalBD.Ngay_Gio_BD).getTime() : 0;
-    const needsBDUpdate = Math.abs(item.newBD.getTime() - originalBDMs) > 1000; // sai lệch > 1 giây mới cập nhật
-
-    if (needsBDUpdate) {
-      const bdResult = updateRowInSheet_(SHEET_NAMES.NK_SC, 'Ma_NK', item.maNk, { Ngay_Gio_BD: item.newBD });
-      if (!bdResult.success) throw new Error(`Không cập nhật được thời gian bắt đầu của phiếu ${item.maNk}.`);
-      Logger.log(`Code.gs: submitEndRepairBatch - Updated Ngay_Gio_BD of NK ${item.maNk} to ${item.newBD}.`);
-    }
-
-    // Ghi HT + Hoàn Thành
-    const updateResult = updateRowInSheet_(
-      SHEET_NAMES.NK_SC,
-      'Ma_NK',
-      item.maNk,
-      {
-        Ngay_Gio_HT: item.newHT,
-        Ket_Qua_SC: item.ketQuaSC,
-        Trang_Thai: 'Hoàn Thành'
-      }
-    );
-
-    if (updateResult.success) {
-      logAuditActionToSheet_('UPDATE', SHEET_NAMES.NK_SC, item.maNk, `Trang_Thai: Hoàn Thành, PT: ${maPt}`);
-      done.push(item.maNk);
-      lastHT = item.newHT;
-    } else {
-      failed.push({ maNk: item.maNk, message: updateResult.message || 'Không rõ nguyên nhân' });
-    }
-  }
-
-  if (failed.length > 0) {
-    throw new Error(`Không cập nhật được phiếu ${failed[0].maNk}: ${failed[0].message}`);
-  }
-
-  // =====================================================================
-  // THÊM MỚI: Cập nhật Ngay_Gio_BD của các phiếu còn lại cùng đợt
-  // (cùng maPt + BD gốc giống nhau + còn "Đang Sửa Chữa")
-  // Ngay_Gio_BD của phiếu còn lại = HT của phiếu cuối cùng trong batch
-  // =====================================================================
   if (lastHT && bdTimeFirst) {
     const doneSet = new Set(done);
-    const remainingOpenSameBatch = allNkScData.filter(nk => {
-      if (doneSet.has(String(nk.Ma_NK).trim())) return false;       // bỏ phiếu đã xong
-      if (String(nk.Ma_PT_Ref).trim() !== maPt) return false;       // phải cùng PT
-      if (!isRepairRecordOpen_(nk)) return false;                    // phải đang sửa
+    allNkScData.forEach(function(nk) {
+      const code = String(nk.Ma_NK || '').trim();
+      if (doneSet.has(code) || String(nk.Ma_PT_Ref || '').trim() !== maPt || !isRepairRecordOpen_(nk)) return;
       const bdOther = nk.Ngay_Gio_BD ? new Date(nk.Ngay_Gio_BD).getTime() : null;
-      return bdOther !== null && bdOther === bdTimeFirst;            // cùng BD gốc ban đầu
-    });
-
-    if (remainingOpenSameBatch.length > 0) {
-      Logger.log(`Code.gs: submitEndRepairBatch - Updating Ngay_Gio_BD for ${remainingOpenSameBatch.length} remaining NK(s) (PT: ${maPt}) to ${lastHT}.`);
-      for (const nk of remainingOpenSameBatch) {
-        const maNkOther = String(nk.Ma_NK).trim();
-        const bdUpdateResult = updateRowInSheet_(
-          SHEET_NAMES.NK_SC,
-          'Ma_NK',
-          maNkOther,
-          { Ngay_Gio_BD: lastHT }
-        );
-        if (bdUpdateResult.success) {
-          Logger.log(`Code.gs: submitEndRepairBatch - Updated Ngay_Gio_BD of NK ${maNkOther} to ${lastHT}.`);
-        } else {
-          throw new Error(`Không cập nhật được thời gian bắt đầu của phiếu ${maNkOther}.`);
-        }
+      if (bdOther !== null && bdOther === bdTimeFirst) {
+        updatesByMaNk[code] = { rowNumber: nk.__rowNumber, updateData: { Ngay_Gio_BD: lastHT } };
       }
-    } else {
-      Logger.log(`Code.gs: submitEndRepairBatch - No remaining open NK(s) in same batch for PT: ${maPt}.`);
-    }
+    });
   }
-  // =====================================================================
-  // KẾT THÚC PHẦN THÊM MỚI
-  // =====================================================================
+
+  const nkWriteStartedAtMs = Date.now();
+  updateRowsByNumberCheckedBatch_(SHEET_NAMES.NK_SC, 'Ma_NK', Object.keys(updatesByMaNk).map(function(code) {
+    return {
+      rowNumber: updatesByMaNk[code].rowNumber,
+      pkValue: code,
+      updateData: updatesByMaNk[code].updateData
+    };
+  }));
+  performanceDiagnostics.nkWriteMs = Date.now() - nkWriteStartedAtMs;
+  const auditStartedAtMs = Date.now();
+  logAuditActionToSheet_('UPDATE', SHEET_NAMES.NK_SC, done.join(', '), `Trang_Thai: Hoàn Thành, PT: ${maPt}`);
+  performanceDiagnostics.auditMs = Date.now() - auditStartedAtMs;
 
   // 4. Cập nhật trạng thái DM_PT nếu không còn phiếu nào đang sửa
   const activeRepairsForThisPt = typeof getOpenRepairsForPt_ === 'function'
     ? getOpenRepairsForPt_(maPt, allNkScData, new Set(done))
     : allNkScData.filter(nk => String(nk.Ma_PT_Ref).trim() === maPt && !done.includes(String(nk.Ma_NK).trim()) && isRepairRecordOpen_(nk));
 
-  if (activeRepairsForThisPt.length === 0) {
-    const dmPtData = getSheetDataOptimized_(SHEET_NAMES.DM_PT);
-    const phuongTien = dmPtData.find(pt => String(pt.Ma_PT).trim() === maPt);
-    if (phuongTien) {
-      const previousTrangThai = String(phuongTien.Trang_thai_Truoc_SC).trim();
-      const dmPtResult = updateRowInSheet_(
-        SHEET_NAMES.DM_PT,
-        'Ma_PT',
-        maPt,
-        {
-          Trang_thai: previousTrangThai || 'Hoạt động',
-          Trang_thai_Truoc_SC: ''
-        }
-      );
-      if (!dmPtResult.success) throw new Error(`Không khôi phục được trạng thái phương tiện ${maPt} trong DM_PT.`);
-    }
+  let hasOpenMaintenance = false;
+  if (activeRepairsForThisPt.length === 0 && typeof hasOpenMaintenanceSessionForPt_ === 'function') {
+    const maintenanceCheckStartedAtMs = Date.now();
+    hasOpenMaintenance = hasOpenMaintenanceSessionForPt_(maPt);
+    performanceDiagnostics.maintenanceCheckMs = Date.now() - maintenanceCheckStartedAtMs;
+  }
+  if (activeRepairsForThisPt.length === 0 && !hasOpenMaintenance) {
+    const dmPtWriteStartedAtMs = Date.now();
+    repairRestoreEquipmentAfterWork_(maPt);
+    performanceDiagnostics.dmPtWriteMs = Date.now() - dmPtWriteStartedAtMs;
   }
 
+  const completedSet = new Set(done);
+  const activeRepairUpdates = [];
+  const nextActiveRows = allNkScData
+    .filter(nk => !completedSet.has(String(nk.Ma_NK || '').trim()))
+    .map(function(nk) {
+      const code = String(nk.Ma_NK || '').trim();
+      const pendingUpdate = updatesByMaNk[code] && updatesByMaNk[code].updateData;
+      if (!pendingUpdate || !pendingUpdate.Ngay_Gio_BD) return nk;
+      activeRepairUpdates.push({
+        maNk: code,
+        ngayGioBD: formatRepairDateTimeForClient_(pendingUpdate.Ngay_Gio_BD)
+      });
+      return Object.assign({}, nk, { Ngay_Gio_BD: pendingUpdate.Ngay_Gio_BD });
+    });
+  const cacheSeedStartedAtMs = Date.now();
+  performanceDiagnostics.activeCacheSeeded = storeActiveRepairRowsCache_(nextActiveRows);
+  performanceDiagnostics.cacheSeedMs = Date.now() - cacheSeedStartedAtMs;
+  performanceDiagnostics.transactionLogicMs = Date.now() - performanceStartedAtMs;
   return {
     success: true,
     message: `Đã ghi nhận hoàn thành ${done.length} phiếu sửa chữa.`,
-    completedNkList: done
+    completedNkList: done,
+    activeRepairUpdates: activeRepairUpdates,
+    dataVersions: getClientDataVersions_(),
+    performanceDiagnostics: performanceDiagnostics
   };
 }
 
@@ -1298,86 +1743,51 @@ function getRepairsForEditByDateRange(startDateString, endDateString) {
  * @returns {object} Chi tiết nhật ký sửa chữa.
  */
 
-function getRepairDetailsForEdit(maNk) {
+function getRepairDetailsForEdit(maNk, plannedReport) {
   const userSession = getCurrentUserSession();
   if (!userSession.isLoggedIn || userSession.role !== ROLE_MANAGER) {
     throw new Error("Bạn không có quyền truy cập dữ liệu này.");
   }
 
-  // THAY  ?I C?T L I 1: T m b?n ghi v  s? h ng (row index) tr n T?T C? c c sheet
-  const result = findRecordInMainAndArchives_(SHEET_NAMES.NK_SC, 'Ma_NK', maNk);
-  
-  if (!result) {
-    throw new Error(`Không tìm thấy Nhật ký Sửa chữa với Mã NK: ${maNk}.`);
-  }
-  
+  const result = findRecordInMainAndArchives_(SHEET_NAMES.NK_SC, 'Ma_NK', maNk, plannedReport === true);
+  if (!result) throw new Error('Không tìm thấy Nhật ký Sửa chữa với Mã NK: ' + maNk);
   const repair = result.record;
-  const sheetRowNumber = result.rowIndex;
-  const targetSheetName = result.sheetName;
-
-  // THAY ĐỔI CỐT LÕI 3: Kiểm tra LS_GH (Cần cho Ràng buộc R3) - Tìm xuyên xuốt các năm
-  const allLsGhData = getCombinedDataByRange_(SHEET_NAMES.LS_GH, '2024-01-01', Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd"), 'Ngay_Gio_Ghi_Nhan');
-  const hasExtensions = allLsGhData.some(ls => String(ls.Ma_NK_Ref).trim() === String(maNk).trim());
-  // THAY ĐỔI CỐT LÕI 4: Lấy dữ liệu Kế hoạch và HD_Truoc_SC
-  const ngayKhBdSc = repair.Ngay_KH_BD_SC || '';
-  const ngayKhKtScBd = repair.Ngay_KH_KT_SC_BD || '';
-  const hdTruocSc = repair.HD_Truoc_SC ? String(repair.HD_Truoc_SC).trim() : '';
-
-  const allPhuongTienList = getCachedSheetData_(SHEET_NAMES.DM_PT).map(pt => ({
-    maPt: String(pt.Ma_PT).trim(), 
-    tenPt: String(pt.Ten_PT).trim(), 
-    nhomPt: String(pt.Nhom_PT).trim() 
-  }));
-  const phuongTienMap = {};
-  allPhuongTienList.forEach(pt => {
-    const cleanedMaPt = String(pt.maPt).trim();
-    phuongTienMap[cleanedMaPt] = { tenPt: pt.tenPt, nhomPt: pt.nhomPt };
-  });
-  
+  const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  const id = String(maNk).trim();
+  const hasExtensions = plannedReport === true
+      ? repairTicketHistory_(SHEET_NAMES.LS_GH, 'Ngay_Gio_Ghi_Nhan', '2024-01-01', today, id).length > 0
+      : getCombinedDataByRange_(SHEET_NAMES.LS_GH, '2024-01-01', today, 'Ngay_Gio_Ghi_Nhan')
+          .some(row => String(row.Ma_NK_Ref).trim() === id);
   const maPt = String(repair.Ma_PT_Ref).trim();
-  const ptDetails = phuongTienMap[maPt] || { tenPt: maPt, nhomPt: '' };
-  const tenPt = ptDetails.tenPt;
-  const nhomPtRaw = ptDetails.nhomPt;
-  const nhomPt = nhomPtRaw ? String(nhomPtRaw).trim() : ''; 
-    
-  // THÊM CỐT LÕI: Lấy dữ liệu cho dropdown Mã HH
-  const allHuHong = getCachedSheetData_(SHEET_NAMES.DM_HU_HONG).map(hh => ({
-    maHh: String(hh.Ma_HH).trim(), 
-    tenHh: `${String(hh.Ma_HH).trim()} - ${String(hh.Ten_HH).trim()}`,
-    nhomHh: String(hh.Nhom_HH).trim()
-  }));
-  
-  // THÊM CÂU LỆNH THEO DÕI ĐÃ HỢP NHẤT VÀ CÓ DẤU NHÁY ĐƠN
-  const prefix = PHUONG_TIEN_PREFIX_MAP[nhomPt];
-  Logger.log(`Code.gs: getRepairDetailsForEdit - PT: ${maPt}, Nhom_PT: '${nhomPt}', Prefix: ${prefix}, RowNum: ${sheetRowNumber}`);
-  Logger.log(`Code.gs: getRepairDetailsForEdit - Total HuHong loaded: ${allHuHong.length}`);
-
-  const ngayGioHTValue = repair.Ngay_Gio_HT;
-  let ngayGioHTFormatted = null;
-  
-  // ... (Logic xử lý Ngay_Gio_HT giữ nguyên)
-  if (isNkCompletedStatus_(repair.Trang_Thai) && ngayGioHTValue) {
-      try {
-          let dateToFormat = ngayGioHTValue;
-          if (typeof ngayGioHTValue === 'string' && ngayGioHTValue.match(/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}$/)) {
-              const parts = ngayGioHTValue.match(/(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2}):(\d{2})/);
-              if (parts) {
-                  dateToFormat = `${parts[3]}-${parts[2]}-${parts[1]} ${parts[4]}:${parts[5]}:${parts[6]}`;
-              }
-          }
-          ngayGioHTFormatted = Utilities.formatDate(new Date(dateToFormat), Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss");
-      } catch (e) {
-          ngayGioHTFormatted = null;
+  let nhomPt = '', tenPt = maPt;
+  for (const pt of getCachedSheetData_(SHEET_NAMES.DM_PT)) {
+      if (String(pt.Ma_PT).trim() === maPt) {
+          nhomPt = String(pt.Nhom_PT).trim();
+          tenPt = String(pt.Ten_PT).trim();
       }
   }
+  const prefixMap = typeof equipmentGroupPrefixMap_ === 'function' ? equipmentGroupPrefixMap_() : PHUONG_TIEN_PREFIX_MAP;
+  const prefix = prefixMap[nhomPt];
+  const allHuHong = getCachedSheetData_(SHEET_NAMES.DM_HU_HONG)
+      .filter(hh => plannedReport !== true || (prefix && String(hh.Ma_HH).trim().startsWith(prefix + '-')))
+      .map(hh => ({
+          maHh: String(hh.Ma_HH).trim(),
+          tenHh: String(hh.Ma_HH).trim() + ' - ' + String(hh.Ten_HH).trim(),
+          nhomHh: String(hh.Nhom_HH).trim()
+      }));
+  return {
+      ...repairEditValues_(repair, hasExtensions), maPt, tenPt, nhomPt, allHuHong,
+      phuongTienPrefixMap: prefixMap, sheetRowNumber: result.rowIndex
+  };
+}
+
+function repairEditValues_(repair, hasExtensions) {
   const formatDateTime = (val) => {
       if (!val || !(val instanceof Date)) return val;
       return Utilities.formatDate(val, Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss");
   };
   return {
     maNk: String(repair.Ma_NK).trim(),
-    maPt: maPt,
-    tenPt: tenPt,
     loaiSc: String(repair.Loai_SC).trim(),
     moTaHh: String(repair.Mo_Ta_HH).trim(),
     trangThai: String(repair.Trang_Thai).trim(),
@@ -1387,17 +1797,10 @@ function getRepairDetailsForEdit(maNk) {
     maHhRef: String(repair.Ma_HH_Ref || '').trim(),
     
     // THAY ĐỔI CỐT LÕI 6: TRẢ VỀ DỮ LIỆU MỚI
-    ngayKhBdSc: formatDateTime(ngayKhBdSc),
-    ngayKhKtScBd: formatDateTime(ngayKhKtScBd),
+    ngayKhBdSc: plannedRepairTimestamp_(repair.Ngay_KH_BD_SC, Session.getScriptTimeZone()),
+    ngayKhKtScBd: plannedRepairTimestamp_(repair.Ngay_KH_KT_SC_BD, Session.getScriptTimeZone()),
     hasExtensions: hasExtensions,
-    hdTruocSc: hdTruocSc,
-    
-    sheetRowNumber: sheetRowNumber,
-    
-    // THÊM DỮ LIỆU LỌC
-    allHuHong: allHuHong,
-    nhomPt: nhomPt,
-    phuongTienPrefixMap: PHUONG_TIEN_PREFIX_MAP
+    hdTruocSc: String(repair.HD_Truoc_SC || '').trim()
   };
 }
 
@@ -1411,26 +1814,44 @@ function getRepairDetailsForEdit(maNk) {
  * @param {string} [newNgayGioHT] Ngày giờ HT mới (TÙY CHỌN).
  * @param {string} [newNgayKhBdSc] Ngày KH BĐ mới (TÙY CHỌN). // THAY ĐỔI CỐT LÕI 1: THÊM THAM SỐ
  * @param {string} [newNgayKhKtScBd] Ngày KH KT BĐ mới (TÙY CHỌN). // THAY ĐỔI CỐT LÕI 1: THÊM THAM SỐ
+ * @param {string} [newHdTruocSc] Hoạt động trước sửa chữa mới (chỉ áp dụng cho sửa chữa đột xuất).
  * @returns {object} Kết quả thành công/thất bại.
  */
 
-function updateRepairDetails(maNk, newMoTaHH, newKetQuaSC, newMaHHRef, newNgayGioBD, newNgayGioHT, newNgayKhBdSc, newNgayKhKtScBd) {
+function updateRepairDetails(maNk, newMoTaHH, newKetQuaSC, newMaHHRef, newNgayGioBD, newNgayGioHT, newNgayKhBdSc, newNgayKhKtScBd, newHdTruocSc, plannedReport) {
   const userSession = getCurrentUserSession();
   if (!userSession.isLoggedIn || userSession.role !== ROLE_MANAGER) {
     throw new Error("Bạn không có quyền thực hiện chức năng này.");
   }
   
+  const save = () => saveRepairDetails_(maNk, newMoTaHH, newKetQuaSC, newMaHHRef, newNgayGioBD,
+      newNgayGioHT, newNgayKhBdSc, newNgayKhKtScBd, newHdTruocSc, plannedReport === true);
+  return plannedReport === true ? runSheetWriteTransaction_(save) : save();
+}
+
+function saveRepairDetails_(maNk, newMoTaHH, newKetQuaSC, newMaHHRef, newNgayGioBD, newNgayGioHT, newNgayKhBdSc, newNgayKhKtScBd, newHdTruocSc, plannedReport) {
   const updateData = {
     Mo_Ta_HH: String(newMoTaHH).trim()
   };
   /// 1. Lấy dữ liệu gốc để kiểm tra ràng buộc - Tìm xuyên xuốt các sheet
-  const result = findRecordInMainAndArchives_(SHEET_NAMES.NK_SC, 'Ma_NK', maNk);
+  const result = findRecordInMainAndArchives_(SHEET_NAMES.NK_SC, 'Ma_NK', maNk, plannedReport === true);
   if (!result) throw new Error(`Không tìm thấy phiếu gốc với Mã NK: ${maNk}.`);
   
   const originalRepair = result.record;
   const targetSheetName = result.sheetName;
   
-  const ngayGioBDGoc = new Date(originalRepair.Ngay_Gio_BD);
+  let extensionsPresent;
+  const hasExtensions = (fresh = false) => {
+      if (extensionsPresent !== undefined) return extensionsPresent;
+      const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+      const id = String(maNk).trim();
+      extensionsPresent = plannedReport === true
+          ? repairTicketHistory_(SHEET_NAMES.LS_GH, 'Ngay_Gio_Ghi_Nhan', '2024-01-01', today, id, fresh).length > 0
+          : getCombinedDataByRange_(SHEET_NAMES.LS_GH, '2024-01-01', today, 'Ngay_Gio_Ghi_Nhan')
+              .some(row => String(row.Ma_NK_Ref).trim() === id);
+      return extensionsPresent;
+  };
+  const actualStart = parseDateSafe(newNgayGioBD || originalRepair.Ngay_Gio_BD);
   const loaiSC = String(originalRepair.Loai_SC).trim();
   const PLANNED_REPAIR_TYPES = ["Sửa chữa có kế hoạch", "Kế hoạch từ Chủ động", "Kế hoạch từ Đột xuất"];
   const isPlannedRepair = PLANNED_REPAIR_TYPES.includes(loaiSC);
@@ -1438,29 +1859,22 @@ function updateRepairDetails(maNk, newMoTaHH, newKetQuaSC, newMaHHRef, newNgayGi
   const formatErrorDate = (dateObj) => Utilities.formatDate(dateObj, Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm');
   const formatErrorDateOnly = (dateObj) => Utilities.formatDate(dateObj, Session.getScriptTimeZone(), 'dd/MM/yyyy');
 
-  // 2. ÁP DỤNG RÀNG BUỘC NGÀY GIỜ THỰC TẾ (R1, R2, R3)
-   if (newNgayGioBD) {
-      const dNewNgayGioBD = new Date(newNgayGioBD);
+  // 2. ÁP DỤNG RÀNG BUỘC NGÀY GIỜ THỰC TẾ (R1, R2)
+  if (newNgayGioBD) {
+      if (isNaN(actualStart.getTime())) throw new Error("Ngày bắt đầu thực tế không hợp lệ.");
       const dNow = new Date();
       
       // R2: Không được trong tương lai
-      if (dNewNgayGioBD.getTime() > dNow.getTime()) {
-          throw new Error(`Lỗi R2: Ngày Bắt đầu (${formatErrorDate(dNewNgayGioBD)}) không được chọn ngày giờ trong tương lai.`);
+      if (actualStart.getTime() > dNow.getTime()) {
+          throw new Error(`Lỗi R2: Ngày Bắt đầu (${formatErrorDate(actualStart)}) không được chọn ngày giờ trong tương lai.`);
       }
       
-      // R3: Phải bằng hoặc sau Ngay_KH_BD_SC (Chỉ kiểm tra nếu là SC Kế hoạch)
-      if (isPlannedRepair && originalRepair.Ngay_KH_BD_SC) {
-          const dNgayKhBdScGoc = new Date(originalRepair.Ngay_KH_BD_SC);
-          if (dNewNgayGioBD.getTime() < dNgayKhBdScGoc.getTime()) {
-              throw new Error(`Lỗi R3: Ngày Bắt đầu thực tế (${formatErrorDate(dNewNgayGioBD)}) không thể trước Ngày KH Bắt đầu ban đầu (${formatErrorDateOnly(dNgayKhBdScGoc)}).`);
-          }
-      }
-      updateData.Ngay_Gio_BD = dNewNgayGioBD;
+      updateData.Ngay_Gio_BD = actualStart;
   }
   
   if (newNgayGioHT) {
-      const dNewNgayGioHT = new Date(newNgayGioHT);
-      const dNewNgayGioBD = newNgayGioBD ? new Date(newNgayGioBD) : ngayGioBDGoc;
+      const dNewNgayGioHT = parseDateSafe(newNgayGioHT);
+      if (isNaN(dNewNgayGioHT.getTime())) throw new Error("Ngày kết thúc thực tế không hợp lệ.");
       const dNow = new Date();
       
       // R2: Không được trong tương lai
@@ -1469,8 +1883,8 @@ function updateRepairDetails(maNk, newMoTaHH, newKetQuaSC, newMaHHRef, newNgayGi
       }
       
       // R1: Phải sau Ngày BĐ
-      if (dNewNgayGioHT.getTime() <= dNewNgayGioBD.getTime()) {
-          throw new Error(`Lỗi R1: Ngày Kết thúc (${formatErrorDate(dNewNgayGioHT)}) phải sau Ngày Bắt đầu (${formatErrorDate(dNewNgayGioBD)}).`);
+      if (dNewNgayGioHT.getTime() <= actualStart.getTime()) {
+          throw new Error(`Lỗi R1: Ngày Kết thúc (${formatErrorDate(dNewNgayGioHT)}) phải sau Ngày Bắt đầu (${formatErrorDate(actualStart)}).`);
       }
       
       updateData.Ngay_Gio_HT = dNewNgayGioHT;
@@ -1481,39 +1895,51 @@ function updateRepairDetails(maNk, newMoTaHH, newKetQuaSC, newMaHHRef, newNgayGi
       updateData.Trang_Thai = 'Đang Sửa Chữa';
   }
   
+  if (plannedReport && newNgayGioBD && newNgayGioHT == null && originalRepair.Ngay_Gio_HT) {
+      const finish = parseDateSafe(originalRepair.Ngay_Gio_HT);
+      if (finish <= actualStart) throw new Error('Lỗi R1: Ngày Kết thúc phải sau Ngày Bắt đầu.');
+  }
+
   // 3. ÁP DỤNG RÀNG BUỘC NGÀY KẾ HOẠCH (R3, R4)
-  if (isPlannedRepair) {
-      const allLsGhData = getCombinedDataByRange_(SHEET_NAMES.LS_GH, '2024-01-01', Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd"), 'Ngay_Gio_Ghi_Nhan');
-      const hasExtensions = allLsGhData.some(ls => String(ls.Ma_NK_Ref).trim() === String(maNk).trim());
-      
-      if (newNgayKhBdSc || newNgayKhKtScBd) {
-          // R3: Không cho phép sửa nếu đã có Gia hạn
-          if (hasExtensions) {
+  if (isPlannedRepair && (newNgayKhBdSc || newNgayKhKtScBd || newNgayGioBD)) {
+      const editingPlan = Boolean(newNgayKhBdSc || newNgayKhKtScBd);
+      if (editingPlan) {
+          if (hasExtensions(true)) {
               throw new Error("Lỗi R3: Không thể sửa Ngày KH Bắt đầu/Kết thúc vì phiếu đã có Lịch sử Gia hạn.");
           }
-          
-          // R4: Ngay_KH_KT_SC_BD phải sau Ngay_KH_BD_SC
-          const dNewNgayKhBdSc = newNgayKhBdSc ? new Date(newNgayKhBdSc) : new Date(originalRepair.Ngay_KH_BD_SC);
-          const dNewNgayKhKtScBd = newNgayKhKtScBd ? new Date(newNgayKhKtScBd) : new Date(originalRepair.Ngay_KH_KT_SC_BD);
-          
-          if (dNewNgayKhKtScBd.getTime() <= dNewNgayKhBdSc.getTime()) {
-              throw new Error(`Lỗi R4: Ngày KH Kết thúc (${formatErrorDateOnly(dNewNgayKhKtScBd)}) phải sau Ngày KH Bắt đầu (${formatErrorDateOnly(dNewNgayKhBdSc)}).`);
+      }
+
+      // Kế hoạch dùng ngày lịch. Đối chiếu bộ giá trị sẽ lưu trong cùng lần cập nhật.
+      const planTime = (submitted, stored) => {
+          const time = new Date(parseDateSafe(submitted || stored).getTime());
+          if (isNaN(time.getTime())) throw new Error("Ngày kế hoạch không hợp lệ.");
+          // Các màn cũ chỉ gửi ngày. Giữ giờ trên sheet khi đổi ngày từ những màn đó.
+          if (/^\d{4}-\d{2}-\d{2}$/.test(submitted || '')) {
+              const prior = parseDateSafe(stored);
+              if (Number.isFinite(prior.getTime())) time.setHours(prior.getHours(), prior.getMinutes(), prior.getSeconds(), prior.getMilliseconds());
           }
-          // THAY ĐỔI CỐT LÕI 4: Ràng buộc MỚI (Ngày KH BĐ <= Ngày BĐ TT)
-          const dNgayGioBD = newNgayGioBD ? new Date(newNgayGioBD) : ngayGioBDGoc;
-          if (dNewNgayKhBdSc.getTime() > dNgayGioBD.getTime()) {
-              throw new Error(`Lỗi R3: Ngày KH Bắt đầu (${formatErrorDateOnly(dNewNgayKhBdSc)}) không thể sau Ngày Bắt đầu thực tế (${formatErrorDate(dNgayGioBD)}).`);
+          return time;
+      };
+      const startValue = newNgayKhBdSc || originalRepair.Ngay_KH_BD_SC;
+      const planStart = startValue ? planTime(newNgayKhBdSc, originalRepair.Ngay_KH_BD_SC) : null;
+      const startDay = planStart && new Date(planStart.getTime());
+      if (startDay) startDay.setHours(0, 0, 0, 0);
+      if (startDay && actualStart < startDay) {
+          throw new Error(`Lỗi R3: Ngày Bắt đầu thực tế (${formatErrorDate(actualStart)}) không thể trước Ngày KH Bắt đầu (${formatErrorDateOnly(planStart)}).`);
+      }
+      if (editingPlan) {
+          if (!planStart) throw new Error("Thiếu ngày bắt đầu kế hoạch.");
+          const planEnd = planTime(newNgayKhKtScBd, originalRepair.Ngay_KH_KT_SC_BD);
+          const duration = calculateDateDifferenceInDays(startDay, new Date(planEnd.getTime()));
+          if (duration <= 0) {
+              throw new Error(`Lỗi R4: Ngày KH Kết thúc (${formatErrorDateOnly(planEnd)}) phải sau Ngày KH Bắt đầu (${formatErrorDateOnly(planStart)}).`);
           }
-          
-          // THAY ĐỔI CỐT LÕI 1: TÍNH TOÁN LẠI TONG_TG_DU_KIEN_SC (Ràng buộc R4)
-          const diffDays = calculateDateDifferenceInDays(dNewNgayKhBdSc, dNewNgayKhKtScBd);
-          updateData.Tong_TG_Du_Kien_SC = diffDays;
-          
-          if (newNgayKhBdSc) updateData.Ngay_KH_BD_SC = dNewNgayKhBdSc;
-          if (newNgayKhKtScBd) updateData.Ngay_KH_KT_SC_BD = dNewNgayKhKtScBd;
+          updateData.Tong_TG_Du_Kien_SC = duration;
+          if (newNgayKhBdSc) updateData.Ngay_KH_BD_SC = planStart;
+          if (newNgayKhKtScBd) updateData.Ngay_KH_KT_SC_BD = planEnd;
       }
   }
-  
+
   // 4. Cập nhật Mô tả/Kết quả/Mã HH
   // THAY ĐỔI CỐT LÕI 2: Cập nhật Ket_Qua_SC (Logic hiện tại)
   if (newKetQuaSC !== undefined && newKetQuaSC !== null) {
@@ -1523,16 +1949,28 @@ function updateRepairDetails(maNk, newMoTaHH, newKetQuaSC, newMaHHRef, newNgayGi
   if (newMaHHRef !== undefined && newMaHHRef !== null && String(newMaHHRef).trim() !== '') {
      updateData.Ma_HH_Ref = String(newMaHHRef).trim();
   }
+  if (newHdTruocSc !== undefined && newHdTruocSc !== null) {
+      if (loaiSC === 'Đột xuất (Đang hoạt động)' && !String(newHdTruocSc).trim()) {
+          throw new Error('Vui lòng nhập Hoạt động trước sửa chữa cho phiếu Đột xuất.');
+      }
+      updateData.HD_Truoc_SC = loaiSC === 'Đột xuất (Đang hoạt động)'
+          ? String(newHdTruocSc).trim()
+          : String(originalRepair.HD_Truoc_SC || '').trim();
+  }
 
+  const editValues = plannedReport === true ? repairEditValues_(Object.assign({}, originalRepair, updateData), hasExtensions()) : null;
   const updateResult = updateRowInSheet_(
     targetSheetName,
     'Ma_NK',
     String(maNk).trim(),
-    updateData
+    updateData,
+    plannedReport === true ? {expectedRow: result.rowIndex} : undefined
   );
-  if (updateResult.success && (updateData.Trang_Thai === 'Hoàn Thành' || updateData.Trang_Thai === 'Đang Sửa Chữa')) {
-      logAuditActionToSheet_('UPDATE', SHEET_NAMES.NK_SC, maNk, `MoTaHH, KetQuaSC, NgayGioBD/HT`);  // THÊM AUDIT LOG: CẬP NHẬT
-      Logger.log(`Code.gs: Updated Mo_Ta_HH, Ket_Qua_SC, and Ma_HH_Ref for NK ${maNk}.`);
+  if (updateResult.success) {
+      if (editValues) updateResult.editValues = editValues;
+      const changedFields = Object.keys(updateData).join(', ');
+      logAuditActionToSheet_('UPDATE', SHEET_NAMES.NK_SC, maNk, `Cập nhật: ${changedFields}`);
+      Logger.log(`Code.gs: Updated repair details (${changedFields}) for NK ${maNk}.`);
   } else {
       Logger.log(`Code.gs: Failed to update details for NK ${maNk}: ${updateResult.message}`);
   }
@@ -1645,7 +2083,7 @@ function deleteRepairRecordTransactional_(maNk, deleteReason = '') {
                 : getCachedSheetData_(SHEET_NAMES.NK_SC)
                     .filter(nk => String(nk.Ma_PT_Ref).trim() === maPt && String(nk.Ma_NK).trim() !== maNkTrimmed && isRepairRecordOpen_(nk));
 
-            if (remainingActiveRepairs.length === 0) {
+            if (remainingActiveRepairs.length === 0 && !(typeof hasOpenMaintenanceSessionForPt_ === 'function' && hasOpenMaintenanceSessionForPt_(maPt))) {
                 // Không còn phiếu nào đang sửa chữa -> Khôi phục trạng thái
                 const dmPtData = getSheetDataOptimized_(SHEET_NAMES.DM_PT);
                 const phuongTien = dmPtData.find(pt => String(pt.Ma_PT).trim() === maPt);
@@ -1947,7 +2385,7 @@ function submitQuickEditTransactional_(updateData) {
                 : getCachedSheetData_(SHEET_NAMES.NK_SC)
                     .filter(nk => String(nk.Ma_PT_Ref).trim() === maPt && String(nk.Ma_NK).trim() !== maNk && isRepairRecordOpen_(nk));
 
-            if (activeRepairsForThisPt.length === 0) {
+            if (activeRepairsForThisPt.length === 0 && !(typeof hasOpenMaintenanceSessionForPt_ === 'function' && hasOpenMaintenanceSessionForPt_(maPt))) {
                 // Không còn sửa chữa nào đang hoạt động -> Khôi phục trạng thái
                 const dmPtData = getSheetDataOptimized_(SHEET_NAMES.DM_PT);
                 const phuongTien = dmPtData.find(pt => String(pt.Ma_PT).trim() === maPt);
@@ -1992,7 +2430,8 @@ function convertRepairToPlannedTransactional_(maNkGoc, ngayChuyenDoi, ngayKTMoi,
         throw new Error("Bạn không có quyền thực hiện chức năng này.");
     }
     
-    const maNkGocTrimmed = String(maNkGoc).trim();
+    if (typeof clearExecCache === 'function') clearExecCache();
+    const maNkGocTrimmed = String(maNkGoc || '').trim();
     const nkScData = getSheetDataOptimized_(SHEET_NAMES.NK_SC);
     const originalRepair = nkScData.find(nk => String(nk.Ma_NK).trim() === maNkGocTrimmed);
 
@@ -2001,13 +2440,35 @@ function convertRepairToPlannedTransactional_(maNkGoc, ngayChuyenDoi, ngayKTMoi,
     }
     
     const loaiSCGoc = String(originalRepair.Loai_SC).trim();
-    if (loaiSCGoc === 'Sửa chữa có kế hoạch' || loaiSCGoc.startsWith('Kế hoạch từ')) {
-        throw new Error(`Phiếu ${maNkGoc} đã là phiếu Kế hoạch hoặc đã được chuyển đổi.`);
+    if (!['Đột xuất (Đang hoạt động)', 'Chủ động (Không hoạt động)'].includes(loaiSCGoc) ||
+        !isNkRepairingStatus_(originalRepair.Trang_Thai) ||
+        !isNaN(parseDateSafe(originalRepair.Ngay_Gio_HT).getTime())) {
+        throw new Error(`Phiếu ${maNkGoc} không còn là sửa chữa ĐX/CĐ đang thực hiện. Nội dung đang nhập được giữ; hãy tải lại danh sách.`);
     }
-    
+    const sourceStart = parseDateSafe(originalRepair.Ngay_Gio_BD);
+    const ngayChuyenDoiDate = parseDateSafe(ngayChuyenDoi);
+    const plannedEnd = parseDateSafe(ngayKTMoi);
+    const reason = String(lyDo || '').trim();
+    if ([sourceStart, ngayChuyenDoiDate, plannedEnd].some(date => !date || isNaN(date.getTime()))) throw new Error('Ngày bắt đầu, chuyển đổi hoặc dự kiến hoàn thành không hợp lệ.');
+    const validCalendarInput = function(value) {
+      if (value instanceof Date) return !isNaN(value.getTime());
+      const parts = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2}))?)?/);
+      if (!parts) return false;
+      const calendar = new Date(Date.UTC(+parts[1], +parts[2]-1, +parts[3]));
+      return calendar.getUTCFullYear() === +parts[1] && calendar.getUTCMonth() === +parts[2]-1 && calendar.getUTCDate() === +parts[3] &&
+        (!parts[4] || +parts[4] < 24) && (!parts[5] || +parts[5] < 60) && (!parts[6] || +parts[6] < 60);
+    };
+    if (!validCalendarInput(ngayChuyenDoi) || !validCalendarInput(ngayKTMoi)) throw new Error('Ngày chuyển đổi hoặc dự kiến hoàn thành không có trong lịch.');
+    if (!reason) throw new Error('Vui lòng chọn hoặc nhập lý do chuyển đổi.');
+    if (ngayChuyenDoiDate < sourceStart) throw new Error('Ngày chuyển đổi không được trước ngày bắt đầu sửa chữa gốc.');
+    if (ngayChuyenDoiDate.getTime() > Date.now()) throw new Error('Ngày chuyển đổi không được nằm trong tương lai.');
+    const conversionDay = new Date(ngayChuyenDoiDate.getFullYear(), ngayChuyenDoiDate.getMonth(), ngayChuyenDoiDate.getDate());
+    if (plannedEnd < conversionDay) throw new Error('Ngày dự kiến hoàn thành phải sau hoặc bằng ngày chuyển đổi.');
+    const thresholdHours = Number(getConversionThreshold());
+    if (!isFinite(thresholdHours) || thresholdHours < 0) throw new Error('Ngưỡng chuyển đổi sửa chữa chưa hợp lệ.');
+    if (Date.now() - sourceStart.getTime() <= thresholdHours * 3600000) throw new Error('Phiếu chưa vượt ngưỡng chuyển đổi hiện hành. Hãy tải lại danh sách.');
     const newLoaiSC = loaiSCGoc.includes('Đột xuất') ? 'Kế hoạch từ Đột xuất' : 'Kế hoạch từ Chủ động';
     const newMaNK = generateMaNK(newLoaiSC); // Sinh mã KC/KX
-     const ngayChuyenDoiDate = new Date(ngayChuyenDoi);
     
     // 1. Cập nhật Phiếu Gốc (Đóng phiếu gốc tại thời điểm chuyển đổi)
     const updateOriginalResult = updateRowInSheet_(
@@ -2016,7 +2477,7 @@ function convertRepairToPlannedTransactional_(maNkGoc, ngayChuyenDoi, ngayKTMoi,
         maNkGocTrimmed,
         {
             Ngay_Gio_HT: ngayChuyenDoiDate, // SỬ DỤNG ngayChuyenDoiDate
-            Ket_Qua_SC: `Đã chuyển đổi sang ${newMaNK}. Lý do: ${lyDo}`,
+            Ket_Qua_SC: `Đã chuyển đổi sang ${newMaNK}. Lý do: ${reason}`,
             Trang_Thai: 'Đã chuyển đổi'
         }
     );
@@ -2033,7 +2494,7 @@ function convertRepairToPlannedTransactional_(maNkGoc, ngayChuyenDoi, ngayKTMoi,
         Loai_SC: newLoaiSC,
         Ngay_Gio_BD: ngayChuyenDoiDate, // Bắt đầu phiếu mới từ thời điểm chuyển đổi
         Ngay_KH_BD_SC: ngayChuyenDoiDate,
-        Ngay_KH_KT_SC_BD: new Date(ngayKTMoi), 
+        Ngay_KH_KT_SC_BD: plannedEnd,
         Ma_HH_Ref: originalRepair.Ma_HH_Ref, 
         Mo_Ta_HH: originalRepair.Mo_Ta_HH,
         Trang_Thai: 'Đang Sửa Chữa',
@@ -2126,4 +2587,18 @@ function getConvertibleRepairPageData() {
         threshold: threshold,
         rows: rows
     };
+}
+
+function repairRestoreEquipmentAfterWork_(maPt) {
+  if (typeof updateRowWithCurrentData_==='function') {
+    const result=updateRowWithCurrentData_(SHEET_NAMES.DM_PT,'Ma_PT',maPt,function(current) {
+      return {Trang_thai:String(current.Trang_thai_Truoc_SC||'').trim()||'Hoạt động',Trang_thai_Truoc_SC:''};
+    });
+    if (!result.success && result.found!==false) throw new Error('Không khôi phục được trạng thái phương tiện '+maPt+' trong DM_PT.');
+    return;
+  }
+  const current=(getCachedSheetData_(SHEET_NAMES.DM_PT)||[]).find(function(pt) { return String(pt.Ma_PT).trim()===maPt; });
+  if (!current) return;
+  const result=updateRowInSheet_(SHEET_NAMES.DM_PT,'Ma_PT',maPt,{Trang_thai:String(current.Trang_thai_Truoc_SC||'').trim()||'Hoạt động',Trang_thai_Truoc_SC:''});
+  if (!result.success) throw new Error('Không khôi phục được trạng thái phương tiện '+maPt+' trong DM_PT.');
 }

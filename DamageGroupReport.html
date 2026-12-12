@@ -1,4 +1,5 @@
 <style>
+    #damageGroupReportRoot.container { width: 100%; max-width: none; min-width: 0; }
     #damageGroupReportRoot .page-header-wrapper {
         display: flex;
         justify-content: space-between;
@@ -22,13 +23,22 @@
         padding: 0 !important;
     }
     #damageGroupReportRoot .dg-filter {
+        container-type: inline-size;
         background: #eef6ff;
         border: 1px solid #bfdbfe;
         border-radius: 10px;
         padding: 12px 14px;
         margin-bottom: 12px;
     }
+    #damageGroupReportRoot .dg-filter-bar {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        align-items: flex-end;
+        gap: 6px;
+    }
+    #damageGroupReportRoot .dg-filter-bar > div { min-width: 0; }
     #damageGroupReportRoot .dg-filter .form-label {
+        display: block;
         font-size: 12px;
         font-weight: 700;
         color: #1d4ed8;
@@ -40,20 +50,30 @@
         font-size: 13px;
         border-color: #93b8f5;
     }
+    #damageGroupReportRoot .dg-filter .form-control { padding-inline: 7px; }
+    #damageGroupReportRoot .dg-filter .form-select {
+        field-sizing: content;
+        padding-inline: 7px 25px;
+        background-position: right 6px center;
+        text-overflow: ellipsis;
+    }
     #damageGroupReportRoot .dg-actions {
         display: flex;
-        align-items: center;
+        margin-top: 8px;
+        align-items: flex-end;
         justify-content: flex-end;
-        gap: 8px;
-        height: 100%;
+        gap: 4px;
     }
+    #dgDamageValueWrap { width: min(42%, 420px); min-width: 0; margin-right: auto; }
     #damageGroupReportRoot .dg-actions .btn {
         height: 34px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 6px;
-        padding: 0 16px;
+        margin: 0;
+        padding: 0 8px;
+        font-size: 13px;
         white-space: nowrap;
     }
     #damageGroupReportRoot .dg-result {
@@ -82,12 +102,13 @@
         flex: 1 1 560px;
         min-width: 0;
     }
-    #damageGroupReportRoot .dg-result-title-row {
-        display: grid;
-        grid-template-columns: minmax(220px, auto) minmax(220px, 1fr);
-        align-items: center;
-        gap: 12px;
-    }
+    #dgReportModal .dg-report-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 14px; background: #fff9ed; border-bottom: 1px solid #f6c56b; }
+    #dgReportModal .dg-result-title { flex: 1 1 230px; font-size: 1.18rem; }
+    #dgReportModal .dg-window-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+    #dgReportModal .dg-window-actions button { width: auto; height: 32px; margin: 0; padding: 0 9px; }
+    #dgReportModal .dg-report-body { min-height: 0; overflow: auto; padding: 10px; }
+    #dgReportModal #dgModalMessage:empty { display: none; }
+    #dgReportModal #dgModalMessage { flex-basis: 100%; margin: 0; }
     #damageGroupReportRoot #dgSummary {
         color: #92400e;
         font-size: 12px;
@@ -100,26 +121,26 @@
         margin: 0;
     }
     #damageGroupReportRoot .dg-summary-cards {
-        display: grid;
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-        gap: 7px;
-        width: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
         margin-top: 7px;
     }
     #damageGroupReportRoot .dg-summary-card {
         position: relative;
-        min-height: 42px;
-        padding: 5px 8px;
+        min-height: 36px;
+        max-width: 100%;
+        padding: 4px 8px;
         border: 1px solid #d7c4a8;
         border-left: 3px solid #b45309;
         border-radius: 6px;
         background: #fff;
         color: #334155;
-        text-align: left;
+        text-align: center;
         cursor: pointer;
         display: flex;
         align-items: center;
-        justify-content: space-between;
+        justify-content: center;
         gap: 7px;
     }
     #damageGroupReportRoot .dg-summary-card::after {
@@ -168,6 +189,17 @@
         white-space: nowrap;
         color: #7c2d12;
     }
+    #damageGroupReportRoot [data-summary-family] {
+        flex-direction: column;
+        gap: 2px;
+    }
+    #damageGroupReportRoot [data-summary-family] .value {
+        font-size: 13px;
+        line-height: 1.15;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    #damageGroupReportRoot [data-summary-family][aria-disabled="true"] { cursor: default; }
     #damageGroupReportRoot .dg-tabs {
         display: flex;
         gap: 6px;
@@ -195,6 +227,7 @@
         padding: 8px 0 2px;
     }
     #damageGroupReportRoot .dg-chart {
+        min-width: 0;
         width: min(100%, 780px);
         min-height: 180px;
         border: 1px solid #f3c36a;
@@ -202,6 +235,9 @@
         background: #fff;
         padding: 8px;
     }
+    #damageGroupReportRoot .dg-chart svg { display: block; width: 100%; height: auto; }
+    #damageGroupReportRoot .dg-chart g[role="button"] { cursor: pointer; }
+    #damageGroupReportRoot .dg-chart g[role="button"]:focus-visible { outline: 2px solid #2563eb; }
     #damageGroupReportRoot .dg-legend {
         display: flex;
         gap: 8px 12px;
@@ -372,19 +408,79 @@
         font-size: 12px;
         font-style: italic;
     }
+    #dgReportModal, #dgRecordModal {
+        position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+        margin: 0; padding: 8px; border: 0; background: transparent; box-sizing: border-box;
+    }
+    #dgReportModal[open], #dgRecordModal[open] { display: grid; place-items: center; }
+    #dgReportModal::backdrop, #dgRecordModal::backdrop { background: rgba(15, 23, 42, .50); }
+    #dgReportModal .dg-report-window, #dgRecordModal .dg-record-window {
+        width: min(96vw, 1560px); max-width: 100%; height: min(84dvh, 850px); max-height: calc(100dvh - 28px);
+        display: flex; flex-direction: column; overflow: hidden; min-height: 0;
+        background: white; border: 1px solid #b9d4d2; border-radius: 10px;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, .22); color: #203136;
+    }
+    #dgRecordModal .dg-record-head {
+        display: grid; grid-template-columns: minmax(0, auto) 1fr auto;
+        align-items: center; gap: 12px; padding: 13px 16px; border-bottom: 1px solid #d7e5e3;
+    }
+    #dgRecordModal .dg-record-head h3 { color: #0f766e; margin: 0; font-size: 1.18rem; }
+    #dgRecordModal .dg-record-toolbar {
+        display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 10px 16px;
+        background: #f4faf9; border-bottom: 1px solid #d7e5e3;
+    }
+    #dgRecordModal .dg-record-cards { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+    #dgRecordExport { flex: none; width: auto; margin: 0; padding: 6px 12px; font-size: 14px; white-space: nowrap; }
+    #dgRecordModal .dg-type-card {
+        --accent: #334155; color: var(--accent); border: 1px solid #c7d6d4;
+        border-left: 4px solid var(--accent); border-radius: 6px; padding: 6px 10px;
+        background: #fff; font: inherit; font-size: 13px; font-weight: 600; text-align: center; cursor: pointer;
+    }
+    #dgRecordModal [data-kind="DX"] { --accent: #b42338; }
+    #dgRecordModal [data-kind="CD"] { --accent: #a34c00; }
+    #dgRecordModal [data-kind="KH"] { --accent: #147045; }
+    #dgRecordModal .dg-type-card[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--accent); }
+    #dgRecordModal .dg-record-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+    #dgRecordModal table { table-layout: fixed; width: 100%; min-width: 1240px; margin: 0; font-size: 13px; line-height: 1.35; }
+    #dgRecordModal th, #dgRecordModal td { padding: 6px 8px; vertical-align: middle; }
+    #dgRecordModal th { position: sticky; top: 0; z-index: 1; color: white; background: #0f766e; }
+    #dgRecordModal td { height: 36px; overflow-wrap: anywhere; }
+    @media (max-width: 768px) {
+        #dgReportModal .dg-report-window, #dgRecordModal .dg-record-window { width: 100%; height: calc(100dvh - 16px); max-height: calc(100dvh - 16px); }
+        #dgRecordModal .dg-record-head { grid-template-columns: minmax(0, 1fr) auto; gap: 4px; padding: 9px; }
+        #dgRecordModal .dg-record-head .dg-detail-message { grid-column: 1/-1; grid-row: 2; text-align: left; }
+        #dgRecordModal .dg-record-toolbar { padding: 6px 9px; }
+        #dgRecordModal .dg-record-cards { gap: 5px; }
+    }
     @media (max-width: 768px) {
         #damageGroupReportRoot .page-header-wrapper { align-items: flex-start; flex-direction: column; }
+        #damageGroupReportRoot .dg-summary-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
         #damageGroupReportRoot .dg-result-head { align-items: flex-start; }
-        #damageGroupReportRoot .dg-result-title-row,
         #damageGroupReportRoot .dg-detail-header { grid-template-columns: 1fr; }
         #damageGroupReportRoot #dgSummary,
         #damageGroupReportRoot .dg-detail-message { text-align: left; }
         #damageGroupReportRoot .dg-chart { min-height: 180px; }
-        #damageGroupReportRoot .dg-actions { justify-content: stretch; }
-        #damageGroupReportRoot .dg-actions .btn { width: 100%; }
-        #damageGroupReportRoot .dg-summary-cards { grid-template-columns: repeat(2, minmax(130px, 1fr)); }
         #damageGroupReportRoot .dg-chart-panel { flex-direction: column; }
         #damageGroupReportRoot .dg-chart-panel .dg-legend { flex-basis: auto; width: 100%; }
+    }
+    @container (max-width: 740px) {
+        #damageGroupReportRoot .dg-filter-bar { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+    }
+    @container (max-width: 480px) {
+        #damageGroupReportRoot .dg-filter-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        #damageGroupReportRoot .dg-filter-bar > div:has(> select) { grid-column: 1 / -1; }
+        #damageGroupReportRoot .dg-actions { flex-wrap: wrap; }
+        #dgDamageValueWrap { width: 100%; }
+        #damageGroupReportRoot .dg-actions .btn { width: auto; }
+    }
+    @container (min-width: 280px) and (max-width: 480px) {
+        #damageGroupReportRoot .dg-mode {
+            display: grid;
+            grid-template-columns: 2fr 3fr;
+            align-items: center;
+            gap: 4px;
+        }
+        #damageGroupReportRoot .dg-mode .form-label { margin: 0; }
     }
 </style>
 
@@ -395,35 +491,16 @@
     </div>
 
     <div class="dg-filter">
-        <div class="row g-2 align-items-end">
-            <div class="col-lg-2 col-md-3 col-sm-6">
+        <div class="dg-filter-bar">
+            <div class="dg-date">
                 <label for="dgStartDate" class="form-label">Từ ngày:</label>
                 <input type="date" id="dgStartDate" class="form-control">
             </div>
-            <div class="col-lg-2 col-md-3 col-sm-6">
+            <div class="dg-date">
                 <label for="dgEndDate" class="form-label">Đến ngày:</label>
                 <input type="date" id="dgEndDate" class="form-control">
             </div>
-            <div class="col-lg-2 col-md-3 col-sm-6">
-                <label for="dgPtMode" class="form-label">Xem phương tiện theo:</label>
-                <select id="dgPtMode" class="form-select">
-                    <option value="">-- Chọn phạm vi PT --</option>
-                    <option value="ALL">Tất cả phương tiện</option>
-                    <option value="INDIVIDUAL">Từng phương tiện</option>
-                    <option value="GROUP">Nhóm phương tiện</option>
-                </select>
-            </div>
-            <div class="col-lg-3 col-md-3 col-sm-6 hidden" id="dgPtSelectWrap">
-                <label for="dgPtSelect" class="form-label">Chọn mã PT:</label>
-                <select id="dgPtSelect" class="form-select"></select>
-            </div>
-            <div class="col-lg-3 col-md-3 col-sm-6 hidden" id="dgNhomPtSelectWrap">
-                <label for="dgNhomPtSelect" class="form-label">Chọn nhóm PT:</label>
-                <select id="dgNhomPtSelect" class="form-select"></select>
-            </div>
-        </div>
-        <div class="row g-2 align-items-end mt-1">
-            <div class="col-lg-2 col-md-3 col-sm-6">
+            <div class="dg-mode">
                 <label for="dgDamageMode" class="form-label">Xem hư hỏng theo:</label>
                 <select id="dgDamageMode" class="form-select">
                     <option value="">-- Chọn cách xem HH --</option>
@@ -432,40 +509,96 @@
                     <option value="ALL">Tất cả nhóm hư hỏng</option>
                 </select>
             </div>
-            <div class="col-lg-4 col-md-5 col-sm-6 hidden" id="dgDamageValueWrap">
+            <div class="dg-mode">
+                <label for="dgPtMode" class="form-label">Xem phương tiện theo:</label>
+                <select id="dgPtMode" class="form-select">
+                    <option value="">-- Chọn phạm vi PT --</option>
+                    <option value="ALL">Tất cả phương tiện</option>
+                    <option value="INDIVIDUAL">Từng phương tiện</option>
+                    <option value="GROUP">Nhóm phương tiện</option>
+                </select>
+            </div>
+            <div id="dgPtScopeHintWrap">
+                <label for="dgPtScopeHint" class="form-label">Phương tiện:</label>
+                <select id="dgPtScopeHint" class="form-select" disabled><option>Chọn phạm vi PT trước</option></select>
+            </div>
+            <div class="dg-lookup hidden" id="dgPtSelectWrap">
+                <label for="dgPtSelect" class="form-label">Chọn mã PT:</label>
+                <select id="dgPtSelect" class="form-select"></select>
+            </div>
+            <div class="dg-lookup hidden" id="dgNhomPtSelectWrap">
+                <label for="dgNhomPtSelect" class="form-label">Chọn nhóm PT:</label>
+                <select id="dgNhomPtSelect" class="form-select"></select>
+            </div>
+        </div>
+        <div class="dg-actions">
+            <div class="dg-lookup hidden" id="dgDamageValueWrap">
                 <label for="dgDamageValue" class="form-label" id="dgDamageValueLabel">Chọn mã HH:</label>
                 <select id="dgDamageValue" class="form-select"></select>
             </div>
-            <div class="col-lg-6 col-md-4 col-sm-12 ms-auto">
-                <div class="dg-actions">
-                    <button class="btn btn-primary" id="dgGenerateBtn"><i class="fas fa-search"></i> Xem báo cáo</button>
-                    <button class="btn btn-success hidden" id="dgExportBtn"><i class="fas fa-file-excel"></i> Xuất file</button>
-                </div>
-            </div>
+            <button class="btn btn-primary" id="dgGenerateBtn"><i class="fas fa-search"></i> Xem báo cáo</button>
+            <button class="btn btn-success hidden" id="dgExportBtn"><i class="fas fa-file-excel"></i> Xuất file</button>
         </div>
     </div>
 
-    <div id="dgResultShell" class="dg-result hidden">
-        <div class="dg-result-head">
-            <div class="dg-result-main">
-                <div class="dg-result-title-row">
-                    <h5 id="dgResultTitle" class="dg-result-title"></h5>
-                    <div id="dgSummary"></div>
+    <dialog id="dgReportModal" aria-labelledby="dgResultTitle">
+      <div class="dg-report-window">
+        <header class="dg-report-head qlbt-scroll-modal-header">
+            <h3 id="dgResultTitle" class="dg-result-title"></h3>
+            <div id="dgSummary"></div>
+            <div class="dg-window-actions">
+                <button type="button" class="btn btn-sm btn-outline-success hidden" id="dgExportPngBtn">Xuất ảnh</button>
+                <button type="button" class="btn btn-sm btn-success" id="dgModalExport">Xuất file</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="dgReportClose" autofocus>Đóng</button>
+            </div>
+            <div id="dgModalMessage" class="message" role="status"></div>
+        </header>
+        <div class="dg-report-body qlbt-scroll-modal-body">
+            <div id="dgResultShell" class="dg-result hidden">
+                <div class="dg-result-head">
+                    <div class="dg-result-main">
+                        <div id="dgSummaryCards" class="dg-summary-cards" role="group" aria-label="Thống kê phiếu sửa chữa và nhóm hư hỏng"></div>
+                    </div>
+                    <div id="dgTabs" class="dg-tabs hidden">
+                        <button type="button" class="dg-tab active" data-tab="table">Bảng</button>
+                        <button type="button" class="dg-tab" data-tab="chart">Biểu đồ</button>
+                    </div>
                 </div>
-                <div id="dgSummaryCards" class="dg-summary-cards"></div>
+                <div id="dgTablePanel"></div>
+                <div id="dgChartPanel" class="dg-chart-panel hidden">
+                    <div id="dgChart" class="dg-chart"></div>
+                    <div id="dgLegend" class="dg-legend"></div>
+                </div>
             </div>
-            <div id="dgTabs" class="dg-tabs hidden">
-                <button type="button" class="dg-tab active" data-tab="table">Bảng</button>
-                <button type="button" class="dg-tab" data-tab="chart">Biểu đồ</button>
+            <div id="dgDetailPanel" class="hidden"></div>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="dgRecordModal" aria-labelledby="dgRecordTitle">
+        <div class="dg-record-window">
+            <header class="dg-record-head qlbt-scroll-modal-header">
+                <h3 id="dgRecordTitle"></h3>
+                <div class="dg-detail-message" id="dgRecordMessage" role="status">Chọn thẻ để lọc phiếu theo loại sửa chữa.</div>
+                <button type="button" id="dgRecordClose" class="btn btn-sm btn-outline-secondary" autofocus>Đóng</button>
+            </header>
+            <div class="dg-record-toolbar">
+                <div id="dgRecordCards" class="dg-record-cards" role="group" aria-label="Lượt sửa chữa theo loại"></div>
+                <button type="button" id="dgRecordExport" class="btn btn-sm btn-success" title="Xuất các phiếu trong thẻ đang xem ra Excel" disabled><i class="fas fa-file-excel me-1" aria-hidden="true"></i>Xuất file</button>
+            </div>
+            <div class="dg-record-scroll qlbt-scroll-modal-body" tabindex="0" aria-label="Danh sách phiếu sửa chữa" role="region">
+                <table class="table table-striped table-bordered table-hover">
+                    <colgroup>
+                        <col style="width:3.5%"><col style="width:9%"><col style="width:5%"><col style="width:9%">
+                        <col style="width:9%"><col style="width:11%"><col style="width:11%">
+                        <col style="width:19%"><col style="width:14%"><col style="width:9.5%">
+                    </colgroup>
+                    <thead><tr>
+                    <th>STT</th><th>Mã nhật ký</th><th>Mã PT</th><th>Mã HH</th><th>Hoạt động trước SC</th>
+                    <th>Bắt đầu SC</th><th>Hoàn thành SC</th><th>Mô tả hư hỏng</th><th>Kết quả SC</th><th>Trạng thái</th>
+                </tr></thead><tbody id="dgRecordBody"></tbody></table>
             </div>
         </div>
-        <div id="dgTablePanel"></div>
-        <div id="dgChartPanel" class="dg-chart-panel hidden">
-            <div id="dgChart" class="dg-chart"></div>
-            <div id="dgLegend" class="dg-legend"></div>
-        </div>
-    </div>
-    <div id="dgDetailPanel" class="hidden"></div>
+    </dialog>
 </div>
 
 <script>
@@ -485,6 +618,11 @@
         const damageValueSelect = document.getElementById('dgDamageValue');
         const generateBtn = document.getElementById('dgGenerateBtn');
         const exportBtn = document.getElementById('dgExportBtn');
+        const exportPngBtn = document.getElementById('dgExportPngBtn');
+        const reportModal = document.getElementById('dgReportModal');
+        const modalExport = document.getElementById('dgModalExport');
+        const modalMessage = document.getElementById('dgModalMessage');
+        const messageTarget = () => reportModal.open ? modalMessage : msg;
         const resultShell = document.getElementById('dgResultShell');
         const resultTitle = document.getElementById('dgResultTitle');
         const summaryDiv = document.getElementById('dgSummary');
@@ -503,6 +641,8 @@
         let currentExportParams = null;
         let chartRows = [];
         let messageTimer = null;
+        let currentDrillState = null;
+        let summaryBreakdownType = '';
 
         window.initializeReportFilters(startDateInput, endDateInput);
         const todayISO = new Date().toISOString().split('T')[0];
@@ -581,21 +721,26 @@
                 messageTimer = null;
             }
             showMessage(msg.id, '', '');
+            showMessage(modalMessage.id, '', '');
         };
 
         const showTempMessage = (text, type = 'error', delayMs = 3500) => {
             if (messageTimer) clearTimeout(messageTimer);
-            showMessage(msg.id, text, type);
+            const target = messageTarget();
+            showMessage(target.id, text, type);
             messageTimer = setTimeout(() => {
-                showMessage(msg.id, '', '');
+                if (target.isConnected) showMessage(target.id, '', '');
                 messageTimer = null;
             }, delayMs);
         };
 
         const markReportStale = () => {
+            closeReport();
+            summaryBreakdownType = '';
             currentData = null;
             currentExportParams = null;
             exportBtn.classList.add('hidden');
+            exportPngBtn.classList.add('hidden');
             resultShell.classList.add('hidden');
             detailPanel.classList.add('hidden');
             showTempMessage('Bộ lọc đã thay đổi – nhấn Xem báo cáo.', 'info', 5000);
@@ -620,7 +765,7 @@
             { value: 'ALL', text: 'Tất cả nhóm hư hỏng' }
         ];
 
-        const syncDamageModeForPtMode = (clearValue = true) => {
+        const syncDamageModeForPtMode = () => {
             const isAllPt = ptModeSelect.value === 'ALL';
             const previousValue = damageModeSelect.value;
             const options = isAllPt
@@ -629,7 +774,7 @@
             damageModeSelect.innerHTML = '';
             options.forEach(item => damageModeSelect.appendChild(createOptionElement(item.value, item.text)));
             damageModeSelect.disabled = isAllPt;
-            damageModeSelect.value = isAllPt ? 'ALL' : (!clearValue && options.some(item => item.value === previousValue) ? previousValue : '');
+            damageModeSelect.value = isAllPt ? 'ALL' : previousValue;
         };
 
         const togglePtMode = (clearValue = true) => {
@@ -640,7 +785,9 @@
             }
             ptSelectWrap.classList.toggle('hidden', mode !== 'INDIVIDUAL');
             nhomPtSelectWrap.classList.toggle('hidden', mode !== 'GROUP');
-            syncDamageModeForPtMode(clearValue);
+            document.getElementById('dgPtScopeHintWrap').classList.toggle('hidden', mode === 'INDIVIDUAL' || mode === 'GROUP');
+            document.getElementById('dgPtScopeHint').options[0].text = mode === 'ALL' ? 'Tất cả phương tiện' : 'Chọn phạm vi PT trước';
+            syncDamageModeForPtMode();
             refreshDamageOptions();
         };
 
@@ -690,8 +837,7 @@
             ptMode: ptModeSelect.value,
             ptValue: ptModeSelect.value === 'GROUP' ? nhomPtSelect.value : (ptModeSelect.value === 'INDIVIDUAL' ? ptSelect.value : ''),
             damageMode: damageModeSelect.value,
-            damageValue: damageModeSelect.value === 'ALL' ? '' : damageValueSelect.value,
-            forceRefresh: true
+            damageValue: damageModeSelect.value === 'ALL' ? '' : damageValueSelect.value
         });
 
         const validateParams = (params) => {
@@ -740,6 +886,7 @@
         };
 
         const restoreMainReport = () => {
+            summaryBreakdownType = '';
             detailPanel.classList.add('hidden');
             resultShell.classList.remove('hidden');
             if (currentData && currentData.mode !== 'PT_CODE' && currentData.mode !== 'GROUP_ALL' && currentData.mode !== 'ALL_ALL') {
@@ -752,47 +899,129 @@
             }
         };
 
-        const renderDetailTable = (rows, title) => {
-            const htmlRows = (rows || []).map((row, index) => `
-                <tr>
-                    <td>${index + 1}</td>
-                    <td>${escapeHtml(row.maNk)}</td>
-                    <td>${escapeHtml(row.maPt)}</td>
-                    <td>${escapeHtml(row.maHh)}</td>
-                    <td>${escapeHtml(row.hdTruocSc)}</td>
-                    <td>${escapeHtml(row.ngayGioBD)}</td>
-                    <td>${escapeHtml(row.ngayGioHT)}</td>
-                    <td>${escapeHtml(row.moTaHh)}</td>
-                    <td>${escapeHtml(row.ketQuaSc)}</td>
-                    <td>${escapeHtml(row.trangThai)}</td>
-                </tr>
-            `).join('');
-            detailPanel.innerHTML = `
-                <div class="dg-detail-shell">
-                    <div class="dg-detail-header">
-                        <h5 class="dg-detail-title">${escapeHtml(title || 'Chi tiết hư hỏng phương tiện')}</h5>
-                        <div class="dg-detail-message">Đếm theo thời gian bắt đầu sửa chữa trong kỳ.</div>
-                        <button type="button" class="btn btn-sm btn-success" id="dgBackBtn"><i class="fas fa-arrow-left me-1"></i> Quay lại</button>
-                    </div>
-                    <div class="table-responsive qlbt-scroll-table dg-table-scroll">
-                        <table class="table table-bordered table-hover align-middle dg-detail-table">
-                            <thead>
-                                <tr><th>STT</th><th>Mã nhật ký</th><th>Mã PT</th><th>Mã HH</th><th>Hoạt động<br>trước SC</th><th>Bắt đầu SC</th><th>Hoàn thành SC</th><th>Mô tả hư hỏng</th><th>Kết quả SC</th><th>Trạng thái</th></tr>
-                            </thead>
-                            <tbody>${htmlRows || '<tr><td colspan="10" class="text-center">Không có dữ liệu chi tiết.</td></tr>'}</tbody>
-                        </table>
-                    </div>
-                </div>
-            `;
-            tablePanel.classList.add('hidden');
-            chartPanel.classList.add('hidden');
-            resultShell.classList.add('hidden');
-            tabsDiv.classList.add('hidden');
-            detailPanel.classList.remove('hidden');
-            document.getElementById('dgBackBtn').onclick = restoreMainReport;
+        const recordModal = document.getElementById('dgRecordModal');
+        const recordCards = document.getElementById('dgRecordCards');
+        const recordExport = document.getElementById('dgRecordExport');
+        const recordMessage = document.getElementById('dgRecordMessage');
+        const recordHint = recordMessage.textContent;
+        const recordBody = document.getElementById('dgRecordBody');
+        const recordScroll = recordBody.closest('.dg-record-scroll');
+        const kinds = { ALL: 'Tất cả', DX: 'SC_ĐX', CD: 'SC_CĐ', KH: 'SC_KH', OTHER: 'Chưa phân loại' };
+        const kindNames = { ALL: 'Tất cả phiếu', DX: 'Sửa chữa đột xuất', CD: 'Sửa chữa chủ động', KH: 'Sửa chữa kế hoạch', OTHER: 'Phiếu có loại sửa chữa chưa xác định' };
+        let recordRows = [];
+        let visibleRecordRows = [];
+        let exportingRecords = false;
+
+        function recordValues(row, index) {
+            return [index + 1, row.maNk, row.maPt, row.maHh, row.hdTruocSc, row.ngayGioBD,
+                row.ngayGioHT, row.moTaHh, row.ketQuaSc, row.trangThai];
+        }
+
+        function renderRecordRows() {
+            const selected = currentDrillState.category;
+            visibleRecordRows = selected === 'ALL' ? recordRows : recordRows.filter(row => (row.repairCategory || 'OTHER') === selected);
+            recordBody.innerHTML = visibleRecordRows.map((row, index) => '<tr>' + recordValues(row, index)
+                .map(value => '<td>' + escapeHtml(value) + '</td>').join('') + '</tr>').join('') ||
+                '<tr><td colspan="10" class="text-center">Không có phiếu sửa chữa trong phạm vi đã chọn.</td></tr>';
+            recordExport.disabled = exportingRecords || !visibleRecordRows.length;
+            recordCards.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.kind === selected)));
+        }
+
+        recordExport.onclick = async () => {
+            if (recordExport.disabled || !currentDrillState || !visibleRecordRows.length) return;
+            const state = currentDrillState;
+            const category = state.category;
+            const { startDate, endDate } = currentExportParams;
+            const title = document.getElementById('dgRecordTitle').textContent;
+            const period = [startDate, endDate].map(date => date.split('-').reverse().join('/')).join(' – ');
+            const headers = Array.from(recordScroll.querySelectorAll('thead th'), th => th.textContent.trim());
+            const sheetRows = [[title], [period + ' · ' + kinds[category] + ' · ' + visibleRecordRows.length + ' phiếu'],
+                headers, ...visibleRecordRows.map(recordValues)];
+            const fileName = ['Chi_tiet_hu_hong', state.filter.maPt || currentExportParams.ptValue,
+                state.filter.maHh || state.filter.nhomMaHh || state.filter.nhomPt || currentExportParams.damageValue,
+                category, startDate, endDate].filter(Boolean).join('_').replace(/[<>:"/\\|?*]/g, '_') + '.xlsx';
+            exportingRecords = true;
+            recordExport.disabled = true;
+            recordMessage.textContent = 'Đang tạo file Excel…';
+            const stillViewing = () => currentDrillState === state && state.category === category;
+            try {
+                const xlsx = await window.ensureSheetJsReady();
+                const workbook = xlsx.utils.book_new();
+                xlsx.utils.book_append_sheet(workbook, xlsx.utils.aoa_to_sheet(sheetRows), 'Chi tiết hư hỏng');
+                window.applyQlbtShellExcelTheme(xlsx, workbook);
+                xlsx.writeFile(workbook, fileName, { cellStyles: true });
+                if (stillViewing()) recordMessage.textContent = 'Đã tạo file Excel.';
+            } catch (error) {
+                if (stillViewing()) recordMessage.textContent = 'Lỗi xuất file Excel. ' + error.message;
+            } finally {
+                exportingRecords = false;
+                recordExport.disabled = !visibleRecordRows.length;
+            }
         };
 
+        function renderDetailTable(rows, title) {
+            const previousScroll = [recordScroll.scrollLeft, recordScroll.scrollTop];
+            recordRows = rows;
+            const counts = { ALL: rows.length, DX: 0, CD: 0, KH: 0, OTHER: 0 };
+            rows.forEach(row => { counts[row.repairCategory || 'OTHER']++; });
+            document.getElementById('dgRecordTitle').textContent = title;
+            const focusedKind = recordCards.contains(document.activeElement) ? document.activeElement.dataset.kind : '';
+            recordCards.innerHTML = Object.keys(kinds).filter(key => key !== 'OTHER' || counts.OTHER || currentDrillState.category === 'OTHER')
+                .map(key => `<button type="button" class="dg-type-card" data-kind="${key}" title="${kindNames[key]}" aria-label="${kindNames[key]}, ${counts[key]} lượt">${kinds[key]} <strong>${counts[key]}</strong></button>`).join('');
+            renderRecordRows();
+            if (focusedKind) recordCards.querySelector(`[data-kind="${focusedKind}"]`)?.focus({preventScroll:true});
+            if (!recordModal.open) {
+                recordMessage.textContent = recordHint;
+                recordModal.showModal();
+                recordScroll.scrollTo(0, 0);
+            } else {
+                recordScroll.scrollTo(...previousScroll);
+            }
+        }
+
+        recordCards.onclick = event => {
+            const button = event.target.closest('button[data-kind]');
+            if (!button || !currentDrillState) return;
+            currentDrillState.category = button.dataset.kind;
+            recordMessage.textContent = recordHint;
+            renderRecordRows();
+            recordScroll.scrollTop = 0;
+        };
+
+        function closeRecords() {
+            if (!recordModal.open) return;
+            const source = currentDrillState?.opener;
+            recordModal.close();
+            currentDrillState = null;
+            recordRows = [];
+            visibleRecordRows = [];
+            recordBody.replaceChildren();
+            if (source?.isConnected) source.focus({preventScroll:true});
+            else if (source) {
+                const parent = detailPanel.classList.contains('hidden') ? resultShell : detailPanel;
+                const target = Array.from(parent.querySelectorAll('button, [role="button"]')).find(el =>
+                    (source.id && source.id === el.id) || (Object.keys(source.dataset).length &&
+                    Object.keys(source.dataset).every(key => el.dataset[key] === source.dataset[key])));
+                (target || generateBtn).focus({preventScroll:true});
+            }
+        }
+
+        document.getElementById('dgRecordClose').onclick = closeRecords;
+        recordModal.oncancel = event => { event.preventDefault(); closeRecords(); };
+        recordModal.onclick = event => { if (event.target === recordModal) closeRecords(); };
+
+        function closeReport() {
+            closeRecords();
+            if (!reportModal.open) return;
+            reportModal.close();
+            generateBtn.focus({ preventScroll: true });
+        }
+        document.getElementById('dgReportClose').onclick = closeReport;
+        reportModal.oncancel = event => { event.preventDefault(); closeReport(); };
+        reportModal.onclick = event => { if (event.target === reportModal) closeReport(); };
+
         const renderSummaryBreakdown = (items, type, title) => {
+            summaryBreakdownType = type;
             const isPt = type === 'PT';
             const isCode = type === 'CODE';
             const rows = items.map((item, index) => `
@@ -822,44 +1051,23 @@
             detailPanel.classList.remove('hidden');
             document.getElementById('dgBackBtn').onclick = restoreMainReport;
             detailPanel.querySelectorAll('.dg-clickable').forEach(el => {
-                el.onclick = () => drillToDetail({ maPt: el.dataset.mapt || '', maHh: el.dataset.mahh || '', nhomMaHh: el.dataset.nhomhh || '' });
+                el.onclick = () => drillToDetail({ maPt: el.dataset.mapt || '', maHh: el.dataset.mahh || '', nhomMaHh: el.dataset.nhomhh || '' }, '', el);
             });
         };
 
-        const renderMainDetailTable = (rows, title) => {
-            const htmlRows = (rows || []).map((row, index) => `
-                <tr>
-                    <td>${index + 1}</td>
-                    <td>${escapeHtml(row.maNk)}</td>
-                    <td>${escapeHtml(row.maPt)}</td>
-                    <td>${escapeHtml(row.maHh)}</td>
-                    <td>${escapeHtml(row.hdTruocSc)}</td>
-                    <td>${escapeHtml(row.ngayGioBD)}</td>
-                    <td>${escapeHtml(row.ngayGioHT)}</td>
-                    <td>${escapeHtml(row.moTaHh)}</td>
-                    <td>${escapeHtml(row.ketQuaSc)}</td>
-                    <td>${escapeHtml(row.trangThai)}</td>
-                </tr>
-            `).join('');
-            tablePanel.innerHTML = `
-                <div class="table-responsive qlbt-scroll-table dg-table-scroll">
-                    <table class="table table-striped table-bordered table-hover align-middle">
-                        <thead class="table-primary">
-                            <tr><th>STT</th><th>Mã nhật ký</th><th>Mã PT</th><th>Mã HH</th><th>Hoạt động<br>trước SC</th><th>Bắt đầu SC</th><th>Hoàn thành SC</th><th>Mô tả hư hỏng</th><th>Kết quả SC</th><th>Trạng thái</th></tr>
-                        </thead>
-                        <tbody>${htmlRows || '<tr><td colspan="10" class="text-center">Không có dữ liệu chi tiết.</td></tr>'}</tbody>
-                    </table>
-                </div>
-            `;
-            tablePanel.classList.remove('hidden');
-            chartPanel.classList.add('hidden');
-            detailPanel.classList.add('hidden');
-            tabsDiv.classList.add('hidden');
-            resultTitle.textContent = title || 'Từng phương tiện - từng hư hỏng';
+        function renderRecordLink() {
+            tablePanel.innerHTML = '<button type="button" class="btn btn-sm btn-outline-primary" id="dgOpenRecords">Xem chi tiết hư hỏng</button>';
+            tablePanel.firstElementChild.onclick = () => drillToDetail({}, getReportTitle(currentData), tablePanel.firstElementChild);
+        }
+
+        const drillToDetail = (filter, customTitle, opener = document.activeElement) => {
+            if (!currentData) return;
+            currentDrillState = { filter, title: customTitle, category: 'ALL', opener };
+            updateRecordDetail();
         };
 
-        const drillToDetail = (filter, customTitle) => {
-            if (!currentData) return;
+        function updateRecordDetail() {
+            const { filter, title } = currentDrillState;
             let rows = currentData.details || [];
             const titleParts = [];
             if (filter.maPt) {
@@ -878,8 +1086,8 @@
                 rows = rows.filter(row => row.nhomPt === filter.nhomPt);
                 titleParts.push(filter.nhomPt);
             }
-            renderDetailTable(rows, customTitle || `Chi tiết hư hỏng phương tiện ${titleParts.join(' - ') || 'báo cáo'}`);
-        };
+            renderDetailTable(rows, title || `Chi tiết hư hỏng phương tiện ${titleParts.join(' - ') || 'báo cáo'}`);
+        }
 
         const renderTable = (data) => {
             chartRows = [];
@@ -892,7 +1100,7 @@
 
             if (mode === 'PT_CODE') {
                 tabsDiv.classList.add('hidden');
-                renderMainDetailTable(data.details, 'Từng phương tiện - từng hư hỏng');
+                renderRecordLink();
                 return;
             }
 
@@ -926,7 +1134,7 @@
                 });
                 return `<tr>
                     <td>${index + 1}</td>
-                    <td><span class="dg-clickable" ${filterAttrs}>${escapeHtml(label)}</span></td>
+                    <td><button type="button" class="btn btn-link p-0 dg-clickable" ${filterAttrs}>${escapeHtml(label)}</button></td>
                     <td>${row.count || 0}</td>
                 </tr>`;
             }).join('');
@@ -945,10 +1153,22 @@
                         maPt: el.dataset.mapt || '',
                         maHh: el.dataset.mahh || '',
                         nhomMaHh: el.dataset.nhomhh || ''
-                    });
+                    }, '', el);
                 });
             });
         };
+
+        function bindHeatmapDetails() {
+            tablePanel.querySelectorAll('.dg-heat-cell').forEach(cell => {
+                cell.tabIndex = 0;
+                cell.setAttribute('role', 'button');
+                cell.setAttribute('aria-label', cell.title);
+                cell.onclick = () => drillToDetail({ maPt: cell.dataset.mapt, nhomPt: cell.dataset.nhompt, nhomMaHh: cell.dataset.nhomhh }, '', cell);
+                cell.onkeydown = event => {
+                    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); cell.click(); }
+                };
+            });
+        }
 
         const renderHeatmap = (data) => {
             const groups = data.groups || [];
@@ -997,9 +1217,7 @@
                         </table>
                     </div>
                 `;
-                tablePanel.querySelectorAll('.dg-heat-cell').forEach(td => {
-                    td.addEventListener('click', () => drillToDetail({ nhomPt: td.dataset.nhompt || '', nhomMaHh: td.dataset.nhomhh }));
-                });
+                bindHeatmapDetails();
                 return;
             }
             const header = groups.map(g => `<th class="dg-help-th" data-tooltip="${escapeHtml(groupName(g))}" title="${escapeHtml(groupName(g))}" tabindex="0">${escapeHtml(getShortCode(g))}</th>`).join('');
@@ -1028,59 +1246,69 @@
                     </table>
                 </div>
             `;
-            tablePanel.querySelectorAll('.dg-heat-cell').forEach(td => {
-                td.addEventListener('click', () => drillToDetail({ maPt: td.dataset.mapt || '', nhomPt: td.dataset.nhompt || '', nhomMaHh: td.dataset.nhomhh }));
-            });
+            bindHeatmapDetails();
         };
 
         const drawChart = () => {
-            chartDiv.innerHTML = '';
-            renderLegend(currentData ? currentData.legend : []);
+            exportPngBtn.classList.add('hidden');
+            renderLegend(currentData?.legend);
             if (!chartRows.length) {
-                chartDiv.innerHTML = '<div class="alert alert-info">Dạng này không cần biểu đồ riêng.</div>';
-                return;
-            }
-            if (typeof google === 'undefined' || !google.visualization) {
-                chartDiv.innerHTML = '<div class="alert alert-warning">Thư viện biểu đồ chưa sẵn sàng.</div>';
+                chartDiv.textContent = 'Không có dữ liệu để vẽ biểu đồ.';
                 return;
             }
             const visibleRows = chartRows.slice(0, 10);
             if (chartRows.length > visibleRows.length) {
-                legendDiv.insertAdjacentHTML('afterbegin', `<span>Biểu đồ: 10 mục nhiều nhất; bảng có đủ ${chartRows.length} mục.</span>`);
+                legendDiv.insertAdjacentHTML('afterbegin', `<span>Biểu đồ hiển thị 10 mục nhiều nhất. Bảng có đủ ${chartRows.length} mục.</span>`);
             }
-            const chartPalette = ['#2563eb', '#16a34a', '#f97316', '#7c3aed', '#dc2626', '#0891b2', '#ca8a04', '#db2777', '#4f46e5', '#059669'];
-            const arr = [['Mục', 'Số lần', { role: 'style' }, { role: 'annotation' }, { role: 'tooltip' }]]
-                .concat(visibleRows.map((row, index) => [
-                    row.label,
-                    row.count,
-                    `color: ${chartPalette[index % chartPalette.length]}`,
-                    String(row.count),
-                    `${row.label}: ${row.count} lần`
-            ]));
-            const dt = google.visualization.arrayToDataTable(arr);
-            const chart = new google.visualization.BarChart(chartDiv);
-            const chartWidth = Math.min(600, Math.max(420, 380 + (visibleRows.length * 24)));
-            const chartHeight = Math.max(260, 100 + (visibleRows.length * 32));
-            const chartLeft = Math.min(175, Math.round(chartWidth * 0.36));
-            chartDiv.style.width = chartWidth + 'px';
-            chartDiv.style.height = chartHeight + 'px';
-            chart.draw(dt, {
-                legend: { position: 'none' },
-                height: chartHeight,
-                width: chartWidth,
-                chartArea: { left: chartLeft, top: 16, width: chartWidth - chartLeft - 48, height: chartHeight - 62 },
-                hAxis: { minValue: 0, format: '0', title: 'Số lần' },
-                vAxis: { textStyle: { fontSize: 11 } },
-                annotations: { alwaysOutside: true, textStyle: { fontSize: 11, bold: true } },
-                bar: { groupWidth: '64%' }
-            });
-            google.visualization.events.addListener(chart, 'select', function() {
-                const selection = chart.getSelection();
-                if (!selection.length) return;
-                const row = visibleRows[selection[0].row];
-                if (row) drillToDetail(row.filter);
-            });
+            const palette = ['#2563eb', '#168346', '#c55404', '#7c3aed', '#b91c1c', '#0e7490', '#a16207', '#be185d', '#4f46e5', '#047857'];
+            const width = Math.max(260, Math.min(700, chartDiv.clientWidth - 18));
+            const height = visibleRows.length * 34 + 54;
+            const longest = Math.max(...visibleRows.map(row => row.shortLabel.length));
+            const left = Math.min(width * 0.4, Math.max(45, longest * 8 + 12));
+            const plot = width - left - 38;
+            const step = Math.max(1, Math.ceil(visibleRows[0].count / 4));
+            const ticks = Math.max(1, Math.ceil(visibleRows[0].count / step));
+            const scale = plot / (ticks * step);
+            const axisY = height - 40;
+            const grid = Array.from({ length: ticks + 1 }, (_, i) => {
+                const x = left + i * step * scale;
+                return `<line x1="${x}" x2="${x}" y1="6" y2="${axisY}" stroke="#e2e8f0"/>
+                    <text x="${x}" y="${axisY + 16}" text-anchor="middle">${i * step}</text>`;
+            }).join('');
+            const bars = visibleRows.map((row, i) => {
+                const y = 10 + i * 34;
+                const length = row.count * scale;
+                const label = escapeHtml(row.shortLabel);
+                const hint = `${escapeHtml(row.label)} · ${row.count} lần`;
+                return `<g role="button" tabindex="0" data-index="${i}" aria-label="${hint}">
+                    <title>${hint}</title><rect width="${width}" height="32" y="${y - 5}" fill="transparent"/>
+                    <text x="${left - 6}" y="${y + 15}" text-anchor="end">${label}</text>
+                    <rect x="${left}" y="${y}" width="${length}" height="21" rx="2" fill="${palette[i]}"/>
+                    <text x="${left + length + 4}" y="${y + 15}" font-weight="700">${row.count}</text></g>`;
+            }).join('');
+            chartDiv.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}"
+                role="group" aria-label="Số lần hư hỏng theo mục" font-family="Arial, sans-serif" font-size="12" fill="#334155">
+                ${grid}${bars}<text x="${left + plot / 2}" y="${height - 4}" text-anchor="middle">Số lần</text></svg>`;
+            exportPngBtn.classList.remove('hidden');
         };
+
+        const openChartRow = event => {
+            const bar = event.target.closest('[data-index]');
+            if (bar) drillToDetail(chartRows[Number(bar.dataset.index)].filter, '', bar);
+        };
+        chartDiv.onclick = openChartRow;
+        chartDiv.onkeydown = event => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            openChartRow(event);
+        };
+        let chartAreaWidth = 0;
+        new ResizeObserver(() => {
+            const width = chartDiv.clientWidth;
+            if (!width || width === chartAreaWidth || !reportModal.open || chartPanel.classList.contains('hidden')) return;
+            chartAreaWidth = width;
+            drawChart();
+        }).observe(chartDiv);
 
         const renderSummaryCards = (data) => {
             const details = data.details || [];
@@ -1111,41 +1339,56 @@
             const showCodes = data.filters && data.filters.damageMode === 'CODE';
             const damageItems = showCodes ? codes : groups;
             const damageType = showCodes ? 'CODE' : 'GROUP';
-            const damageCardLabel = showCodes ? 'Mã HH' : 'Nhóm HH';
-            const familyDefinitions = [
-                { key: 'FTR', label: 'FTR' },
-                { key: 'GW.LB', label: 'GW.LB' },
-                { key: 'QC.RTG', label: 'QC.RTG' }
-            ];
-            const familyCards = familyDefinitions.map(family => ({
-                family,
-                top: groups.find(item => item.key === family.key || item.key.startsWith(family.key + '-')) || null
-            }));
+            const damageCardLabel = showCodes ? 'Mã hư hỏng' : 'Nhóm hư hỏng';
+            const familyCards = ['FTR', 'GW.LB', 'QC.RTG'].map(family => {
+                const ranked = groups.filter(item => item.key === family || item.key.startsWith(family + '-'));
+                const top = ranked[0];
+                const tied = top ? ranked.filter(item => item !== top && item.count === top.count) : [];
+                const tieHint = tied.length ? ` Đồng hạng với ${tied.map(item => item.key).join(', ')}.` : '';
+                const hint = top
+                    ? `${top.name || top.key} có ${top.count} phiếu, nhiều nhất họ ${family}.${tieHint}`
+                    : `Họ ${family} có 0 phiếu theo bộ lọc đã chọn.`;
+                return { family, top, hint };
+            });
             const cardTooltip = (text) => escapeHtml(text);
             summaryCards.innerHTML = `
-                <button type="button" class="dg-summary-card" data-summary="ALL" data-tooltip="${cardTooltip('Tổng phiếu có thời gian bắt đầu sửa chữa trong kỳ. Nhấn để xem chi tiết.')}" aria-label="Phiếu bắt đầu trong kỳ: ${details.length}"><span class="label">Phiếu bắt đầu<br>trong kỳ</span><span class="value">${details.length}</span></button>
-                <button type="button" class="dg-summary-card" data-summary="PT" data-tooltip="${cardTooltip('Số PT có ít nhất một phiếu trong kỳ. Nhấn để xem số lần theo PT.')}" aria-label="PT có hư hỏng: ${pts.length}"><span class="label">PT có<br>hư hỏng</span><span class="value">${pts.length}</span></button>
-                <button type="button" class="dg-summary-card" data-summary="DAMAGE" data-tooltip="${cardTooltip(`Số ${showCodes ? 'mã' : 'nhóm'} hư hỏng phát sinh trong kỳ. Nhấn để xem chi tiết.`)}" aria-label="${damageCardLabel} phát sinh: ${damageItems.length}"><span class="label">${damageCardLabel}<br>phát sinh</span><span class="value">${damageItems.length}</span></button>
-                ${familyCards.map(({ family, top }) => {
-                    const topText = top ? `${top.key}${top.name ? ` - ${top.name}` : ''}: ${top.count} lần.` : `${family.label}: không phát sinh trong kỳ.`;
-                    return `<button type="button" class="dg-summary-card" data-summary-family="${escapeHtml(family.key)}" data-tooltip="${cardTooltip(`${topText}${top ? ' Nhấn để xem chi tiết.' : ''}`)}" aria-label="${cardTooltip(topText)}"><span class="label">${escapeHtml(family.label)} nhiều nhất<br>${escapeHtml(top ? (top.name || top.key) : 'Không phát sinh')}</span><span class="value">${top ? top.count : 0}</span></button>`;
+                <button type="button" class="dg-summary-card" data-summary="ALL" data-tooltip="${cardTooltip('Phiếu bắt đầu sửa trong kỳ, kể cả phiếu đang sửa.')}"><span class="label">Phiếu SC BĐ trong kỳ</span><span class="value">${details.length}</span></button>
+                <button type="button" class="dg-summary-card" data-summary="PT" data-tooltip="${cardTooltip('Mỗi phương tiện có phiếu trong kỳ chỉ tính một lần.')}"><span class="label">PT có HH</span><span class="value">${pts.length}</span></button>
+                <button type="button" class="dg-summary-card" data-summary="DAMAGE" data-tooltip="${cardTooltip(`Mỗi ${damageCardLabel.toLowerCase()} có phiếu trong kỳ chỉ tính một lần.`)}"><span class="label">${showCodes ? 'Mã' : 'Nhóm'} HH phát sinh</span><span class="value">${damageItems.length}</span></button>
+                ${familyCards.map(({ family, top, hint }) => {
+                    const result = top ? `${(top.name || top.key).replace(/\bHệ\s+thống\b/gi, 'HT')} · ${top.count} phiếu` : 'Chưa phát sinh';
+                    return `<button type="button" class="dg-summary-card" data-summary-family="${family}" aria-disabled="${!top}" data-tooltip="${cardTooltip(hint)}"><span class="label">Nhóm HH ${family}</span><span class="value">${escapeHtml(result)}</span></button>`;
                 }).join('')}
             `;
-            summaryCards.querySelector('[data-summary="ALL"]').onclick = () => drillToDetail({}, 'Tất cả phiếu bắt đầu sửa chữa trong kỳ');
-            summaryCards.querySelector('[data-summary="PT"]').onclick = () => renderSummaryBreakdown(pts, 'PT', 'Số lần hư hỏng theo phương tiện');
-            summaryCards.querySelector('[data-summary="DAMAGE"]').onclick = () => renderSummaryBreakdown(damageItems, damageType, showCodes ? 'Số lần hư hỏng theo mã' : 'Số lần hư hỏng theo nhóm mã');
+            summaryCards.querySelector('[data-summary="ALL"]').onclick = event => drillToDetail({}, 'Tất cả phiếu bắt đầu sửa chữa trong kỳ', event.currentTarget);
+            const showPtBreakdown = () => renderSummaryBreakdown(pts, 'PT', 'Số lần hư hỏng theo phương tiện');
+            const showDamageBreakdown = () => renderSummaryBreakdown(damageItems, damageType, showCodes ? 'Số lần hư hỏng theo mã' : 'Số lần hư hỏng theo nhóm mã');
+            summaryCards.querySelector('[data-summary="PT"]').onclick = showPtBreakdown;
+            summaryCards.querySelector('[data-summary="DAMAGE"]').onclick = showDamageBreakdown;
+            if (summaryBreakdownType === 'PT') showPtBreakdown();
+            else if (summaryBreakdownType) showDamageBreakdown();
             familyCards.forEach(({ family, top }) => {
-                summaryCards.querySelector(`[data-summary-family="${family.key}"]`).onclick = () => {
-                    if (top) drillToDetail({ nhomMaHh: top.key }, `Chi tiết nhóm hư hỏng ${top.key}${top.name ? ` - ${top.name}` : ''}`);
+                summaryCards.querySelector(`[data-summary-family="${family}"]`).onclick = event => {
+                    if (top) drillToDetail({ nhomMaHh: top.key }, `Chi tiết nhóm hư hỏng ${top.key}${top.name ? ` - ${top.name}` : ''}`, event.currentTarget);
                 };
             });
         };
 
-        const renderReport = (data) => {
+        const renderReport = (data, background) => {
+            const activeTab = background && tabsDiv.querySelector('.dg-tab.active')?.dataset.tab;
+            const previousScroll = [tablePanel, detailPanel].map(panel => {
+                const scroll = panel.querySelector('.dg-table-scroll');
+                return [scroll?.scrollLeft || 0, scroll?.scrollTop || 0];
+            });
+            chartDiv.innerHTML = '';
+            exportPngBtn.classList.add('hidden');
             currentData = data;
             currentExportParams = data && data.success ? Object.assign({}, data.filters || {}) : null;
             exportBtn.classList.toggle('hidden', !currentExportParams || !(data.total > 0));
-            summaryDiv.textContent = data.success ? 'Đếm theo thời gian bắt đầu sửa chữa trong kỳ.' : '';
+            modalExport.hidden = !(data.total > 0);
+            const period = [data.filters?.startDate, data.filters?.endDate].filter(Boolean)
+                .map(value => value.split('-').reverse().join('/')).join(' – ');
+            summaryDiv.textContent = data.success ? 'Ngày bắt đầu sửa chữa ' + period : '';
             if (!data.success) {
                 showTempMessage(data.message || 'Không tạo được báo cáo.', 'error');
                 tablePanel.innerHTML = '';
@@ -1156,43 +1399,65 @@
             clearReportMessage();
             renderTable(data);
             resultTitle.textContent = getReportTitle(data);
-            renderSummaryCards(data);
+            if (!background && !reportModal.open) reportModal.showModal();
             renderLegend(data.legend || []);
             if (data.mode !== 'PT_CODE' && data.mode !== 'GROUP_ALL' && data.mode !== 'ALL_ALL') {
                 tabsDiv.classList.remove('hidden');
-                showTab('table');
+                showTab(activeTab || 'table');
             } else {
                 tabsDiv.classList.add('hidden');
             }
+            renderSummaryCards(data);
+            if (background) {
+                [tablePanel, detailPanel].forEach((panel, i) => panel.querySelector('.dg-table-scroll')?.scrollTo(...previousScroll[i]));
+                if (recordModal.open && currentDrillState) updateRecordDetail();
+            } else if (data.mode === 'PT_CODE' && data.total) {
+                drillToDetail({}, getReportTitle(data), tablePanel.firstElementChild);
+            }
         };
 
-        const generateReport = async () => {
+        const generateReport = async ({ background = false } = {}) => {
             const params = getParams();
             const validation = validateParams(params);
             if (validation) {
-                showTempMessage(validation, 'error');
-                return;
+                if (!background) showTempMessage(validation, 'error');
+                return false;
             }
-            clearReportMessage();
-            currentData = null;
-            currentExportParams = null;
-            exportBtn.classList.add('hidden');
-            window.setLoadingState(generateBtn.id, msg.id, true, 'Đang tạo báo cáo...');
-            tablePanel.innerHTML = '';
-            chartPanel.classList.add('hidden');
-            detailPanel.classList.add('hidden');
-            resultShell.classList.add('hidden');
+            if (background) {
+                generateBtn.disabled = true;
+            } else {
+                clearReportMessage();
+                closeRecords();
+                summaryBreakdownType = '';
+                currentData = null;
+                currentExportParams = null;
+                exportBtn.classList.add('hidden');
+                window.setLoadingState(generateBtn.id, msg.id, true, 'Đang tạo báo cáo...');
+                tablePanel.innerHTML = '';
+                chartPanel.classList.add('hidden');
+                detailPanel.classList.add('hidden');
+                resultShell.classList.add('hidden');
+            }
+            const isCurrent = () => generateBtn.isConnected && JSON.stringify(params) === JSON.stringify(getParams());
             try {
-                const data = await window.googleScriptRunPromise('getDamageGroupReportData', params);
-                window.setLoadingState(generateBtn.id, msg.id, false);
-                renderReport(data);
+                const data = await window.googleScriptRunPromise('getDamageGroupReportData', { ...params, forceRefresh: !background });
+                if (!isCurrent()) return false;
+                if (background && !data.success) throw new Error(data.message || 'Không tạo được báo cáo.');
+                renderReport(data, background);
+                return data.success;
             } catch (error) {
-                window.setLoadingState(generateBtn.id, msg.id, false);
-                showTempMessage('Lỗi khi tạo báo cáo: ' + error.message, 'error');
+                if (isCurrent()) showTempMessage((background ? 'Chưa cập nhật được báo cáo: ' : 'Lỗi khi tạo báo cáo: ') + error.message, 'error');
+                return false;
+            } finally {
+                if (generateBtn.isConnected) {
+                    if (background) generateBtn.disabled = false;
+                    else window.setLoadingState(generateBtn.id, msg.id, false);
+                }
             }
         };
 
-        const exportReport = async () => {
+        const exportReport = async (exportFormat = 'xlsx') => {
+            if (exportBtn.disabled) return;
             if (!currentExportParams || !currentData || !(currentData.total > 0)) {
                 showTempMessage('Vui lòng tạo báo cáo có dữ liệu trước khi xuất file.', 'error');
                 return;
@@ -1205,30 +1470,39 @@
             ].join('');
             const fileName = `NHOM-HU-HONG-${stamp}`;
             clearReportMessage();
-            window.setLoadingState(exportBtn.id, msg.id, true, 'Đang xuất file...');
+            const status = messageTarget();
+            window.setLoadingState(exportBtn.id, status.id, true, 'Đang xuất file...');
+            modalExport.disabled = true;
+            exportPngBtn.disabled = true;
             try {
                 const downloadResult = await window.exportReportFileFromServer(
                     'exportDamageGroupReport',
                     [currentExportParams],
                     fileName,
-                    'xlsx'
+                    exportFormat,
+                    { chartContext: window.qlbtChartContext?.(document.getElementById('dgResultTitle').textContent, [currentExportParams.startDate,currentExportParams.endDate].map(value=>String(value||'').split('-').reverse().join('/')).join(' – ')+' · '+document.getElementById('dgLegend').textContent, [['#dgChart','Nhóm mã hư hỏng']]) }
                 );
-                window.setLoadingState(exportBtn.id, msg.id, false);
+                window.setLoadingState(exportBtn.id, status.id, false);
                 showTempMessage(window.getExportSuccessMessage(fileName, downloadResult), 'success', 5000);
             } catch (error) {
-                window.setLoadingState(exportBtn.id, msg.id, false);
-                window.showExportError(msg.id, error, 'exportDamageGroupReport');
+                window.setLoadingState(exportBtn.id, status.id, false);
+                window.showExportError(messageTarget().id, error, 'exportDamageGroupReport');
+            } finally {
+                modalExport.disabled = false;
+                exportPngBtn.disabled = false;
             }
         };
 
         const loadInitData = async () => {
             try {
                 const data = await window.googleScriptRunPromise('getDamageGroupReportInitData', true);
+                if (!generateBtn.isConnected) return;
                 equipmentList = data.equipmentList || [];
                 damageTypes = data.damageTypes || [];
                 prefixMap = data.phuongTienPrefixMap || {};
                 populateFilterOptions();
             } catch (error) {
+                if (!generateBtn.isConnected) return;
                 const cache = window.PROJECT_CACHE || {};
                 if (Array.isArray(cache.equipment) && cache.equipment.length && Array.isArray(cache.damageTypes) && cache.damageTypes.length) {
                     equipmentList = cache.equipment.map(pt => ({ Ma_PT: String(pt.Ma_PT || '').trim(), Ten_PT: String(pt.Ten_PT || '').trim(), Nhom_PT: String(pt.Nhom_PT || '').trim() }));
@@ -1249,8 +1523,15 @@
         nhomPtSelect.onchange = () => { markReportStale(); refreshDamageOptions(); };
         damageModeSelect.onchange = () => { markReportStale(); refreshDamageOptions(); };
         damageValueSelect.onchange = markReportStale;
-        generateBtn.onclick = generateReport;
-        exportBtn.onclick = exportReport;
+        generateBtn.onclick = () => generateReport();
+        window.registerDataSyncRefreshHandler?.('DamageGroupReport', async () => {
+            if (!generateBtn.isConnected || generateBtn.disabled || !currentData?.success || !currentExportParams) return null;
+            if (!await generateReport({ background: true })) return null;
+            return true;
+        });
+        exportBtn.onclick = () => exportReport('xlsx');
+        modalExport.onclick = exportBtn.onclick;
+        exportPngBtn.onclick = () => exportReport('png');
         tabsDiv.querySelectorAll('.dg-tab').forEach(btn => btn.onclick = () => showTab(btn.dataset.tab));
 
         loadInitData();

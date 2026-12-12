@@ -21,10 +21,14 @@
   padding: 0;
 }
 
-/* Bốn card dùng cùng chiều rộng để Dashboard cân đối. */
+/* Năm thẻ dùng cùng chiều rộng để Dashboard cân đối. */
 .dashboard-cards .col-lg-3:last-child {
-  flex: 0 0 calc((100% - 48px) / 4);
-  max-width: calc((100% - 48px) / 4);
+  flex: 0 0 calc((100% - 64px) / 5);
+  max-width: calc((100% - 64px) / 5);
+}
+.dashboard-cards .col-lg-3 {
+  flex-basis: calc((100% - 64px) / 5);
+  max-width: calc((100% - 64px) / 5);
 }
 
 /* ============================= */
@@ -110,6 +114,10 @@
   background-color: #dcf3e7;
   border-color: #28a745;
 }
+.card-maintenance {
+  background-color: #fff1d6;
+  border-color: #f39c12;
+}
 .card-warning {     /* THÊM CSS CHO CARD CẢNH BÁO QUÁ HẠN  */
   background-color: #f8d7da; /* đổi từ #fff3cd (vàng nhạt) sang Hồng nhạt */ 
   border-color: #dc3545; /* đổi từ #ffc107 (vàng cam)sang Đỏ đậm */ 
@@ -176,9 +184,10 @@
 }
 /* THAY ĐỔI 2: CSS CHO HEADER VÀ MESSAGE INLINE */
 .dashboard-header-wrapper {
-    display: flex;
-    justify-content: space-between;
+    display: grid !important;
+    grid-template-columns: minmax(230px, auto) minmax(260px, 1fr) auto;
     align-items: center;
+    gap: 10px 16px;
     margin-bottom: 20px;
 }
 .dashboard-header-wrapper .section-header {
@@ -191,6 +200,49 @@
     margin-top: 0 !important; /* Loại bỏ margin-top cũ */
     padding: 5px 10px;
     font-size: 12px;
+}
+.dashboard-header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.dashboard-archive-warning {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-width: 0;
+    color: #8a5800;
+    font-size: 12px;
+    line-height: 1.35;
+    text-align: center;
+}
+.dashboard-archive-warning.hidden { display: none !important; }
+.dashboard-archive-warning i { color: #e39a16; }
+.dashboard-archive-warning button {
+    border: 0;
+    background: transparent;
+    color: #0759ad;
+    padding: 0;
+    font-weight: 600;
+    text-decoration: underline;
+    white-space: nowrap;
+}
+@media (max-width: 900px) {
+    .dashboard-header-wrapper { grid-template-columns: minmax(0, 1fr) auto; }
+    .dashboard-archive-warning { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; text-align: left; }
+}
+@media (max-width: 600px) {
+    .dashboard-header-actions { display: contents; }
+    .dashboard-header-wrapper .section-header { grid-area: 1 / 1; }
+    #dashboardRefreshBtn { grid-area: 1 / 2; }
+    #dashboardTimestamp { grid-area: 2 / 1 / 2 / -1; }
+    .dashboard-header-wrapper #dashboardMessage { grid-area: 3 / 1 / 3 / -1; }
+    .dashboard-header-wrapper #dashboardTimestamp:empty,
+    .dashboard-header-wrapper #dashboardMessage:empty { display: none; }
+    .dashboard-archive-warning { grid-row: 4; }
 }
 /* THÊM CSS CHO MÀU MÃ PT TRONG MODAL CẢNH BÁO */
 .pt-red { color: #dc3545 !important; font-weight: bold; } /* Quá ngưỡng ĐX/CĐ */
@@ -216,11 +268,92 @@
     grid-template-columns: minmax(125px, .75fr) minmax(145px, 1fr) minmax(90px, .45fr) auto;
 }
 .dashboard-quick-search-grid > .form-field { min-width: 0; }
+.dashboard-quick-search-grid > .form-field:last-child { display:flex; align-items:flex-end; }
 .dashboard-quick-search-grid .form-label { font-size: 13px; margin-bottom: 4px; }
 .dashboard-quick-search-grid .form-control,
 .dashboard-quick-search-grid .form-select { min-height: 38px; }
-.dashboard-quick-search-action { width: 100%; max-width: 120px; height: 38px; white-space: nowrap; }
+.dashboard-quick-search-action { width:100%; max-width:120px; height:38px; white-space:nowrap; }
+#qsSearchBtn { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:0 12px; line-height:1; margin:0; }
+.dashboard-quick-search-action i { margin:0!important; }
+.dashboard-quick-search-grid .form-control,.dashboard-quick-search-grid .form-select { height:38px; box-sizing:border-box; }
 .dashboard-quick-search-message { min-height: 20px; margin-top: 6px; font-size: 12px; }
+#topBreakdownChart { min-height: 300px; }
+.dashboard-native-chart {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 280px;
+    padding: 4px 8px 0;
+}
+.dashboard-native-chart-title {
+    color: #0759ad;
+    font-size: 16px;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 10px;
+}
+.dashboard-native-chart-plot {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-around;
+    gap: 10px;
+    flex: 1 1 auto;
+    min-height: 220px;
+    padding: 8px 8px 0 42px;
+    border-left: 1px solid #b8c7d9;
+    border-bottom: 1px solid #b8c7d9;
+    background: repeating-linear-gradient(to top, #eef4fa 0, #eef4fa 1px, transparent 1px, transparent 25%);
+}
+.dashboard-native-chart-column {
+    display: grid;
+    grid-template-rows: 24px minmax(90px, 1fr) 34px;
+    align-items: end;
+    justify-items: center;
+    min-width: 54px;
+    flex: 1 1 0;
+    padding: 0 4px;
+    border: 0;
+    background: transparent;
+    color: #263442;
+    cursor: pointer;
+}
+.dashboard-native-chart-column:focus-visible {
+    outline: 2px solid #0d6efd;
+    outline-offset: 2px;
+    border-radius: 5px;
+}
+.dashboard-native-chart-value { font-size: 13px; font-weight: 800; align-self: end; }
+.dashboard-native-chart-bar-slot {
+    display: flex;
+    align-items: end;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+}
+.dashboard-native-chart-bar {
+    display: block;
+    width: min(54px, 72%);
+    min-height: 8px;
+    border-radius: 5px 5px 0 0;
+    box-shadow: 0 2px 5px rgba(25, 55, 90, .18);
+    transition: filter .15s ease, transform .15s ease;
+}
+.dashboard-native-chart-column:hover .dashboard-native-chart-bar,
+.dashboard-native-chart-column:focus-visible .dashboard-native-chart-bar {
+    filter: brightness(.92);
+    transform: translateY(-2px);
+}
+.dashboard-native-chart-label {
+    align-self: start;
+    color: #0759ad;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-top: 6px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-align: center;
+}
 #dashboardCharts .card-header.bg-primary.text-white {
     font-size: 18px;
     text-transform: uppercase;
@@ -263,6 +396,22 @@
     margin: 0 !important;
     padding: 0 !important;
 }
+#dashboardStatusExportMessage {
+    grid-column: 2;
+    min-width: 0;
+    justify-self: end;
+    text-align: right;
+    background: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 12px;
+    font-style: italic;
+}
+#dashboardStatusExportMessage.message.info { color: #0c5460; }
+#dashboardStatusExportMessage.message.error { color: #721c24; }
+#dashboardStatusExportMessage.message.success { color: #155724; }
 .dashboard-modal-header .close-button { grid-column: 3; position: static; justify-self: end; }
 .dashboard-modal-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 12px 22px 18px; }
 .dashboard-modal-body table thead th {
@@ -281,6 +430,42 @@
     display: flex;
     flex-direction: column;
 }
+.dashboard-maintenance-modal .modal-content {
+    width: calc(100vw - 32px);
+    max-width: 1500px;
+    height: calc(100vh - 32px);
+    padding: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+.dashboard-maintenance-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 22px;
+    border-bottom: 1px solid #dbe3ec;
+}
+.dashboard-maintenance-card {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 118px;
+    padding: 6px 12px;
+    border: 1px solid #bfd2e6;
+    border-left: 4px solid #0d6efd;
+    border-radius: 8px;
+    background: #fff;
+    cursor: pointer;
+}
+.dashboard-maintenance-card .label { font-size: 11px; font-weight: 700; }
+.dashboard-maintenance-card .value { font-size: 14px; font-weight: 800; color: #850000; }
+.dashboard-maintenance-card.upcoming { border-left-color: #f0ad00; }
+.dashboard-maintenance-card.overdue { border-left-color: #dc3545; }
+.dashboard-maintenance-card.active-maintenance { border-left-color: #7b2cbf; }
+.dashboard-maintenance-card.selected { box-shadow: 0 0 0 2px rgba(13,110,253,.28); }
+.dashboard-maintenance-card:focus-visible { outline: 2px solid #0d6efd; outline-offset: 2px; }
 .dashboard-status-header {
     display: grid;
     grid-template-columns: minmax(260px, auto) minmax(0, 1fr) auto;
@@ -364,14 +549,19 @@
 </style>
 
 <div class="container-fluid">
-   <div class="dashboard-header-wrapper d-flex justify-content-between align-items-center flex-wrap gap-2">
+   <div class="dashboard-header-wrapper">
         <h2 class="section-header mb-0">Dashboard Tổng quan</h2>
-        <div class="d-flex align-items-center gap-3 flex-wrap">
+        <div id="dashboardDeepArchiveWarning" class="dashboard-archive-warning hidden" role="status">
+            <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+            <span id="dashboardDeepArchiveWarningText"></span>
+            <button type="button" id="dashboardDeepArchiveSettingsBtn">Thiết lập ngay</button>
+        </div>
+        <div class="dashboard-header-actions">
             <span id="dashboardTimestamp" class="text-muted" style="font-size:12px;"></span>
             <button id="dashboardRefreshBtn" class="btn btn-outline-secondary btn-sm">
                 <i class="fas fa-sync-alt me-1"></i> Làm mới
             </button>
-            <div id="dashboardMessage" class="message-inline"></div>
+            <div id="dashboardMessage" class="message-inline" role="status"></div>
         </div>
     </div>
 
@@ -391,6 +581,13 @@
                 <p class="card-title-dashboard">Đang sửa chữa</p>
                 <p class="card-value-dashboard mb-0" id="valRepairing"></p>
                 <p class="text-center mb-0" style="font-size:16px;font-weight:600;color:#444;margin-top:2px;" id="valRepairingPct"></p>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 col-sm-6">
+            <div class="card card-dashboard card-maintenance shadow-sm p-3 h-100" id="cardMaintenance" tabindex="0" data-tooltip="Số PT Sắp BD / Quá hạn / Đang BD. Nhấn để xem chi tiết theo từng nhóm bảo dưỡng.">
+                <p class="card-title-dashboard">Bảo dưỡng</p>
+                <p class="card-value-dashboard mb-0" id="valMaintenance"></p>
+                <p class="card-subtitle-dashboard">Sắp BD / Quá hạn / Đang BD</p>
             </div>
         </div>
         <!-- SẴN SÀNG -->
@@ -499,12 +696,39 @@
                 <span class="label">Đang sửa chữa</span>
                 <span class="value" id="dashboardRepairStatusCount">0</span>
             </button>
+            <button type="button" class="dashboard-status-card" id="dashboardMaintenanceStatusCard" data-tooltip="Xem tất cả PT đang bảo dưỡng">
+                <span class="label">Đang bảo dưỡng</span>
+                <span class="value" id="dashboardMaintenanceStatusCount">0</span>
+            </button>
             <div class="dashboard-status-group-cards" id="dashboardStatusGroupCards"></div>
             <button type="button" class="btn btn-success btn-sm dashboard-status-export" id="dashboardStatusExportBtn">
                 <i class="fas fa-file-excel me-1"></i> Xuất file
             </button>
         </div>
         <div class="dashboard-status-body qlbt-scroll-modal-body" id="dashboardStatusBody"></div>
+    </div>
+</div>
+
+<!-- MODAL BẢO DƯỠNG -->
+<div id="dashboardMaintenanceModal" class="modal hidden dashboard-maintenance-modal qlbt-scroll-modal">
+    <div class="modal-content">
+        <div class="dashboard-modal-header qlbt-scroll-modal-header">
+            <h3>Bảo dưỡng</h3>
+            <div id="dashboardMaintenanceMessage" class="dashboard-modal-message"></div>
+            <span class="close-button" id="dashboardMaintenanceCloseBtn">&times;</span>
+        </div>
+        <div class="dashboard-maintenance-cards">
+            <button type="button" class="dashboard-maintenance-card upcoming" data-maintenance-category="upcoming" data-tooltip="PT đang nằm trong ngưỡng cảnh báo trước.">
+                <span class="label">Sắp BD</span><span class="value" id="dashboardMaintenanceUpcomingCount">0</span>
+            </button>
+            <button type="button" class="dashboard-maintenance-card overdue" data-maintenance-category="overdue" data-tooltip="PT đã vượt mốc bảo dưỡng.">
+                <span class="label">Quá hạn</span><span class="value" id="dashboardMaintenanceOverdueCount">0</span>
+            </button>
+            <button type="button" class="dashboard-maintenance-card active-maintenance" data-maintenance-category="active" data-tooltip="PT có phiên bảo dưỡng chưa kết thúc.">
+                <span class="label">Đang BD</span><span class="value" id="dashboardMaintenanceActiveCount">0</span>
+            </button>
+        </div>
+        <div id="dashboardMaintenanceBody" class="dashboard-modal-body qlbt-scroll-modal-body"></div>
     </div>
 </div>
 
@@ -523,7 +747,7 @@
         <div class="mb-3">
             <label for="dashboardStatusExportFormat" class="form-label">Định dạng:</label>
             <select id="dashboardStatusExportFormat" class="form-select">
-                <option value="xlsx">Excel (.xlsx)</option>
+                <option value="xlsx">Excel (.xlsx) - Mặc định</option>
                 <option value="csv">CSV (.csv)</option>
             </select>
         </div>
@@ -581,22 +805,45 @@
         const mttrMtbhInfoDiv = document.getElementById('mttrMtbhInfo');
         const topBreakdownChartDiv = document.getElementById('topBreakdownChart');
         const dashboardMessageDiv = document.getElementById('dashboardMessage');
+        const dashboardDeepArchiveWarning = document.getElementById('dashboardDeepArchiveWarning');
+        const dashboardDeepArchiveWarningText = document.getElementById('dashboardDeepArchiveWarningText');
+        const dashboardDeepArchiveSettingsBtn = document.getElementById('dashboardDeepArchiveSettingsBtn');
         // Khai báo DOM cho khu vực biểu đồ
         const dashboardChartsDiv = document.getElementById('dashboardCharts');
         
         // Card Value DOM
         const valPreAlert = document.getElementById('valPreAlert'); // THÊM MỚI
         const valRepairing = document.getElementById('valRepairing');
+        const valMaintenance = document.getElementById('valMaintenance');
         const valActiveReserve = document.getElementById('valActiveReserve');
         const valMostFrequent = document.getElementById('valMostFrequent');
         
         // Card DOM
         const cardPreAlert = document.getElementById('cardPreAlert');
         const cardRepairing = document.getElementById('cardRepairing');
+        const cardMaintenance = document.getElementById('cardMaintenance');
         const cardActive = document.getElementById('cardActive');
         const cardMostFrequent = document.getElementById('cardMostFrequent');
         let lastTopBreakdownData = null;
         let lastDashboardIsOperator = false;
+        const loadDeepArchiveWarning = async () => {
+            if (!dashboardDeepArchiveWarning || !dashboardDeepArchiveWarningText) return;
+            dashboardDeepArchiveWarning.classList.add('hidden');
+            try {
+                const result = await window.googleScriptRunPromise('getDeepArchiveDashboardAlert');
+                if (!result || !result.show) return;
+                dashboardDeepArchiveWarningText.textContent = result.message || 'Chưa cấu hình kho lưu trữ sâu.';
+                dashboardDeepArchiveWarning.classList.remove('hidden');
+            } catch (error) {
+                debugLog('Không tải được cảnh báo kho sâu:', error);
+            }
+        };
+        if (dashboardDeepArchiveSettingsBtn) {
+            dashboardDeepArchiveSettingsBtn.onclick = () => {
+                const settingsLink = document.querySelector('[data-view-name="ArchivingSettings"]');
+                if (settingsLink) settingsLink.click();
+            };
+        }
         // Modal DOM
         const detailListModal = document.getElementById('detailListModal');
         const modalListTitle = document.getElementById('modalListTitle');
@@ -610,9 +857,11 @@
         const dashboardStatusBody = document.getElementById('dashboardStatusBody');
         const dashboardActiveStatusCard = document.getElementById('dashboardActiveStatusCard');
         const dashboardRepairStatusCard = document.getElementById('dashboardRepairStatusCard');
+        const dashboardMaintenanceStatusCard = document.getElementById('dashboardMaintenanceStatusCard');
         const dashboardStatusGroupCards = document.getElementById('dashboardStatusGroupCards');
         const dashboardActiveStatusCount = document.getElementById('dashboardActiveStatusCount');
         const dashboardRepairStatusCount = document.getElementById('dashboardRepairStatusCount');
+        const dashboardMaintenanceStatusCount = document.getElementById('dashboardMaintenanceStatusCount');
         const dashboardStatusExportBtn = document.getElementById('dashboardStatusExportBtn');
         const dashboardStatusExportModal = document.getElementById('dashboardStatusExportModal');
         const dashboardStatusExportCloseBtn = document.getElementById('dashboardStatusExportCloseBtn');
@@ -621,6 +870,13 @@
         const dashboardStatusFileName = document.getElementById('dashboardStatusFileName');
         const dashboardStatusExportFormat = document.getElementById('dashboardStatusExportFormat');
         const dashboardStatusExportMessage = document.getElementById('dashboardStatusExportMessage');
+        const dashboardMaintenanceModal = document.getElementById('dashboardMaintenanceModal');
+        const dashboardMaintenanceCloseBtn = document.getElementById('dashboardMaintenanceCloseBtn');
+        const dashboardMaintenanceMessage = document.getElementById('dashboardMaintenanceMessage');
+        const dashboardMaintenanceBody = document.getElementById('dashboardMaintenanceBody');
+        const dashboardMaintenanceUpcomingCount = document.getElementById('dashboardMaintenanceUpcomingCount');
+        const dashboardMaintenanceOverdueCount = document.getElementById('dashboardMaintenanceOverdueCount');
+        const dashboardMaintenanceActiveCount = document.getElementById('dashboardMaintenanceActiveCount');
         
         // Context Menu DOM
         const dashboardContextMenu = document.getElementById('dashboardContextMenu');
@@ -662,18 +918,22 @@
 
         const renderDashboardStatusList = (type, groupName = '') => {
             if (!dashboardDataCache) return;
-            currentDashboardStatusType = type === 'repairing' ? 'repairing' : 'active';
+            currentDashboardStatusType = type === 'repairing' ? 'repairing' : (type === 'maintenance' ? 'maintenance' : 'active');
             currentDashboardStatusGroup = currentDashboardStatusType === 'active' ? String(groupName || '') : '';
             const activeSelected = currentDashboardStatusType === 'active';
             dashboardActiveStatusCard.classList.toggle('selected', activeSelected && !currentDashboardStatusGroup);
-            dashboardRepairStatusCard.classList.toggle('selected', !activeSelected);
+            dashboardRepairStatusCard.classList.toggle('selected', currentDashboardStatusType === 'repairing');
+            dashboardMaintenanceStatusCard.classList.toggle('selected', currentDashboardStatusType === 'maintenance');
             dashboardActiveStatusCard.setAttribute('aria-pressed', String(activeSelected && !currentDashboardStatusGroup));
-            dashboardRepairStatusCard.setAttribute('aria-pressed', String(!activeSelected));
+            dashboardRepairStatusCard.setAttribute('aria-pressed', String(currentDashboardStatusType === 'repairing'));
+            dashboardMaintenanceStatusCard.setAttribute('aria-pressed', String(currentDashboardStatusType === 'maintenance'));
 
             const activeRows = dashboardDataCache.activeDetails || [];
             const repairRows = dashboardDataCache.repairingDetails || [];
+            const maintenanceRows = dashboardDataCache.maintenanceDetails || [];
             dashboardActiveStatusCount.textContent = activeRows.length;
             dashboardRepairStatusCount.textContent = repairRows.length;
+            dashboardMaintenanceStatusCount.textContent = maintenanceRows.length;
             dashboardStatusGroupCards.innerHTML = '';
             if (activeSelected) {
                 const groupCounts = activeRows.reduce((result, row) => {
@@ -694,12 +954,12 @@
             }
             dashboardStatusTitle.textContent = activeSelected
                 ? `Danh sách PT đang hoạt động${currentDashboardStatusGroup ? ' - ' + currentDashboardStatusGroup : ''}`
-                : 'Danh sách PT đang sửa chữa';
+                : (currentDashboardStatusType === 'maintenance' ? 'Danh sách PT đang bảo dưỡng' : 'Danh sách PT đang sửa chữa');
             showDashboardStatusNotice('Sắp theo Nhóm PT, sau đó Mã PT.');
 
             const rows = activeSelected
                 ? activeRows.filter(row => !currentDashboardStatusGroup || String(row.nhomPt || '').trim() === currentDashboardStatusGroup)
-                : repairRows;
+                : (currentDashboardStatusType === 'maintenance' ? maintenanceRows : repairRows);
             if (!rows.length) {
                 dashboardStatusBody.innerHTML = '<p class="text-muted fst-italic mt-3">Không có phương tiện thuộc trạng thái này.</p>';
                 dashboardStatusExportBtn.disabled = true;
@@ -712,10 +972,15 @@
                 rows.forEach((row, index) => {
                     html += `<tr><td>${index + 1}</td><td><strong>${escapeDashboardHtml(row.maPt)}</strong></td><td>${escapeDashboardHtml(row.tenPt)}</td><td>${escapeDashboardHtml(row.nhomPt)}</td><td><span class="badge bg-success">Hoạt động</span></td></tr>`;
                 });
-            } else {
+            } else if (currentDashboardStatusType === 'repairing') {
                 html += '<th>STT</th><th>Mã PT</th><th>Tên PT</th><th>Nhóm PT</th><th>Mã NK</th><th>Loại SC</th><th>Mã HH</th><th>Mô tả HH</th><th>TG BĐ SC</th><th>Thời gian SC</th></tr></thead><tbody>';
                 rows.forEach((row, index) => {
                     html += `<tr><td>${index + 1}</td><td><strong>${escapeDashboardHtml(row.maPt)}</strong></td><td>${escapeDashboardHtml(row.tenPt)}</td><td>${escapeDashboardHtml(row.nhomPt)}</td><td>${escapeDashboardHtml(row.maNk)}</td><td>${escapeDashboardHtml(repairTypeLabel(row.loaiSC))}</td><td>${escapeDashboardHtml(row.maHh || '—')}</td><td>${escapeDashboardHtml(row.moTaHh)}</td><td>${row.tgBdSc ? formatDisplayDateTime(row.tgBdSc) : ''}</td><td><span class="badge bg-warning text-dark">${escapeDashboardHtml(row.elapsedHoursFormatted)}</span></td></tr>`;
+                });
+            } else {
+                html += '<th>STT</th><th>Mã PT</th><th>Tên PT</th><th>Nhóm PT</th><th>Mã NK-BD</th><th>Cấp BD</th><th>Phân hệ</th><th>Mã phiên</th><th>Bắt đầu</th><th>Thời gian</th></tr></thead><tbody>';
+                rows.forEach((row, index) => {
+                    html += `<tr><td>${index + 1}</td><td><strong>${escapeDashboardHtml(row.maPt)}</strong></td><td>${escapeDashboardHtml(row.tenPt)}</td><td>${escapeDashboardHtml(row.nhomPt)}</td><td>${escapeDashboardHtml(row.maNkBd)}</td><td>${escapeDashboardHtml(row.capBd)}</td><td>${escapeDashboardHtml(row.phanHe)}</td><td>${escapeDashboardHtml(row.maPhienBd)}</td><td>${row.tgBd ? formatDisplayDateTime(row.tgBd) : ''}</td><td><span class="badge bg-warning text-dark">${escapeDashboardHtml(row.elapsedHoursFormatted)}</span></td></tr>`;
                 });
             }
             dashboardStatusBody.innerHTML = html + '</tbody></table></div>';
@@ -728,6 +993,54 @@
             }
             renderDashboardStatusList(type);
             dashboardStatusModal.classList.remove('hidden');
+        };
+
+        const maintenanceCategoryLabel = { upcoming: 'Sắp BD', overdue: 'Quá hạn', active: 'Đang BD' };
+        const renderDashboardMaintenanceList = category => {
+            const overview = dashboardDataCache && dashboardDataCache.maintenanceOverview
+                ? dashboardDataCache.maintenanceOverview
+                : { counts: {}, upcoming: [], overdue: [], active: [] };
+            const selectedCategory = ['upcoming', 'overdue', 'active'].includes(category) ? category : 'upcoming';
+            const rows = Array.isArray(overview[selectedCategory]) ? overview[selectedCategory] : [];
+            dashboardMaintenanceUpcomingCount.textContent = Number(overview.counts && overview.counts.upcoming || 0);
+            dashboardMaintenanceOverdueCount.textContent = Number(overview.counts && overview.counts.overdue || 0);
+            dashboardMaintenanceActiveCount.textContent = Number(overview.counts && overview.counts.active || 0);
+            dashboardMaintenanceModal.querySelectorAll('[data-maintenance-category]').forEach(button => {
+                const selected = button.dataset.maintenanceCategory === selectedCategory;
+                button.classList.toggle('selected', selected);
+                button.setAttribute('aria-pressed', String(selected));
+            });
+            dashboardMaintenanceMessage.textContent = `${maintenanceCategoryLabel[selectedCategory]}: ${rows.length} PT. Sắp theo Nhóm PT, sau đó Mã PT.`;
+            dashboardMaintenanceMessage.className = 'dashboard-modal-message message info';
+            if (!rows.length) {
+                dashboardMaintenanceBody.innerHTML = `<p class="text-muted fst-italic mt-3">Không có PT thuộc nhóm ${maintenanceCategoryLabel[selectedCategory]}.</p>`;
+                return;
+            }
+            const compactNumber = value => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 }).format(Math.abs(Number(value)));
+            let html = '<div class="table-responsive dashboard-status-table"><table class="table table-striped table-bordered table-hover align-middle"><thead><tr><th>STT</th><th>Mã PT</th><th>Tên PT</th><th>Nhóm PT</th><th>Phần BD</th><th>Cấp</th><th>Mốc đến hạn</th><th>Chỉ số hiện tại</th><th>Trạng thái</th></tr></thead><tbody>';
+            rows.forEach((row, index) => {
+                const due = row.mocGioDenHan != null ? compactNumber(row.mocGioDenHan) : (row.ngayDenHan ? formatDisplayDate(row.ngayDenHan) : '—');
+                const current = row.chiSoHienTai != null ? compactNumber(row.chiSoHienTai) : '—';
+                let status = maintenanceCategoryLabel[selectedCategory];
+                if (selectedCategory !== 'active' && row.khoangCachDenHan != null) {
+                    status += ` ${compactNumber(row.khoangCachDenHan)} ${row.donViDenHan === 'NGAY' ? 'ngày' : 'giờ'}`;
+                } else if (selectedCategory === 'active' && row.maPhienBd) {
+                    status += ` · ${escapeDashboardHtml(row.maPhienBd)}`;
+                }
+                html += `<tr><td>${index + 1}</td><td><strong>${escapeDashboardHtml(row.maPt)}</strong></td><td>${escapeDashboardHtml(row.tenPt)}</td><td>${escapeDashboardHtml(row.nhomPt)}</td><td>${escapeDashboardHtml(row.phanHe)}</td><td><strong>${escapeDashboardHtml(row.capKeTiep)}</strong></td><td>${due}</td><td>${current}</td><td>${status}</td></tr>`;
+            });
+            dashboardMaintenanceBody.innerHTML = html + '</tbody></table></div>';
+        };
+
+        const openDashboardMaintenanceModal = () => {
+            if (!dashboardDataCache) {
+                showMessage(dashboardMessageDiv.id, 'Chưa có dữ liệu Dashboard. Vui lòng làm mới.', 'error');
+                return;
+            }
+            const counts = dashboardDataCache.maintenanceOverview && dashboardDataCache.maintenanceOverview.counts || {};
+            const firstCategory = Number(counts.upcoming || 0) > 0 ? 'upcoming' : (Number(counts.overdue || 0) > 0 ? 'overdue' : 'active');
+            renderDashboardMaintenanceList(firstCategory);
+            dashboardMaintenanceModal.classList.remove('hidden');
         };
 
         const openDashboardStatusExportModal = () => {
@@ -744,11 +1057,19 @@
         const exportDashboardStatus = async () => {
             const fileName = String(dashboardStatusFileName.value || '').trim() || `Tinh_trang_PT_${currentDashboardStatusType}`;
             const format = dashboardStatusExportFormat.value || 'xlsx';
-            window.setLoadingState(dashboardStatusExportConfirmBtn.id, dashboardStatusExportMessage.id, true, 'Đang xuất file...');
+            const formatLabel = format === 'xlsx' ? 'Excel' : 'CSV';
+            window.setLoadingState(
+                dashboardStatusExportConfirmBtn.id,
+                dashboardStatusExportMessage.id,
+                true,
+                '<i class="fas fa-spinner fa-spin me-1"></i>Đang tạo file ' + formatLabel + '...'
+            );
             try {
+                const exportFunction = currentDashboardStatusType === 'maintenance' ? 'exportCurrentMaintenanceStatus' : 'exportEquipmentStatusReport';
+                const exportArgs = currentDashboardStatusType === 'maintenance' ? [] : [currentDashboardStatusType, currentDashboardStatusGroup];
                 const result = await window.exportReportFileFromServer(
-                    'exportEquipmentStatusReport',
-                    [currentDashboardStatusType, currentDashboardStatusGroup],
+                    exportFunction,
+                    exportArgs,
                     fileName,
                     format
                 );
@@ -763,6 +1084,7 @@
         dashboardStatusCloseBtn.onclick = closeDashboardStatusModal;
         dashboardActiveStatusCard.onclick = () => renderDashboardStatusList('active', '');
         dashboardRepairStatusCard.onclick = () => renderDashboardStatusList('repairing');
+        dashboardMaintenanceStatusCard.onclick = () => renderDashboardStatusList('maintenance');
         dashboardStatusExportBtn.onclick = openDashboardStatusExportModal;
         dashboardStatusExportCloseBtn.onclick = closeDashboardStatusExportModal;
         dashboardStatusExportCancelBtn.onclick = closeDashboardStatusExportModal;
@@ -770,77 +1092,96 @@
         dashboardStatusModal.addEventListener('click', event => {
             if (event.target === dashboardStatusModal) closeDashboardStatusModal();
         });
+        dashboardMaintenanceCloseBtn.onclick = () => dashboardMaintenanceModal.classList.add('hidden');
+        dashboardMaintenanceModal.querySelectorAll('[data-maintenance-category]').forEach(button => {
+            button.onclick = () => renderDashboardMaintenanceList(button.dataset.maintenanceCategory);
+        });
+        dashboardMaintenanceModal.addEventListener('click', event => {
+            if (event.target === dashboardMaintenanceModal) dashboardMaintenanceModal.classList.add('hidden');
+        });
         dashboardStatusExportModal.addEventListener('click', event => {
             if (event.target === dashboardStatusExportModal) closeDashboardStatusExportModal();
         });
 
-        const formatLocalDate = (date) => {
-            const year = date.getFullYear();
-            const month = String(date.getMonth() + 1).padStart(2, '0');
-            const day = String(date.getDate()).padStart(2, '0');
-            return `${year}-${month}-${day}`;
+        let dashboardLoading = false;
+        let dashboardLoadStartedAt = 0;
+        const isDashboardCurrent = () => dashboardMessageDiv.isConnected && !window.qlbtIsSessionEnding?.();
+        window.qlbtPrioritizeDashboardRead = () => dashboardLoading && isDashboardCurrent() &&
+            Date.now() - dashboardLoadStartedAt < 45000;
+        const isDashboardDeadline = error => /\bDEADLINE_EXCEEDED\b/i.test(
+            `${error?.code || ''} ${error?.message || error || ''}`
+        );
+        // The view can open with an older host that lacks the early-read helper.
+        const getDashboardDateRange = () => {
+            const today = new Date();
+            const formatLocalDate = date => {
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                return `${date.getFullYear()}-${month}-${day}`;
+            };
+            return {
+                startDate: formatLocalDate(new Date(today.getTime() - 30 * 86400000)),
+                endDate: formatLocalDate(today)
+            };
         };
-        
-        const get30DaysAgoDate = () => {
-            const now = new Date();
-            // THAY ĐỔI CỐT LÕI: Dùng trừ miligiây thay vì setDate để tránh lỗi logic 
-            // 30 * 24 * 60 * 60 * 1000 = 2505600000ms
-            const thirtyDaysAgo = new Date(now.getTime() - 2592000000); 
-            return formatLocalDate(thirtyDaysAgo);
-        };
-        const getTodayDate = () => {
-            return formatLocalDate(new Date());
-        };
-        
         const loadDashboardData = async (forceRefresh = false) => {
-            // THAY ĐỔI 5: THÊM CLASS LOADING VÀO KHU VỰC CARD VÀ BIỂU ĐỒ
+            if (dashboardLoading) return false;
+            dashboardLoading = true;
+            dashboardLoadStartedAt = Date.now();
             summaryCardsDiv.classList.add('loading-overlay');
             dashboardChartsDiv.classList.add('loading-overlay');
             
             window.setLoadingState(null, dashboardMessageDiv.id, true, '<i class="fas fa-spinner fa-spin me-2"></i> Đang tải dữ liệu Dashboard...');
             
-            const startDate = get30DaysAgoDate();
-            const endDate = getTodayDate();
-            let coreLoaded = false;
+            const { startDate, endDate } = getDashboardDateRange();
             try {
-                // Giai đoạn 1: hiển thị ngay tình trạng PT và cảnh báo.
-                const coreData = await window.googleScriptRunPromise('getDashboardData', startDate, endDate, forceRefresh, 'CORE');
-                dashboardDataCache = coreData;
-                renderDashboard(coreData);
-                coreLoaded = true;
-                summaryCardsDiv.classList.remove('loading-overlay');
-
-                // Cache FULL đã có: dữ liệu ở lượt đầu đã hoàn chỉnh, không gọi máy chủ lần hai.
-                if (coreData.supplementalPending !== true) {
-                    window.setLoadingState(null, dashboardMessageDiv.id, false);
-                    showMessage(dashboardMessageDiv.id, '', '');
-                    return;
+                const requestData = () => window.googleScriptRunPromise('getDashboardData', startDate, endDate, forceRefresh, 'FULL');
+                let data;
+                try {
+                    const initialRead = forceRefresh ? null : window.takeQlbtDashboardInitialRead?.(startDate, endDate);
+                    data = await (initialRead || requestData());
+                } catch (error) {
+                    if (!isDashboardDeadline(error) || !isDashboardCurrent()) throw error;
+                    window.notifyDashboardReadFailure?.('DEADLINE_EXCEEDED', true);
+                    showMessage(dashboardMessageDiv.id, 'Máy chủ phản hồi chậm. Đang thử tải lại Dashboard…', 'info');
+                    await new Promise(resolve => setTimeout(resolve, 1500));
+                    if (!isDashboardCurrent()) return false;
+                    data = await requestData();
                 }
-
-                window.setLoadingState(null, dashboardMessageDiv.id, true, '<i class="fas fa-spinner fa-spin me-2"></i> Đang tải thống kê và biểu đồ...');
-
-                // Giai đoạn 2: bổ sung thống kê 30 ngày và tàu đang khai thác.
-                const data = await window.googleScriptRunPromise('getDashboardData', startDate, endDate, false, 'FULL');
-                
-                window.setLoadingState(null, dashboardMessageDiv.id, false);
-                //dashboardMessageDiv.innerHTML = ''; 
-                showMessage(dashboardMessageDiv.id,'', '');
-                
-                dashboardDataCache = data;
+                if (!isDashboardCurrent()) return false;
+                const sections = [data?.statusSummary, data?.statsSummary, data?.preConversionAlerts?.counts];
+                if (!sections.every(section => section && typeof section === 'object' && !Array.isArray(section))) {
+                    throw new Error('Máy chủ trả về dữ liệu Dashboard chưa đầy đủ');
+                }
                 renderDashboard(data);
+                dashboardDataCache = data;
+                if (typeof window.notifyDashboardCoreReady === 'function') {
+                    window.notifyDashboardCoreReady(data);
+                }
+                window.setLoadingState(null, dashboardMessageDiv.id, false);
+                showMessage(dashboardMessageDiv.id,'', '');
+                if (typeof window.notifyDashboardFullReady === 'function') {
+                    window.notifyDashboardFullReady(data);
+                }
+                return true;
                 
             } catch (error) {
+                if (!isDashboardCurrent()) return false;
                 window.setLoadingState(null, dashboardMessageDiv.id, false);
                 console.error('Lỗi khi tải dữ liệu Dashboard:', error.message);
+                const deadline = isDashboardDeadline(error);
+                window.notifyDashboardReadFailure?.(deadline ? 'DEADLINE_EXCEEDED' : 'DASHBOARD_LOAD_FAILED', false);
+                const deadlineMessage = dashboardDataCache
+                    ? 'Máy chủ chưa trả dữ liệu mới. Đang hiển thị kết quả lần trước. Bấm Làm mới để thử lại.'
+                    : 'Máy chủ chưa trả dữ liệu Dashboard. Bấm Làm mới để thử lại.';
                 showMessage(
                     dashboardMessageDiv.id,
-                    coreLoaded
-                        ? 'Đã tải tình trạng PT; chưa tải được thống kê/biểu đồ: ' + error.message
-                        : 'Lỗi khi tải Dashboard: ' + error.message + '. Vui lòng thử lại.',
+                    deadline ? deadlineMessage : 'Lỗi khi tải Dashboard: ' + error.message + '. Vui lòng bấm Làm mới.',
                     'error'
                 );
+                return false;
             } finally {
-                // THAY ĐỔI 5: XÓA CLASS LOADING KHI HOÀN TẤT (DÙ THÀNH CÔNG HAY THẤT BẠI)
+                dashboardLoading = false;
                 summaryCardsDiv.classList.remove('loading-overlay');
                 dashboardChartsDiv.classList.remove('loading-overlay');
             }
@@ -859,6 +1200,8 @@
             cardPreAlert.setAttribute('data-tooltip', `Tại thời điểm cập nhật. ĐX/CĐ: số phiếu đạt ngưỡng cảnh báo ${data.preConversionAlerts.warningThreshold} giờ. KH: số phiếu đã quá ngày kết thúc kế hoạch.`);
             
             valRepairing.textContent = summary.repairing;
+            const maintenanceCounts = data.maintenanceOverview && data.maintenanceOverview.counts || {};
+            valMaintenance.textContent = `${Number(maintenanceCounts.upcoming || 0)} / ${Number(maintenanceCounts.overdue || 0)} / ${Number(maintenanceCounts.active || 0)}`;
             valActiveReserve.textContent = summary.active;
             cardMostFrequent.classList.toggle('loading-overlay', data.supplementalPending === true);
             // Hiển thị tỷ lệ % cho 2 card
@@ -880,17 +1223,10 @@
             lastDashboardIsOperator = isOperator;
             
             if (!isOperator) {
-                // TỐI ƯU: Kiểm tra nếu thư viện đã nạp thì vẽ ngay, tránh nạp lặp
-                if (typeof google !== 'undefined' && google.charts && google.visualization) {
-                    drawEquipmentStatusChart(summary);
-                    drawTopBreakdownChart(stats.breakdownChartData, isOperator);
-                } else {
-                  google.charts.load('current', {'packages':['corechart']});
-                  google.charts.setOnLoadCallback(function() {
-                    drawEquipmentStatusChart(summary);
-                    drawTopBreakdownChart(stats.breakdownChartData, isOperator);
-                  });
-                }
+                // Biểu đồ nhìn thấy trên Dashboard được dựng trực tiếp bằng DOM/CSS.
+                // Không chờ Google Charts nên dữ liệu FULL luôn hiển thị trọn vẹn,
+                // kể cả khi thư viện biểu đồ ngoài tải chậm hoặc bị chặn.
+                drawTopBreakdownChart(stats.breakdownChartData, isOperator);
                 mttrMtbhInfoDiv.innerHTML = `
                     <span class="me-3"><strong>Tổng phiếu HH:</strong> ${Number(stats.totalBreakdownTickets || 0)}</span>
                     <span><strong>SC lâu nhất:</strong> ${escapeDashboardHtml(stats.longestRepair)}</span>
@@ -925,78 +1261,62 @@
         };
 
         const drawTopBreakdownChart = (breakdownChartData, isOperator) => {
-            if (breakdownChartData.length <= 1) {
+            const rows = Array.isArray(breakdownChartData)
+                ? breakdownChartData.slice(1).map(row => ({
+                    maPt: String(row && row[0] || '').trim(),
+                    count: Math.max(0, Number(row && row[1]) || 0)
+                })).filter(row => row.maPt)
+                : [];
+            if (rows.length === 0) {
                 topBreakdownChartDiv.innerHTML = '<div class="alert alert-info">Không có dữ liệu hư hỏng trong 30 ngày qua để phân tích.</div>';
                 return;
             }
-            
-            // THAY ĐỔI CỐT LÕI 3: Thêm cột Style để định nghĩa màu cho từng cột
-            const dataArray = breakdownChartData.map((row, index) => {
-              if (index === 0) {
-                return [...row, { role: 'style' }];
-              }
-              // Định nghĩa màu cho từng cột (Top 5)
-              const colors = ['#dc3545', '#ffc107', '#17a2b8', '#28a745', '#007bff']; // Đổi màu để đa dạng hơn
-              return [...row, colors[index - 1]]; // CHỈ TRẢ VỀ DỮ LIỆU VÀ MÀU
-            });
+            const colors = ['#dc3545', '#f0ad00', '#17a2b8', '#28a745', '#0d6efd'];
+            const maxCount = Math.max.apply(null, rows.map(row => row.count).concat([1]));
+            const chartRoot = document.createElement('div');
+            chartRoot.className = 'dashboard-native-chart';
+            chartRoot.setAttribute('role', 'group');
+            chartRoot.setAttribute('aria-label', 'Top 5 phương tiện có nhiều phiếu hư hỏng nhất');
 
-            const data = google.visualization.arrayToDataTable(dataArray);
-            const options = {
-                title: 'Top 5 PT có nhiều phiếu HH nhất',
-                titleTextStyle: {
-                  color: '#0056b3', // Màu xanh đậm cho tiêu đề chính
-                  fontSize: 18,     // Tăng kích thước
-                  bold: true
-                },
-                hAxis: {
-                  title: 'Phương tiện',
-                  titleTextStyle: {
-                    color: '#0056b3', // Màu xám đậm cho tiêu đề trục
-                    fontSize: 14,
-                    bold: true
-                  },
-                  textStyle: {
-                    color: '#333' // Màu chữ cho nhãn cột
-                  }
-                },
-                vAxis: {
-                  title: 'Số phiếu HH',
-                  minValue: 0,
-                  titleTextStyle: {
-                    color: '#0056b3', // Màu xám đậm cho tiêu đề trục
-                    fontSize: 14,
-                    bold: true
-                  },
-                  textStyle: {
-                    color: '#333' // Màu chữ cho nhãn cột
-                  }
-                },
-                legend: { position: 'none' },
-                chartArea: { left: 58, top: 55, width: '82%', height: '68%' },
-                annotations: {
-                  alwaysOutside: true,
-                  textStyle: {
-                   fontSize: 12,
-                   color: '#333' 
-                  }
-                }
-             };
-            const chart = new google.visualization.ColumnChart(topBreakdownChartDiv);
-            chart.draw(data, options);
-            
-            // --- THAY THẾ: LOGIC GÁN SỰ KIỆN CHUỘT TRÁI (select) CHO BIỂU ĐỒ ---
-            google.visualization.events.addListener(chart, 'select', function() {
-              const selection = chart.getSelection();
-              if (selection.length > 0 && selection[0].column === 1) {
-                const rowIndex = selection[0].row;
-                if (rowIndex !== null) {
-                  // Lấy Mã PT từ trục X (vì dữ liệu đã được sửa)
-                  const maPt = data.getValue(rowIndex, 0); 
-            
-                  openDetailListModal('TOP_PT_DETAILS', maPt);
-                }
-              }
+            const title = document.createElement('div');
+            title.className = 'dashboard-native-chart-title';
+            title.textContent = 'Top 5 PT có nhiều phiếu HH nhất';
+            chartRoot.appendChild(title);
+
+            const plot = document.createElement('div');
+            plot.className = 'dashboard-native-chart-plot';
+            rows.forEach(function(row, index) {
+                const column = document.createElement('button');
+                column.type = 'button';
+                column.className = 'dashboard-native-chart-column';
+                column.setAttribute('aria-label', row.maPt + ': ' + row.count + ' phiếu hư hỏng. Nhấn để xem chi tiết.');
+
+                const value = document.createElement('span');
+                value.className = 'dashboard-native-chart-value';
+                value.textContent = String(row.count);
+
+                const barSlot = document.createElement('span');
+                barSlot.className = 'dashboard-native-chart-bar-slot';
+                const bar = document.createElement('span');
+                bar.className = 'dashboard-native-chart-bar';
+                bar.style.height = Math.max(8, Math.round(row.count / maxCount * 100)) + '%';
+                bar.style.backgroundColor = colors[index % colors.length];
+                barSlot.appendChild(bar);
+
+                const label = document.createElement('span');
+                label.className = 'dashboard-native-chart-label';
+                label.textContent = row.maPt;
+
+                column.appendChild(value);
+                column.appendChild(barSlot);
+                column.appendChild(label);
+                column.addEventListener('click', function() {
+                    openDetailListModal('TOP_PT_DETAILS', row.maPt);
+                });
+                plot.appendChild(column);
             });
+            chartRoot.appendChild(plot);
+            topBreakdownChartDiv.replaceChildren(chartRoot);
         };
 
         // Vẽ lại theo kích thước thực của khung, có debounce để tránh
@@ -1008,9 +1328,7 @@
             clearTimeout(window.__qlbtDashboardResizeTimer);
             window.__qlbtDashboardResizeTimer = setTimeout(function() {
                 if (!topBreakdownChartDiv.isConnected || lastDashboardIsOperator || !lastTopBreakdownData) return;
-                if (window.google && google.visualization) {
-                    drawTopBreakdownChart(lastTopBreakdownData, false);
-                }
+                drawTopBreakdownChart(lastTopBreakdownData, false);
             }, 180);
         };
         window.addEventListener('resize', window.__qlbtDashboardResizeHandler);
@@ -1096,7 +1414,7 @@
                         // Sau khi có dữ liệu, gọi lại hàm này (nhưng bây giờ nó sẽ đi vào nhánh render)
                         openDetailListModal(type, maPt);
                     } catch (e) {
-                        modalListContent.innerHTML = `<div class="alert alert-danger">Lỗi khi nạp dữ liệu chi tiết: ${e.message}</div>`;
+                        modalListContent.innerHTML = `<div class="alert alert-danger">Lỗi khi nạp dữ liệu chi tiết: ${escapeDashboardHtml(e.message)}</div>`;
                     }
                 };
 
@@ -1158,6 +1476,9 @@
             openDashboardStatusModal('repairing');
           };
         }
+        if (cardMaintenance) {
+          cardMaintenance.onclick = openDashboardMaintenanceModal;
+        }
         if (cardActive) {
           cardActive.onclick = function() {
             openDashboardStatusModal('active');
@@ -1166,6 +1487,10 @@
         // Card PT có nhiều phiếu HH nhất
         if (cardMostFrequent) {
           cardMostFrequent.onclick = function() {
+            if (!dashboardDataCache) {
+                showMessage(dashboardMessageDiv.id, 'Chưa có dữ liệu Dashboard. Vui lòng bấm Làm mới.', 'error');
+                return;
+            }
             const maPt = dashboardDataCache.statsSummary.mostFrequentBreakdownMaPt;
              if (maPt) {
                 openDetailListModal('MOST_FREQUENT', maPt);
@@ -1174,7 +1499,7 @@
                 }
          };
         }
-        [cardPreAlert, cardRepairing, cardActive, cardMostFrequent]
+        [cardPreAlert, cardRepairing, cardMaintenance, cardActive, cardMostFrequent]
           .filter(Boolean)
           .forEach(function(card) {
               card.addEventListener('keydown', function(event) {
@@ -1195,16 +1520,15 @@
             el.textContent = `Cập nhật lúc: ${hh}:${mm}:${ss}`;
         };
  
-        // Gán nút Refresh — xóa cache cục bộ rồi load lại
+        // Giữ kết quả đang hiển thị cho đến khi nhận được lần tải mới thành công.
         const refreshBtn = document.getElementById('dashboardRefreshBtn');
         if (refreshBtn) {
             refreshBtn.onclick = async () => {
-                dashboardDataCache = null; // Xóa cache cục bộ
+                if (dashboardLoading) return;
                 refreshBtn.disabled = true;
                 refreshBtn.innerHTML = '<i class="fas fa-sync-alt fa-spin me-1"></i> Làm mới';
                 try {
-                    await loadDashboardData(true);
-                    updateTimestamp();
+                    if (await loadDashboardData(true)) updateTimestamp();
                 } finally {
                     refreshBtn.disabled = false;
                     refreshBtn.innerHTML = '<i class="fas fa-sync-alt me-1"></i> Làm mới';
@@ -1428,8 +1752,8 @@
 
         // Lần mở trang dùng cache nếu có; chỉ nút Làm mới mới buộc
         // xóa cache và đọc lại các sheet nguồn.
-        await loadDashboardData(false);
-        updateTimestamp();
+        if (await loadDashboardData(false)) updateTimestamp();
+        if (isDashboardCurrent()) loadDeepArchiveWarning();
     }
     registerViewInit('Dashboard', initDashboardPage);
  

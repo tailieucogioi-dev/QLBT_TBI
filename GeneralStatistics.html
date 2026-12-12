@@ -83,6 +83,12 @@
                 "hint hint";
         }
     }
+    #gsDetailTableModal #gsPtDetailArea {overflow:visible}
+    #gsDetailTableModal .gs-pt-detail-table th:nth-child(1),#gsDetailTableModal .gs-pt-detail-table td:nth-child(1),
+    #gsDetailTableModal .gs-pt-detail-table th:nth-child(4),#gsDetailTableModal .gs-pt-detail-table td:nth-child(4),
+    #gsDetailTableModal .gs-pt-detail-table th:nth-child(5),#gsDetailTableModal .gs-pt-detail-table td:nth-child(5) {white-space:nowrap}
+    html:has(#gsResultsModal:not(.hidden)),body:has(#gsResultsModal:not(.hidden)),
+    html:has(#gsDetailTableModal:not(.hidden)),body:has(#gsDetailTableModal:not(.hidden)) {overflow:hidden}
 </style>
 <div class="container" id="generalStatisticsRoot">
     <div class="page-header-wrapper qlbt-sticky-page-header">
@@ -161,7 +167,7 @@
 
     <!-- MODAL PHỤ: Chứa Bảng Chi tiết Phân tích Nhóm -->
     <div id="gsDetailTableModal" class="modal hidden qlbt-scroll-modal">
-    <div class="modal-content" style="max-width: 1000px; width: 95%;">
+    <div class="modal-content" style="max-width: 1600px; width: calc(100vw - 28px);">
         <div class="gs-detail-modal-header qlbt-scroll-modal-header">
             <h3 class="mb-0 gs-detail-modal-title" id="gsDetailModalTitle">Chi tiết hư hỏng</h3>
             <span id="gsDetailModalHint" class="text-muted gs-detail-modal-hint"></span>
@@ -193,8 +199,9 @@
         <div class="mb-3">
             <label for="gsExportFormatSelect" class="form-label">Định dạng xuất:</label>
             <select id="gsExportFormatSelect" class="form-select">
-                <option value="csv">CSV (.csv) - Nhanh</option>
-                <option value="xlsx">Excel (.xlsx) - Tùy chọn</option>
+                <option value="xlsx">Excel (.xlsx) - Mặc định</option>
+                <option value="csv">CSV (.csv)</option>
+                <option value="png">Ảnh biểu đồ (.png)</option>
             </select>
         </div>
         <div class="modal-buttons d-flex justify-content-end gap-2">
@@ -205,7 +212,10 @@
 </div>
 
 <script>
+function reportDataEscape_(value) { return String(value==null?'':value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
     function initGeneralStatisticsPage() {
+    const qlbtDraw = window.drawQlbtModalChart || ((chart, target, data, options) => chart.draw(data, options));
         const repairTypeLabel = typeof window.formatRepairTypeLabel === 'function'
             ? window.formatRepairTypeLabel
             : value => String(value || '').trim();
@@ -307,24 +317,24 @@
                     detailList = await window.googleScriptRunPromise('getGeneralStatisticsPtDetails', startDate, endDate, maPt);
                     detailByPtCache[maPt] = Array.isArray(detailList) ? detailList : [];
                 } catch (err) {
-                    gsPtDetailAreaDiv.innerHTML = '<div class="alert alert-danger">Lỗi tải chi tiết: ' + err.message + '</div>';
+                    gsPtDetailAreaDiv.innerHTML = '<div class="alert alert-danger">Lỗi tải chi tiết: ' + reportDataEscape_(err.message) + '</div>';
                     return;
                 }
             }
     
             if (detailList.length > 0) {
                let tableHtml = `
-                  <table class="table table-striped table-bordered table-hover align-middle">
+                  <table class="table table-striped table-bordered table-hover align-middle gs-pt-detail-table">
                       <thead><tr><th>Mã NK</th><th>Mã PT</th><th>Loại SC</th><th>Bắt đầu</th><th>Hoàn thành</th><th>Thời gian đã sửa</th><th>Mô tả HH</th></tr></thead><tbody>`;
               detailList.forEach(item => {
                  tableHtml += `<tr>
-                    <td>${item.maNk}</td>
-                    <td>${item.maPt}</td>
+                    <td>${reportDataEscape_(item.maNk)}</td>
+                    <td>${reportDataEscape_(item.maPt)}</td>
                     <td>${repairTypeLabel(item.loaiSC)}</td>
                     <td>${formatDisplayDateTime(item.ngayGioBD)}</td>
                     <td>${item.ngayGioHT && item.ngayGioHT !== 'Đang sửa chữa' ? formatDisplayDateTime(item.ngayGioHT) : '<span class="badge bg-warning text-dark">Đang sửa chữa</span>'}</td>
-                    <td>${item.thoiGianDaSua}</td>
-                    <td>${item.moTaHh}</td>
+                    <td>${reportDataEscape_(item.thoiGianDaSua)}</td>
+                    <td>${reportDataEscape_(item.moTaHh)}</td>
                  </tr>`;
                 });
                 tableHtml += '</tbody></table>';
@@ -377,7 +387,7 @@
                         legend: { position: 'none' },
                     };
                     const chart = new google.visualization.ColumnChart(gsBreakdownChartDiv);
-                    chart.draw(dataTable, options);
+                    qlbtDraw(chart, gsBreakdownChartDiv, dataTable, options);
                     
                     // THÊM CLICK HANDLER CHO BIỂU ĐỒ CỘT
                     google.visualization.events.addListener(chart, 'select', function() {
@@ -396,7 +406,7 @@
                 
                 // 2. Biểu đồ Phân tích theo Nhóm HH (Pie Chart)
                 if (data.damageChart.length > 1) {
-                    new google.visualization.PieChart(gsDamageChartDiv).draw(google.visualization.arrayToDataTable(data.damageChart), {
+                    qlbtDraw(new google.visualization.PieChart(gsDamageChartDiv), gsDamageChartDiv, google.visualization.arrayToDataTable(data.damageChart), {
                     //  title: 'Phân tích theo Nhóm Hư hỏng'
                     });
                 } else {
@@ -552,7 +562,7 @@
         const openGsExportModal = () => {
             if (!gsCurrentData) return;
             gsFileNameInput.value = `Tong-quan-Phan-tich-hu-hong_${gsExportStartDate}_to_${gsExportEndDate}`;
-            gsExportFormatSelect.value = 'csv';
+            gsExportFormatSelect.value = 'xlsx';
             showMessage(gsExportModalMessage.id, '', '');
             gsExportModal.classList.remove('hidden');
         };
@@ -560,15 +570,14 @@
         const confirmGsExport = async () => {
             if (!gsCurrentData) return;
             const fileName = (gsFileNameInput.value || '').trim() || `Tong-quan-Phan-tich-hu-hong_${gsExportStartDate}_to_${gsExportEndDate}`;
-            const exportFormat = (gsExportFormatSelect.value || 'csv').toLowerCase();
+            const exportFormat = (gsExportFormatSelect.value || 'xlsx').toLowerCase();
             const csvContent = buildGsExportCsv();
-            const loadingText = exportFormat === 'csv' ? 'Đang xuất file CSV...' : 'Đang xuất file Excel...';
+            const loadingText = exportFormat === 'png' ? 'Đang xuất ảnh...' : exportFormat === 'csv' ? 'Đang xuất file CSV...' : 'Đang xuất file Excel...';
 
             window.setLoadingState(confirmGsExportBtn.id, gsExportModalMessage.id, true, loadingText);
             try {
-                window.setLoadingState(confirmGsExportBtn.id, gsExportModalMessage.id, false);
+                const downloadResult = await window.downloadReportFileFromCsv(csvContent, fileName, exportFormat, { chartContext: window.qlbtChartContext?.('Tổng quan & Phân tích hư hỏng', formatDateOnlyVN(gsExportStartDate)+' – '+formatDateOnlyVN(gsExportEndDate), [['#gsBreakdownChart','Top 5 phương tiện hư hỏng'],['#gsDamageChart','Tỷ trọng theo nhóm hư hỏng']]) });
                 closeGsExportModal();
-                const downloadResult = await window.downloadReportFileFromCsv(csvContent, fileName, exportFormat);
                 showMessage(msg.id, window.getExportSuccessMessage(fileName, downloadResult), 'success');
                 if (exportSuccessTimer) clearTimeout(exportSuccessTimer);
                 exportSuccessTimer = setTimeout(() => showMessage(msg.id, '', ''), 20000);
@@ -617,6 +626,10 @@
                 showMessage(messageId, 'Lỗi khi tạo báo cáo: ' + e.message, 'error');
             }
         };
+        window.registerDataSyncRefreshHandler?.('GeneralStatistics', async () => {
+            await btn.onclick();
+            return true;
+        });
         
         // ====================================================================
         // KHỞI TẠO CUỐI CÙNG

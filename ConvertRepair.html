@@ -7,6 +7,12 @@
         .convert-modern-page .alert.alert-info { border-left:4px solid #f59e0b; background:#fff8e8; color:#7a4d00; }
         .convert-modern-page #convertibleRepairList { background:#fff; border:1px solid #e7dcff; border-top:4px solid #7c3aed; border-radius:14px; padding:12px; box-shadow:0 8px 22px rgba(124,58,237,.08); }
         .convert-modern-page #convertibleRepairList thead th { background:#efe8ff; color:#41207f; }
+        #conversionModal .conversion-head { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(180px,1fr) 28px; align-items:center; gap:12px; margin-bottom:14px; }
+        #conversionModal .conversion-head h3 { margin:0; grid-column:1; min-width:0; white-space:normal; overflow-wrap:anywhere; }
+        #conversionModal .conversion-head .message { grid-column:2; min-width:0; margin:0; padding:0; border:0; background:none; font-size:12px; line-height:1.4; font-style:italic; overflow-wrap:anywhere; }
+        #conversionModal .conversion-head .close-button { grid-column:3; position:static; justify-self:end; cursor:pointer; }
+        @media(min-width:701px) { #conversionModal .conversion-head:has(.message:empty) { grid-template-columns:minmax(0,1fr) 0px 28px; } }
+        @media(max-width:700px) { #conversionModal .conversion-head { grid-template-columns:minmax(0,1fr) 28px; } #conversionModal .conversion-head .message { grid-column:1/-1;grid-row:2; } #conversionModal .conversion-head .close-button { grid-column:2;grid-row:1; } }
     </style>
     <div class="page-head">
         <h2 class="section-header mb-0">Chuyển đổi Sửa chữa ĐX/CĐ sang Kế hoạch</h2>
@@ -25,10 +31,11 @@
 <!-- HTML cho Modal Chuyển đổi sang Kế hoạch (Tái sử dụng cấu trúc) -->
 <div id="conversionModal" class="modal hidden">
     <div class="modal-content" style="max-width: 600px;">
-        <span class="close-button" id="closeConversionModalBtn">&times;</span>
-        <h3 class="mb-3">Chuyển đổi Phiếu <span id="conversionMaNk"></span> sang Kế hoạch</h3>
-        
-        <div id="conversionModalMessage" class="message"></div>
+        <header class="conversion-head">
+            <h3>Chuyển đổi Phiếu <span id="conversionMaNk"></span> sang Kế hoạch</h3>
+            <div id="conversionModalMessage" class="message" aria-live="polite"></div>
+            <button type="button" class="close-button" id="closeConversionModalBtn" aria-label="Đóng">&times;</button>
+        </header>
 
         <div class="modal-details-section mb-3">
             <p class="mb-1"><strong>Mã PT:</strong> <span id="conversionMaPt"></span></p>
@@ -70,6 +77,8 @@
 </div>
 
 <script>
+function reportDataEscape_(value) { return String(value==null?'':value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
     function initConvertRepairPage() {
         const repairTypeLabel = typeof window.formatRepairTypeLabel === 'function'
             ? window.formatRepairTypeLabel
@@ -98,12 +107,19 @@
         const confirmConversionBtn = document.getElementById('confirmConversionBtn');
         const conversionNgayChuyenDoiInput = document.getElementById('conversionNgayChuyenDoi');
         
-        let currentConvertibleRepairs = []; // Lưu trữ danh sách phiếu
+        let currentConvertibleRepairs = [], conversionBusy = false;
+        const conversionSourceDate = value => {
+            const match = String(value || '').match(/^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})/);
+            return match ? new Date(+match[3], +match[2]-1, +match[1], +match[4], +match[5]) : new Date(value);
+        };
+        const conversionInputs = [conversionNgayChuyenDoiInput, conversionNgayKTMoiInput, conversionLyDoSelect, lyDoKhacInput];
+        conversionInputs.forEach(input => input?.addEventListener('input', () => { input.classList.remove('is-invalid'); showMessage(conversionModalMessageDiv.id, '', ''); }));
 
         // ====================================================================
         // HÀM MỞ MODAL CHUYỂN ĐỔI
         // ====================================================================
         window.openConversionModal = (maNk) => {
+            if (conversionBusy) return;
             const row = currentConvertibleRepairs.find(r => r.maNk === maNk);
             if (!row) return;
             
@@ -112,6 +128,9 @@
             conversionLoaiSCSpan.textContent = repairTypeLabel(row.loaiSc);
             conversionNgayBDSpan.textContent = formatDisplayDateTime(row.ngayGioBD);
             conversionNgayChuyenDoiInput.value = formatDateTimeLocal(new Date());
+            conversionNgayChuyenDoiInput.min = formatDateTimeLocal(conversionSourceDate(row.ngayGioBD));
+            conversionNgayChuyenDoiInput.max = formatDateTimeLocal(new Date());
+            conversionInputs.forEach(input => input?.classList.remove('is-invalid'));
             conversionNgayKTMoiInput.value = '';
             conversionLyDoSelect.value = '';
             if (lyDoKhacDiv) lyDoKhacDiv.classList.add('hidden');
@@ -125,6 +144,7 @@
         // HÀM XỬ LÝ CHUYỂN ĐỔI
         // ====================================================================
         const handleConvertRepair = async () => {
+            if (conversionBusy) return;
             const maNkGoc = conversionMaNkSpan.textContent;
             const ngayChuyenDoi = conversionNgayChuyenDoiInput.value; // LẤY GIÁ TRỊ MỚI
             const ngayKTMoi = conversionNgayKTMoiInput.value;
@@ -136,18 +156,25 @@
                 showMessage(conversionModalMessageDiv.id, 'Vui lòng điền đầy đủ các trường.', 'error');
                 return;
             }
-            // THAY ĐỔI CỐT LÕI 4: Logic Ràng buộc Ngày
-            if (new Date(ngayKTMoi) < new Date(ngayChuyenDoi)) {
+            const source = currentConvertibleRepairs.find(row => row.maNk === maNkGoc);
+            if (!source || new Date(ngayChuyenDoi) < conversionSourceDate(source.ngayGioBD) || new Date(ngayChuyenDoi) > new Date()) {
+                conversionNgayChuyenDoiInput.classList.add('is-invalid');
+                showMessage(conversionModalMessageDiv.id, 'Ngày chuyển đổi phải từ ngày bắt đầu sửa chữa gốc đến thời điểm hiện tại.', 'error');
+                return;
+            }
+            if (ngayKTMoi < ngayChuyenDoi.slice(0,10)) {
+                conversionNgayKTMoiInput.classList.add('is-invalid');
                 showMessage(conversionModalMessageDiv.id, 'Ngày dự kiến hoàn thành phải sau hoặc bằng Ngày thực hiện chuyển đổi.', 'error');
                 return;
             }
 
+            conversionBusy = true;
+            conversionInputs.forEach(input => { if (input) input.disabled = true; });
             window.setLoadingState(confirmConversionBtn.id, conversionModalMessageDiv.id, true, 'Đang thực hiện chuyển đổi...');
 
             try {
                 const response = await window.googleScriptRunPromise('convertRepairToPlanned', maNkGoc, ngayChuyenDoi, ngayKTMoi, lyDo.trim());
                 
-                window.setLoadingState(confirmConversionBtn.id, conversionModalMessageDiv.id, false);
                 showMessage(conversionModalMessageDiv.id, response.message, response.success ? 'success' : 'error');
                 
                 if (response.success) {
@@ -155,8 +182,11 @@
                     loadConvertibleRepairs(); // Tải lại danh sách
                 }
             } catch (error) {
-                window.setLoadingState(confirmConversionBtn.id, conversionModalMessageDiv.id, false);
                 showMessage(conversionModalMessageDiv.id, 'Lỗi chuyển đổi: ' + error.message, 'error');
+            } finally {
+                conversionBusy = false;
+                conversionInputs.forEach(input => { if (input) input.disabled = false; });
+                window.setLoadingState(confirmConversionBtn.id, conversionModalMessageDiv.id, false);
             }
         };
 
@@ -164,7 +194,7 @@
         // HÀM TẢI DANH SÁCH PHIẾU
         // ====================================================================
         const loadConvertibleRepairs = async () => {
-            showMessage(messageDiv.id, '<i class="fas fa-spinner fa-spin me-2"></i> Đang tải danh sách phiếu vượt ngưỡng...', 'info');
+            showMessage(messageDiv.id, 'Đang tải danh sách phiếu vượt ngưỡng…', 'info');
             listDiv.innerHTML = '';
             
             try {
@@ -201,15 +231,15 @@
                 
                 data.forEach(row => {
                     tableHtml += `<tr>
-                        <td><strong>${row.maNk}</strong></td>
-                        <td>${row.maPt}</td>
+                        <td><strong>${reportDataEscape_(row.maNk)}</strong></td>
+                        <td>${reportDataEscape_(row.maPt)}</td>
                         <td>${repairTypeLabel(row.loaiSc)}</td>
-                        <td>${row.maHh}</td> <!-- THÊM DỮ LIỆU -->
-                        <td>${row.moTaHh}</td> <!-- THÊM DỮ LIỆU -->
+                        <td>${reportDataEscape_(row.maHh)}</td> <!-- THÊM DỮ LIỆU -->
+                        <td>${reportDataEscape_(row.moTaHh)}</td> <!-- THÊM DỮ LIỆU -->
                         <td>${formatDisplayDateTime(row.ngayGioBD)}</td>
-                        <td>${row.elapsedHours} giờ</td>
+                        <td>${reportDataEscape_(row.elapsedHours)} giờ</td>
                         <td>
-                            <button class="btn btn-sm btn-primary" onclick="openConversionModal('${row.maNk}')">
+                            <button class="btn btn-sm btn-primary" data-convert-nk="${reportDataEscape_(row.maNk)}">
                                 Chuyển đổi
                             </button>
                         </td>
@@ -217,6 +247,7 @@
                 });
                 tableHtml += '</tbody></table></div>';
                 listDiv.innerHTML = tableHtml;
+                listDiv.querySelectorAll("[data-convert-nk]").forEach(button=>button.onclick=()=>openConversionModal(button.dataset.convertNk));
 
             } catch (error) {
                 showMessage(messageDiv.id, 'Lỗi khi tải danh sách: ' + error.message, 'error');
@@ -224,7 +255,7 @@
         };
 
         // Gán sự kiện
-        document.getElementById('closeConversionModalBtn').onclick = () => conversionModal.classList.add('hidden');
+        document.getElementById('closeConversionModalBtn').onclick = () => { if (!conversionBusy) conversionModal.classList.add('hidden'); };
         confirmConversionBtn.onclick = handleConvertRepair;
         
         // Khởi tạo

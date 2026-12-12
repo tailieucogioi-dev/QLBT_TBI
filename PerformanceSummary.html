@@ -116,13 +116,15 @@
   .ps-table-toolbar {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
+    align-items: start;
     gap: 5px 10px;
     margin: 5px 0;
   }
   .ps-table-toolbar .btn { font-size: 13px; }
-  .ps-table-toolbar .btn { height: 34px; min-height: 34px; padding-top: 4px; padding-bottom: 4px; }
-  .ps-mode-buttons { justify-self: end; white-space: nowrap; }
+  .ps-table-toolbar .btn { height: 34px; min-height: 34px; margin-top: 0 !important; padding-top: 4px; padding-bottom: 4px; }
+  .ps-toolbar-actions { align-self: start !important; display:flex; gap:8px; justify-self:end; height:34px; margin:0!important; }
+  .ps-mode-buttons { align-self: start !important; display: flex; justify-self: end; height:34px; margin:0!important; white-space: nowrap; }
+  .ps-mode-buttons .btn { box-sizing: border-box; height: 34px; min-height: 34px; }
   #psReportPeriod { grid-column: 1 / -1; }
   .ps-table { font-size: 13px; white-space: nowrap; }
   .ps-table th { position: sticky; top: 0; z-index: 1; vertical-align: middle; }
@@ -207,11 +209,12 @@
     padding: 18px !important;
   }
   .ps-age-modal-content {
-    height: calc(100vh - 28px);
+    height: auto;
     overflow: hidden;
     display: flex;
     flex-direction: column;
   }
+  .ps-age-modal-content.ps-age-charts-open { height: calc(100vh - 28px); }
   .ps-age-modal-content .ps-modal-header { position: static; margin-bottom: 8px; flex: 0 0 auto; }
   .ps-age-modal-content #ageAnalysisMessage.message,
   .ps-modal-message { justify-self: end; text-align: right; }
@@ -225,12 +228,29 @@
   }
   .ps-age-tabs {
     display: flex;
+    align-items: stretch;
     gap: 5px;
     margin: 0;
     flex: 0 0 auto;
     justify-self: end;
   }
-  .ps-age-tabs .btn { height: 34px; min-height: 34px; padding: 4px 12px; font-size: 12px; }
+  .ps-age-tabs .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    height: 34px !important;
+    min-height: 34px !important;
+    margin: 0 !important;
+    padding: 4px 12px;
+    border-width: 1px !important;
+    transform: none !important;
+    font-size: 12px;
+  }
+  .ps-age-tabs .btn:hover,
+  .ps-age-tabs .btn:focus,
+  .ps-age-tabs .btn:active,
+  .ps-age-tabs .btn.active { margin: 0 !important; transform: none !important; }
   .ps-chart-legend {
     display: flex;
     align-items: center;
@@ -266,7 +286,8 @@
   .ps-legend-dot.bad { background: #c83f49; }
   .ps-legend-dot.data { background: #6c757d; }
   .ps-legend-line { width: 22px; border-top: 2px solid #6c757d; display: inline-block; }
-  .ps-age-panels { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-right: 4px; }
+  .ps-age-panels { flex: 0 1 auto; min-height: 0; max-height: calc(100vh - 170px); overflow-y: auto; overflow-x: hidden; padding-right: 4px; }
+  .ps-age-charts-open .ps-age-panels { flex: 1 1 auto; }
   .ps-age-panel.hidden { display: none !important; }
   .ps-modal-header {
     position: sticky;
@@ -377,6 +398,10 @@
     .ps-score-summary { grid-template-columns: 1fr; }
     .ps-age-chart { height: 230px; }
   }
+  #ageAnalysisModal {overflow:hidden;padding:14px 0;box-sizing:border-box}
+  #ageAnalysisModal > .ps-age-modal-content {margin:0 auto;max-height:calc(100dvh - 28px)}
+  #ageAnalysisModal .ps-age-panels {flex:1 1 auto;max-height:none;overscroll-behavior:contain}
+  html:has(#ageAnalysisModal:not(.hidden)),body:has(#ageAnalysisModal:not(.hidden)) {overflow:hidden}
 </style>
 
 <div class="container-fluid ps-page">
@@ -408,9 +433,6 @@
           <button class="btn btn-outline-primary" id="openAnalysisModalBtn">
             <i class="fas fa-chart-area me-1"></i>Ảnh hưởng tuổi PT
           </button>
-          <button class="btn btn-info" id="exportPSReportBtn">
-            <i class="fas fa-file-excel me-1"></i>Xuất file
-          </button>
         </div>
       </div>
     </div>
@@ -418,9 +440,12 @@
 
   <div id="psTableToolbar" class="ps-table-toolbar hidden">
     <div id="psSummaryCards" class="ps-summary-cards hidden"></div>
-    <div class="btn-group btn-group-sm ps-mode-buttons" role="group" aria-label="Chế độ hiển thị báo cáo">
-      <button id="psOverviewMode" type="button" class="btn btn-primary">Tổng quan hiệu suất</button>
-      <button id="psRepairMode" type="button" class="btn btn-outline-primary">Chi tiết sửa chữa</button>
+    <div class="ps-toolbar-actions">
+      <div class="btn-group btn-group-sm ps-mode-buttons" role="group" aria-label="Chế độ hiển thị báo cáo">
+        <button id="psOverviewMode" type="button" class="btn btn-primary">Tổng quan hiệu suất</button>
+        <button id="psRepairMode" type="button" class="btn btn-outline-primary">Chi tiết sửa chữa</button>
+      </div>
+      <button class="btn btn-info" id="exportPSReportBtn"><i class="fas fa-file-excel me-1"></i>Xuất file</button>
     </div>
     <div id="psReportPeriod" class="text-muted small"></div>
   </div>
@@ -467,7 +492,7 @@
         <div id="ageFilteredList" class="ps-age-list table-responsive"></div>
       </div>
     </div>
-    <div class="ps-modal-footer"><button type="button" class="btn btn-secondary" id="closeAgeAnalysisFooterBtn">Đóng</button></div>
+    <div class="ps-modal-footer"><button type="button" class="btn btn-secondary" id="closeAgeAnalysisFooterBtn">Đóng</button><button type="button" class="btn btn-outline-primary" id="ageExportPngBtn">Xuất ảnh</button></div>
   </div>
 </div>
 
@@ -489,7 +514,7 @@
     <div class="ps-formula-note">
       Điểm tổng hợp = MTTR 35% + MTBF 40% + Op Avail 25%. MBI và Tech Avail là chỉ số tham khảo để tránh tính trùng.
     </div>
-    <div class="ps-modal-footer"><button type="button" class="btn btn-secondary" id="closeAnalysisFooterBtn">Đóng</button></div>
+    <div class="ps-modal-footer"><button type="button" class="btn btn-secondary" id="closeAnalysisFooterBtn">Đóng</button><button type="button" class="btn btn-outline-primary" id="detailExportPngBtn">Xuất ảnh</button></div>
   </div>
 </div>
 
@@ -511,8 +536,9 @@
     <div class="mb-3">
       <label for="exportFormatSelect" class="form-label">Định dạng</label>
       <select id="exportFormatSelect" class="form-select">
-        <option value="csv">CSV (.csv) - Nhanh</option>
-        <option value="xlsx">Excel (.xlsx)</option>
+        <option value="xlsx">Excel (.xlsx) - Mặc định</option>
+        <option value="csv">CSV (.csv)</option>
+                <option value="png">Ảnh biểu đồ (.png)</option>
       </select>
     </div>
     <div class="ps-modal-footer">
@@ -533,6 +559,7 @@
   var exportSuccessTimer = null;
 
   function initPerformanceSummaryPage() {
+    const qlbtDraw = window.drawQlbtModalChart || ((chart, target, data, options) => chart.draw(data, options));
     const start = document.getElementById('startDatePS');
     const end = document.getElementById('endDatePS');
     const groupSelect = document.getElementById('groupSelectPS');
@@ -553,6 +580,7 @@
     const detailModal = document.getElementById('analysisModal');
     const exportModal = document.getElementById('exportModal');
     const FILTER_KEY_PS = 'filter_PerformanceSummary';
+    let activePerformanceDetailMaPt = '';
 
     const escapeHtml = value => String(value === null || value === undefined ? '' : value)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -653,15 +681,28 @@
       if (start.value > todayIso() || end.value > todayIso()) throw new Error('Không được chọn ngày tương lai.');
     };
 
+    const normalizeGroupList = list => Array.from(new Set((Array.isArray(list) ? list : [])
+      .map(value => String(value || '').trim())
+      .filter(Boolean)))
+      .sort((a, b) => a.localeCompare(b, 'vi'));
+    const applyGroupFilters = list => {
+      populateDropdown(groupSelect, [{ value: '', text: 'Tất cả nhóm PT' }, ...normalizeGroupList(list).map(v => ({ value: v, text: v }))], 'value', 'text');
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(FILTER_KEY_PS));
+        if (saved && saved.np) groupSelect.value = saved.np;
+      } catch (e) {}
+      showMessage(msg.id, 'Chọn thời gian; có thể xem tất cả hoặc chọn riêng một nhóm PT.', 'info');
+    };
     const loadFilters = async () => {
       try {
-        const data = await window.googleScriptRunPromise('getFilterDataForAnalysis');
-        populateDropdown(groupSelect, [{ value: '', text: 'Tất cả nhóm PT' }, ...(data.nhomPtList || []).map(v => ({ value: v, text: v }))], 'value', 'text');
-        try {
-          const saved = JSON.parse(sessionStorage.getItem(FILTER_KEY_PS));
-          if (saved && saved.np) groupSelect.value = saved.np;
-        } catch (e) {}
-        showMessage(msg.id, 'Chọn thời gian; có thể xem tất cả hoặc chọn riêng một nhóm PT.', 'info');
+        let groups = window.PROJECT_CACHE && Array.isArray(window.PROJECT_CACHE.nhomPtList)
+          ? window.PROJECT_CACHE.nhomPtList
+          : [];
+        if (!groups.length) {
+          groups = await window.googleScriptRunPromise('getUniqueNhomPtList');
+          if (window.PROJECT_CACHE) window.PROJECT_CACHE.nhomPtList = normalizeGroupList(groups);
+        }
+        applyGroupFilters(groups);
       } catch (error) {
         showMessage(msg.id, 'Không tải được danh sách nhóm PT. Hãy tải lại chức năng.', 'error');
       }
@@ -749,7 +790,7 @@
       let html = `<div class="table-responsive qlbt-scroll-table ps-results-scroll"><table class="table table-striped table-bordered table-hover align-middle ps-table"><thead class="table-primary"><tr>`;
       html += overview
         ? '<th>Mã PT</th><th>Tên PT</th><th>Tuổi</th><th title="Giờ theo chốt LS_GIO_HD.">Giờ HĐ</th><th class="ps-help-th" tabindex="0" data-help="MTTR = Tổng giờ SC hoàn tất / Số lần SC hoàn tất.">MTTR</th><th class="ps-help-th" tabindex="0" data-help="MTBF = Giờ HĐ / Số lần hư hỏng.">MTBF</th><th class="ps-help-th" tabindex="0" data-help="Op Avail = Giờ HĐ / (Giờ HĐ + Giờ SC) × 100%.">Op Avail</th><th class="ps-help-th" tabindex="0" data-help="Điểm = MTTR 35% + MTBF 40% + Op Avail 25%.">Điểm</th><th class="ps-help-th" tabindex="0" data-help="Tốt ≥100; Đạt ≥90; Theo dõi ≥80; Cần cải thiện &lt;80 hoặc có chỉ số &lt;80.">Xếp loại</th>'
-        : '<th>Mã PT</th><th>Tên PT</th><th>Giờ sửa ĐX</th><th>Lần ĐX</th><th>Giờ sửa CĐ</th><th>Lần CĐ</th><th>Giờ sửa KH</th><th>Lần KH</th><th class="ps-help-th" tabindex="0" data-help="MBI = Giờ SC / Giờ HĐ × 100%.">MBI</th><th class="ps-help-th" tabindex="0" data-help="Tech Avail = MTBF / (MTBF + MTTR) × 100%.">Tech Avail</th><th class="ps-help-th" tabindex="0" data-help="Đủ mốc: tính; mốc thay thế: tính và cảnh báo; thiếu mốc/chuỗi lỗi: không tính.">Trạng thái dữ liệu</th>';
+        : '<th>Mã PT</th><th>Tên PT</th><th class="ps-help-th" tabindex="0" data-help="Cộng giờ trên phiếu trong kỳ; cắt tại đầu/cuối kỳ, phiếu đang SC tính đến hiện tại.">Giờ sửa ĐX</th><th class="ps-help-th" tabindex="0" data-help="Số phiếu bắt đầu trong kỳ và đã hoàn thành trước cuối kỳ; giữ cách đếm hiện hành.">Lần ĐX</th><th class="ps-help-th" tabindex="0" data-help="Cộng giờ trên phiếu trong kỳ; cắt tại đầu/cuối kỳ, phiếu đang SC tính đến hiện tại.">Giờ sửa CĐ</th><th class="ps-help-th" tabindex="0" data-help="Số phiếu bắt đầu trong kỳ và đã hoàn thành trước cuối kỳ; giữ cách đếm hiện hành.">Lần CĐ</th><th class="ps-help-th" tabindex="0" data-help="Cộng giờ trên phiếu trong kỳ; cắt tại đầu/cuối kỳ, phiếu đang SC tính đến hiện tại.">Giờ sửa KH</th><th class="ps-help-th" tabindex="0" data-help="Số phiếu bắt đầu trong kỳ và đã hoàn thành trước cuối kỳ; giữ cách đếm hiện hành.">Lần KH</th><th class="ps-help-th" tabindex="0" data-help="MBI = Giờ SC / Giờ HĐ × 100%.">MBI</th><th class="ps-help-th" tabindex="0" data-help="Tech Avail = MTBF / (MTBF + MTTR) × 100%.">Tech Avail</th><th class="ps-help-th" tabindex="0" data-help="Đủ mốc: tính; mốc thay thế: tính và cảnh báo; thiếu mốc/chuỗi lỗi: không tính.">Trạng thái dữ liệu</th>';
       html += '</tr></thead><tbody>';
       rows.forEach(row => {
         const status = `<span class="ps-badge ${badgeClass(row)}">${escapeHtml(statusLabel(row))}</span>`;
@@ -765,9 +806,9 @@
       });
       res.innerHTML = html + '</tbody></table></div>';
       res.querySelectorAll('[data-ma-pt]').forEach(code => {
-        code.onclick = () => {
+        code.onclick = event => {
           const row = window.currentReportData.find(item => String(item.Ma_PT) === String(code.dataset.maPt));
-          if (row) openPerformanceDetail(row);
+          if (row) window.showRepairHoursPtMenu(event, { maPt: row.Ma_PT, from: reportPeriod.from, to: reportPeriod.to, onDetail: () => openPerformanceDetail(row) });
         };
       });
       bindPerformanceHeaderTooltips();
@@ -783,6 +824,7 @@
     };
 
     const openPerformanceDetail = row => {
+      activePerformanceDetailMaPt = String(row.Ma_PT || '');
       const modalData = row.Modal_Data || {};
       document.getElementById('modalPtTitle').textContent = `${row.Ten_PT} (${row.Ma_PT})`;
       const detailNotes = [modalData.Co_Tuoi_Hop_Le
@@ -828,7 +870,7 @@
         const target = document.getElementById('comparisonChart');
         if (!rows.length) { target.innerHTML = '<div class="ps-empty">Chưa đủ dữ liệu để vẽ biểu đồ điểm.</div>'; return; }
         const data = google.visualization.arrayToDataTable([['Chỉ số', 'Điểm PT', 'Mốc đạt chuẩn'], ...rows]);
-        new google.visualization.ColumnChart(target).draw(data, {
+        qlbtDraw(new google.visualization.ColumnChart(target), target, data, {
           legend: { position: 'top' }, vAxis: { title: 'Điểm', viewWindow: { min: 0, max: 120 } },
           colors: ['#4c8fdf', '#b7c0ca'], bar: { groupWidth: '42%' },
           chartArea: { left: 72, top: 48, width: '82%', height: '70%' }, backgroundColor: 'transparent'
@@ -873,7 +915,7 @@
       const maxAge = Math.max(...points.map(item => item.ptAge));
       const distinctAges = new Set(points.map(item => item.ptAge)).size;
       const chart = new google.visualization.ScatterChart(target);
-      chart.draw(table, {
+      qlbtDraw(chart, target, table, {
         legend: 'none', hAxis: { title: 'Tuổi PT (năm)', viewWindow: { min: 0, max: maxAge + 2 } },
         vAxis: { title: metricLabel, minValue: 0 }, pointSize: 8,
         trendlines: points.length >= 5 && distinctAges >= 3 ? { 0: { color: '#6c757d', lineWidth: 2, opacity: .65, showR2: true, visibleInLegend: false } } : {},
@@ -898,6 +940,8 @@
 
     const setAgePanel = mode => {
       const showCharts = mode === 'CHARTS';
+      const ageModalContent = ageModal.querySelector('.ps-age-modal-content');
+      if (ageModalContent) ageModalContent.classList.toggle('ps-age-charts-open', showCharts);
       ageChartsPanel.classList.toggle('hidden', !showCharts);
       ageDataPanel.classList.toggle('hidden', showCharts);
       ageChartsTab.className = showCharts ? 'btn btn-primary' : 'btn btn-outline-primary';
@@ -983,6 +1027,7 @@
       };
     });
 
+    let reportPeriod = null;
     const generateReport = async () => {
       try { validateFilters(); } catch (error) { showMessage(msg.id, error.message, 'error'); return; }
       saveFilters();
@@ -990,7 +1035,10 @@
       window.setLoadingState(btn.id, msg.id, true, 'Đang tính MTTR, MTBF và mức sẵn sàng...');
       showMessage(msg.id, 'Đang tính MTTR, MTBF và mức sẵn sàng...', 'info');
       try {
-        const result = await window.googleScriptRunPromise('generatePerformanceSummary', start.value, end.value, groupSelect.value);
+        const requestedPeriod = { from: start.value, to: end.value };
+        const result = await window.googleScriptRunPromise('generatePerformanceSummary', requestedPeriod.from, requestedPeriod.to, groupSelect.value);
+        reportPeriod = Object.assign(requestedPeriod, { group: groupSelect.value });
+        ['chartMTTR','chartMTBF','chartOpAvail','chartPerformanceScore','comparisonChart'].forEach(id=>document.getElementById(id).innerHTML='');
         window.setLoadingState(btn.id, msg.id, false);
         const data = result && Array.isArray(result.reportData) ? result.reportData : [];
         window.currentReportData = data;
@@ -1014,12 +1062,25 @@
       }
     };
 
+    const performanceChartContext = (kind) => window.qlbtChartContext?.(
+      kind==='detail' ? 'Phân tích hiệu suất: '+document.getElementById('modalPtTitle').textContent : document.getElementById('ageAnalysisTitle').textContent,
+      reportPeriod ? formatDate(reportPeriod.from)+' – '+formatDate(reportPeriod.to) : '',
+      kind==='detail' ? [['#comparisonChart','Điểm chuẩn hóa MTTR · MTBF · Op Avail']] : [['#chartMTTR','Tuổi và MTTR'],['#chartMTBF','Tuổi và MTBF'],['#chartOpAvail','Tuổi và Op Avail'],['#chartPerformanceScore','Tuổi và điểm hiệu suất']],
+      kind==='detail' ? [] : ['Xanh lá: Tốt · Xanh dương: Đạt · Cam: Theo dõi · Đỏ: Cần cải thiện · Xám: Chưa đủ dữ liệu · Nét đứt: Xu hướng theo tuổi']);
+    for (const [id,kind,message] of [['ageExportPngBtn','age','ageAnalysisMessage'],['detailExportPngBtn','detail','analysisModalMessage']]) {
+      document.getElementById(id).onclick=async()=>{
+        window.setLoadingState(id,message,true,'Đang xuất ảnh...');
+        try {const context=performanceChartContext(kind);await window.exportQlbtChartPng(Object.assign(context,{fileName:context.title}));showMessage(message,'Đã xuất ảnh PNG.','success')}
+        catch(error){showMessage(message,error.message,'error')}
+        finally{window.setLoadingState(id,message,false)}
+      };
+    }
     const openExportModal = () => {
       try { validateFilters(); } catch (error) { showMessage(msg.id, error.message, 'error'); return; }
       const prefix = String(groupSelect.options[groupSelect.selectedIndex].text || 'ALL').split(' - ')[0].replace(/\s/g, '_');
       const now = new Date();
       document.getElementById('fileNameInput').value = `HS-${prefix}-${String(now.getDate()).padStart(2, '0')}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getFullYear()).slice(-2)}`;
-      document.getElementById('exportFormatSelect').value = 'csv';
+      document.getElementById('exportFormatSelect').value = 'xlsx';
       showMessage('exportModalMessage', '', '');
       exportModal.classList.remove('hidden');
     };
@@ -1028,7 +1089,12 @@
       if (!fileName) { showMessage('exportModalMessage', 'Hãy nhập tên file.', 'error'); return; }
       window.setLoadingState('confirmExportBtn', 'exportModalMessage', true, 'Đang xuất file...');
       try {
-        const result = await window.exportReportFileFromServer('exportPerformanceSummary', [start.value, end.value, groupSelect.value], fileName, document.getElementById('exportFormatSelect').value);
+        const format = document.getElementById('exportFormatSelect').value;
+        if (reportPeriod && (reportPeriod.from!==start.value || reportPeriod.to!==end.value || reportPeriod.group!==groupSelect.value)) throw new Error('Bộ lọc đã đổi. Nhấn Xem báo cáo trước khi xuất để đồng bộ bảng và biểu đồ.');
+        const chartContext=performanceChartContext('age');
+        const detail=performanceChartContext('detail');
+        if(detail?.charts.length && chartContext)chartContext.charts.push(...detail.charts.map(chart=>Object.assign({},chart,{title:detail.title+' · '+chart.title})));
+        const result = await window.exportReportFileFromServer('exportPerformanceSummary', [start.value, end.value, groupSelect.value, performanceCardFilter, performanceTableMode], fileName, format, {chartContext});
         window.setLoadingState('confirmExportBtn', 'exportModalMessage', false);
         exportModal.classList.add('hidden');
         showMessage(msg.id, window.getExportSuccessMessage(fileName, result), 'success');
@@ -1069,6 +1135,32 @@
     end.onchange = () => { end.classList.remove('is-invalid'); saveFilters(); };
     groupSelect.onchange = () => { groupSelect.classList.remove('is-invalid'); saveFilters(); res.innerHTML = ''; actionRow.classList.add('hidden'); summaryCards.classList.add('hidden'); tableToolbar.classList.add('hidden'); };
     btn.onclick = generateReport;
+    window.registerDataSyncRefreshHandler?.('PerformanceSummary', async () => {
+      const tableMode = performanceTableMode;
+      const cardFilter = performanceCardFilter;
+      const ageWasOpen = !ageModal.classList.contains('hidden');
+      const agePanelMode = ageDataPanel.classList.contains('hidden') ? 'CHARTS' : 'DATA';
+      const detailWasOpen = !detailModal.classList.contains('hidden');
+      const detailMaPt = activePerformanceDetailMaPt;
+      await generateReport();
+      performanceTableMode = tableMode;
+      performanceCardFilter = cardFilter;
+      overviewModeBtn.className = tableMode === 'OVERVIEW' ? 'btn btn-primary' : 'btn btn-outline-primary';
+      repairModeBtn.className = tableMode === 'REPAIR' ? 'btn btn-primary' : 'btn btn-outline-primary';
+      if (window.currentReportData && window.currentReportData.length) {
+        renderSummaryCards();
+        renderPerformanceTable();
+      }
+      if (ageWasOpen) {
+        openAgeAnalysis();
+        setAgePanel(agePanelMode);
+      }
+      if (detailWasOpen && detailMaPt) {
+        const refreshedRow = (window.currentReportData || []).find(row => String(row.Ma_PT || '') === detailMaPt);
+        if (refreshedRow) openPerformanceDetail(refreshedRow);
+      }
+      return true;
+    });
     loadFilters();
   }
 

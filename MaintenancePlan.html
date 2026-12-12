@@ -1,0 +1,1002 @@
+<style>
+.bd-page{max-width:1500px;margin:auto}.bd-head{display:grid;grid-template-columns:minmax(280px,auto) minmax(0,1fr) auto;gap:12px;align-items:center;margin-bottom:12px}.bd-head h2{margin:0;color:#0759ad;font-size:28px}.bd-head .message,.bd-modal-head .message{margin:0;padding:0;border:0;background:none;font-size:12px;font-style:italic;text-align:right}.bd-head .message.info,.bd-modal-head .message.info{color:#0c5460}.bd-head .message.success,.bd-modal-head .message.success{color:#155724}.bd-head .message.error,.bd-modal-head .message.error{color:#721c24}.bd-head .message.warning,.bd-modal-head .message.warning{color:#8a5a00}.bd-cards{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;overflow:visible}.bd-card{display:inline-flex;align-items:center;justify-content:center;gap:7px;width:auto;min-width:122px;border:1px solid #bdd3eb;border-left:4px solid #0d6efd;border-radius:8px;background:#fff;padding:6px 12px;text-align:center;cursor:pointer}.bd-card.warn{border-left-color:#f0ad00}.bd-card.danger{border-left-color:#dc3545}.bd-card.run{border-left-color:#7b2cbf}.bd-card.action{border-left-color:#fd7e14}.bd-card.active{box-shadow:0 0 0 2px rgba(13,110,253,.28)}.bd-card:focus-visible{outline:2px solid #0d6efd;outline-offset:2px}.bd-card .t{font-size:11px;font-weight:700;line-height:1.15;white-space:nowrap}.bd-card .v{font-size:14px;font-weight:800;color:#8b0000;white-space:nowrap}.bd-table-wrap{max-height:590px;overflow:auto;border:1px solid #c9d8e8;border-radius:8px}.bd-table{margin:0;font-size:13px}.bd-table thead{position:sticky;top:0;z-index:2;background:#0759ad;color:#fff}.bd-table th{white-space:nowrap}.bd-code{font-weight:700;color:#0759ad}.bd-row-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:120px}.bd-row-actions .btn{font-size:12px;padding:4px 8px;white-space:nowrap}.bd-badge{display:inline-block;padding:3px 7px;border-radius:12px;background:#eaf2fb;font-size:12px;font-weight:700}.bd-modal .modal-content{max-width:720px;padding:0;overflow:hidden}.bd-modal-head{display:grid;grid-template-columns:minmax(220px,auto) minmax(0,1fr) auto;align-items:center;gap:10px;padding:13px 18px;border-bottom:1px solid #d9e2ec}.bd-modal-head h3{margin:0;color:#0759ad;font-size:20px}.bd-modal-body{padding:15px 18px}.bd-session-summary{font-size:13px;padding:7px 9px;border-left:4px solid #0d6efd;background:#f5f9fe;border-radius:5px;margin-bottom:12px}.bd-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}.bd-field label{display:block;font-size:13px;font-weight:700;margin-bottom:4px}.bd-field .form-control,.bd-field .form-select{min-height:36px;font-size:13px}.bd-field .form-text{display:block;margin-top:4px;font-size:12px;line-height:1.3;color:#6c757d}.bd-field.full{grid-column:1/-1}.bd-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;border-top:1px solid #dde5ed;padding-top:12px}.bd-actions .btn{min-height:34px;padding:5px 13px;font-size:13px}.bd-empty{padding:28px;text-align:center;color:#6c757d}.bd-empty .btn{margin-top:9px}@media(max-width:760px){.bd-head{grid-template-columns:1fr auto}.bd-head .message{grid-column:1/-1;grid-row:2;text-align:left}.bd-form-grid{grid-template-columns:1fr}.bd-card{min-width:calc(50% - 4px)}}
+.bd-code{border:0;background:none;padding:0;font-size:13px;font-weight:700;color:#0759ad;text-decoration:underline dotted;cursor:pointer}.bd-code:focus-visible{outline:2px solid #0d6efd;outline-offset:2px}.bd-code:disabled{color:#8a949e;cursor:wait;text-decoration:none}.bd-card:disabled{opacity:.62;cursor:wait}.bd-badge{white-space:nowrap;border:1px solid transparent}.bd-status-overdue{background:#fde7e9;border-color:#e8a6ad;color:#a61b29}.bd-status-warning{background:#fff3cd;border-color:#e5c768;color:#765300}.bd-status-active{background:#eee5ff;border-color:#bca4e8;color:#5b2b86}.bd-status-attention{background:#fff0db;border-color:#ebb56f;color:#8a4b08}.bd-status-normal{background:#e3f5e9;border-color:#9fd2ae;color:#176b37}.bd-status-muted{background:#edf0f2;border-color:#c8ced3;color:#59636c}.bd-plan-menu{z-index:1200}.bd-plan-menu li{font-size:13px}.bd-plan-menu li.disabled{color:#9aa1a8;background:#f7f7f7;cursor:not-allowed}.bd-plan-menu li.disabled:hover{color:#9aa1a8;background:#f7f7f7}.bd-plan-menu .bd-context-danger{color:#b4232f}.bd-plan-menu .bd-context-danger:not(.disabled):hover{color:#fff;background:#b4232f}
+.bd-head h2 i{margin-right:8px;color:#7b2cbf}.bd-list-actions .btn{width:112px;height:36px;min-height:36px;padding:5px 10px;font-size:13px;line-height:1.2;white-space:nowrap}.bd-modal-head{grid-template-columns:minmax(250px,auto) minmax(0,1fr) 28px;column-gap:18px}.bd-modal-head .message{padding-right:8px}.bd-modal-head .close-button{justify-self:end;min-width:28px;text-align:center}.bd-modal-session .modal-content{border-top:5px solid #7b2cbf}.bd-modal-session .bd-modal-head{background:#f7f2ff}.bd-modal-session .bd-modal-head h3{color:#5b2b86}.bd-modal-exception .modal-content{border-top:5px solid #d88900}.bd-modal-exception .bd-modal-head{background:#fff8e9}.bd-modal-exception .bd-modal-head h3{color:#8a4b08}@media(max-width:760px){.bd-modal-head{grid-template-columns:minmax(0,1fr) 28px;column-gap:12px}.bd-modal-head .message{grid-column:1/-1;grid-row:2;text-align:left;padding-right:0}.bd-modal-head .close-button{grid-column:2;grid-row:1}}
+.bd-group-filter{display:flex;align-items:center;gap:7px}.bd-group-filter label{font-size:12px;font-weight:700;white-space:nowrap}.bd-group-filter .form-select{width:min(260px,28vw);height:36px;font-size:13px}@media(max-width:760px){.bd-group-filter{width:100%}.bd-group-filter .form-select{width:100%}}
+.bd-refresh-icon{grid-column:3;width:36px;height:36px;padding:0;border-radius:8px}.bd-combined-end{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:11px}.bd-meter-confirm{grid-column:1/-1;padding:9px 11px;border:1px solid #d49b22;border-radius:7px;background:#fff7df;color:#765300;font-size:12px}.bd-meter-confirm label{display:flex;gap:8px;align-items:flex-start;margin:0;font-weight:600}.bd-invalid{border-color:#c83f49!important;background:#fff0f0!important}@media(max-width:760px){.bd-combined-end{grid-template-columns:1fr}.bd-refresh-icon{grid-column:2;grid-row:1}}
+.bd-operator-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px;padding:10px;border:1px solid #cbd9ea;border-radius:12px;background:linear-gradient(145deg,#f2f7ff,#fff);box-shadow:0 8px 20px rgba(25,65,115,.10)}.bd-operator-nav .btn{min-height:50px;border:0!important;border-radius:9px;color:#fff!important;font-size:13px;font-weight:800;box-shadow:0 5px 12px rgba(22,45,80,.18);transition:transform .16s ease,box-shadow .16s ease}.bd-operator-nav .btn:hover,.bd-operator-nav .btn:focus{transform:translateY(-1px);box-shadow:0 7px 15px rgba(22,45,80,.24)}.bd-operator-nav .btn i{font-size:15px}.bd-operator-nav [data-target-view="OperatorStatus"]{background:#1467bd!important}.bd-operator-nav [data-target-view="StartRepair"]{background:#12845d!important}.bd-operator-nav [data-target-view="EndRepair"]{background:#d97706!important}.bd-operator-nav [data-target-view="OperatorBreakdownReport"]{background:#6b2a91!important}.bd-operator-nav.hidden{display:none}@media(max-width:760px){.bd-operator-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bd-operator-nav .btn{min-height:48px}}
+.bdcfg-review{border-color:#d49b22!important;background:#fff7df!important}
+.bd-special-combine{grid-column:1/-1;padding:10px 12px;border:1px solid #d5c3ea;border-radius:8px;background:#faf7ff}.bd-special-combine label{display:flex;align-items:flex-start;gap:8px;margin:0;font-size:13px;font-weight:700;color:#512679}.bd-special-combine .form-text{margin:5px 0 0 24px}
+.bd-modal-session .bd-modal-head{grid-template-columns:minmax(0,1fr) 28px;grid-template-areas:"title close" "message message";gap:7px 12px}.bd-modal-session .bd-modal-head h3{grid-area:title;min-width:0}.bd-modal-session .bd-modal-head .message{grid-area:message;min-width:0;text-align:left;padding:0;overflow-wrap:break-word}.bd-modal-session .bd-modal-head .close-button{grid-area:close;align-self:start}
+.bd-page .bd-filterbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px}.bd-page .bd-list-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bd-page #bdViewToggle{width:auto;height:36px;min-height:36px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;padding:5px 12px}.bd-page #bdViewToggle.hidden{display:none}.bd-page #bdForecastActions{display:flex;align-items:center;gap:8px}.bd-page #bdForecastLoad{height:36px;min-height:36px;display:inline-flex;align-items:center;justify-content:center}.bd-page .bd-cards{justify-content:flex-start;align-items:stretch;gap:10px;width:fit-content;max-width:100%;padding:8px;background:#f5f8fd;border:1px solid #d9e5f2;border-radius:10px;margin:0 0 12px;box-sizing:border-box}.bd-page .bd-card{min-width:128px;min-height:36px;margin:0;box-sizing:border-box;box-shadow:0 1px 2px #173e6510}.bd-page .bd-filterbar>strong{font-size:13px;color:#34445a;line-height:1.4}.bd-page .bd-forecast-table{table-layout:fixed}.bd-page .bd-forecast-table th,.bd-page .bd-forecast-table td{padding:7px 8px;line-height:1.35}.bd-page .bd-forecast-table th:first-child{width:40px;text-align:center}.bd-page .bd-forecast-table th:nth-child(2){width:65px}.bd-page .bd-forecast-table th:nth-child(3){width:16%}.bd-page .bd-forecast-table th:nth-child(4),.bd-page .bd-forecast-table th:nth-child(5){width:90px}.bd-page .bd-forecast-table th:nth-child(6),.bd-page .bd-forecast-table th:nth-child(8){width:112px}.bd-page .bd-forecast-table th:nth-child(7){width:120px}.bd-page .bd-forecast-table td.bf-num,.bd-page .bd-forecast-table td.bf-date{text-align:center;white-space:nowrap}.bd-page .bd-forecast-table th:nth-child(n+4):nth-child(-n+8){text-align:center}.bd-page .bd-forecast-table .bf-note{min-width:0;overflow-wrap:break-word}.bd-page .bd-forecast-table td{padding:4px 8px;line-height:1.25}.bd-page .bf-value{line-height:1.25}.bd-page .bf-value small{color:#607289;font-size:11px}.bd-page .bf-status{margin-bottom:3px}@media(max-width:760px){.bd-page .bd-list-actions{width:100%}.bd-page .bd-forecast-table td.bf-num,.bd-page .bd-forecast-table td.bf-date{text-align:left;white-space:normal}.bd-page .bd-cards{justify-content:flex-start}.bd-page .bd-card{min-width:0;width:auto;flex:1 1 calc(50% - 10px)}.bd-page #bdForecastActions{flex-wrap:wrap}}
+
+.bd-page .bd-table{font-size:14px}
+.bd-page .bd-table thead th{background:#0759ad;color:#fff;font-size:14px;font-weight:700;padding:10px 8px;border-bottom:2px solid #064b92}
+.bd-page .bd-table tbody td{padding:8px;line-height:1.4}.bd-page .bd-code{font-size:14px}.bd-page .bd-badge{font-size:13px}
+.bd-page .bd-card .t{font-size:12px}.bd-page .bd-card .v{font-size:16px}.bd-page .bd-filterbar>strong{font-size:14px}
+.bd-page .bd-group-filter .form-select{width:200px;max-width:100%;font-size:14px}
+.bd-page #bdViewToggle{gap:7px;border:1px solid #6d39b1;background:linear-gradient(135deg,#7540be,#5d2a9f);color:#fff;box-shadow:0 2px 5px #54238524;border-radius:8px;font-size:14px;font-weight:600}
+.bd-page #bdViewToggle:hover{background:#572491;box-shadow:0 3px 7px #54238533}.bd-page #bdViewToggle:focus-visible{outline:3px solid #c4a2ef;outline-offset:2px}
+@media(max-width:760px){.bd-page .bd-group-filter .form-select{width:100%}}
+/* Shared toolbar geometry overrides the host's generic success-button margin. */
+.bd-page #bdPlanExport,.bd-page #bdViewToggle{margin:0;display:inline-flex;align-items:center;justify-content:center;gap:7px;height:36px;min-height:36px;box-sizing:border-box;line-height:1.2;border-radius:8px;font-size:14px;font-weight:600}
+.bd-page #bdPlanExport{width:auto;min-width:112px;padding:5px 13px;border:1px solid #188046;background:linear-gradient(135deg,#229b57,#167940);color:#fff;box-shadow:0 2px 5px #176c3924;transition:box-shadow .16s ease}
+.bd-page #bdPlanExport:hover{background:#146d39;box-shadow:0 3px 7px #176c3933}.bd-page #bdPlanExport:focus-visible{outline:3px solid #a4d7b6;outline-offset:2px}.bd-page #bdPlanExport.hidden,.bd-page #bdViewToggle.hidden{display:none}
+.bd-page #bdPlanModeSlot{display:inline-flex;align-items:center}
+.bd-cancel-modal .modal-content{display:flex;flex-direction:column;box-sizing:border-box;width:min(1000px,calc(100vw - 24px));max-width:1000px;max-height:100%;height:auto;margin:0 auto;border-top:5px solid #d88900}
+.bd-cancel-modal .bd-modal-head{flex:none;background:#fff8e9}.bd-cancel-modal .bd-modal-body{flex:1 1 auto;min-height:0;overflow:auto}
+.bd-cancel-section{margin:0 0 12px;padding:10px 12px;border:1px solid #c9d8e8;border-radius:8px;background:#f5f8fd}
+.bd-cancel-section h4{margin:0 0 7px;color:#17436f;font-size:14px}.bd-cancel-section p{margin:4px 0;font-size:13px}
+.bd-cancel-options legend{float:none;width:auto;margin:0;color:#17436f;font-size:14px;font-weight:600}
+.bd-cancel-compare{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+.bd-cancel-compare-grid{display:grid;gap:5px;width:max-content;min-width:100%}
+.bd-cancel-compare-row{display:grid;grid-template-columns:4em auto;align-items:center;padding:4px 7px;border-left:3px solid var(--row-accent);border-radius:4px;background:var(--row-bg)}
+.bd-cancel-before{--row-bg:#fff3df;--row-accent:#a65a0c}
+.bd-cancel-after{--row-bg:#e8f5ee;--row-accent:#196641}
+.bd-cancel-compare-row>b{position:sticky;left:0;align-self:stretch;display:flex;align-items:center;background:var(--row-bg);color:var(--row-accent);font-size:13px}
+.bd-cancel-compare-grid .bd-cancel-flow{flex-wrap:nowrap;margin:0}.bd-cancel-compare-grid .bd-cancel-arrow{display:inline}
+.bd-cancel-flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.bd-cancel-chip{display:inline-flex;align-items:center;min-height:30px;margin:0;padding:4px 9px;border:1px solid #b9cbdc;border-radius:14px;background:#fff;color:#34445a;font-size:13px;line-height:1.3;text-align:left;overflow-wrap:anywhere}
+.bd-cancel-section details{margin-top:5px;font-size:13px}.bd-cancel-section details details{margin-left:12px}
+.bd-cancel-chip.removed{background:#fce9e9;border-color:#ddaeae;color:#922932}
+.bd-cancel-arrow{font-size:12px;color:#617487}.bd-cancel-options{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0;padding:4px 0;border:0}.bd-cancel-options label{display:inline-flex;align-items:center;gap:5px;font-size:13px}
+.bd-cancel-modal .close-button{background:none;border:0;margin:0}.bd-cancel-modal .bd-actions{flex:none;flex-wrap:wrap;margin:0;padding:10px 16px;border-top:1px solid #d9e4f1}.bd-cancel-modal .bd-actions .btn{margin:0;height:34px;font-size:13px}.bd-cancel-modal .bd-actions .btn:disabled{opacity:.6;cursor:not-allowed}
+@media(max-width:600px){.bd-cancel-arrow{display:none}}
+@media(max-width:600px){
+ .bd-cancel-compare-row{grid-template-columns:3.4em auto;padding:3px 5px}
+ .bd-cancel-compare-grid .bd-cancel-flow{gap:3px}
+ .bd-cancel-compare-grid .bd-cancel-chip{font-size:12px;min-height:28px;padding:3px 5px}
+}
+.bd-modal-session,.bd-cancel-modal{width:100vw;height:100vh;height:100dvh;padding:clamp(12px,5vh,50px) 0;box-sizing:border-box;overflow:hidden}
+.bd-modal-session .modal-content{display:flex;flex-direction:column;box-sizing:border-box;width:min(720px,calc(100vw - 24px));max-height:100%;margin:0 auto}
+@media(max-width:760px){.bd-modal-session,.bd-cancel-modal{padding:12px 0}}
+.bd-modal-session .bd-modal-head{flex:none;grid-template-areas:"title close" "progress progress" "message message"}
+.bd-modal-session .bd-modal-body{min-height:0;overflow:auto}
+.bd-session-progress{grid-area:progress;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 7px;color:#34445a;font-size:13px;line-height:1.35}
+.bd-cycle-chain{display:flex;flex-wrap:wrap;align-items:center;gap:4px 5px;min-width:0;font-size:13px;line-height:1.3}
+.bd-cycle-chip{display:inline-flex;align-items:center;min-height:23px;padding:2px 7px;box-sizing:border-box;border:1px solid #d1dbe4;border-radius:12px;background:#fff;color:#526070;white-space:nowrap}
+.bd-cycle-chip.bd-status-normal,.bd-cancel-chip.done{background:#e3f5e9;border-color:#9fd2ae;color:#176b37}
+.bd-cycle-chip.bd-status-active{background:#eee5ff;border-color:#bca4e8;color:#5b2b86}
+.bd-cycle-chip.next,.bd-cancel-chip.next{background:#fff2d9;border-color:#d59b42;color:#794e06}
+.bd-cancel-chip.current-period{background:#0759ad;border-color:#0759ad;color:#fff}
+.bd-cycle-chip.next,.bd-cycle-chip.bd-status-active{font-weight:700}
+.bd-cycle-arrow{color:#526070;font-size:12px}
+.bd-page .bd-cycle-trigger{color:inherit;font-weight:700;margin:0;text-align:left}
+.bd-cycle-tooltip{position:fixed;z-index:1190;width:max-content;max-width:calc(100vw - 16px);max-height:min(210px,calc(100vh - 16px));overflow:auto;box-sizing:border-box;padding:7px 9px;border:1px solid #b9cde1;border-radius:8px;background:#fff;box-shadow:0 3px 12px #173e6529}
+.bd-cycle-tooltip.hidden{display:none}
+.bd-cycle-tooltip .bd-cycle-chain{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
+.bd-cycle-tooltip .bd-cycle-chain>*{flex:none}
+.bd-cycle-note{color:#794e06;font-size:13px;line-height:1.3}
+.bd-cycle-chain+.bd-cycle-note{margin-top:5px}
+</style>
+<div class="container-fluid bd-page">
+  <div id="bdOperatorNav" class="bd-operator-nav hidden" aria-label="Điều hướng người điều khiển">
+    <button type="button" class="btn btn-outline-primary" data-target-view="OperatorStatus"><i class="fas fa-info-circle me-1"></i>Trạng thái PT</button>
+    <button type="button" class="btn btn-outline-success" data-target-view="StartRepair"><i class="fas fa-play-circle me-1"></i>Bắt đầu sửa chữa</button>
+    <button type="button" class="btn btn-outline-warning" data-target-view="EndRepair"><i class="fas fa-flag-checkered me-1"></i>Kết thúc sửa chữa</button>
+    <button type="button" class="btn btn-outline-secondary" data-target-view="OperatorBreakdownReport"><i class="fas fa-file-alt me-1"></i>Báo cáo của tôi</button>
+  </div>
+  <div class="bd-head"><h2 id="bdPageTitle"><i class="fas fa-calendar-check" aria-hidden="true"></i><span id="bdPageTitleText">Theo dõi kỳ bảo dưỡng kế tiếp</span><button id="bdGuideButton" type="button" class="qlbt-context-guide-button" title="Hướng dẫn cảnh báo và dự báo" aria-label="Hướng dẫn cảnh báo và dự báo"><i class="fas fa-compass" aria-hidden="true"></i></button></h2><div id="bdPlanMessage" class="message"></div><button id="bdReload" class="btn btn-outline-primary btn-sm bd-refresh-icon" data-tooltip="Cập nhật dữ liệu" aria-label="Cập nhật dữ liệu"><i class="fas fa-sync-alt"></i></button></div>
+  <div id="bdCurrentPanel">
+  <div id="bdCards" class="bd-cards"></div>
+  <div class="bd-filterbar">
+    <strong id="bdFilterTitle">Tất cả kế hoạch</strong>
+    <div class="bd-list-actions">
+      <div class="bd-group-filter"><label for="bdGroupFilter" data-tooltip="Chọn một nhóm để thẻ, bảng và file Excel chỉ dùng dữ liệu của nhóm đó.">Nhóm PT</label><select id="bdGroupFilter" class="form-select"><option value="ALL">Tất cả nhóm PT</option></select></div>
+      <span id="bdPlanModeSlot"><button id="bdViewToggle" type="button" class="btn btn-outline-primary hidden" aria-controls="bdForecastPanel"><i class="fas fa-chart-line" aria-hidden="true"></i><span>Dự báo</span></button></span>
+      <button id="bdPlanExport" class="btn btn-success btn-sm hidden" data-tooltip="Xuất toàn bộ kế hoạch hiện hành thành một file Excel gồm hai sheet." disabled><i class="fas fa-file-excel"></i>Xuất file</button>
+    </div>
+  </div>
+  <div class="bd-table-wrap"><table class="table table-striped table-hover align-middle bd-table"><thead><tr><th>STT</th><th>Mã PT</th><th>Nhóm PT</th><th>Phân hệ</th><th>Cấp kế tiếp</th><th>Mốc đến hạn</th><th>Chỉ số hiện tại</th><th>Giờ BQ/ngày<br>từ kỳ trước</th><th>Ngày dự kiến BD</th><th>Trạng thái</th><th>Phiên</th></tr></thead><tbody id="bdPlanBody"></tbody></table></div>
+  <div id="bdCycleTooltip" class="bd-cycle-tooltip hidden" role="tooltip"></div>
+  </div>
+  <div id="bdForecastPanel" class="hidden">
+    <div class="bd-schedule-controls">
+      <div id="bdForecastPeriods" class="bd-schedule-buttons" role="group" aria-label="Khoảng lịch sử và dự báo">
+        <button type="button" data-days="30" aria-pressed="true">30 ngày</button><button type="button" data-days="60" aria-pressed="false">60 ngày</button><button type="button" data-days="90" aria-pressed="false">90 ngày</button><button type="button" data-days="180" aria-pressed="false">180 ngày</button><button type="button" data-days="365" aria-pressed="false">365 ngày</button>
+      </div>
+      <div class="bd-schedule-controls">
+        <label for="bdForecastGroup">Nhóm PT</label><select id="bdForecastGroup" class="form-select"><option value="ALL">Tất cả nhóm PT</option></select>
+        <label for="bdForecastPhase">Phân hệ</label><select id="bdForecastPhase" class="form-select"><option value="ALL">Tất cả</option></select>
+        <span class="bd-schedule-actions"><button type="button" id="bdForecastExport" class="btn btn-success" disabled>Xuất Excel</button>
+        <span id="bdForecastActions"></span></span>
+      </div>
+    </div>
+    <p id="bdForecastHint" class="bd-schedule-hint"></p>
+    <div id="bdForecastReports" class="bd-schedule-buttons" role="group" aria-label="Nội dung báo cáo">
+      <button type="button" data-report="schedule" aria-pressed="true">Lịch dự kiến</button>
+      <button type="button" data-report="months" aria-pressed="false">Tổng hợp theo tháng</button>
+      <button type="button" data-report="rates" aria-pressed="false">Căn cứ giờ</button>
+      <button type="button" data-report="review" aria-pressed="false">Cần rà soát</button>
+    </div>
+    <div class="bd-table-wrap bd-schedule-wrap" tabindex="0" role="region" aria-label="Bảng dự báo bảo dưỡng">
+      <table class="bd-schedule-table"><thead id="bdForecastHead"></thead><tbody id="bdForecastBody"></tbody><tfoot id="bdForecastTotal"></tfoot></table>
+    </div>
+  </div>
+</div>
+
+<style>
+.bd-page .bd-schedule-controls,.bd-page .bd-schedule-buttons{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bd-page .bd-schedule-controls{justify-content:space-between}
+.bd-page .bd-schedule-controls label{font-weight:600;font-size:13px;margin:0}
+.bd-page .bd-schedule-controls select{width:auto;max-width:100%;height:36px}
+.bd-page .bd-schedule-buttons button{width:auto;margin:0;padding:6px 10px;min-height:34px;border:1px solid #adc7de;border-radius:6px;background:#fff;color:#0759ad;font-size:13px}
+.bd-page .bd-schedule-buttons button[aria-pressed="true"]{border-color:#0759ad;background:#e4f1ff;font-weight:700}
+.bd-page .bd-schedule-actions{display:inline-flex;align-items:center;gap:8px}
+.bd-page #bdForecastExport{margin:0;width:auto;height:36px;min-height:36px;padding:5px 12px;white-space:nowrap}
+.bd-page .bd-schedule-hint{font-size:13px;color:#536b80;margin:8px 0}
+.bd-page .bd-schedule-wrap{margin-top:8px;max-height:610px;overflow:auto}
+.bd-page .bd-schedule-table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.bd-page .bd-schedule-table th{position:sticky;top:0;z-index:1;background:#0759ad;color:#fff;line-height:1.25}
+.bd-page .bd-schedule-table th,.bd-page .bd-schedule-table td{padding:8px 7px;border-bottom:1px solid #dbe6f1;vertical-align:middle}
+.bd-page .bd-schedule-table td+td,.bd-page .bd-schedule-table th+th{border-left:1px solid #dbe6f1}
+.bd-page .bd-schedule-table .bd-schedule-value{text-align:center;font-variant-numeric:tabular-nums}
+.bd-page .bd-schedule-table .bd-schedule-date{white-space:nowrap}
+.bd-page .bd-schedule-table .bd-schedule-detail td{background:#f5eefb;color:#68218b;font-weight:650}
+.bd-page .bd-schedule-table tfoot td{background:#e5effa;font-weight:700}
+.bd-page .bd-schedule-toggle{margin:0;width:auto;min-height:30px;padding:3px 6px;border:1px solid #abc5df;border-radius:5px;background:#fff;color:#0759ad;font-weight:600}
+.bd-page .bd-schedule-toggle::before{content:"▸";display:inline-block;width:14px}
+.bd-page .bd-schedule-toggle[aria-expanded="true"]::before{content:"▾"}
+</style>
+
+<div id="bdSessionModal" class="modal hidden bd-modal bd-modal-session"><div class="modal-content">
+  <div class="bd-modal-head"><h3 id="bdSessionTitle">Ghi nhận bảo dưỡng</h3><div id="bdSessionProgress" class="bd-session-progress"></div><div id="bdSessionMessage" class="message"></div><span class="close-button" id="bdSessionClose">&times;</span></div>
+  <div class="bd-modal-body">
+    <div class="bd-form-grid">
+      <div class="bd-field"><label id="bdDateLabel" for="bdSessionDate">Ngày giờ bắt đầu</label><input id="bdSessionDate" type="datetime-local" class="form-control"></div>
+      <div class="bd-field"><label id="bdMeterLabel" for="bdSessionMeter">Chỉ số giờ bắt đầu</label><input id="bdSessionMeter" type="number" step="0.01" min="0" class="form-control"></div>
+      <div id="bdDueDateField" class="bd-field full" style="display:none"><label for="bdDueDate">Ngày đến hạn kế hoạch</label><input id="bdDueDate" class="form-control" readonly aria-readonly="true"></div>
+      <div class="bd-field full" id="bdEndTypeField"><label for="bdEndType">Kết thúc BD</label><select id="bdEndType" class="form-select"><option value=""></option><option value="HOAN_THANH_CAP_BD">Hoàn thành BD</option><option value="TAM_DUNG_KHAI_THAC">Tạm dừng – đưa PT ra khai thác</option></select><small id="bdEndTypeHelp" class="form-text"></small></div>
+      <div id="bdCombinedEndFields" class="bd-combined-end" style="display:none"><div class="bd-field"><label for="bdSessionEndDate">Ngày giờ kết thúc</label><input id="bdSessionEndDate" type="datetime-local" class="form-control"></div><div class="bd-field"><label for="bdSessionEndMeter">Chỉ số giờ kết thúc</label><input id="bdSessionEndMeter" type="number" step="0.01" min="0" class="form-control" readonly></div></div>
+      <div id="bdSpecialCombine" class="bd-special-combine" style="display:none"><label><input id="bdCombineCommon" type="checkbox">Gộp kỳ BD các cơ cấu đến hạn vào lần BD sau đại tu này</label><small class="form-text">Chỉ chọn khi đã thực hiện đầy đủ công việc BD các cơ cấu. Nếu không chọn, mốc các cơ cấu giữ nguyên.</small><div id="bdCommonMeterField" class="bd-field" style="display:none;margin-top:9px"><label for="bdCommonMeter">Chỉ số đồng hồ BD các cơ cấu</label><input id="bdCommonMeter" type="number" min="0" step="0.01" class="form-control"></div></div>
+      <div id="bdMeterConfirmBox" class="bd-meter-confirm" style="display:none"><label><input id="bdMeterConfirm" type="checkbox"> <span id="bdMeterConfirmText">Tôi đã kiểm tra thông tin thay đồng hồ trong LS_GIO_HD.</span></label></div>
+      <div id="bdPlanMeterConfirmBox" class="bd-meter-confirm" style="display:none"><label><input id="bdPlanMeterConfirm" type="checkbox"> <span id="bdPlanMeterConfirmText">Tôi xác nhận chỉ số giờ vừa nhập là đúng.</span></label></div>
+      <div class="bd-field full"><label for="bdSessionNote">Ghi chú</label><textarea id="bdSessionNote" class="form-control" rows="2"></textarea></div>
+    </div>
+    <div class="bd-actions"><button id="bdSessionSave" class="btn btn-primary"><i class="fas fa-save me-1"></i>Lưu BD</button></div>
+  </div>
+</div></div>
+
+<div id="bdExceptionModal" class="modal hidden bd-modal bd-modal-exception"><div class="modal-content" style="max-width:600px">
+ <div class="bd-modal-head"><h3 id="bdExceptionTitle">Xử lý bảo dưỡng</h3><div id="bdExceptionMessage" class="message"></div><span id="bdExceptionClose" class="close-button">&times;</span></div>
+ <div class="bd-modal-body"><div id="bdExceptionInfo" class="bd-session-summary"></div><div class="bd-field"><label for="bdExceptionReason">Lý do</label><textarea id="bdExceptionReason" class="form-control" rows="3"></textarea></div><div class="bd-actions"><button id="bdExceptionCancel" class="btn btn-outline-secondary">Đóng</button><button id="bdExceptionSave" class="btn btn-primary">Xác nhận</button></div></div>
+</div></div>
+
+<div id="bdCancellationModal" class="modal hidden bd-modal bd-cancel-modal" role="dialog" aria-modal="true" aria-labelledby="bdCancellationTitle">
+ <div class="modal-content">
+  <div class="bd-modal-head"><h3 id="bdCancellationTitle">Hủy BD</h3><div id="bdCancellationMessage" class="message" role="status" aria-live="polite"></div><button type="button" id="bdCancellationClose" class="close-button" aria-label="Đóng">&times;</button></div>
+  <div id="bdCancellationBody" class="bd-modal-body">
+   <section id="bdCancellationCurrent" class="bd-cancel-section" aria-label="Chu kỳ hiện tại">
+    <h4>Chu kỳ BD hiện tại</h4><div id="bdCancellationCycle"></div>
+    <div id="bdCancellationHistory"></div>
+   </section>
+   <div id="bdCancellationRecord" hidden>
+    <fieldset class="bd-cancel-options" aria-describedby="bdCancellationLimits"><legend>Phạm vi hủy</legend><label><input type="radio" name="bdCancellationMode" value="session"> Hủy phiên cuối</label><label><input type="radio" name="bdCancellationMode" value="whole"> Hủy cả kỳ</label></fieldset>
+    <div id="bdCancellationLimits" class="bd-cycle-note" hidden></div>
+    <section id="bdCancellationPreview" class="bd-cancel-section" aria-live="polite" hidden></section>
+    <div class="bd-field"><label for="bdCancellationReason">Lý do hủy</label><textarea id="bdCancellationReason" class="form-control" rows="2" maxlength="500" required></textarea></div>
+   </div>
+  </div>
+  <div class="bd-actions"><button type="button" id="bdCancellationReload" class="btn btn-outline-primary" hidden>Tải lại chu kỳ</button><button type="button" id="bdCancellationBack" class="btn btn-outline-secondary">Đóng</button><button type="button" id="bdCancellationSave" class="btn btn-danger" disabled>Xác nhận hủy</button></div>
+ </div>
+</div>
+
+<ul id="bdPlanActionMenu" class="context-menu bd-plan-menu hidden" role="menu">
+  <li data-menu-action="start" role="menuitem">Bắt đầu BD</li>
+  <li data-menu-action="continue" role="menuitem">Tiếp tục BD</li>
+  <li data-menu-action="end" role="menuitem">Kết thúc BD</li>
+  <li data-menu-action="complete-paused" data-manager-only role="menuitem" title="Dùng mốc kết thúc đã lưu của phiên tạm dừng cuối">H.thành kỳ BD tại phiên cuối</li>
+  <li class="separator"></li>
+  <li data-menu-action="overdue" data-manager-only role="menuitem">Ghi nhận lý do quá hạn...</li>
+  <li data-menu-action="cancel" data-manager-only class="bd-context-danger" role="menuitem">Hủy BD...</li>
+  <li class="separator" data-manager-only></li>
+  <li data-menu-action="add" data-manager-only role="menuitem">Thêm kế hoạch khác...</li>
+  <li data-menu-action="edit" data-manager-only role="menuitem">Sửa kế hoạch...</li>
+  <li data-menu-action="delete" data-manager-only class="bd-context-danger" role="menuitem">Xóa kế hoạch...</li>
+</ul>
+
+<script>
+async function initializeMaintenancePlanContent_(){
+ const maintenancePartLabel=v=>{const x=String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim().replace(/\s+/g,'_');return ['CAC_CO_CAU','CO_CAU'].includes(x)?'Các cơ cấu':x==='DONG_CO'?'Động cơ':['CHUNG','TP','TOAN_PT'].includes(x)?'Động cơ và các cơ cấu':v};
+ const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const labels={QUA_HAN:'Quá hạn',SAP_DEN_HAN:'Sắp đến hạn',DANG_BAO_DUONG:'Đang bảo dưỡng',TAM_DUNG:'Tạm dừng',LECH_TRANG_THAI:'Lệch trạng thái',THIEU_MOC:'Thiếu mốc',CHO_XAC_NHAN_DONG_HO:'Chờ xác nhận ĐH',THIEU_DU_LIEU_GIO:'Thiếu dữ liệu giờ',KE_HOACH_TAM_KHOA:'Kế hoạch tạm khóa',BINH_THUONG:'Chưa đến'};
+ const actionCategories=['TAM_DUNG','LECH_TRANG_THAI','THIEU_MOC','CHO_XAC_NHAN_DONG_HO','THIEU_DU_LIEU_GIO','KE_HOACH_TAM_KHOA'];
+ const cards=[
+  {key:'QUA_HAN',label:'Quá hạn',tone:'danger',categories:['QUA_HAN'],help:'PT đã vượt mốc giờ hoặc ngày đến hạn. Nhấn để xem danh sách.'},
+  {key:'SAP_DEN_HAN',label:'Sắp đến hạn',tone:'warn',categories:['SAP_DEN_HAN'],help:'PT đang nằm trong ngưỡng cảnh báo trước. Nhấn để xem danh sách.'},
+  {key:'DANG_BAO_DUONG',label:'Đang bảo dưỡng',tone:'run',categories:['DANG_BAO_DUONG'],help:'Số PT có phiên bảo dưỡng chưa kết thúc. Mỗi PT chỉ tính một lần.'},
+  {key:'CAN_XU_LY',label:'Cần tiếp tục/xử lý',tone:'action',categories:actionCategories,help:'Gồm PT tạm dừng bảo dưỡng hoặc cần xử lý mốc, đồng hồ và trạng thái. Nhấn để xem lý do chi tiết.'}
+ ];
+ let data={rows:[],summary:{}},filter='',groupFilter='ALL',selected=null,mode='start',dataBusy=false,dataStale=false,loadedAt=null,sessionSaving=false,sessionFrozen=[];const isManager=String(window.currentUserRole||'')==='Quản lý';
+ const planBody=$('bdPlanBody');
+ const planModals=['bdSessionModal','bdCancellationModal','bdExceptionModal'].map($);
+ const planSyncInterval=30000;
+ let planLoadGeneration=0,lastPlanReadAt=0,planSyncPending=false,planSyncTimer=null,planSyncReading=false,planSyncFailed=false;
+ const operatorTempMaPt=()=>!isManager&&typeof window.getTempAssignedMaPt==='function'?(window.getTempAssignedMaPt()||''):'';
+ const blockedReasons={LECH_TRANG_THAI:'Cần Quản lý xử lý lệch trạng thái trước.',THIEU_MOC:'Chưa có mốc đến hạn.',CHO_XAC_NHAN_DONG_HO:'Checklist phát hiện chỉ số giảm mạnh, nghi thay/reset đồng hồ. Cần Quản lý xác nhận trước khi app quy đổi mốc bảo dưỡng.',THIEU_DU_LIEU_GIO:'Chưa có chỉ số giờ hoạt động.',KE_HOACH_TAM_KHOA:'Kế hoạch đang tạm khóa.'};
+ const localValue=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+ const localNow=()=>localValue(new Date());
+ const localPlusHours=(value,hours)=>{const d=new Date(value);return Number.isNaN(d.getTime())?'':localValue(new Date(d.getTime()+hours*36e5))};
+ const fmt=v=>v?formatDisplayDateTime(v):'—';
+ const fmtDate=v=>v?formatDisplayDate(v):'—';
+ const compactNumber=v=>new Intl.NumberFormat('vi-VN',{maximumFractionDigits:2}).format(Math.abs(Number(v)));
+ const cycleArrow='<span class="bd-cycle-arrow" aria-hidden="true">→</span>',cycleTooltip=$('bdCycleTooltip');
+ const cycleNotes={
+  MISSING_CONFIG:'Chưa có cấu hình chu kỳ cho phân hệ này.',
+  INVALID_CONFIG:'Cấu hình chu kỳ của phân hệ cần kiểm tra.'
+ };
+ let cycleTrigger=null,cyclePinned=false,cycleEvents=null;
+
+ function cycleCell(row){
+  const cap=row.capKeTiep||'—';
+  return `<button type="button" class="bd-code bd-cycle-trigger" data-bd-cycle="${esc(row.maKhBd)}" aria-label="${esc(cap)} · Xem chu kỳ BD">${esc(cap)}</button>`;
+ }
+ function hideCycleTooltip(){
+  if(!cycleTrigger)return;
+  cycleTrigger.removeAttribute('aria-describedby');
+  cycleTooltip.classList.add('hidden');
+  cycleEvents.abort();
+  cycleTrigger=null;cyclePinned=false;cycleEvents=null;
+ }
+ function cycleNote(row,cycle){
+  if(cycle.issue!=='UNCONFIRMED_STEP')return cycleNotes[cycle.issue]||'';
+  const conflict=cycle.expectedCap
+   ? `Bước BD cuối ${cycle.storedStep} cho cấp kế tiếp ${cycle.expectedCap}, kế hoạch đang lưu ${row.capKeTiep||'trống'}.`
+   : 'Kế hoạch thiếu bước BD cuối hợp lệ.';
+  const last=cycle.lastCompleted;
+  return (last?`Hoàn thành gần nhất ${last.cap} ngày ${fmtDate(last.date)}. `:'')+conflict;
+ }
+ function showCycleTooltip(trigger){
+  if(dataBusy||trigger===cycleTrigger)return;
+  const row=data.rows.find(item=>item.maKhBd===trigger.dataset.bdCycle);
+  if(!row)return;
+  const cycle=row.chuKyBd||{caps:[],issue:'MISSING_CONFIG'};
+  hideCycleTooltip();
+  const tip=cycleTooltip;
+  const completedThrough=cycle.next?row.buocChuKy:cycle.storedStep;
+  const hasCompletedStep=Number.isInteger(completedThrough)&&completedThrough>0&&completedThrough<=cycle.caps.length;
+  const chips=cycle.caps.map((cap,index)=>{
+   const position=index+1;
+   const next=position===cycle.next;
+   const done=hasCompletedStep&&!next&&position<=completedThrough;
+   const label=(row.isPostOverhaul?'':position+'. ')+cap;
+   return `<span class="bd-cycle-chip${next?' next':done?' bd-status-normal':''}"${next?' aria-current="step"':''}>${esc(label)}${done?' ✓':''}</span>`;
+  });
+  const note=cycleNote(row,cycle);
+  tip.innerHTML=(chips.length?`<div class="bd-cycle-chain">${chips.join(cycleArrow)}</div>`:'')+
+   (note?`<div class="bd-cycle-note">${esc(note)}</div>`:'');
+  tip.classList.remove('hidden');
+  const rect=trigger.getBoundingClientRect(),gap=8;
+  const viewport=window.visualViewport;
+  const x=viewport?.offsetLeft||0,y=viewport?.offsetTop||0;
+  const width=viewport?.width||document.documentElement.clientWidth,height=viewport?.height||document.documentElement.clientHeight;
+  const left=Math.max(x+gap,Math.min(rect.left+(rect.width-tip.offsetWidth)/2,x+width-tip.offsetWidth-gap));
+  const above=rect.top-tip.offsetHeight-gap;
+  const top=above>=y+gap?above:Math.max(y+gap,Math.min(rect.bottom+gap,y+height-tip.offsetHeight-gap));
+  tip.style.left=`${left}px`;tip.style.top=`${top}px`;
+  cycleTrigger=trigger;
+  trigger.setAttribute('aria-describedby',tip.id);
+  cycleEvents=new AbortController();
+  const {signal}=cycleEvents;
+  document.addEventListener('pointerdown',event=>{if(!trigger.contains(event.target)&&!tip.contains(event.target))hideCycleTooltip()},{signal});
+  const chain=tip.querySelector('.bd-cycle-chain');
+  document.addEventListener('keydown',event=>{
+   if(event.key==='Escape')hideCycleTooltip();
+   if(event.target!==trigger||!chain||chain.scrollWidth<=chain.clientWidth)return;
+   if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
+   event.preventDefault();
+   chain.scrollLeft+=event.key==='ArrowRight'?140:-140;
+  },{signal});
+  document.addEventListener('scroll',event=>{if(!tip.contains(event.target))hideCycleTooltip()},{capture:true,signal});
+  window.addEventListener('resize',hideCycleTooltip,{signal});
+  viewport?.addEventListener('resize',hideCycleTooltip,{signal});
+ }
+ function renderSessionProgress(row){
+  const active=row.activeRecord;
+  const fallback=active?.openSession||active?.phienTamDungCuoi;
+  const sessions=active?.phienBd||(fallback?[{so:Number(fallback.maPhienBd?.split('-').pop()),dangMo:Boolean(active.openSession)}]:[]);
+  const step=row.chuKyBd?.next;
+  const cap=row.isPostOverhaul?'Sau đại tu':(active?.capBd||row.capKeTiep||'');
+  const heading=step&&!row.isPostOverhaul?`Bước ${step} — ${cap}`:cap;
+  const chips=sessions.filter(session=>session.so>0).map(session=>{
+   const label=`Phiên ${session.so}`;
+   const status=session.dangMo?'Đang mở':'Đã kết thúc';
+   return `<span class="bd-cycle-chip ${session.dangMo?'bd-status-active':'bd-status-normal'}" role="img" aria-label="${label} · ${status}">${label}</span>`;
+  });
+  $('bdSessionProgress').innerHTML=`<strong>${esc(heading)}${heading?' ·':''}</strong><span class="bd-cycle-chain">${chips.length?chips.join(cycleArrow):'<span>Chưa có phiên</span>'}</span>`;
+ }
+ function activeDueText(row){const late=row.activeRecord&&row.activeRecord.lateness;if(!late||late.type==='CHUA_XAC_DINH')return'';const unit=late.unit==='NGAY'?'ngày':'giờ',value=`${compactNumber(late.value)} ${unit}`;if(late.type==='QUA_HAN')return`Quá hạn ${value}`;if(late.type==='SOM')return`Bắt đầu sớm ${value}`;return'Đúng hạn'}
+ function statusText(row){const base=labels[row.category]||row.category;if(row.category==='DANG_BAO_DUONG'){const due=activeDueText(row);return due?`${base} · ${due}`:base}if(!['QUA_HAN','SAP_DEN_HAN','BINH_THUONG'].includes(row.category)||row.khoangCachDenHan==null)return base;const unit=row.donViDenHan==='NGAY'?'ngày':'giờ';return `${base} (${compactNumber(row.khoangCachDenHan)} ${unit})`}
+ function statusClass(category){if(category==='QUA_HAN')return'bd-status-overdue';if(category==='SAP_DEN_HAN')return'bd-status-warning';if(category==='DANG_BAO_DUONG')return'bd-status-active';if(category==='BINH_THUONG')return'bd-status-normal';if(['TAM_DUNG','LECH_TRANG_THAI','CHO_XAC_NHAN_DONG_HO'].includes(category))return'bd-status-attention';return'bd-status-muted'}
+ function applyInteractionState(){const locked=dataBusy||dataStale;$('bdReload').disabled=dataBusy;$('bdViewToggle').disabled=dataBusy;$('bdGroupFilter').disabled=locked;$('bdPlanExport').disabled=!isManager||locked||!loadedAt||groupRows().length===0;$('bdCards').querySelectorAll('[data-cat]').forEach(button=>button.disabled=locked);$('bdPlanBody').querySelectorAll('[data-row]').forEach(button=>button.disabled=locked);planBody.querySelectorAll('[data-bd-cycle]').forEach(button=>button.disabled=dataBusy);planBody.closest('table').setAttribute('aria-busy',String(dataBusy));if(locked&&typeof window.hideContextMenu==='function')window.hideContextMenu()}
+ function setDataBusy(value){dataBusy=Boolean(value);if(dataBusy){planLoadGeneration++;hideCycleTooltip()}applyInteractionState();if(!dataBusy)schedulePlanSync()}
+ function setMenuItem(action,enabled,reason){const item=$('bdPlanActionMenu').querySelector(`[data-menu-action="${action}"]`);if(!item)return;item.classList.toggle('disabled',!enabled);item.setAttribute('aria-disabled',String(!enabled));item.title=enabled?'':reason}
+ function clampMenu(menu,event){requestAnimationFrame(()=>{const rect=menu.getBoundingClientRect(),gap=8;menu.style.position='fixed';menu.style.left=`${Math.max(gap,Math.min(event.clientX,window.innerWidth-rect.width-gap))}px`;menu.style.top=`${Math.max(gap,Math.min(event.clientY,window.innerHeight-rect.height-gap))}px`})}
+ function openRowMenu(event,row){event.preventDefault();event.stopPropagation();if(dataBusy||dataStale){showMessage('bdPlanMessage',dataBusy?'Dữ liệu đang cập nhật, vui lòng chờ.':'Dữ liệu chưa được làm mới. Hãy bấm Cập nhật trước khi thao tác.','warning');return}selected=row;const blocked=blockedReasons[row.category]||'';setMenuItem('start',!blocked&&row.category!=='DANG_BAO_DUONG'&&row.category!=='TAM_DUNG',blocked||'PT đang có phiên bảo dưỡng; hãy kết thúc phiên trước.');setMenuItem('continue',row.category==='TAM_DUNG',row.category==='DANG_BAO_DUONG'?'Phiên bảo dưỡng đang mở.':'Không có lần bảo dưỡng đang tạm dừng.');setMenuItem('end',row.category==='DANG_BAO_DUONG','Không có phiên bảo dưỡng đang mở.');if(isManager){const last=row.activeRecord?.phienTamDungCuoi;setMenuItem('complete-paused',row.category==='TAM_DUNG'&&Boolean(last?.maPhienBd&&last.ketThuc&&last.chiSoKetThuc!=null),'Chỉ áp dụng cho kỳ đang tạm dừng có phiên cuối đã đủ mốc kết thúc.');setMenuItem('overdue',Boolean(row.activeRecord&&row.activeRecord.lateness&&row.activeRecord.lateness.type==='QUA_HAN'),'Lần bảo dưỡng chưa được ghi nhận bắt đầu quá hạn.');setMenuItem('add',Boolean(row.availablePlanPhases&&row.availablePlanPhases.length),'PT đã có đủ kế hoạch theo các phân hệ được cấu hình.');setMenuItem('edit',Boolean(row.canEditPlan),'Không thể sửa khi còn lần bảo dưỡng chưa hoàn thành.');setMenuItem('delete',Boolean(row.canDeletePlan),'Kế hoạch đã phát sinh NK_BD; chỉ được tạm khóa hoặc ngừng theo dõi.')}if(typeof window.hideContextMenu==='function')window.hideContextMenu();const menu=$('bdPlanActionMenu');menu.style.position='fixed';menu.style.left=`${event.clientX}px`;menu.style.top=`${event.clientY}px`;menu.classList.remove('hidden');clampMenu(menu,event)}
+ function openConfigAction(action,row){window.maintenanceConfigRequest={maintenanceAction:action,maKhBd:row.maKhBd,maPt:row.maPt,phanHe:(row.availablePlanPhases||[])[0]||row.phanHe};navigateTo('MaintenanceConfig')}
+ function runMenuAction(action){const item=$('bdPlanActionMenu').querySelector(`[data-menu-action="${action}"]`);if(dataBusy||dataStale||!selected||!item||item.classList.contains('disabled'))return;window.hideContextMenu();if(action==='start'||action==='continue')return openModal(selected,'start');if(action==='end')return openModal(selected,'end');if(action==='complete-paused'&&isManager)return openModal(selected,action);if(action==='overdue')return openException(selected);if(action==='cancel'&&isManager)return openCancellation(selected);if(['add','edit','delete'].includes(action))return openConfigAction(action,selected)}
+ function groupRows(){return (Array.isArray(data.rows)?data.rows:[]).filter(row=>groupFilter==='ALL'||row.nhomPt===groupFilter).slice().sort((a,b)=>String(a.nhomPt||'').localeCompare(String(b.nhomPt||''),'vi')||String(a.maPt||'').localeCompare(String(b.maPt||''),'vi',{numeric:true})||String(a.phanHe||'').localeCompare(String(b.phanHe||''),'vi'))}
+ function populateGroupFilter(){const groups=[...new Set((data.rows||[]).map(row=>row.nhomPt).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi')),current=groups.includes(groupFilter)?groupFilter:'ALL';$('bdGroupFilter').innerHTML='<option value="ALL">Tất cả nhóm PT</option>'+groups.map(group=>`<option value="${esc(group)}">${esc(group)}</option>`).join('');groupFilter=current;$('bdGroupFilter').value=current}
+ function cardCount(card){const rows=groupRows().filter(row=>card.categories.includes(row.category));return card.key==='DANG_BAO_DUONG'?new Set(rows.map(row=>row.maPt).filter(Boolean)).size:rows.length}
+ function cardValueHtml(card){return`<span class="v">${cardCount(card)}</span>`}
+ function renderCards(){
+  $('bdCards').innerHTML=cards.map(c=>`<button class="bd-card ${c.tone} ${filter===c.key?'active':''}" data-cat="${c.key}" data-tooltip="${esc(c.help)}" aria-pressed="${filter===c.key}" tabindex="0"><span class="t">${c.label}</span>${cardValueHtml(c)}</button>`).join('');
+  $('bdCards').querySelectorAll('[data-cat]').forEach(b=>{const activate=()=>{filter=filter===b.dataset.cat?'':b.dataset.cat;render()};b.onclick=activate;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate()}}});
+ }
+ function filteredRows(){const rows=groupRows();if(!filter)return rows;const card=cards.find(c=>c.key===filter);return card?rows.filter(r=>card.categories.includes(r.category)):rows}
+ function render(){hideCycleTooltip();renderCards();const rows=filteredRows(),card=cards.find(c=>c.key===filter);const ptCount=new Set(rows.map(r=>String(r.maPt||'').trim()).filter(Boolean)).size;$('bdFilterTitle').textContent=`${filter?card.label:'Tất cả'}: ${rows.length} kế hoạch · ${ptCount} PT`;$('bdPlanBody').innerHTML=rows.length?rows.map((r,i)=>{const session=r.activeRecord&&r.activeRecord.openSession,status=statusText(r),warningUnit=r.donViDenHan==='NGAY'?'ngày':'giờ',thresholdHelp=r.canhBaoTruoc!=null&&r.donViDenHan?` Ngưỡng sắp đến hạn: còn ${compactNumber(r.canhBaoTruoc)} ${warningUnit} trở xuống.`:'',statusHelp=blockedReasons[r.category]||`${status}.${thresholdHelp}`;return `<tr><td>${i+1}</td><td><button type="button" class="bd-code" data-row="${esc(r.maKhBd)}" aria-haspopup="menu" data-tooltip="Nhấn để mở các thao tác của ${esc(r.maPt)}">${esc(r.maPt)}</button></td><td>${esc(r.nhomPt)}</td><td>${esc(maintenancePartLabel(r.phanHe))}</td><td>${cycleCell(r)}</td><td>${r.mocGioDenHan!=null?esc(r.mocGioDenHan):fmtDate(r.ngayDenHan)}</td><td>${r.chiSoHienTai!=null?esc(r.chiSoHienTai):'—'}</td><td>${r.gioBinhQuanTuKyTruoc>0?compactNumber(r.gioBinhQuanTuKyTruoc):''}</td><td title="${esc(r.ghiChuDuKienBd||'')}">${r.ngayDuKienBd?fmtDate(r.ngayDuKienBd):''}</td><td><span class="bd-badge ${statusClass(r.category)}" data-tooltip="${esc(statusHelp)}">${esc(status)}</span></td><td>${session?`${esc(session.maPhienBd)}<br><small>${fmt(session.batDau)}</small>`:(r.activeRecord?`${esc(r.activeRecord.maNkBd)} · ${r.activeRecord.soPhien} phiên`:'—')}</td></tr>`}).join(''):`<tr><td colspan="11" class="bd-empty">${filter?'Không có kế hoạch thuộc bộ lọc này.':(isManager?'Chưa có kế hoạch bảo dưỡng.<br><button type="button" class="btn btn-outline-primary btn-sm" data-open-setup>Đến Thiết lập bảo dưỡng</button>':'Chưa có kế hoạch bảo dưỡng. Vui lòng liên hệ Quản lý để thiết lập mốc ban đầu.')}</td></tr>`;$('bdPlanBody').querySelectorAll('[data-row]').forEach(button=>button.onclick=event=>openRowMenu(event,data.rows.find(r=>r.maKhBd===button.dataset.row)));const setup=$('bdPlanBody').querySelector('[data-open-setup]');if(setup)setup.onclick=()=>navigateTo('MaintenanceConfig');applyInteractionState()}
+ function validateSessionTimes(){const start=$('bdSessionDate'),end=$('bdSessionEndDate'),limit=localNow();start.max=limit;end.max=limit;const hasEnd=mode==='start'&&Boolean($('bdEndType').value);const startFuture=Boolean(start.value&&new Date(start.value).getTime()>Date.now()),endFuture=Boolean(hasEnd&&end.value&&new Date(end.value).getTime()>Date.now());start.classList.toggle('bd-invalid',startFuture);end.classList.toggle('bd-invalid',endFuture);if(endFuture)showMessage('bdSessionMessage','Ngày giờ kết thúc đang nằm trong tương lai. Hãy điều chỉnh trước khi lưu.','error');else if(startFuture)showMessage('bdSessionMessage','Ngày giờ bắt đầu đang nằm trong tương lai. Hãy điều chỉnh trước khi lưu.','error');else if($('bdSessionMessage').textContent.includes('nằm trong tương lai'))showMessage('bdSessionMessage','','');return !startFuture&&!endFuture}
+ function syncCombinedEnd(resetDate){const hasEnd=mode==='start'&&Boolean($('bdEndType').value);$('bdCombinedEndFields').style.display=hasEnd?'grid':'none';if(hasEnd){$('bdSessionEndMeter').value=$('bdSessionMeter').value;if(resetDate||!$('bdSessionEndDate').value)$('bdSessionEndDate').value=localPlusHours($('bdSessionDate').value,2)}validateSessionTimes()}
+ function openModal(row,action){
+  selected=row;mode=action;
+  const confirming=action==='complete-paused';
+  const ending=action==='end'||confirming,continuing=!ending&&row.category==='TAM_DUNG',session=row.activeRecord&&row.activeRecord.openSession;
+  const lastPaused=row.activeRecord?.phienTamDungCuoi;
+  const sessionCount=Number(row.activeRecord?.soPhien)||0;
+  const endingId=confirming?lastPaused?.maPhienBd:session?.maPhienBd;
+  const sessionNo=ending?(Number(endingId?.split('-').pop())||Math.max(1,sessionCount)):(continuing?(row.activeRecord?.soThuTuPhienTiep||sessionCount+1):1);
+  const verb=ending?'Kết thúc':(continuing?'Tiếp tục':'Bắt đầu'),buttonLabel=confirming?'Xác nhận hoàn thành kỳ':ending?'Kết thúc BD':'Lưu BD',engine=row.phanHe==='DONG_CO';
+  const scope=row.isPostOverhaul?'động cơ sau đại tu':(row.engineWithCommon?`Động cơ và các cơ cấu (động cơ ${row.capBdDongCoCungChung} cùng kỳ)`:maintenancePartLabel(row.phanHe));
+  $('bdSessionTitle').textContent=row.isPostOverhaul?`${verb} BD động cơ ${row.maPt} · Phiên ${sessionNo}`:`${verb} bảo dưỡng ${row.maPt}-${row.capKeTiep} · ${scope} · Phiên BD ${sessionNo}`;
+  if(confirming)$('bdSessionTitle').textContent=`Hoàn thành kỳ BD ${row.maPt} · Phiên ${sessionNo} · ${lastPaused.maPhienBd}`;
+  $('bdDateLabel').textContent=ending?'Ngày giờ kết thúc':'Ngày giờ bắt đầu';
+  $('bdMeterLabel').textContent=ending?(engine?'Chỉ số giờ động cơ kết thúc':'Chỉ số giờ kết thúc'):(engine?'Chỉ số giờ động cơ bắt đầu':'Chỉ số giờ bắt đầu');
+  $('bdEndType').options[0].hidden=ending;$('bdEndType').value=ending?'HOAN_THANH_CAP_BD':'';
+  $('bdEndType').disabled=confirming;
+  $('bdSessionDate').readOnly=confirming;
+  $('bdSessionMeter').readOnly=confirming;
+  $('bdEndTypeHelp').textContent=ending?'':(continuing?'Để trống nếu chỉ tiếp tục BD; chọn Hoàn thành hoặc Tạm dừng khi muốn kết thúc kỳ/phiên BD trong lần lưu này.':'Để trống nếu chỉ bắt đầu BD; chọn Hoàn thành hoặc Tạm dừng khi muốn kết thúc kỳ/phiên BD trong lần lưu này.');
+  $('bdEndTypeHelp').style.display=ending?'none':'block';$('bdSessionDate').value=localNow();
+  $('bdSessionMeter').value=ending&&session&&session.chiSoBatDau!=null?session.chiSoBatDau:(row.mocGioDenHan??row.chiSoHienTai??'');
+  if(confirming){
+   $('bdSessionDate').value=localValue(new Date(lastPaused.ketThuc));
+   $('bdSessionMeter').value=lastPaused.chiSoKetThuc;
+  }
+  $('bdDueDateField').style.display=row.ngayDenHan?'block':'none';$('bdDueDate').value=row.ngayDenHan?fmtDate(row.ngayDenHan):'';
+  $('bdSessionEndDate').value='';$('bdSessionEndMeter').value='';$('bdSessionNote').value='';
+  $('bdMeterConfirm').checked=false;$('bdMeterConfirmBox').style.display='none';$('bdPlanMeterConfirm').checked=false;$('bdPlanMeterConfirmBox').style.display='none';
+  $('bdSessionDate').classList.remove('bd-invalid');$('bdSessionMeter').classList.remove('bd-invalid','bdcfg-review');$('bdSessionEndDate').classList.remove('bd-invalid');
+  $('bdCombinedEndFields').style.display='none';$('bdSessionSave').innerHTML=`<i class="fas fa-save me-1"></i>${buttonLabel}`;
+  $('bdSpecialCombine').style.display=row.isPostOverhaul&&!confirming?'block':'none';$('bdCombineCommon').checked=false;$('bdCommonMeter').value='';$('bdCommonMeterField').style.display='none';
+  renderSessionProgress(row);
+  showMessage('bdSessionMessage',confirming?'Xác nhận kỳ đã xong tại mốc kết thúc hiển thị để chuyển cấp hoặc mốc BD kế tiếp.':'',confirming?'info':'');$('bdSessionModal').classList.remove('hidden');validateSessionTimes();
+ }
+ function setSessionSaving(active){
+  sessionSaving=active;
+  if(active){sessionFrozen=[...$('bdSessionModal').querySelectorAll('input,select,textarea,button')].map(control=>[control,control.disabled]);sessionFrozen.forEach(([control])=>control.disabled=true);$('bdSessionModal').setAttribute('aria-busy','true');$('bdSessionClose').setAttribute('aria-disabled','true');}
+  else{sessionFrozen.forEach(([control,disabled])=>control.disabled=disabled);sessionFrozen=[];$('bdSessionModal').removeAttribute('aria-busy');$('bdSessionClose').removeAttribute('aria-disabled');}
+ }
+ // Click nền không đóng phiên BD; dấu X chỉ đóng khi không đang lưu.
+ function closeModal(){if(sessionSaving)return;$('bdSessionModal').classList.add('hidden');window.setLoadingState('bdSessionSave','bdSessionMessage',false);schedulePlanSync()}
+ function openException(row){selected=row;$('bdExceptionTitle').textContent='Ghi nhận lý do quá hạn';$('bdExceptionInfo').innerHTML=`<strong>${esc(row.maPt)}</strong> · ${esc(row.activeRecord.maNkBd)} · ${esc(row.capKeTiep)}`;$('bdExceptionReason').value=row.activeRecord.lyDoQuaHan||'';showMessage('bdExceptionMessage','','');$('bdExceptionModal').classList.remove('hidden')}
+ function closeException(){$('bdExceptionModal').classList.add('hidden');window.setLoadingState('bdExceptionSave','bdExceptionMessage',false);schedulePlanSync()}
+ async function saveException(){const reason=$('bdExceptionReason').value.trim();if(!reason){showMessage('bdExceptionMessage','Vui lòng nhập lý do.','error');return}setDataBusy(true);window.setLoadingState('bdExceptionSave','bdExceptionMessage',true,'Đang lưu và cập nhật danh sách...');try{const r=await window.googleScriptRunPromise('saveMaintenanceOverdueReason',selected.activeRecord.maNkBd,reason);if(!r.success)throw new Error(r.message);const refreshed=await load(false,{silent:true});closeException();showMessage('bdPlanMessage',refreshed?r.message:'Đã lưu nhưng chưa làm mới được danh sách. Hãy bấm Cập nhật.',refreshed?'success':'warning')}catch(e){setDataBusy(false);window.setLoadingState('bdExceptionSave','bdExceptionMessage',false);showMessage('bdExceptionMessage',e.message,'error')}}
+
+ let cancellation = null;
+ const cancellationLabels = { ...labels, HOAN_THANH:'Đã chốt kỳ', HUY:'Đã hủy', HOAN_THANH_CAP_BD:'Đã chốt kỳ', TAM_DUNG_KHAI_THAC:'Tạm dừng' };
+ const cancellationStatus = value => cancellationLabels[value] || 'Đang mở';
+ const cancellationArrow = '<span class="bd-cancel-arrow" aria-hidden="true">→</span>';
+ const cancellationRadios = () => $('bdCancellationModal').querySelectorAll('[name="bdCancellationMode"]');
+ const cancellationModeLabels = { session:'Hủy phiên cuối', whole:'Hủy cả kỳ' };
+
+ function cancellationFlow(view, position, record, activeText) {
+  const hasStep = Number.isInteger(position.step) && position.step >= 0 && position.step <= view.steps.length;
+  const next = view.special ? 1 : hasStep && !view.cycleIssue ? position.step % view.steps.length + 1 : null;
+  const due = position.hours == null ? fmtDate(position.date) : compactNumber(position.hours) + ' giờ';
+  const chips = view.steps.map(step => {
+   const isNext = step.position === next;
+   const isDone = hasStep && !isNext && step.position <= position.step;
+   const activeRecord = isNext && step.records.find(record => ['DANG_BAO_DUONG','TAM_DUNG'].includes(record.status));
+   const suffix = isNext ? ` · ${!activeText && activeRecord ? cancellationStatus(activeRecord.status) : (activeText || 'Kế tiếp')}` : isDone ? ' ✓' : '';
+   const text = `${view.special ? '' : step.position + '. '}${step.cap}${suffix}`;
+   const currentPeriod = record && step.records.some(item => item.id === record.id);
+   const classes = `bd-cancel-chip${isNext ? ' next' : isDone ? ' done' : ''}${currentPeriod ? ' current-period' : ''}`;
+   return `<span class="${classes}">${esc(text)}</span>`;
+  });
+  if (!view.special && position.step === 0) chips.unshift('<span class="bd-cancel-chip">0. Khởi tạo</span>');
+  const period = record ? `${record.cap} (${record.id}) · ${cancellationStatus(record.status)}` : '—';
+  const periodInfo = activeText ? '' : `<b>Kỳ BD đã thực hiện:</b> ${esc(period)} · `;
+  return `<div class="bd-cancel-flow">${chips.join(cancellationArrow)}</div><p>${periodInfo}<b>${activeText ? 'Cấp BD hiện hành' : 'Cấp kế tiếp'}:</b> ${esc(position.cap)} · <b>${position.hours == null ? 'Mốc ngày BD' : 'Mốc giờ BD'}:</b> ${esc(due)}</p>`;
+ }
+
+ function closeCancellation(force) {
+  if (!cancellation || (cancellation.saving && force !== true)) return;
+  const planId = cancellation.row.maKhBd;
+  cancellation = null;
+  $('bdCancellationModal').classList.add('hidden');
+  const trigger = [...$('bdPlanBody').querySelectorAll('[data-row]')].find(button => button.dataset.row === planId);
+  (trigger && !trigger.disabled ? trigger : $('bdReload')).focus();
+  schedulePlanSync();
+ }
+
+ async function openCancellation(row, keepReason) {
+  const previousId = keepReason && cancellation?.record?.id;
+  const request = { row, view: null, record: null, mode: '', saving: false, stale: false };
+  cancellation = request;
+  $('bdCancellationTitle').textContent = `Hủy BD · ${row.maPt} · ${maintenancePartLabel(row.phanHe)}`;
+  if (!keepReason) $('bdCancellationReason').value = '';
+  cancellationRadios().forEach(radio => { radio.checked = false; radio.disabled = false; });
+  $('bdCancellationCurrent').hidden = true;
+  $('bdCancellationRecord').hidden = true;
+  $('bdCancellationReload').hidden = true;
+  $('bdCancellationSave').disabled = true;
+  $('bdCancellationModal').classList.remove('hidden');
+  $('bdCancellationClose').focus();
+  showMessage('bdCancellationMessage','Đang tải chu kỳ và các phiên BD...','info');
+  try {
+   const view = await window.googleScriptRunPromise('getMaintenanceCancellationData',row.maKhBd);
+   if (cancellation !== request) return;
+   if (!view?.revision || !view.steps?.length || typeof view.latestId !== 'string') throw new Error('Máy chủ chưa trả đủ thông tin kỳ BD cuối.');
+   request.view = view;
+   const records = view.steps.flatMap(step => step.records).concat(view.unmatched || []);
+   request.record = records.find(item => item.id === view.latestId);
+   if (view.latestId && !request.record) throw new Error('Thiếu hồ sơ kỳ BD cuối. Hãy tải lại chu kỳ.');
+   if (previousId && previousId !== view.latestId) $('bdCancellationReason').value = '';
+   renderCancellation();
+   if (request.record) showCancellationSelection();
+   else showMessage('bdCancellationMessage',view.targetIssue || 'Chưa có kỳ BD để hủy.',view.targetIssue ? 'warning' : 'info');
+  } catch (e) {
+   if (cancellation !== request) return;
+   $('bdCancellationReload').hidden = false;
+   showMessage('bdCancellationMessage',e.message,'error');
+  }
+ }
+
+ function renderCancellation() {
+  const { view, record, mode } = cancellation;
+  $('bdCancellationCycle').innerHTML = cancellationFlow(view,view.current,record) +
+   (view.cycleIssue ? `<p class="bd-cycle-note">${esc(view.cycleIssue)}</p>` : '');
+  $('bdCancellationCurrent').hidden = false;
+  $('bdCancellationRecord').hidden = false;
+  const limits = $('bdCancellationLimits');
+  const wholeBlock = record?.options?.whole?.blocked;
+  const sessionBlock = record?.options?.session?.blocked;
+  const sessions = record?.sessions || [];
+  const single = record?.options?.whole && !wholeBlock && sessions.filter(item => item.loaiKetThuc !== 'HUY').length === 1;
+  const reasons = wholeBlock && wholeBlock === sessionBlock ? [wholeBlock] :
+   single ? ['Kỳ BD chỉ còn 1 phiên hợp lệ. Hủy phiên này đồng nghĩa với hủy cả kỳ BD.'] :
+   Object.entries(cancellationModeLabels).filter(([key]) => record?.options?.[key]?.blocked)
+    .map(([key,label]) => `${label} · ${record.options[key].blocked}`);
+  limits.innerHTML = reasons.map(reason => `<div>${esc(reason)}</div>`).join('');
+  limits.hidden = !reasons.length;
+  cancellationRadios().forEach(radio => {
+   const option = record?.options?.[radio.value];
+   radio.disabled = !option || Boolean(option.blocked);
+   radio.checked = !radio.disabled && mode === radio.value;
+  });
+  const readOnly = [...cancellationRadios()].every(radio => radio.disabled);
+  $('bdCancellationReason').disabled = readOnly;
+  const history = readOnly ? sessions : sessions.filter(item => item.loaiKetThuc === 'HUY');
+  const sessionHistory = items => items.map(item => '<p>' + esc([item.maPhienBd, cancellationStatus(item.loaiKetThuc), fmt(item.batDau), item.ketThuc && fmt(item.ketThuc), item.ghiChu].filter(Boolean).join(' · ')) + '</p>').join('');
+  const periodHistory = (title, items) => items.length ? `<details><summary>${title}</summary>${items.map(item =>
+   `<details><summary>${esc(item.cap)} (${esc(item.id)}) · ${esc(cancellationStatus(item.status))}</summary>${sessionHistory(item.sessions)}</details>`).join('')}</details>` : '';
+  const otherRecords = view.steps.flatMap(step => step.records).concat(view.unmatched || []).filter(item => item !== record);
+  $('bdCancellationHistory').innerHTML = (history.length ? '<details><summary>Lịch sử phiên ' + (readOnly ? 'của kỳ' : 'đã hủy') + '</summary>' + sessionHistory(history) + '</details>' : '') +
+   periodHistory('Các kỳ BD khác',otherRecords) + periodHistory('Kỳ đã hủy gần đây',view.cancelled || []);
+  renderCancellationPreview();
+ }
+
+ function showCancellationSelection() {
+  const { record, mode } = cancellation;
+  const message = record.status === 'HUY' ? 'Hồ sơ đã hủy được giữ để tra cứu.'
+   : [...cancellationRadios()].every(radio => radio.disabled) ? 'Kỳ này chỉ được xem.'
+   : mode ? 'Kiểm tra kết quả xem trước và nhập lý do hủy.'
+   : $('bdCancellationLimits').hidden ? 'Chọn phạm vi hủy.' : '';
+  showMessage('bdCancellationMessage',message,'info');
+ }
+
+ function cancellationSessionComparison(record, option) {
+  const valid = record.sessions.filter(item => item.loaiKetThuc !== 'HUY');
+  const chip = (item, after) => {
+   const removed = !after && item.maPhienBd === record.lastId;
+   const paused = after && item.maPhienBd === option.previous.maPhienBd;
+   const label = 'Phiên ' + item.maPhienBd.split('-').pop() + (removed ? ' · sẽ hủy' : paused ? ' · Tạm dừng' : '');
+   const info = [item.maPhienBd, cancellationStatus(item.loaiKetThuc), fmt(item.batDau), item.ketThuc && fmt(item.ketThuc)].filter(Boolean).join(' · ');
+   return `<span class="bd-cancel-chip${removed ? ' removed' : ''}" title="${esc(info)}">${esc(label)}</span>`;
+  };
+  const before = valid.map(item => chip(item, false));
+  const after = valid.filter(item => item.maPhienBd !== record.lastId).map(item => chip(item, true));
+  return `<p>Kỳ BD <b>${esc(record.cap)} (${esc(record.id)})</b> có phiên được xóa</p>
+   <div class="bd-cancel-compare" tabindex="0" role="region" aria-label="Các phiên trước và sau khi hủy"><div class="bd-cancel-compare-grid">
+   <div class="bd-cancel-compare-row bd-cancel-before"><b>Trước :</b><div class="bd-cancel-flow">${before.join(cancellationArrow)}</div></div>
+   <div class="bd-cancel-compare-row bd-cancel-after"><b>Sau :</b><div class="bd-cancel-flow">${after.join(cancellationArrow)}</div></div></div></div>`;
+ }
+
+ function renderCancellationPreview() {
+  const { view, record, mode } = cancellation;
+  const preview = $('bdCancellationPreview');
+  const option = record?.options?.[mode];
+  let content = '';
+  if (option && !option.blocked) {
+   if (mode === 'session' && record.lastId && option.previous) {
+    content = cancellationSessionComparison(record, option);
+   } else if (mode === 'whole') {
+    const target = `${record.id} · cả kỳ · ${record.sessions.filter(item=>item.loaiKetThuc!=='HUY').length} phiên`;
+    const planResult = record.status === 'HOAN_THANH' ? 'Kế hoạch trở về mốc trước chốt.' : 'Bước, cấp và mốc kế hoạch giữ nguyên.';
+    content = `<p><b>Sẽ hủy ${esc(record.cap)}:</b> ${esc(target)} (Cả kỳ được đánh dấu Đã hủy. ${planResult})</p>${cancellationFlow(view,option.after,null,'Cần thực hiện')}`;
+   }
+  }
+  preview.innerHTML = content ? '<h4>Xem trước sau khi hủy</h4>' + content : '';
+  preview.hidden = !content;
+  const comparison = preview.querySelector('.bd-cancel-compare');
+  if (comparison) comparison.scrollLeft = comparison.scrollWidth;
+  updateCancellationSave();
+ }
+
+ function updateCancellationSave() {
+  $('bdCancellationSave').disabled = cancellation.saving || cancellation.stale ||
+   $('bdCancellationPreview').hidden || !$('bdCancellationReason').value.trim();
+ }
+
+ async function saveCancellation() {
+  if (!cancellation || $('bdCancellationSave').disabled) return;
+  const request = cancellation;
+  const { view, record, mode } = request;
+  const reason = $('bdCancellationReason').value.trim();
+  request.saving = true;
+  setDataBusy(true);
+  for (const element of $('bdCancellationModal').querySelectorAll('button,input,textarea')) element.disabled = true;
+  showMessage('bdCancellationMessage','Đang hủy và cập nhật chu kỳ...','info');
+  try {
+   const result = await window.googleScriptRunPromise('applyMaintenanceCancellation', {
+    maKhBd: view.maKhBd, maNkBd: record.id, maPhienBd: mode === 'session' ? record.lastId : '', mode, reason, revision: view.revision
+   });
+   if (!result?.success) throw new Error(result?.message || 'Chưa xác nhận được kết quả hủy.');
+   const refreshed = await refreshAfterSessionSave(result);
+   closeCancellation(true);
+   showMessage('bdPlanMessage',refreshed ? result.message : `${result.message} Hãy bấm Cập nhật để làm mới danh sách.`,refreshed?'success':'warning');
+  } catch (e) {
+   request.stale = true;
+   $('bdCancellationReload').hidden = false;
+   showMessage('bdCancellationMessage',e.message,'error');
+  } finally {
+   request.saving = false;
+   setDataBusy(false);
+   for (const element of $('bdCancellationModal').querySelectorAll('button,input,textarea')) element.disabled = false;
+   if (cancellation === request) {
+    for (const element of $('bdCancellationBody').querySelectorAll('button,input')) element.disabled = request.stale;
+    renderCancellationPreview();
+   }
+  }
+ }
+ async function save(){
+  if(sessionSaving)return;
+  const confirming=mode==='complete-paused',ending=mode==='end'||confirming;
+  const at=$('bdSessionDate').value,meter=$('bdSessionMeter').value,endType=$('bdEndType').value;
+  $('bdSessionDate').classList.remove('bd-invalid');$('bdSessionMeter').classList.remove('bd-invalid');$('bdSessionEndDate').classList.remove('bd-invalid');
+  if(!at||meter===''){showMessage('bdSessionMessage','Vui lòng nhập đủ ngày giờ và chỉ số giờ.','error');return}if(!validateSessionTimes())return
+  if(!ending&&selected.activeRecord&&selected.activeRecord.ketThucPhienTruoc){const previousEnd=new Date(selected.activeRecord.ketThucPhienTruoc).getTime(),nextStart=new Date(at).getTime();if(Number.isFinite(previousEnd)&&Number.isFinite(nextStart)&&nextStart<previousEnd){$('bdSessionDate').classList.add('bd-invalid');showMessage('bdSessionMessage','Thời điểm bắt đầu phiên mới không được trước thời điểm kết thúc phiên trước.','error');return}}
+  const note=$('bdSessionNote').value;
+  let payload;
+  if(confirming){
+   const last=selected.activeRecord.phienTamDungCuoi;
+   payload={maPhienBd:last.maPhienBd,ngayGioKt:last.ketThuc,chiSoGioKt:last.chiSoKetThuc,loaiKetThucPhien:'HOAN_THANH_CAP_BD',xacNhanHoanThanhPhienDaTamDung:true,ghiChu:note};
+  }else if(ending){
+   payload={maPhienBd:selected.activeRecord.openSession.maPhienBd,ngayGioKt:at,chiSoGioKt:meter,loaiKetThucPhien:endType,ghiChu:note};
+  }else{
+   payload={maKhBd:selected.maKhBd,ngayGioBd:at,chiSoGioBd:meter,ghiChu:note};
+  }
+  payload.tempMaPt=operatorTempMaPt();
+  if(!ending&&endType){const endAt=$('bdSessionEndDate').value;if(!endAt){$('bdSessionEndDate').classList.add('bd-invalid');showMessage('bdSessionMessage','Vui lòng nhập ngày giờ kết thúc.','error');return}if(new Date(endAt).getTime()>Date.now()){$('bdSessionEndDate').classList.add('bd-invalid');showMessage('bdSessionMessage','Ngày giờ kết thúc đang nằm trong tương lai. Hãy điều chỉnh trước khi lưu.','error');return}Object.assign(payload,{ngayGioKt:endAt,chiSoGioKt:meter,loaiKetThucPhien:endType})}
+  if($('bdMeterConfirmBox').style.display!=='none'){if(!$('bdMeterConfirm').checked){showMessage('bdSessionMessage','Hãy xác nhận thông tin thay đồng hồ trước khi lưu.','warning');return}payload.xacNhanThayDongHo=true}
+  if($('bdPlanMeterConfirmBox').style.display!=='none'){if(!$('bdPlanMeterConfirm').checked){showMessage('bdSessionMessage','Hãy xác nhận chỉ số giờ vừa nhập là đúng.','warning');return}payload.xacNhanLechMocKeHoach=true}
+  if(selected.isPostOverhaul&&$('bdCombineCommon').checked&&endType==='HOAN_THANH_CAP_BD'){
+   payload.gopBdChung=true;payload.xacNhanDayDuBdChung=true;
+   if($('bdCommonMeterField').style.display!=='none'){
+    if($('bdCommonMeter').value===''){showMessage('bdSessionMessage','Vui lòng nhập chỉ số đồng hồ BD các cơ cấu.','error');return}
+    payload.chiSoGioChung=$('bdCommonMeter').value;
+   }
+  }
+  setSessionSaving(true);setDataBusy(true);window.setLoadingState('bdSessionSave','bdSessionMessage',true,'Đang ghi nhận và cập nhật danh sách, vui lòng chờ...');
+  try{
+   const res=await window.googleScriptRunPromise(ending?'endMaintenanceSession':'startMaintenanceSession',payload);
+   if(res&&res.requiresMeterReplacementConfirmation){const details=(res.replacements||[]).map(item=>`${item.id||'Bản ghi'}: ${item.oldMeter} → ${item.newMeter} lúc ${fmt(item.at)}`).join('; ');$('bdMeterConfirmText').textContent=`Tôi xác nhận tiếp tục với dữ liệu thay đồng hồ. ${details}`;$('bdMeterConfirmBox').style.display='block';setDataBusy(false);window.setLoadingState('bdSessionSave','bdSessionMessage',false);showMessage('bdSessionMessage',res.message,'warning');return}
+   if(res&&res.requiresPlannedMeterConfirmation){$('bdPlanMeterConfirmText').textContent=`Tôi xác nhận chỉ số ${res.enteredMeter} là đúng; mốc kế hoạch ${res.plannedMeter}, độ lệch ${res.deviationPercent}%.`;$('bdPlanMeterConfirmBox').style.display='block';$('bdSessionMeter').classList.add('bdcfg-review');setDataBusy(false);window.setLoadingState('bdSessionSave','bdSessionMessage',false);showMessage('bdSessionMessage',res.message,'warning');return}
+   if(!res.success){if(res.field==='ngayGioBd')$('bdSessionDate').classList.add('bd-invalid');if(res.field==='ngayGioKt')$('bdSessionEndDate').classList.add('bd-invalid');if(res.field==='chiSoGioBd')$('bdSessionMeter').classList.add('bd-invalid');throw new Error(res.message)}
+   const refreshed=await refreshAfterSessionSave(res);setSessionSaving(false);closeModal();const savedMessage=[res.message,res.warning].filter(Boolean).join(' ');showMessage('bdPlanMessage',refreshed?savedMessage:'Đã lưu nhưng chưa làm mới được danh sách. Hãy bấm Cập nhật.',refreshed?(res.warning?'warning':'success'):'warning')
+  }catch(e){setDataBusy(false);window.setLoadingState('bdSessionSave','bdSessionMessage',false);showMessage('bdSessionMessage',e.message,'error')}
+  finally{setSessionSaving(false);window.setLoadingState('bdSessionSave','bdSessionMessage',false)}
+ }
+ function planExcelCellStyle(XLSX,ws,row,col,style){const address=XLSX.utils.encode_cell({r:row,c:col});if(!ws[address])ws[address]={t:'s',v:''};ws[address].s=style}
+ function planExcelRowStyle(XLSX,ws,row,colCount,style){for(let col=0;col<colCount;col++)planExcelCellStyle(XLSX,ws,row,col,style)}
+ function planExcelColumnFormat(XLSX,ws,startRow,endRow,col,format){for(let row=startRow;row<=endRow;row++){const address=XLSX.utils.encode_cell({r:row,c:col});if(ws[address])ws[address].z=format}}
+ function planExcelDate(value){if(!value)return'';const date=new Date(value);return Number.isNaN(date.getTime())?'':date}
+ function planStatusLabel(value){return({DANG_THEO_DOI:'Đang theo dõi',TAM_KHOA:'Tạm khóa',NGUNG_THEO_DOI:'Ngừng theo dõi'})[String(value||'')]||String(value||'')}
+ function planExcelSheet(XLSX,title,snapshot,headers,rows,widths){
+  const content=[[title],[snapshot],headers].concat(rows),ws=XLSX.utils.aoa_to_sheet(content,{cellDates:true});
+  ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:headers.length-1}},{s:{r:1,c:0},e:{r:1,c:headers.length-1}}];
+  ws['!cols']=widths.map(width=>({wch:width}));
+  ws['!autofilter']={ref:`A3:${XLSX.utils.encode_col(headers.length-1)}${Math.max(3,3+rows.length)}`};
+  ws['!rows']=[{hpt:24},{hpt:19},{hpt:32}];
+  planExcelRowStyle(XLSX,ws,0,headers.length,{font:{bold:true,color:{rgb:'FFFFFF'},sz:14},fill:{fgColor:{rgb:'0759AD'}},alignment:{horizontal:'left',vertical:'center'}});
+  planExcelRowStyle(XLSX,ws,1,headers.length,{font:{italic:true,color:{rgb:'0759AD'}},fill:{fgColor:{rgb:'EAF2FB'}},alignment:{horizontal:'left',vertical:'center'}});
+  planExcelRowStyle(XLSX,ws,2,headers.length,{font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'19778A'}},alignment:{horizontal:'center',vertical:'center',wrapText:true}});
+  return ws;
+ }
+ function buildPlanWorkbook(XLSX){
+  const rows=groupRows(),groupLabel=groupFilter==='ALL'?'Tất cả nhóm PT':groupFilter,snapshot=`Dữ liệu tại ${formatDisplayDateTime(loadedAt.toISOString())} · Nhóm PT: ${groupLabel}`;
+  const groupMap={};
+  rows.forEach(row=>{const group=row.nhomPt||'Chưa xác định';if(!groupMap[group])groupMap[group]={total:0,overdue:0,upcoming:0,active:0,action:0,normal:0};const item=groupMap[group];item.total++;if(row.category==='QUA_HAN')item.overdue++;else if(row.category==='SAP_DEN_HAN')item.upcoming++;else if(row.category==='DANG_BAO_DUONG')item.active++;else if(actionCategories.includes(row.category))item.action++;else if(row.category==='BINH_THUONG')item.normal++});
+  const summaryHeaders=['Nhóm PT','Tổng kế hoạch','Quá hạn','Sắp đến hạn','Đang bảo dưỡng','Cần tiếp tục/xử lý','Chưa đến'];
+  const summaryRows=Object.keys(groupMap).sort((a,b)=>a.localeCompare(b,'vi')).map(group=>{const item=groupMap[group];return[group,item.total,item.overdue,item.upcoming,item.active,item.action,item.normal]});
+  const totals=summaryRows.reduce((sum,row)=>row.slice(1).map((value,index)=>Number(sum[index]||0)+Number(value||0)),[0,0,0,0,0,0]);summaryRows.push(['TỔNG CỘNG'].concat(totals));
+  const summarySheet=planExcelSheet(XLSX,'THEO DÕI KỲ BẢO DƯỠNG KẾ TIẾP - TỔNG HỢP',snapshot,summaryHeaders,summaryRows,[28,16,12,15,18,22,13]);
+  planExcelRowStyle(XLSX,summarySheet,summaryRows.length+2,summaryHeaders.length,{font:{bold:true,color:{rgb:'155724'}},fill:{fgColor:{rgb:'D4EDDA'}},alignment:{horizontal:'center',vertical:'center'}});
+
+  const detailHeaders=['STT','Mã kế hoạch','Mã PT','Tên PT','Nhóm PT','Phân hệ','Bước chu kỳ','Cấp kế tiếp','Mốc giờ đến hạn','Ngày đến hạn','Chỉ số hiện tại','Ngày ghi chỉ số','Khoảng cách','Đơn vị','Ngưỡng cảnh báo','Trạng thái kế hoạch','Trạng thái cảnh báo','Mã NK-BD đang xử lý','Số phiên','Tổng giờ BD đã ghi','Mã phiên đang mở','Bắt đầu phiên','Giờ BQ/ngày từ kỳ trước','Ngày dự kiến BD'];
+  const detailRows=rows.map((row,index)=>{const record=row.activeRecord||{},session=record.openSession||{};return[index+1,row.maKhBd,row.maPt,row.tenPt,row.nhomPt,maintenancePartLabel(row.phanHe),Number(row.buocChuKy||0),row.capKeTiep,row.mocGioDenHan==null?'':Number(row.mocGioDenHan),planExcelDate(row.ngayDenHan),row.chiSoHienTai==null?'':Number(row.chiSoHienTai),planExcelDate(row.ngayChiSo),row.khoangCachDenHan==null?'':Math.abs(Number(row.khoangCachDenHan)),row.donViDenHan==='NGAY'?'Ngày':(row.donViDenHan==='GIO'?'Giờ':''),row.canhBaoTruoc==null?'':Number(row.canhBaoTruoc),planStatusLabel(row.trangThaiKeHoach),labels[row.category]||row.category,record.maNkBd||'',record.soPhien==null?'':Number(record.soPhien),record.tongGioBaoDuong==null?'':Number(record.tongGioBaoDuong),session.maPhienBd||'',planExcelDate(session.batDau),row.gioBinhQuanTuKyTruoc||'',planExcelDate(row.ngayDuKienBd)]});
+  const detailSheet=planExcelSheet(XLSX,'THEO DÕI KỲ BẢO DƯỠNG KẾ TIẾP - CHI TIẾT',snapshot,detailHeaders,detailRows,[7,20,13,25,24,13,13,13,18,16,16,18,13,10,17,19,20,21,10,18,18,18,17,18]);
+  planExcelColumnFormat(XLSX,detailSheet,3,2+detailRows.length,9,'dd/mm/yyyy');planExcelColumnFormat(XLSX,detailSheet,3,2+detailRows.length,11,'dd/mm/yyyy hh:mm');planExcelColumnFormat(XLSX,detailSheet,3,2+detailRows.length,19,'0.00');planExcelColumnFormat(XLSX,detailSheet,3,2+detailRows.length,21,'dd/mm/yyyy hh:mm');planExcelColumnFormat(XLSX,detailSheet,3,2+detailRows.length,22,'0.00');planExcelColumnFormat(XLSX,detailSheet,3,2+detailRows.length,23,'dd/mm/yyyy');
+  rows.forEach((row,index)=>{const styles={QUA_HAN:{font:{bold:true,color:{rgb:'A61B29'}},fill:{fgColor:{rgb:'FDE7E9'}}},SAP_DEN_HAN:{font:{bold:true,color:{rgb:'765300'}},fill:{fgColor:{rgb:'FFF3CD'}}},DANG_BAO_DUONG:{font:{bold:true,color:{rgb:'5B2B86'}},fill:{fgColor:{rgb:'EEE5FF'}}},BINH_THUONG:{font:{bold:true,color:{rgb:'176B37'}},fill:{fgColor:{rgb:'E3F5E9'}}}};planExcelCellStyle(XLSX,detailSheet,index+3,16,styles[row.category]||{font:{bold:true,color:{rgb:'8A4B08'}},fill:{fgColor:{rgb:'FFF0DB'}}})});
+  const workbook=XLSX.utils.book_new();XLSX.utils.book_append_sheet(workbook,summarySheet,'Tổng hợp kế hoạch');XLSX.utils.book_append_sheet(workbook,detailSheet,'Chi tiết kế hoạch');return workbook;
+ }
+ async function exportPlanFile(){
+  if(!isManager)return;
+  if(dataBusy||dataStale||!loadedAt){showMessage('bdPlanMessage','Dữ liệu kế hoạch chưa sẵn sàng. Hãy bấm Cập nhật rồi thử lại.','warning');return}
+  if(!groupRows().length){showMessage('bdPlanMessage','Không có kế hoạch hiện hành trong nhóm đã chọn để xuất file.','info');return}
+  window.setLoadingState('bdPlanExport','bdPlanMessage',true,'Đang tạo file kế hoạch...');
+  try{const XLSX=typeof window.ensureSheetJsReady==='function'?await window.ensureSheetJsReady():window.XLSX;if(!XLSX||!XLSX.utils||typeof XLSX.writeFile!=='function')throw new Error('Thư viện Excel chưa sẵn sàng. Vui lòng tải lại trang và thử lại.');const pad=value=>String(value).padStart(2,'0'),stamp=`${pad(loadedAt.getDate())}${pad(loadedAt.getMonth()+1)}${loadedAt.getFullYear()}_${pad(loadedAt.getHours())}${pad(loadedAt.getMinutes())}`,name=`KH_Bao_duong_${stamp}.xlsx`;XLSX.writeFile(buildPlanWorkbook(XLSX),name,{cellStyles:true,cellDates:true});showMessage('bdPlanMessage',`Đã tải file ${name} gồm 2 sheet.`,'success')}catch(e){window.showExportError('bdPlanMessage',e,'exportMaintenancePlan')}finally{window.setLoadingState('bdPlanExport','bdPlanMessage',false);applyInteractionState()}
+ }
+ function applyPlanData(response){
+  if(!response||!Array.isArray(response.rows)||!response.summary)throw new Error('Máy chủ chưa trả đủ dữ liệu kế hoạch');
+  const changed=!loadedAt||JSON.stringify(data.rows)!==JSON.stringify(response.rows);
+  data=response;loadedAt=new Date();lastPlanReadAt=Date.now();dataStale=false;
+  if(!changed){applyInteractionState();return;}
+  const tableWrap=planBody.closest('.bd-table-wrap');
+  const top=tableWrap?.scrollTop,left=tableWrap?.scrollLeft;
+  window.hideContextMenu?.();
+  populateGroupFilter();render();
+  if(tableWrap){tableWrap.scrollTop=top;tableWrap.scrollLeft=left;}
+ }
+ function planSyncBlocked(){return dataBusy||planModals.some(modal=>!modal.classList.contains('hidden'));}
+ function schedulePlanSync(){
+  if(!planBody.isConnected||!planSyncPending||planSyncTimer!==null||planSyncReading||planSyncBlocked())return;
+  const delay=Math.max(0,planSyncInterval-(Date.now()-lastPlanReadAt));
+  planSyncTimer=setTimeout(runPlanSync,delay);
+ }
+ async function runPlanSync(){
+  planSyncTimer=null;
+  if(!planBody.isConnected||!planSyncPending||planSyncBlocked())return;
+  if(Date.now()-lastPlanReadAt<planSyncInterval){schedulePlanSync();return;}
+  planSyncPending=false;planSyncReading=true;lastPlanReadAt=Date.now();
+  const generation=planLoadGeneration;
+  try{
+   const response=await window.googleScriptRunPromise('getMaintenancePlanData',false,operatorTempMaPt());
+   if(!planBody.isConnected||generation!==planLoadGeneration)return;
+   if(planSyncBlocked()){planSyncPending=true;return;}
+   applyPlanData(response);
+   if(planSyncFailed){planSyncFailed=false;showMessage('bdPlanMessage','','');}
+  }catch(error){
+   if(!planBody.isConnected||generation!==planLoadGeneration)return;
+   if(planSyncBlocked()){planSyncPending=true;return;}
+   dataStale=true;applyInteractionState();
+   if(!planSyncFailed)showMessage('bdPlanMessage','Chưa làm mới được kế hoạch BD. Hãy bấm Cập nhật để thử lại.','warning');
+   planSyncFailed=true;
+  }finally{planSyncReading=false;schedulePlanSync();}
+ }
+ async function refreshAfterSessionSave(result){
+  const response=result&&result.planData;
+  if(response&&Array.isArray(response.rows)&&response.summary){
+   try{applyPlanData(response);planSyncFailed=false;setDataBusy(false);return true}catch(e){dataStale=true}
+  }
+  return load(false,{silent:true});
+ }
+ async function load(forceRefresh,options){
+  const silent=Boolean(options&&options.silent);
+  planSyncPending=false;setDataBusy(true);lastPlanReadAt=Date.now();
+  if(!silent)showMessage('bdPlanMessage','Đang tải kế hoạch bảo dưỡng...','info');
+  try{
+   const response=await window.googleScriptRunPromise('getMaintenancePlanData',forceRefresh===true,operatorTempMaPt());
+   if(planBody.isConnected===false)return false;
+   applyPlanData(response);planSyncFailed=false;
+   if(!silent)showMessage('bdPlanMessage','','');
+   return true;
+  }catch(e){
+   if(planBody.isConnected===false)return false;
+   dataStale=true;
+   if(!silent)showMessage('bdPlanMessage','Không tải được kế hoạch: '+e.message+'. Hãy bấm Cập nhật để thử lại.','error');
+   return false;
+  }finally{if(planBody.isConnected!==false)setDataBusy(false);}
+ }
+ window.registerDataSyncRefreshHandler?.('MaintenancePlan',()=>{
+  if(planBody.isConnected){planSyncPending=true;schedulePlanSync();}
+  return true;
+ });
+ $('bdPlanExport').classList.toggle('hidden',!isManager);$('bdOperatorNav').classList.toggle('hidden',isManager);$('bdOperatorNav').querySelectorAll('[data-target-view]').forEach(button=>button.onclick=()=>window.requestNavigate?window.requestNavigate(button.dataset.targetView):navigateTo(button.dataset.targetView));$('bdPlanActionMenu').querySelectorAll('[data-manager-only]').forEach(item=>item.style.display=isManager?'':'none');
+ $('bdPlanActionMenu').querySelectorAll('[data-menu-action]').forEach(item=>item.onclick=()=>runMenuAction(item.dataset.menuAction));
+ planBody.addEventListener('pointerover',event=>{
+  const trigger=event.target.closest('[data-bd-cycle]');
+  if(trigger&&event.pointerType==='mouse'&&!cyclePinned)showCycleTooltip(trigger);
+ });
+ planBody.addEventListener('pointerout',event=>{
+  if(!cycleTrigger||cyclePinned||!cycleTrigger.contains(event.target)||cycleTrigger.contains(event.relatedTarget)||
+     cycleTooltip.contains(event.relatedTarget)||cycleTrigger===document.activeElement)return;
+  hideCycleTooltip();
+ });
+ cycleTooltip.addEventListener('pointerleave',event=>{
+  if(cycleTrigger&&!cyclePinned&&cycleTrigger!==document.activeElement&&!cycleTrigger.contains(event.relatedTarget))hideCycleTooltip();
+ });
+ planBody.addEventListener('focusin',event=>{if(event.target.matches('[data-bd-cycle]'))showCycleTooltip(event.target)});
+ planBody.addEventListener('focusout',event=>{if(event.target===cycleTrigger)hideCycleTooltip()});
+ planBody.addEventListener('click',event=>{
+  const trigger=event.target.closest('[data-bd-cycle]');
+  if(!trigger||trigger.disabled)return;
+  if(trigger===cycleTrigger&&cyclePinned){hideCycleTooltip();return;}
+  showCycleTooltip(trigger);
+  cyclePinned=cycleTrigger===trigger;
+ });
+ $('bdViewToggle').addEventListener('click',hideCycleTooltip);
+ cancellationRadios().forEach(radio => radio.onchange=()=>{
+  if (!cancellation?.view || cancellation.saving || cancellation.stale || radio.disabled) return;
+  cancellation.mode=radio.value;
+  renderCancellationPreview();
+  showCancellationSelection();
+  if (document.documentElement.clientWidth <= 760 && !$('bdCancellationPreview').hidden) $('bdCancellationPreview').scrollIntoView({ block:'nearest' });
+ });
+ $('bdCancellationReason').oninput=()=>{ if(cancellation?.view)updateCancellationSave(); };
+ $('bdCancellationClose').onclick=closeCancellation;
+ $('bdCancellationBack').onclick=closeCancellation;
+ $('bdCancellationReload').onclick=()=>{ if(cancellation && !cancellation.saving)openCancellation(cancellation.row,true); };
+ $('bdCancellationSave').onclick=saveCancellation;
+ $('bdCancellationModal').onkeydown=event=>{
+  if(event.key==='Escape'){event.stopPropagation();closeCancellation();return;}
+  if(event.key!=='Tab')return;
+  const live=[...$('bdCancellationModal').querySelectorAll('button,input,textarea')].filter(element=>!element.disabled&&element.offsetParent!==null);
+  if(!live.length){event.preventDefault();return;}
+  const first=live[0],last=live[live.length-1];
+  if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+  if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+ };
+ $('bdCombineCommon').onchange=()=>{$('bdCommonMeterField').style.display=$('bdCombineCommon').checked&&selected&&!selected.postOverhaulUsesCommonMeter?'block':'none'};
+ $('bdGuideButton').onclick=()=>{if(typeof window.openContextGuide==='function')window.openContextGuide('MaintenancePlan')};$('bdReload').onclick=()=>load(true);$('bdGroupFilter').onchange=()=>{groupFilter=$('bdGroupFilter').value;filter='';render()};$('bdPlanExport').onclick=exportPlanFile;$('bdEndType').onchange=()=>syncCombinedEnd(true);$('bdSessionDate').oninput=()=>syncCombinedEnd(true);$('bdSessionMeter').oninput=()=>{if(mode!=='end')$('bdSessionEndMeter').value=$('bdSessionMeter').value;$('bdSessionMeter').classList.remove('bd-invalid','bdcfg-review');$('bdMeterConfirmBox').style.display='none';$('bdMeterConfirm').checked=false;$('bdPlanMeterConfirmBox').style.display='none';$('bdPlanMeterConfirm').checked=false};$('bdSessionEndDate').oninput=validateSessionTimes;$('bdSessionClose').onclick=closeModal;$('bdSessionSave').onclick=save;$('bdExceptionClose').onclick=closeException;$('bdExceptionCancel').onclick=closeException;$('bdExceptionSave').onclick=saveException;$('bdExceptionModal').onclick=e=>{if(e.target===$('bdExceptionModal'))closeException()};await load(false);return planExcelSheet;
+}
+function initMaintenanceForecastPanel_(planExcelSheet){
+ const $=id=>document.getElementById(id),root=$('bdForecastPanel');
+ if(!root || root.dataset.bound)return;
+ root.dataset.bound='1';
+ let data=null, model=null, busy=false, exporting=false, active=false, days=30, report='schedule';
+ const expanded=new Set();
+ const reportNames={schedule:'Lịch dự kiến',months:'Tổng hợp theo tháng',rates:'Căn cứ giờ',review:'Cần rà soát'};
+ const phaseName=value=>{
+  const key=String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,'_');
+  return {CAC_CO_CAU:'Các cơ cấu',DONG_CO:'Động cơ',CHUNG:'Động cơ và các cơ cấu'}[key]||value||'—';
+ };
+ const number=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:2});
+ const shown=value=>typeof value==='number'?(value===0?'':number.format(value)):String(value??'');
+ const dateText=value=>value?formatDisplayDate(value):'';
+ const dayText=key=>String(key||'').split('-').reverse().join('/');
+ const eventDate=event=>event.dayKey?dayText(event.dayKey):dateText(event.date);
+ const eventMeter=event=>event.meter==null?'Theo lịch':event.meter;
+ const sourceName=source=>({LS_GIO_HD:'Giờ hoạt động',LS_GIO_DC:'Giờ động cơ'})[source]||source||'';
+ const rowsInScope=()=>data.rows.filter(row=>($('bdForecastGroup').value==='ALL'||row.nhomPt===$('bdForecastGroup').value)&&
+   ($('bdForecastPhase').value==='ALL'||row.phanHe===$('bdForecastPhase').value));
+ function counts(events,caps){
+  const values=new Map();
+  events.forEach(event=>values.set(event.cap,(values.get(event.cap)||0)+1));
+  return [...caps.map(cap=>values.get(cap)||''),events.length||''];
+ }
+ function buildModel(){
+  const rows=rowsInScope();
+  const events=rows.flatMap(row=>row.events);
+  const caps=[...new Set(rows.flatMap(row=>[...row.cycleCaps,...row.events.map(event=>event.cap)]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi',{numeric:true}));
+  if(report==='months'){
+   const months=new Map();
+   events.forEach(event=>{
+    const key=event.dayKey.slice(0,7);
+    if(!months.has(key))months.set(key,[]);
+    months.get(key).push(event);
+   });
+   return {headers:['STT','Tháng',...caps,'Tổng lượt'],rows:[...months.keys()].sort().map((key,index)=>[index+1,key.slice(5)+'/'+key.slice(0,4),...counts(months.get(key),caps)]),total:['','Tổng trong kỳ',...counts(events,caps)]};
+  }
+  if(report==='rates'){
+   const reading=(at,meter)=>at&&meter!=null?dateText(at)+' · '+number.format(meter)+' giờ':'';
+   return {headers:['STT','Mã PT','Phân hệ','Nguồn giờ','Mốc đầu','Mốc cuối','Số ngày thực tế','Giờ BQ/ngày'],
+    rows:rows.map((row,index)=>[index+1,row.maPt,phaseName(row.phanHe),sourceName(row.meterSource),reading(row.firstPointDate,row.firstPointMeter),reading(row.ngayChiSo,row.chiSoHienTai),row.spanDays||'',row.status==='CALENDAR'?'Theo lịch':row.rate??''])};
+  }
+  if(report==='review'){
+   return {headers:['STT','Mã PT','Phân hệ','Cấp hiện hành','Lý do'],
+    rows:rows.filter(row=>row.review).map((row,index)=>[index+1,row.maPt,phaseName(row.phanHe),row.capKeTiep,row.review])};
+  }
+  const scheduled=rows.filter(row=>row.events.length);
+  const groups=scheduled.map((row,index)=>{
+   const first=row.events[0],serial=index+1,phase=phaseName(row.phanHe);
+   return {
+    code:row.maPt, key:row.maKhBd,
+    summary:[serial,row.maPt,phase,...counts(row.events,caps),eventDate(first),eventMeter(first),row.rate??''],
+    details:row.events.map((event,position)=>[serial+'.'+(position+1),row.maPt,phase,...counts([event],caps),eventDate(event),eventMeter(event),row.rate??''])
+   };
+  });
+  return {headers:['STT','Mã PT','Phân hệ',...caps,'Tổng lượt','Ngày dự kiến BD','Mốc giờ BD kế tiếp','Giờ BQ/ngày'],
+   rows:groups.map(group=>group.summary),groups,total:['','Tổng trong kỳ','',...counts(events,caps),'','','']};
+ }
+ function renderRow(values,headers){
+  const row=document.createElement('tr');
+  values.forEach((value,index)=>{
+   const td=document.createElement('td');
+   td.textContent=shown(value);
+   if(typeof value==='number'||/^(STT|[AT][0-9]{2}|SDT|Tổng lượt|Giờ BQ\/ngày)$/.test(headers[index]))td.className='bd-schedule-value';
+   if(headers[index]==='Ngày dự kiến BD')td.classList.add('bd-schedule-date');
+   row.append(td);
+  });
+  return row;
+ }
+ function render(){
+  if(!data)return;
+  model=buildModel();
+  const {headers,rows,groups,total}=model;
+  const heading=document.createElement('tr');
+  headers.forEach(label=>{const th=document.createElement('th');th.scope='col';th.textContent=label;heading.append(th)});
+  $('bdForecastHead').replaceChildren(heading);
+  const fragment=document.createDocumentFragment();
+  rows.forEach((values,index)=>{
+   const row=renderRow(values,headers);
+   fragment.append(row);
+   const group=groups?.[index];
+   if(!group)return;
+   const ptButton=document.createElement('button');
+   ptButton.type='button';
+   ptButton.className='bd-code';
+   ptButton.dataset.forecastPt=group.code;
+   ptButton.textContent=group.code;
+   ptButton.onclick=async()=>{
+    try {
+     await window.openEquipmentProfileDialog({owner:root.closest('.bd-page'),maPt:group.code});
+    } catch(error) {
+     if(root.isConnected)showMessage('bdPlanMessage','Không mở được hồ sơ '+group.code+'. '+error.message,'error');
+    }
+   };
+   row.cells[1].replaceChildren(ptButton);
+   if(group.details.length<2)return;
+   const dateIndex=headers.indexOf('Ngày dự kiến BD'), open=expanded.has(group.key);
+   const toggle=document.createElement('button');
+   toggle.type='button';
+   toggle.className='bd-schedule-toggle';
+   toggle.textContent=String(values[dateIndex]);
+   toggle.setAttribute('aria-label','Chi tiết các kỳ của '+values[1]+' · '+values[2]+' · '+values[dateIndex]);
+   toggle.setAttribute('aria-expanded',String(open));
+   toggle.dataset.scheduleIndex=String(index);
+   toggle.onclick=()=>{
+    if(open)expanded.delete(group.key);else expanded.add(group.key);
+    render();
+    root.querySelector('[data-schedule-index="'+index+'"]')?.focus({preventScroll:true});
+   };
+   row.cells[dateIndex].replaceChildren(toggle);
+   if(open)group.details.forEach(values=>{
+    const detail=renderRow(values.map((value,i)=>[1,2,headers.length-1].includes(i)?'':value),headers);
+    detail.className='bd-schedule-detail';
+    fragment.append(detail);
+   });
+  });
+  if(!rows.length){
+   const empty=renderRow([report==='review'?'Không có kỳ cần rà soát.':'Không có dữ liệu trong phạm vi đã chọn.'],headers);
+   empty.cells[0].colSpan=headers.length;
+   empty.cells[0].className='bd-empty';
+   fragment.append(empty);
+  }
+  $('bdForecastBody').replaceChildren(fragment);
+  $('bdForecastTotal').replaceChildren(...(total?[renderRow(total,headers)]:[]));
+  $('bdForecastReports').querySelector('[data-report="review"]').textContent='Cần rà soát ('+rowsInScope().filter(row=>row.review).length+')';
+  $('bdForecastHint').textContent='Lịch sử '+dayText(data.historyStartDay)+' – '+dayText(data.forecastStartDay)
+   +' · Dự báo '+dayText(data.forecastStartDay)+' – '+dayText(data.forecastEndDay)
+   +(groups?.some(group=>group.details.length>1)?' · Bấm mũi tên cạnh ngày để xem từng kỳ.':'');
+  $('bdForecastExport').disabled=busy||exporting||!rows.length;
+ }
+ function populateFilters(){
+  const group=$('bdForecastGroup'), phase=$('bdForecastPhase');
+  const previousGroup=group.value,previousPhase=phase.value;
+  const groups=[...new Set([...Array.from($('bdGroupFilter').options).map(option=>option.value),...data.rows.map(row=>row.nhomPt)].filter(value=>value&&value!=='ALL'))].sort((a,b)=>a.localeCompare(b,'vi'));
+  const phases=[...new Set(data.rows.map(row=>row.phanHe).filter(Boolean))];
+  group.replaceChildren(new Option('Tất cả nhóm PT','ALL'),...groups.map(value=>new Option(value,value)));
+  phase.replaceChildren(new Option('Tất cả','ALL'),...phases.map(value=>new Option(phaseName(value),value)));
+  group.value=groups.includes(previousGroup)?previousGroup:'ALL';
+  phase.value=phases.includes(previousPhase)?previousPhase:'ALL';
+ }
+ function setBusy(value){
+  busy=value;
+  root.querySelectorAll('[data-days],[data-report],select').forEach(element=>element.disabled=value);
+  $('bdForecastBody').setAttribute('aria-busy',String(value));
+  $('bdForecastExport').disabled=value||exporting||!model?.rows.length;
+  $('bdViewToggle').disabled=value;
+  if(active)$('bdReload').disabled=value;
+ }
+ async function load(){
+  if(busy)return;
+  data=null;
+  model=null;
+  expanded.clear();
+  $('bdForecastHint').textContent='';
+  $('bdForecastHead').replaceChildren();
+  $('bdForecastBody').replaceChildren();
+  $('bdForecastTotal').replaceChildren();
+  setBusy(true);
+  showMessage('bdPlanMessage','Đang tính dự báo bảo dưỡng…','info');
+  try{
+   const response=await window.googleScriptRunPromise('getMaintenanceForecastData',{windowDays:days,includeSchedule:true});
+   if(!root.isConnected)return;
+   if(!Array.isArray(response?.rows)||!response.forecastEndDay||response.rows.some(row=>!Array.isArray(row.events)||!Array.isArray(row.cycleCaps)))throw new Error('Máy chủ chưa trả đủ dữ liệu dự báo.');
+   data=response;
+   populateFilters();
+   render();
+   const warnings=(data.warnings||[]).join(' ');
+   showMessage('bdPlanMessage',warnings,warnings?'warning':'');
+  }catch(error){data=null;model=null;if(root.isConnected)showMessage('bdPlanMessage',error.message,'error');}
+  finally{if(root.isConnected)setBusy(false);}
+ }
+ async function exportForecast(){
+  if(!model?.rows.length||busy||exporting)return;
+  const snapshot=model,title=reportNames[report],windowDays=days;
+  const note=$('bdForecastGroup').selectedOptions[0].textContent+' · '+$('bdForecastPhase').selectedOptions[0].textContent+' · '+days+' ngày · Đến '+dayText(data.forecastEndDay);
+  exporting=true;
+  $('bdForecastExport').disabled=true;
+  showMessage('bdPlanMessage','Đang tạo file Excel…','info');
+  try{
+   const XLSX=window.XLSX||await window.ensureSheetJsReady?.();
+   if(!root.isConnected)return;
+   if(!XLSX?.utils||typeof XLSX.writeFile!=='function')throw new Error('Chưa tải được thư viện Excel. Hãy tải lại trang rồi thử lại.');
+   const book=XLSX.utils.book_new(),widths=snapshot.headers.map(label=>Math.min(34,Math.max(10,label.length+3)));
+   function append(name,rows){
+    const sheet=planExcelSheet(XLSX,name,note,snapshot.headers,rows,widths);
+    XLSX.utils.book_append_sheet(book,sheet,name);
+   }
+   append(title,snapshot.total?[...snapshot.rows,snapshot.total]:snapshot.rows);
+   if(snapshot.groups)append('Chi tiết từng kỳ',snapshot.groups.flatMap(group=>group.details));
+   XLSX.writeFile(book,'Du_bao_bao_duong_'+windowDays+'_ngay.xlsx',{cellStyles:true});
+   if(active)showMessage('bdPlanMessage','Đã tạo file Excel dự báo.','success');
+  }catch(error){if(root.isConnected&&active)showMessage('bdPlanMessage',error.message,'error');}
+  finally{exporting=false;if(root.isConnected)$('bdForecastExport').disabled=busy||!model?.rows.length;}
+ }
+ const toggle=$('bdViewToggle');
+ function switchTab(next){
+  if(busy)return;
+  active=next;
+  $('bdCurrentPanel').classList.toggle('hidden',active);
+  root.classList.toggle('hidden',!active);
+  toggle.querySelector('span').textContent=active?'Kỳ BD kế tiếp':'Dự báo';
+  toggle.querySelector('i').className='fas '+(active?'fa-calendar-check':'fa-chart-line');
+  toggle.setAttribute('aria-controls',active?'bdCurrentPanel':'bdForecastPanel');
+  $(active?'bdForecastActions':'bdPlanModeSlot').appendChild(toggle);
+  $('bdPageTitleText').textContent=active?'Dự báo bảo dưỡng':'Theo dõi kỳ bảo dưỡng kế tiếp';
+  showMessage('bdPlanMessage','','');
+  if(active){
+   const group=$('bdForecastGroup');
+   const selected=$('bdGroupFilter').value;
+   if(!Array.from(group.options).some(option=>option.value===selected))group.add(new Option(selected,selected));
+   group.value=selected;
+   void load();
+  }
+ }
+ root.querySelectorAll('[data-days]').forEach(button=>button.onclick=()=>{
+  if(busy||(days===Number(button.dataset.days)&&data))return;
+  days=Number(button.dataset.days);
+  root.querySelectorAll('[data-days]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+  void load();
+ });
+ root.querySelectorAll('[data-report]').forEach(button=>button.onclick=()=>{
+  report=button.dataset.report;
+  expanded.clear();
+  root.querySelectorAll('[data-report]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+  render();
+ });
+ function applyFilter(){expanded.clear();render();}
+ $('bdForecastGroup').onchange=applyFilter;
+ $('bdForecastPhase').onchange=applyFilter;
+ $('bdForecastExport').onclick=exportForecast;
+ toggle.classList.remove('hidden');
+ toggle.onclick=()=>switchTab(!active);
+ $('bdGuideButton').onclick=async()=>{
+  await window.openContextGuide?.(active?'MaintenanceForecast':'MaintenancePlan');
+  const body=document.querySelector('#qlbtGuideModalBody #guideEquipmentInsights .guide-body');
+  if(!active||!data||!body)return;
+  const note=document.createElement('p');
+  note.className='guide-note';
+  note.textContent='Dự báo đang xem: lịch sử '+days+' ngày. Nguồn: '+(data.sources||[]).join(', ')
+   +'. Cập nhật lúc '+formatDisplayDateTime(data.checkedAt)+'.';
+  body.prepend(note);
+ };
+ const reloadCurrent=$('bdReload').onclick;
+ $('bdReload').onclick=()=>active?load():reloadCurrent();
+}
+// The shell registers callbacks under window.initMaintenancePlanPage. Keep the
+// implementation under a different name to avoid calling the registered wrapper itself.
+registerViewInit('MaintenancePlan',async()=>{const planExcelSheet=await initializeMaintenancePlanContent_();if(String(window.currentUserRole||'')==='Quản lý')initMaintenanceForecastPanel_(planExcelSheet);});
+</script>

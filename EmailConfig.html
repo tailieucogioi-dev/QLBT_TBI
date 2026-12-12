@@ -65,7 +65,7 @@
 
 <div class="ec-card-wrap">
     <div class="dashboard-header-wrapper d-flex justify-content-between align-items-center flex-wrap gap-2" style="margin-bottom:20px;">
-        <h2 class="section-header mb-0" style="font-size:20px;">Cấu hình Email tự động</h2>
+        <h2 class="section-header mb-0" style="font-size:20px;">Cấu hình Email báo cáo</h2>
         <div id="ecMsg" class="message-inline"></div>
     </div>
 
@@ -98,7 +98,7 @@
     <div class="ec-s s3">
         <div class="ec-head">
             <div class="ec-icon"><i class="fas fa-exclamation-triangle" style="color:#fff;font-size:12px;"></i></div>
-            <div class="ec-stitle">Ngưỡng cảnh báo</div>
+            <div class="ec-stitle">Ngưỡng hiển thị trong báo cáo</div>
         </div>
         <div class="ec-body">
             <div class="ec-cols3">
@@ -129,29 +129,29 @@
         <div class="ec-body">
             <table class="ec-sched">
                 <thead>
-                    <tr><th>Loại báo cáo</th><th>Lịch gửi</th><th>Nội dung chính</th></tr>
+                    <tr><th>Điều kiện</th><th>Lịch gửi</th><th>Sheet trong file Excel</th></tr>
                 </thead>
                 <tbody>
                     <tr>
-                        <td><span class="ec-dot b"></span>Hàng ngày</td>
-                        <td><span class="ec-pill d">7:00 mỗi ngày</span></td>
-                        <td>Tình trạng PT, danh sách SC, cảnh báo</td>
+                        <td><span class="ec-dot b"></span>Mỗi ngày</td>
+                        <td><span class="ec-pill d">Quanh 08:00</span></td>
+                        <td>Báo cáo ngày + Giờ HĐ ngày vận hành vừa kết thúc</td>
                     </tr>
                     <tr>
-                        <td><span class="ec-dot o"></span>Hàng tuần</td>
-                        <td><span class="ec-pill w">7:00 Chủ nhật</span></td>
-                        <td>Thống kê tuần + tình hình hiện tại</td>
+                        <td><span class="ec-dot o"></span>Nếu là Chủ nhật</td>
+                        <td><span class="ec-pill w">Trong cùng email 08:00</span></td>
+                        <td>Thêm Báo cáo tuần</td>
                     </tr>
                     <tr>
-                        <td><span class="ec-dot g"></span>Hàng tháng</td>
-                        <td><span class="ec-pill m">7:00 ngày 1</span></td>
-                        <td>Tổng quan tháng, hiệu quả BT, top PT</td>
+                        <td><span class="ec-dot g"></span>Nếu là ngày 01</td>
+                        <td><span class="ec-pill m">Trong cùng email 08:00</span></td>
+                        <td>Thêm Báo cáo tháng</td>
                     </tr>
                 </tbody>
             </table>
             <div class="ec-info">
                 <i class="fas fa-check-circle me-1"></i>
-                Nhấn <strong>Lưu cấu hình</strong> sẽ tự động kích hoạt lịch gửi email.
+                Mỗi ngày chỉ gửi một email và một file Excel. Auto Import lúc 09:00 không gửi email riêng.
             </div>
         </div>
     </div>
@@ -179,12 +179,12 @@ function initEmailConfigPage() {
             ecTrack.classList.add('on');
             ecBadge.className = 'ec-badge on';
             ecBadge.textContent = 'B\u1EADt';
-            ecTLabel.textContent = 'Email t\u1EF1 \u0111\u1ED9ng \u0111ang ho\u1EA1t \u0111\u1ED9ng';
+            ecTLabel.textContent = 'Email báo cáo tự động đang hoạt động';
         } else {
             ecTrack.classList.remove('on');
             ecBadge.className = 'ec-badge off';
             ecBadge.textContent = 'T\u1EAFt';
-            ecTLabel.textContent = 'Email t\u1EF1 \u0111\u1ED9ng \u0111ang t\u1EAFt \u2014 nh\u1EA5n \u0111\u1EC3 k\u00EDch ho\u1EA1t';
+            ecTLabel.textContent = 'Email báo cáo tự động đang tắt — nhấn để kích hoạt';
         }
     }
 
@@ -223,7 +223,7 @@ function initEmailConfigPage() {
             // Sau khi luu thanh cong, tu dong setup triggers
             await window.googleScriptRunPromise('setupEmailTriggers');
             window.setLoadingState(ecSaveBtn.id, msg.id, false);
-            showMessage(msg.id, r.message + ' \u2014 L\u1ECBch email \u0111\u00E3 \u0111\u01B0\u1EE3c k\u00EDch ho\u1EA1t.', 'success');
+            showMessage(msg.id, r.message + ' — Đã đồng bộ một lịch gửi tổng hợp quanh 08:00.', 'success');
             setTimeout(function(){ showMessage(msg.id, '', ''); }, 4000);
         } catch(e) {
             window.setLoadingState(ecSaveBtn.id, msg.id, false);

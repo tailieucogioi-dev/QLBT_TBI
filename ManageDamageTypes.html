@@ -143,21 +143,15 @@
         color: #BA7517;
     }
 </style>
-<div class="container">
+<div class="container master-catalog">
     <!-- KHỐI TIÊU ĐỀ VÀ THÔNG BÁO (CÙNG HÀNG) -->
-    <div class="header-wrapper">
+    <div class="header-wrapper qlbt-master-page-header">
         <h3 class="top-header">Danh sách Hạng mục hư hỏng</h3> 
-        <div class="alert alert-info small mb-0 header-alert-wrapper">
-            Click chuột phải vào Mã HH để thao tác.
-        </div>
+        <div id="manageDamageTypeMessage" class="message info">Nhấn tiêu đề có dấu ＋ để thêm; nhấn mã trong bảng để thao tác.</div>
     </div> 
     
-    <!-- KHỐI CHỨA Ô SEARCH (HÀNG ĐỘC LẬP) -->
-    <div id="topControls">
-        <!-- DataTables search box sẽ được chèn vào đây -->
-    </div>
+    <div class="master-toolbar"><div id="topControls"></div></div>
 
-    <div id="manageDamageTypeMessage" class="message mt-3"></div>
     <div id="damageTypeSummary" class="asset-summary"></div>
 
     <div id="damageTypeList" class="table-responsive">
@@ -165,22 +159,36 @@
     </div>
 </div>
 
+<div id="damageTypeDeleteConfirmModal" class="modal hidden qlbt-catalog-modal qlbt-delete-confirm-modal">
+    <div class="modal-content">
+        <div class="qlbt-form-modal-header">
+            <h3>Xác nhận xóa</h3>
+            <div class="message info">Kiểm tra đúng mã hư hỏng trước khi xóa.</div>
+            <span class="close-button" id="closeDamageTypeDeleteConfirmBtn">&times;</span>
+        </div>
+        <div id="damageTypeDeleteConfirmText" class="qlbt-delete-confirm-body"></div>
+        <div class="modal-buttons qlbt-compact-modal-buttons d-flex justify-content-end gap-2">
+            <button class="btn btn-outline-secondary" id="cancelDamageTypeDeleteBtn">Hủy</button>
+            <button class="btn btn-danger" id="confirmDamageTypeDeleteBtn"><i class="fas fa-trash-alt me-2"></i>Xóa</button>
+        </div>
+    </div>
+</div>
+
 <!-- HTML cho Context Menu (Ẩn mặc định) -->
 <ul id="damageTypeContextMenu" class="context-menu hidden">
-    <li data-action="add">➕ Thêm mới</li>
-    <li class="separator"></li>
     <li data-action="edit">✏️ Cập nhật/Sửa</li>
     <li data-action="delete">🗑️ Xóa</li>
 </ul>
 
 <!-- Modal Thêm/Sửa Hạng mục Hư hỏng (Giữ nguyên) -->
-<div id="damageTypeEditModal" class="modal hidden">
+<div id="damageTypeEditModal" class="modal hidden qlbt-catalog-modal">
 <!-- ... (Nội dung Modal giữ nguyên) ... -->
     <div class="modal-content">
-        <span class="close-button" id="closeDamageTypeModalBtn">&times;</span>
-        <h3 class="mb-3"><span id="damageTypeModalTitle">Thêm Hạng mục hư hỏng mới</span></h3>
-        
-        <div id="modalMessage" class="message"></div>
+        <div class="qlbt-form-modal-header">
+            <h3><span id="damageTypeModalTitle">Thêm Hạng mục hư hỏng mới</span></h3>
+            <div id="modalMessage" class="message qlbt-modal-message"></div>
+            <span class="close-button" id="closeDamageTypeModalBtn">&times;</span>
+        </div>
 
         <div class="row g-3 mb-4">
             <div class="col-md-6">
@@ -206,15 +214,16 @@
             </div>
         </div>
 
-        <div class="modal-buttons d-flex justify-content-end gap-2">
+        <div class="modal-buttons qlbt-compact-modal-buttons d-flex justify-content-end gap-2">
+            <button class="btn btn-outline-secondary" id="cancelDamageTypeModalBtn">Hủy</button>
             <button class="btn btn-success" id="saveDamageTypeModalBtn"><i class="fas fa-save me-2"></i> Lưu</button>
-            <button class="btn btn-secondary" id="cancelDamageTypeModalBtn"><i class="fas fa-times-circle me-2"></i> Hủy</button>
         </div>
     </div>
 </div>
 
 <script>
-    function initManageDamageTypesPage() { 
+    function initManageDamageTypesPage() {
+        const catalogEscape = v => String(v == null ? '' : v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         debugLog("initManageDamageTypesPage: Initializing Manage Damage Types page.");
         
         let currentDamageTypeList = []; 
@@ -236,6 +245,40 @@
         const modalMoTaChiTietTextarea = document.getElementById('modalMoTaChiTiet');
         const modalMessageDiv = document.getElementById('modalMessage');
         const saveDamageTypeModalBtn = document.getElementById('saveDamageTypeModalBtn');
+        if (typeof window.clearFieldInvalid !== 'function') {
+            window.clearFieldInvalid = field => {
+                if (!field || !field.classList) return;
+                field.classList.remove('qlbt-field-invalid');
+                field.removeAttribute('aria-invalid');
+            };
+        }
+        if (typeof window.markFieldInvalid !== 'function') {
+            window.markFieldInvalid = field => {
+                if (!field || !field.classList) return;
+                field.classList.add('qlbt-field-invalid');
+                field.setAttribute('aria-invalid', 'true');
+                if (typeof field.focus === 'function') field.focus();
+            };
+        }
+        if (typeof window.bindModalFieldValidation !== 'function') {
+            window.bindModalFieldValidation = (fields, messageElement) => {
+                (fields || []).forEach(field => {
+                    if (!field || field.dataset.qlbtValidationBound === '1') return;
+                    field.dataset.qlbtValidationBound = '1';
+                    ['input', 'change'].forEach(eventName => field.addEventListener(eventName, () => {
+                        window.clearFieldInvalid(field);
+                        if (messageElement && /\berror\b/.test(messageElement.className || '')) showMessage(messageElement.id, '', '');
+                    }));
+                });
+            };
+        }
+        const damageModalFields = [modalNhomPtSelect, modalNhomHhSelect, modalMaHhInput, modalTenHhInput, modalMoTaChiTietTextarea];
+        window.bindModalFieldValidation(damageModalFields, modalMessageDiv);
+        const clearDamageFieldErrors = () => damageModalFields.forEach(window.clearFieldInvalid);
+        const showDamageFieldError = (field, message) => {
+            window.markFieldInvalid(field);
+            showMessage(modalMessageDiv.id, message, 'error');
+        };
         const damageTypeContextMenu = document.getElementById('damageTypeContextMenu');
 
         // DOM Chính
@@ -243,6 +286,18 @@
         const damageTypeSummaryDiv = document.getElementById('damageTypeSummary');
         const damageTypeListDiv = document.getElementById('damageTypeList');
         const topControlsDiv = document.getElementById('topControls');
+        const damageTypeDeleteConfirmModal = document.getElementById('damageTypeDeleteConfirmModal');
+        const damageTypeDeleteConfirmText = document.getElementById('damageTypeDeleteConfirmText');
+        let pendingDeleteDamageCode = '';
+        const closeDamageTypeDeleteConfirm = () => {
+            pendingDeleteDamageCode = '';
+            damageTypeDeleteConfirmModal.classList.add('hidden');
+        };
+        const openDamageTypeDeleteConfirm = maHh => {
+            pendingDeleteDamageCode = String(maHh || '').trim();
+            damageTypeDeleteConfirmText.textContent = `Xóa mã hư hỏng ${pendingDeleteDamageCode} khỏi danh mục. Hệ thống sẽ từ chối nếu mã đang được dữ liệu khác sử dụng.`;
+            damageTypeDeleteConfirmModal.classList.remove('hidden');
+        };
         const DATA_TABLE_VI_LANGUAGE = {
             emptyTable: 'Không có dữ liệu trong bảng',
             info: 'Hiển thị _START_ đến _END_ của _TOTAL_ mục',
@@ -270,23 +325,15 @@
             }
             window.hideContextMenu();
 
-            const menuHeight = 150; 
-            
-            let finalTop = event.clientY;
-            let finalLeft = event.clientX;
-
-            if (event.clientY + menuHeight > window.innerHeight) {
-                finalTop = event.clientY - menuHeight;
-                if (finalTop < 0) finalTop = 0; 
-            }
-            
-            if (event.clientX + 200 > window.innerWidth) {
-                 finalLeft = event.clientX - 200; 
-            }
-            
-            contextMenu.style.top = `${finalTop}px`;
-            contextMenu.style.left = `${finalLeft}px`;
             contextMenu.classList.remove('hidden');
+            const trigger = event.target.closest('.context-trigger-cell');
+            const bounds = trigger ? trigger.getBoundingClientRect() : {left:8,bottom:8};
+            const menuBounds = contextMenu.getBoundingClientRect();
+            const x = event.clientX || bounds.left, y = event.clientY || bounds.bottom;
+            contextMenu.style.left = Math.max(8,Math.min(x,window.innerWidth-menuBounds.width-8))+'px';
+            contextMenu.style.top = Math.max(8,Math.min(y,window.innerHeight-menuBounds.height-8))+'px';
+            contextMenu._trigger = trigger;
+
 
             // Sử dụng DataTables API để tìm dòng và highlight
             if (dataTableInstance) {
@@ -307,8 +354,8 @@
             modalNhomHhSelect.value = '';
             modalTenHhInput.value = '';
             modalMoTaChiTietTextarea.value = '';
-            showMessage(manageDamageTypeMessageDiv.id, '', ''); 
             showMessage(modalMessageDiv.id, '', ''); 
+            clearDamageFieldErrors();
             // Reset DataTables highlight
             if (dataTableInstance) {
                 dataTableInstance.rows().nodes().to$().removeClass('active');
@@ -370,19 +417,14 @@
 
             // Gán sự kiện click cho từng thẻ
             damageTypeSummaryDiv.querySelectorAll('.asset-summary-item.clickable').forEach(el => {
+                el.tabIndex=0;el.setAttribute('role','button');
+                el.addEventListener('keydown',event=>{if(['Enter',' '].includes(event.key)){event.preventDefault();el.click();}});
                 el.addEventListener('click', () => {
                     const filterType = el.dataset.filterType;
                     const filterValue = el.dataset.filterValue;
                     let newFilter = (filterType === 'total') ? { type: 'total' } : { type: filterType, value: filterValue };
 
-                    // Toggle off nếu click lại thẻ đang active
-                    if (activeSummaryFilter &&
-                        activeSummaryFilter.type === newFilter.type &&
-                        activeSummaryFilter.value === newFilter.value) {
-                        activeSummaryFilter = null;
-                    } else {
-                        activeSummaryFilter = newFilter;
-                    }
+                    activeSummaryFilter = newFilter;
                     applySummaryFilter();
                     renderDamageTypeSummary(currentDamageTypeList);
                 });
@@ -396,12 +438,12 @@
         };
 
         // Đăng ký custom search filter (chỉ 1 lần) - lọc theo activeSummaryFilter
-        $.fn.dataTable.ext.search.push(function (settings, searchData, dataIndex, rowData, counter) {
-            if (settings.nTable.id !== 'damageTypeTable') return true;
+        const summaryFilter = function (settings, searchData, dataIndex) {
+            if (settings.nTable !== document.getElementById('damageTypeTable')) return true;
             if (!activeSummaryFilter) return true;
 
-            const maHh = String(rowData[1] || '').trim();
-            const row = { Ma_HH: maHh };
+            const row = currentDamageTypeList[dataIndex];
+            if (!row) return false;
 
             if (activeSummaryFilter.type === 'total') {
                 return true;
@@ -410,7 +452,13 @@
                 return getDamageTypeGroupKey(row) === activeSummaryFilter.value;
             }
             return true;
-        });
+        };
+        summaryFilter.qlbtCatalogTableId = 'damageTypeTable';
+        const registeredFilters = $.fn.dataTable.ext.search;
+        for (let i=registeredFilters.length-1;i>=0;i--) {
+            if (registeredFilters[i].qlbtCatalogTableId === 'damageTypeTable') registeredFilters.splice(i,1);
+        }
+        registeredFilters.push(summaryFilter);
 
         const displayDamageTypeList = (data) => { 
             if (topControlsDiv) {
@@ -421,27 +469,22 @@
                 dataTableInstance = null;
                 damageTypeListDiv.innerHTML = '';
             }
-            if (data.length === 0) {
-                activeSummaryFilter = null;
-                renderDamageTypeSummary([]);
-                damageTypeListDiv.innerHTML = '<div class="alert alert-info">Chưa có hạng mục hư hỏng nào.</div>';
-                return;
-            }
+            if (data.length === 0) activeSummaryFilter = null;
 
             currentDamageTypeList = data; 
             
             let htmlContent = '';
 
             let tableHtml = '<table class="table table-striped table-bordered table-hover align-middle" id="damageTypeTable"><thead><tr>' +
-                '<th>STT</th><th>Mã HH</th><th>Nhóm HH</th><th>Tên HH</th><th>Mô tả Chi tiết</th>' +
+                '<th>STT</th><th class="catalog-action-heading" data-catalog-label="Mã HH"><span class="catalog-header-controls"><button type="button" class="catalog-header-add" id="openCatalogAddBtn" title="Thêm mã hư hỏng" aria-label="Thêm mã hư hỏng"><span class="catalog-header-label">Mã HH</span><span class="catalog-header-plus" aria-hidden="true">＋</span></button><button type="button" class="catalog-header-sort" data-catalog-sort="1" aria-label="Sắp xếp theo Mã HH">↕</button></span></th><th>Nhóm HH</th><th>Tên HH</th><th>Mô tả Chi tiết</th>' +
                 '</tr></thead><tbody>';
             data.forEach((row, index) => {
-                tableHtml += `<tr data-mahh="${row.Ma_HH}">
-                    <td>${row.STT || (index + 1)}</td>                    
-                    <td class="context-trigger-cell" data-mahh="${row.Ma_HH}">${row.Ma_HH}</td>
-                    <td>${row.Nhom_HH}</td>
-                    <td>${row.Ten_HH}</td>
-                    <td>${row.Mo_Ta_Chi_Tiet || ''}</td>
+                tableHtml += `<tr data-mahh="${catalogEscape(row.Ma_HH)}">
+                    <td>${catalogEscape(index + 1)}</td>
+                    <td class="context-trigger-cell" tabindex="0" role="button" aria-haspopup="menu" data-mahh="${catalogEscape(row.Ma_HH)}">${catalogEscape(row.Ma_HH)}</td>
+                    <td>${catalogEscape(row.Nhom_HH)}</td>
+                    <td>${catalogEscape(row.Ten_HH)}</td>
+                    <td>${catalogEscape(row.Mo_Ta_Chi_Tiet || '')}</td>
                 </tr>`;
             });
             htmlContent += tableHtml + '</tbody></table>';
@@ -449,23 +492,43 @@
 
             // THAY ĐỔI CỐT LÕI 5: KHỞI TẠO DATATABLES VÀ ĐỊNH VỊ LẠI SEARCH
             dataTableInstance = $('#damageTypeTable').DataTable({
-                paging: true, 
+                paging: false,
                 searching: true,
                 ordering: true,
-                info: true, 
-                responsive: true,
-                pageLength: 9, 
-                dom: '<"top"f>rt<"bottom"lip>', 
-                language: DATA_TABLE_VI_LANGUAGE
+                info: false,
+                lengthChange: false,
+                autoWidth: false,
+                pageLength: 17,
+                dom: '<"top"f>rt',
+                order: [],
+                columnDefs: [
+                    {targets:0,orderable:false,searchable:false,className:'text-center'},
+                    {targets:0,width:'6%'},
+                    {targets:1,width:'18%'},
+                    {targets:2,width:'18%'},
+                    {targets:3,width:'24%'},
+                    {targets:4,width:'34%'}
+                ],
+                drawCallback: function() {
+                    const api=this.api();
+                    const labels=api.columns().header().toArray().map(th=>th.dataset.catalogLabel || th.textContent.trim());
+                    api.rows({search:'applied',order:'applied'}).nodes().each((row,index)=>{
+                        row.cells[0].textContent=index+1;
+                        Array.from(row.cells).forEach((cell,column)=>{cell.dataset.label=labels[column];});
+                    });
+                },
+                language: Object.assign({}, DATA_TABLE_VI_LANGUAGE, {emptyTable: 'Chưa có mã hư hỏng nào.'})
             });
             // Di chuyển ô Search (f) vào #topControls
             $('#damageTypeTable_filter').appendTo(topControlsDiv);
+            const tableElement = document.getElementById('damageTypeTable');
+            const tableScroll = document.createElement('div');tableScroll.className='master-table-scroll';
+            tableElement.parentNode.insertBefore(tableScroll,tableElement);tableScroll.appendChild(tableElement);
+            tableScroll.addEventListener('scroll',window.hideContextMenu);
+            if (window.configureQlbtCatalogHeaders) window.configureQlbtCatalogHeaders(tableElement, dataTableInstance, { openCatalogAddBtn: openAddModal });
             
             // GÁN SỰ KIỆN CONTEXT MENU BẰNG JAVASCRIPT
-            $('#damageTypeTable').on('contextmenu', '.context-trigger-cell', function(event) {
-                  const maHh = String($(this).attr('data-mahh') || '').trim();
-                  showContextMenuCustom(event, maHh); 
-              });
+
 
             // Render thẻ tổng hợp sau khi DataTables đã sẵn sàng (cần cho việc filter)
             renderDamageTypeSummary(data);
@@ -553,9 +616,11 @@
             const tenHh = modalTenHhInput.value ? modalTenHhInput.value.trim() : '';
             const moTaChiTiet = modalMoTaChiTietTextarea.value ? modalMoTaChiTietTextarea.value.trim() : '';
 
-            if (!maHh) { showMessage(modalMessageDiv.id, 'Vui lòng chọn Nhóm PT và Nhóm HH để sinh Mã Hư hỏng.', 'error'); return; }
-            if (!nhomHh) { showMessage(modalMessageDiv.id, 'Vui lòng chọn Nhóm Hư hỏng.', 'error'); return; }
-            if (!tenHh) { showMessage(modalMessageDiv.id, 'Vui lòng điền Tên Hư hỏng.', 'error'); return; }
+            clearDamageFieldErrors();
+            if (!isEditing && !modalNhomPtSelect.value) { showDamageFieldError(modalNhomPtSelect, 'Chưa chọn Nhóm phương tiện. Hãy chọn nhóm để tạo Mã hư hỏng.'); return; }
+            if (!nhomHh) { showDamageFieldError(modalNhomHhSelect, 'Chưa chọn Nhóm hư hỏng. Hãy chọn nhóm để tiếp tục.'); return; }
+            if (!maHh) { showDamageFieldError(modalMaHhInput, 'Chưa tạo được Mã hư hỏng. Hãy chọn lại Nhóm phương tiện và Nhóm hư hỏng.'); return; }
+            if (!tenHh) { showDamageFieldError(modalTenHhInput, 'Chưa có Tên hư hỏng. Hãy nhập tên để tiếp tục.'); return; }
 
             const damageTypeData = {
                 Ma_HH: maHh,
@@ -566,6 +631,7 @@
 
             const buttonToSetLoading = saveDamageTypeModalBtn;
             window.setLoadingState(buttonToSetLoading.id, modalMessageDiv.id, true, '<i class="fas fa-spinner fa-spin me-2"></i> Đang lưu...');
+            window.setMasterDataSyncState(true, 'Đang lưu và đồng bộ danh mục mã hư hỏng...');
             
             try {
                 let response;
@@ -576,34 +642,43 @@
                 }
                 
                 window.setLoadingState(buttonToSetLoading.id, modalMessageDiv.id, false);
-                showMessage(modalMessageDiv.id, response.message, response.success ? 'success' : 'error');
+                if (!response.success) showMessage(modalMessageDiv.id, response.message, 'error');
+                if (!response.success && /mã hư hỏng.*tồn tại/i.test(String(response.message || ''))) {
+                    window.markFieldInvalid(modalMaHhInput);
+                }
                 if (response.success) { 
                     damageTypeEditModal.classList.add('hidden'); 
                     await window.refreshProjectCache('full');
-                    loadDamageTypeList(); 
+                    await loadDamageTypeList();
+                    showMessage(manageDamageTypeMessageDiv.id, response.message, 'success');
                 }
             } catch (error) {
                 window.setLoadingState(buttonToSetLoading.id, modalMessageDiv.id, false);
                 console.error('Lỗi khi lưu hạng mục hư hỏng:', error.message);
                 showMessage(modalMessageDiv.id, 'Lỗi khi lưu hạng mục hư hỏng: ' + error.message, 'error');
+            } finally {
+                window.setMasterDataSyncState(false);
             }
         };
 
         const deleteDamageType = async (maHh) => { 
 
             showMessage(manageDamageTypeMessageDiv.id, `<i class="fas fa-spinner fa-spin me-2"></i> Đang xóa hạng mục hư hỏng ${maHh}...`, 'info');
+            window.setMasterDataSyncState(true, `Đang xóa mã hư hỏng ${maHh} và đồng bộ dữ liệu...`);
 
             try {
                 const response = await window.googleScriptRunPromise('deleteDamageType', maHh); // SỬ DỤNG AWAIT
                 
-                showMessage(manageDamageTypeMessageDiv.id, response.message, response.success ? 'success' : 'error');
                 if (response.success) {
                     await window.refreshProjectCache('full');
-                    loadDamageTypeList();
-                }
+                    await loadDamageTypeList();
+                    showMessage(manageDamageTypeMessageDiv.id, response.message, 'success');
+                } else showMessage(manageDamageTypeMessageDiv.id, response.message, 'error');
             } catch (error) {
                 console.error('Lỗi khi xóa hạng mục hư hỏng:', error.message);
                 showMessage(manageDamageTypeMessageDiv.id, 'Lỗi khi xóa hạng mục hư hỏng: ' + error.message, 'error');
+            } finally {
+                window.setMasterDataSyncState(false);
             }
         };
 
@@ -645,7 +720,7 @@
         };
 
         // GÁN SỰ KIỆN CONTEXT MENU SỬ DỤNG DELEGATION CHO PHẦN TỬ CHA
-        damageTypeListDiv.addEventListener('contextmenu', function(event) {
+        damageTypeListDiv.addEventListener('click', function(event) {
             const targetCell = event.target.closest('.context-trigger-cell');
             if (targetCell) {
                 const maHh = targetCell.dataset.mahh;
@@ -653,24 +728,53 @@
             }
         });
 
-        // Gán sự kiện cho Context Menu (Logic xử lý)
-        damageTypeContextMenu.addEventListener('click', function(e) {
-            const action = e.target.dataset.action;
-            window.hideContextMenu();
-
-            if (action === window.contextMenuActions.ADD) {
-                openAddModal();
-            } else if (action === window.contextMenuActions.EDIT && window.contextTargetMa) {
-                openEditModal(window.contextTargetMa);
-            } else if (action === window.contextMenuActions.DELETE && window.contextTargetMa) {
-                deleteDamageType(window.contextTargetMa);
+        damageTypeListDiv.addEventListener('keydown', event => {
+            const cell=event.target.closest('.context-trigger-cell');
+            if(cell&&['Enter',' '].includes(event.key)){showContextMenuCustom(event,cell.dataset.mahh);damageTypeContextMenu.querySelector('[data-action]').focus();}
+        });
+        damageTypeContextMenu.setAttribute('role','menu');
+        damageTypeContextMenu.querySelectorAll('[data-action]').forEach(item=>{item.tabIndex=-1;item.setAttribute('role','menuitem');});
+        damageTypeContextMenu.addEventListener('keydown', event => {
+            const items=[...damageTypeContextMenu.querySelectorAll('[data-action]')];
+            const index=items.indexOf(document.activeElement);
+            if(['ArrowDown','ArrowUp','Home','End','Enter',' ','Escape','Tab'].includes(event.key)){
+                event.stopPropagation();
+                if(event.key==='Tab'){window.hideContextMenu();return;}
+                event.preventDefault();
+                if(event.key==='Escape'){window.hideContextMenu();damageTypeContextMenu._trigger?.focus();}
+                else if(['Enter',' '].includes(event.key))document.activeElement.click();
+                else items[event.key==='Home'?0:event.key==='End'?items.length-1:(index+(event.key==='ArrowDown'?1:-1)+items.length)%items.length].focus();
             }
         });
+
+        // Gán sự kiện cho Context Menu (Logic xử lý)
+        damageTypeContextMenu.addEventListener('click', function(e) {
+            const item=e.target.closest('[data-action]');
+            const action=item?item.dataset.action:'';
+            window.hideContextMenu();
+
+            if (action === window.contextMenuActions.EDIT && window.contextTargetMa) {
+                openEditModal(window.contextTargetMa);
+            } else if (action === window.contextMenuActions.DELETE && window.contextTargetMa) {
+                openDamageTypeDeleteConfirm(window.contextTargetMa);
+            }
+        });
+
 
         // Gán sự kiện cho các nút Modal
         saveDamageTypeModalBtn.onclick = saveDamageType;
         document.getElementById('closeDamageTypeModalBtn').onclick = () => damageTypeEditModal.classList.add('hidden');
         document.getElementById('cancelDamageTypeModalBtn').onclick = () => damageTypeEditModal.classList.add('hidden');
+        document.getElementById('closeDamageTypeDeleteConfirmBtn').onclick = closeDamageTypeDeleteConfirm;
+        document.getElementById('cancelDamageTypeDeleteBtn').onclick = closeDamageTypeDeleteConfirm;
+        document.getElementById('confirmDamageTypeDeleteBtn').onclick = () => {
+            const maHh = pendingDeleteDamageCode;
+            closeDamageTypeDeleteConfirm();
+            if (maHh) deleteDamageType(maHh);
+        };
+        damageTypeDeleteConfirmModal.addEventListener('click', event => {
+            if (event.target === damageTypeDeleteConfirmModal) closeDamageTypeDeleteConfirm();
+        });
         
         // THÊM: Gán sự kiện lọc và sinh mã
         modalNhomPtSelect.onchange = () => {

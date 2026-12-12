@@ -12,23 +12,30 @@ function getDamageTypeList() {
 }
 function addDamageType(damageTypeData) {
     requireManagerSession_();
-    const maHh = String(damageTypeData.Ma_HH).trim();
-    const existingDamageType = getCachedSheetData_(SHEET_NAMES.DM_HU_HONG).find(hh => String(hh.Ma_HH).trim() === maHh); // SỬ DỤNG CACHE
-    if (existingDamageType) {
-        Logger.log(`Code.gs: Add damage type failed, Ma_HH '${maHh}' already exists.`);
-        return { success: false, message: 'Mã Hư hỏng đã tồn tại.' };
+    assertMasterDataWriteReady_([SHEET_NAMES.DM_HU_HONG]);
+    damageTypeData = damageTypeData || {};
+    const maHh = masterDataText_(damageTypeData.Ma_HH);
+    if (!maHh || !String(damageTypeData.Nhom_HH || '').trim() || !String(damageTypeData.Ten_HH || '').trim()) {
+        return { success: false, message: 'Mã, Nhóm và Tên hư hỏng không được để trống.' };
     }
     try {
         const rowToAdd = {
             Ma_HH: maHh,
-            Nhom_HH: String(damageTypeData.Nhom_HH).trim(),
-            Ten_HH: String(damageTypeData.Ten_HH).trim(),
-            Mo_Ta_Chi_Tiet: String(damageTypeData.Mo_Ta_Chi_Tiet).trim()
+            Nhom_HH: masterDataText_(damageTypeData.Nhom_HH),
+            Ten_HH: masterDataText_(damageTypeData.Ten_HH),
+            Mo_Ta_Chi_Tiet: masterDataText_(damageTypeData.Mo_Ta_Chi_Tiet)
         };
-        appendRowToSheet_(SHEET_NAMES.DM_HU_HONG, rowToAdd);
-        logAuditActionToSheet_('CREATE', SHEET_NAMES.DM_HU_HONG, maHh, `Ten_HH: ${rowToAdd.Ten_HH}`); // THÊM AUDIT LOG: TẠO
-        Logger.log(`Code.gs: Added damage type '${maHh}'.`);
-        return { success: true, message: 'Thêm hạng mục hư hỏng thành công.' };
+        return runSheetWriteTransaction_(function() {
+            const existingDamageType = getSheetDataOptimized_(SHEET_NAMES.DM_HU_HONG)
+                .find(hh => String(hh.Ma_HH || '').trim() === maHh);
+            if (existingDamageType) {
+                return { success: false, message: 'Mã Hư hỏng đã tồn tại.' };
+            }
+            appendRowToSheet_(SHEET_NAMES.DM_HU_HONG, rowToAdd);
+            logAuditActionToSheet_('CREATE', SHEET_NAMES.DM_HU_HONG, maHh, `Ten_HH: ${rowToAdd.Ten_HH}`);
+            Logger.log(`Code.gs: Added damage type '${maHh}'.`);
+            return { success: true, message: 'Thêm hạng mục hư hỏng thành công.' };
+        });
     } catch (e) {
         Logger.log(`Code.gs: Lỗi khi thêm hạng mục hư hỏng: ${e.message}`);
         return { success: false, message: 'Lỗi khi thêm hạng mục hư hỏng: ' + e.message };
@@ -36,11 +43,13 @@ function addDamageType(damageTypeData) {
 }
 function updateDamageType(maHh, updateData) {
     requireManagerSession_();
-    const maHhTrimmed = String(maHh).trim();
+    updateData = updateData || {};
+    const maHhTrimmed = masterDataText_(maHh);
+    if (!maHhTrimmed || !masterDataText_(updateData.Nhom_HH) || !masterDataText_(updateData.Ten_HH)) return {success:false, message:'Mã, Nhóm và Tên hư hỏng không được để trống.'};
     const trimmedUpdateData = {
-        Nhom_HH: String(updateData.Nhom_HH).trim(),
-        Ten_HH: String(updateData.Ten_HH).trim(),
-        Mo_Ta_Chi_Tiet: String(updateData.Mo_Ta_Chi_Tiet).trim()
+        Nhom_HH: masterDataText_(updateData.Nhom_HH),
+        Ten_HH: masterDataText_(updateData.Ten_HH),
+        Mo_Ta_Chi_Tiet: masterDataText_(updateData.Mo_Ta_Chi_Tiet)
     };
     const result = updateRowInSheet_(SHEET_NAMES.DM_HU_HONG, 'Ma_HH', maHhTrimmed, trimmedUpdateData);
     if (result.success) {
@@ -57,42 +66,25 @@ function updateDamageType(maHh, updateData) {
  * @param {string} maHh Giá trị Ma_HH cần kiểm tra.
  * @returns {boolean} True nếu đang được tham chiếu, False nếu không.
  */
-function isDamageTypeReferenced_(maHh) {
-  const maHhTrimmed = String(maHh).trim();
-  const nkScData = getSheetDataOptimized_(SHEET_NAMES.NK_SC);
-  for (const nk of nkScData) {
-    if (String(nk.Ma_HH_Ref).trim() === maHhTrimmed) {
-      Logger.log(`Code.gs: Ma_HH '${maHhTrimmed}' đang được tham chiếu trong NK_SC (Ma_NK: ${nk.Ma_NK}).`);
-      return true;
-    }
-  }
-  Logger.log(`Code.gs: Ma_HH '${maHhTrimmed}' không được tham chiếu.`);
-  return false;
-}
+function isDamageTypeReferenced_(maHh) { return hasMasterDataReference_('damage', maHh); }
 
 function deleteDamageType(maHh) {
     requireManagerSession_();
-    const maHhTrimmed = String(maHh).trim();
-    if (isDamageTypeReferenced_(maHhTrimmed)) {
-        Logger.log(`Code.gs: Attempted to delete Ma_HH '${maHhTrimmed}' but it is referenced.`);
-        return { success: false, message: 'Không thể xóa hạng mục hư hỏng này vì nó đang được sử dụng trong Nhật ký sửa chữa.' };
-    }
+    const code = masterDataText_(maHh);
+    if (!code) return {success:false, message:'Mã danh mục không hợp lệ.'};
     try {
-        const result = deleteRowFromSheet_(SHEET_NAMES.DM_HU_HONG, 'Ma_HH', maHhTrimmed);
+      return runSheetWriteTransaction_(function() {
+        if (isDamageTypeReferenced_(code)) return {success:false, message:'Không thể xóa mã ' + code + ' vì còn liên kết trong dữ liệu nghiệp vụ hoặc lịch sử. Hãy dùng chức năng đổi trạng thái phù hợp.'};
+        const result = deleteRowFromSheet_(SHEET_NAMES.DM_HU_HONG, 'Ma_HH', code);
         if (result.success) {
-            logAuditActionToSheet_('DELETE', SHEET_NAMES.DM_HU_HONG, maHhTrimmed); // THÊM AUDIT LOG: XÓA
-            Logger.log(`Code.gs: Deleted damage type '${maHhTrimmed}'.`);
-        } else Logger.log(`Code.gs: Failed to delete damage type '${maHhTrimmed}': ${result.message}`);
+          clearStaticCacheForSheet_(SHEET_NAMES.DM_HU_HONG);
+          logAuditActionToSheet_('DELETE', SHEET_NAMES.DM_HU_HONG, code);
+        }
         return result;
-    } catch (e) {
-        Logger.log(`Code.gs: Lỗi khi xóa hạng mục hư hỏng '${maHhTrimmed}': ${e.message}`);
-        return { success: false, message: 'Lỗi khi xóa hạng mục hư hỏng: ' + e.message };
-    }
+      });
+    } catch (error) { return {success:false, message:'Chưa thể xóa danh mục: ' + error.message}; }
 }
-/**
- * Lấy dữ liệu cần thiết cho Modal Thêm mới Hạng mục Hư hỏng.
- * @returns {object} Chứa danh sách Nhom_PT, Nhom_HH và Map lọc.
- */
+
 function getDamageTypeRelatedDataForAdd() {
     requireManagerSession_();
     const allPhuongTien = getCachedSheetData_(SHEET_NAMES.DM_PT);
@@ -104,6 +96,9 @@ function getDamageTypeRelatedDataForAdd() {
         const nhomPt = pt.Nhom_PT ? String(pt.Nhom_PT).trim() : '';
         if (nhomPt) nhomPtSet.add(nhomPt);
     });
+    if (typeof equipmentGroupCatalog_ === 'function') {
+        equipmentGroupCatalog_().filter(group => group.Trang_Thai === 'DANG_DUNG').forEach(group => nhomPtSet.add(group.Ten_Nhom));
+    }
     const nhomPtList = Array.from(nhomPtSet).sort();
     
     // 2. Lấy danh sách Nhom_HH duy nhất
@@ -118,9 +113,9 @@ function getDamageTypeRelatedDataForAdd() {
     return {
         nhomPtList: nhomPtList,
         nhomHhList: nhomHhList,
-        phuongTienPrefixMap: PHUONG_TIEN_PREFIX_MAP,
+        phuongTienPrefixMap: (typeof equipmentGroupPrefixMap_ === 'function' ? equipmentGroupPrefixMap_() : PHUONG_TIEN_PREFIX_MAP),
         nhomHhToMaHtMap: NHOM_HH_TO_MA_HT_MAP,
-        nhomHhFilterMap: NHOM_HH_FILTER_MAP
+        nhomHhFilterMap: typeof equipmentDamageGroupFilterMap_ === 'function' ? equipmentDamageGroupFilterMap_() : NHOM_HH_FILTER_MAP
     };
 }
 /**
@@ -138,6 +133,6 @@ function getDamageTypeFilterData() {
     Logger.log("Code.gs: getDamageTypeFilterData executed successfully.");
     return {
         allHuHong: allHuHong,
-        phuongTienPrefixMap: PHUONG_TIEN_PREFIX_MAP
+        phuongTienPrefixMap: (typeof equipmentGroupPrefixMap_ === 'function' ? equipmentGroupPrefixMap_() : PHUONG_TIEN_PREFIX_MAP)
     };
 }

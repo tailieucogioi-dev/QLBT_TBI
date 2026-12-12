@@ -63,49 +63,50 @@ function getPlannedRepairsForExtension() {
  * @returns {object} Kết quả thành công/thất bại.
  */
 function submitExtendRepair(extensionData) {
-  requireManagerSession_();
-  const maNk = String(extensionData.maNk).trim();
-  const lsGhData = getSheetDataOptimized_(SHEET_NAMES.LS_GH).filter(ls => String(ls.Ma_NK_Ref).trim() === maNk);
-  const lanGiaHanThu = lsGhData.length + 1;
-
-  // THAY ĐỔI: Sử dụng hàm sinh mã mới
-  const newMaLSGH = generateMaLSGH();
-
-  // FIX: dùng parseDateSafe thay new Date() vì client gửi ngayKT_Cu dạng "dd/MM/yyyy"
-  // (do getPlannedRepairsForExtension format với Utilities.formatDate 'dd/MM/yyyy').
-  // new Date("10/03/2026") bị JS parse thành MM/dd/yyyy = 03 tháng 10 → so sánh sai.
-  // parseDateSafe() xử lý đúng cả "dd/MM/yyyy" lẫn "yyyy-MM-dd" (từ input[type=date]).
-  const ngayKT_CuDate = parseDateSafe(extensionData.ngayKT_Cu);
-  const ngayKT_MoiDate = parseDateSafe(extensionData.ngayKT_Moi);
-  
-  // Hàm tiện ích định dạng ngày cho thông báo lỗi (Đảm bảo đã tồn tại ở phạm vi toàn cục)
-  const formatErrorDateOnly = (dateObj) => Utilities.formatDate(dateObj, Session.getScriptTimeZone(), 'dd/MM/yyyy');
-  
-  // Ràng buộc: Ngày KT Mới phải sau Ngày KT Cũ
-  if (ngayKT_MoiDate.getTime() <= ngayKT_CuDate.getTime()) {
-      throw new Error(`Lỗi: Ngày KH Kết thúc MỚI (${formatErrorDateOnly(ngayKT_MoiDate)}) phải sau Ngày KH Kết thúc hiện tại (${formatErrorDateOnly(ngayKT_CuDate)}).`);
-  }
-  // KẾT THÚC THÊM LOGIC KIỂM TRA RÀNG BUỘC NGÀY
-
-  const rowToAdd = {
-    Ma_LSGH: newMaLSGH,
-    Ma_NK_Ref: maNk,
-    Lan_Gia_Han_Thu: lanGiaHanThu,
-    Ngay_KT_Cu: parseDateSafe(extensionData.ngayKT_Cu),   // FIX: parseDateSafe, không dùng new Date()
-    Ngay_KT_Moi: parseDateSafe(extensionData.ngayKT_Moi), // FIX: parseDateSafe, không dùng new Date()
-    Thoi_Gian_GH: parseFloat(extensionData.thoiGianGH), 
-    Ly_Do_GH: String(extensionData.lyDoGH).trim(),
-    Nguoi_Ghi_Nhan_Ref: getCurrentUserSession().maNv,
-    Ngay_Gio_Ghi_Nhan: new Date()
-  };
-
+  const manager = requireManagerSession_();
+  const data = extensionData || {};
   try {
-    appendRowToSheet_(SHEET_NAMES.LS_GH, rowToAdd);
-    logAuditActionToSheet_('CREATE', SHEET_NAMES.LS_GH, newMaLSGH, `Ma_NK_Ref: ${maNk}, Ngay_KT_Moi: ${extensionData.ngayKT_Moi}`); // THÊM AUDIT LOG: TẠO
-    Logger.log(`Code.gs: Extended repair ${maNk}, new end date ${extensionData.ngayKT_Moi}.`);
-    return { success: true, message: 'Đã ghi nhận gia hạn sửa chữa.' };
+    return runSheetWriteTransaction_(function() {
+      // Phiếu, hạn hiện hành và mã mới phải được đối chiếu sau khi đã giữ khóa.
+      if (typeof clearExecCache === 'function') clearExecCache();
+      const maNk = String(data.maNk || '').trim();
+      const repair = getSheetDataOptimized_(SHEET_NAMES.NK_SC).find(row => String(row.Ma_NK || '').trim() === maNk);
+      const types = ['Sửa chữa có kế hoạch', 'Kế hoạch từ Chủ động', 'Kế hoạch từ Đột xuất'];
+      if (!repair || !types.includes(String(repair.Loai_SC || '').trim()) ||
+          normalizeStatusToken_(repair.Trang_Thai) !== 'dangsuachua' ||
+          !isNaN(parseDateSafe(repair.Ngay_Gio_HT).getTime())) {
+        throw new Error('Phiếu không còn là sửa chữa có kế hoạch đang thực hiện. Nội dung đang nhập được giữ; hãy tải lại phiếu.');
+      }
+      const tz = Session.getScriptTimeZone();
+      const day = function(value) {
+        const parsed = parseDateSafe(value);
+        if (!parsed || isNaN(parsed.getTime())) throw new Error('Ngày gia hạn không hợp lệ.');
+        const text = String(value || '').trim();
+        const format = /^\d{4}-\d{2}-\d{2}$/.test(text) ? 'yyyy-MM-dd' : /^\d{2}\/\d{2}\/\d{4}$/.test(text) ? 'dd/MM/yyyy' : '';
+        if (format && Utilities.formatDate(parsed, tz, format) !== text) throw new Error('Ngày gia hạn không hợp lệ.');
+        return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+      };
+      const logs = getSheetDataOptimized_(SHEET_NAMES.LS_GH).filter(row => String(row.Ma_NK_Ref || '').trim() === maNk);
+      const latest = logs.slice().sort(function(a, b) {
+        return parseDateSafe(b.Ngay_Gio_Ghi_Nhan) - parseDateSafe(a.Ngay_Gio_Ghi_Nhan) || Number(b.Lan_Gia_Han_Thu || 0) - Number(a.Lan_Gia_Han_Thu || 0);
+      })[0];
+      const currentEnd = day(latest ? latest.Ngay_KT_Moi : repair.Ngay_KH_KT_SC_BD);
+      if (day(data.ngayKT_Cu).getTime() !== currentEnd.getTime()) {
+        throw new Error('Hạn hiện tại đã đổi thành ' + Utilities.formatDate(currentEnd, tz, 'dd/MM/yyyy') + '. Nội dung đang nhập được giữ; hãy tải lại phiếu trước khi gia hạn.');
+      }
+      const newEnd = day(data.ngayKT_Moi), reason = String(data.lyDoGH || '').trim();
+      if (newEnd <= currentEnd) throw new Error('Ngày KH Kết thúc MỚI phải sau Ngày KH Kết thúc hiện tại.');
+      if (!reason) throw new Error('Vui lòng nhập lý do gia hạn.');
+      const id = generateMaLSGH();
+      const latestStamp = latest ? parseDateSafe(latest.Ngay_Gio_Ghi_Nhan).getTime() : 0;
+      const row = {Ma_LSGH:id, Ma_NK_Ref:maNk, Lan_Gia_Han_Thu:logs.length + 1,
+        Ngay_KT_Cu:currentEnd, Ngay_KT_Moi:newEnd, Thoi_Gian_GH:Math.round((newEnd - currentEnd) / 86400000),
+        Ly_Do_GH:reason, Nguoi_Ghi_Nhan_Ref:manager.maNv, Ngay_Gio_Ghi_Nhan:new Date(Math.max(Date.now(), (isNaN(latestStamp) ? 0 : latestStamp) + 1))};
+      appendRowToSheet_(SHEET_NAMES.LS_GH, row);
+      logAuditActionToSheet_('CREATE', SHEET_NAMES.LS_GH, id, 'Ma_NK_Ref: ' + maNk + ', Ngay_KT_Moi: ' + Utilities.formatDate(newEnd, tz, 'dd/MM/yyyy'));
+      return { success: true, message: 'Đã ghi nhận gia hạn sửa chữa.' };
+    });
   } catch (e) {
-    Logger.log(`Code.gs: Lỗi khi ghi nhận gia hạn: ${e.message}`);
     return { success: false, message: 'Lỗi khi ghi nhận gia hạn: ' + e.message };
   }
 }

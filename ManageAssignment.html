@@ -143,20 +143,14 @@
         color: #64748b !important;
     }
 </style>
-<div class="container">
+<div class="container master-catalog">
     <!-- THAY ĐỔI CỐT LÕI 6: WRAPPER CHO TIÊU ĐỀ VÀ THÔNG BÁO -->
-    <div class="header-wrapper">
+    <div class="header-wrapper qlbt-master-page-header">
         <h3 class="top-header">Danh sách Phân công hiện tại</h3> 
-        <div class="alert alert-info small mb-0 header-alert-wrapper">
-            Click chuột phải vào Mã PC để thao tác.
-        </div>
+        <div id="manageAssignmentMessage" class="message info">Nhấn tiêu đề có dấu ＋ để thêm; nhấn mã trong bảng để thao tác.</div>
     </div>  
-    <!-- KHỐI CHỨA Ô SEARCH (HÀNG ĐỘC LẬP) -->
-    <div id="topControls">
-        <!-- DataTables search box sẽ được chèn vào đây -->
-    </div>
+    <div class="master-toolbar"><div id="topControls"></div></div>
 
-    <div id="manageAssignmentMessage" class="message mt-3"></div>
     <div id="assignmentSummary" class="asset-summary"></div>
 
     <div id="assignmentList" class="table-responsive mb-4">
@@ -166,21 +160,35 @@
     <!-- MODAL VÀ CONTEXT MENU VẪN ĐỂ CUỐI CÙNG -->
 </div>
 
+<div id="assignmentDeleteConfirmModal" class="modal hidden qlbt-catalog-modal qlbt-delete-confirm-modal">
+    <div class="modal-content">
+        <div class="qlbt-form-modal-header">
+            <h3>Xác nhận xóa</h3>
+            <div class="message info">Kiểm tra đúng phân công trước khi xóa.</div>
+            <span class="close-button" id="closeAssignmentDeleteConfirmBtn">&times;</span>
+        </div>
+        <div id="assignmentDeleteConfirmText" class="qlbt-delete-confirm-body"></div>
+        <div class="modal-buttons qlbt-compact-modal-buttons d-flex justify-content-end gap-2">
+            <button class="btn btn-outline-secondary" id="cancelAssignmentDeleteBtn">Hủy</button>
+            <button class="btn btn-danger" id="confirmAssignmentDeleteBtn"><i class="fas fa-trash-alt me-2"></i>Xóa</button>
+        </div>
+    </div>
+</div>
+
 <!-- HTML cho Context Menu (Ẩn mặc định) -->
 <ul id="assignmentContextMenu" class="context-menu hidden">
-    <li data-action="add">➕ Thêm mới</li>
-    <li class="separator"></li>
     <li data-action="edit">✏️ Cập nhật/Sửa</li>
     <li data-action="delete">🗑️ Xóa</li>
 </ul>
 
 <!-- Modal Thêm/Sửa Phân công -->
-<div id="assignmentEditModal" class="modal hidden">
+<div id="assignmentEditModal" class="modal hidden qlbt-catalog-modal">
     <div class="modal-content">
-        <span class="close-button" id="closeAssignmentModalBtn">&times;</span>
-        <h3 class="mb-3"><span id="assignmentModalTitle">Thêm Phân công mới</span></h3>
-        
-        <div id="modalMessage" class="message"></div>
+        <div class="qlbt-form-modal-header">
+            <h3><span id="assignmentModalTitle">Thêm Phân công mới</span></h3>
+            <div id="modalMessage" class="message qlbt-modal-message"></div>
+            <span class="close-button" id="closeAssignmentModalBtn">&times;</span>
+        </div>
 
         <div class="row g-3 mb-4">
             <div class="col-md-6">
@@ -191,22 +199,30 @@
                 <label for="modalTenNvAssignment" class="form-label">Tên Nhân viên:</label>
                 <select id="modalTenNvAssignment" class="form-select" required></select>
             </div>
+            <div class="col-md-12 assignment-group-row" id="assignmentGroupRow" hidden>
+                <div class="assignment-group-context"><span>Nhóm PT:</span> <strong id="assignmentGroupName"></strong></div>
+                <div class="assignment-selected-pt-row" id="assignmentSelectedPtRow" hidden>
+                    <span id="assignmentSelectedPtLabel">Mã PT đã chọn:</span>
+                    <output id="assignmentSelectedPtCodes" aria-live="polite" aria-atomic="true"></output>
+                </div>
+            </div>
             <div class="col-md-12">
-                <label for="modalMaPtAssignment" class="form-label">Mã Phương tiện:</label>
+                <label for="modalMaPtAssignment" class="form-label" id="assignmentPtFieldLabel">Chọn Mã Phương tiện phân công:</label>
                 <select id="modalMaPtAssignment" class="form-select" required multiple></select>
-                <small class="form-text text-muted" id="ptSelectInstruction">Chọn nhiều PT bằng cách giữ phím Ctrl/Cmd.</small>
+                <small class="form-text text-muted" id="ptSelectInstruction">Giữ Ctrl (Windows) hoặc Command (Mac) rồi nhấn các PT để chọn nhiều.</small>
             </div>
         </div>
 
-        <div class="modal-buttons d-flex justify-content-end gap-2">
+        <div class="modal-buttons qlbt-compact-modal-buttons d-flex justify-content-end gap-2">
+            <button class="btn btn-outline-secondary" id="cancelAssignmentModalBtn">Hủy</button>
             <button class="btn btn-success" id="saveAssignmentModalBtn"><i class="fas fa-save me-2"></i> Lưu</button>
-            <button class="btn btn-secondary" id="cancelAssignmentModalBtn"><i class="fas fa-times-circle me-2"></i> Hủy</button>
         </div>
     </div>
 </div>
 
 <script>
     function initManageAssignmentPage() {
+        const catalogEscape = v => String(v == null ? '' : v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         debugLog("initManageAssignmentPage: Initializing Manage Assignment page.");
 
         let allStaff = [];
@@ -227,11 +243,64 @@
         const saveAssignmentModalBtn = document.getElementById('saveAssignmentModalBtn');
         const assignmentContextMenu = document.getElementById('assignmentContextMenu');
         const ptSelectInstruction = document.getElementById('ptSelectInstruction'); // THÊM: Hướng dẫn Multi-select
+        const assignmentGroupRow = document.getElementById('assignmentGroupRow');
+        const assignmentGroupName = document.getElementById('assignmentGroupName');
+        const assignmentPtFieldLabel = document.getElementById('assignmentPtFieldLabel');
+        const assignmentSelectedPtRow = document.getElementById('assignmentSelectedPtRow');
+        const assignmentSelectedPtCodes = document.getElementById('assignmentSelectedPtCodes');
+        const assignmentSelectedPtLabel = document.getElementById('assignmentSelectedPtLabel');
+        if (typeof window.clearFieldInvalid !== 'function') {
+            window.clearFieldInvalid = field => {
+                if (!field || !field.classList) return;
+                field.classList.remove('qlbt-field-invalid');
+                field.removeAttribute('aria-invalid');
+            };
+        }
+        if (typeof window.markFieldInvalid !== 'function') {
+            window.markFieldInvalid = field => {
+                if (!field || !field.classList) return;
+                field.classList.add('qlbt-field-invalid');
+                field.setAttribute('aria-invalid', 'true');
+                if (typeof field.focus === 'function') field.focus();
+            };
+        }
+        if (typeof window.bindModalFieldValidation !== 'function') {
+            window.bindModalFieldValidation = (fields, messageElement) => {
+                (fields || []).forEach(field => {
+                    if (!field || field.dataset.qlbtValidationBound === '1') return;
+                    field.dataset.qlbtValidationBound = '1';
+                    ['input', 'change'].forEach(eventName => field.addEventListener(eventName, () => {
+                        window.clearFieldInvalid(field);
+                        if (messageElement && /\berror\b/.test(messageElement.className || '')) showMessage(messageElement.id, '', '');
+                    }));
+                });
+            };
+        }
+        const assignmentModalFields = [modalMaNvAssignmentSelect, modalTenNvAssignmentSelect, modalMaPtAssignmentSelect];
+        window.bindModalFieldValidation(assignmentModalFields, modalMessageDiv);
+        const clearAssignmentFieldErrors = () => assignmentModalFields.forEach(field=>{window.clearFieldInvalid(field);window.clearFieldInvalid(document.getElementById(field.id+'Search'));});
+        const showAssignmentFieldError = (field, message) => {
+            window.markFieldInvalid(document.getElementById(field.id+'Search') || field);
+            showMessage(modalMessageDiv.id, message, 'error');
+        };
         // DOM Chính
         const manageAssignmentMessageDiv = document.getElementById('manageAssignmentMessage');
         const assignmentSummaryDiv = document.getElementById('assignmentSummary');
         const assignmentListDiv = document.getElementById('assignmentList');
         const topControlsDiv = document.getElementById('topControls');
+        const assignmentDeleteConfirmModal = document.getElementById('assignmentDeleteConfirmModal');
+        const assignmentDeleteConfirmText = document.getElementById('assignmentDeleteConfirmText');
+        let pendingDeleteAssignmentCode = '';
+        const closeAssignmentDeleteConfirm = () => {
+            pendingDeleteAssignmentCode = '';
+            assignmentDeleteConfirmModal.classList.add('hidden');
+        };
+        const openAssignmentDeleteConfirm = maPc => {
+            pendingDeleteAssignmentCode = String(maPc || '').trim();
+            const row=currentAssignments.find(pc=>String(pc.Ma_PC).trim()===pendingDeleteAssignmentCode);
+            assignmentDeleteConfirmText.textContent = `Xóa phân công ${pendingDeleteAssignmentCode}, NV ${row?.Ma_NV_Ref||''}, toàn bộ PT: ${row?.Ma_PT_Ref||''}. Muốn bỏ một PT, hãy dùng Cập nhật/Sửa.`;
+            assignmentDeleteConfirmModal.classList.remove('hidden');
+        };
         const DATA_TABLE_VI_LANGUAGE = {
             emptyTable: 'Không có dữ liệu trong bảng',
             info: 'Hiển thị _START_ đến _END_ của _TOTAL_ mục',
@@ -259,23 +328,15 @@
             }
             window.hideContextMenu();
 
-            const menuHeight = 150; 
-            
-            let finalTop = event.clientY;
-            let finalLeft = event.clientX;
-
-            if (event.clientY + menuHeight > window.innerHeight) {
-                finalTop = event.clientY - menuHeight;
-                if (finalTop < 0) finalTop = 0; 
-            }
-            
-            if (event.clientX + 200 > window.innerWidth) {
-                 finalLeft = event.clientX - 200; 
-            }
-            
-            contextMenu.style.top = `${finalTop}px`;
-            contextMenu.style.left = `${finalLeft}px`;
             contextMenu.classList.remove('hidden');
+            const trigger = event.target.closest('.context-trigger-cell');
+            const bounds = trigger ? trigger.getBoundingClientRect() : {left:8,bottom:8};
+            const menuBounds = contextMenu.getBoundingClientRect();
+            const x = event.clientX || bounds.left, y = event.clientY || bounds.bottom;
+            contextMenu.style.left = Math.max(8,Math.min(x,window.innerWidth-menuBounds.width-8))+'px';
+            contextMenu.style.top = Math.max(8,Math.min(y,window.innerHeight-menuBounds.height-8))+'px';
+            contextMenu._trigger = trigger;
+
 
             // Sử dụng DataTables API để tìm dòng và highlight
             if (dataTableInstance) {
@@ -287,11 +348,49 @@
             }
         };
         
+        const ptCodes = value => Array.from(new Set((Array.isArray(value)?value:[value]).flatMap(item=>String(item==null?'':item).split(/[,;]/).map(v=>v.trim()).filter(Boolean))));
+        const groupKey = value => String(value||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/\s+/g,' ').trim();
+        const staffGroup = staff => {
+            if (!staff || !['dieu khien','van hanh'].includes(groupKey(staff.Vai_Tro))) return '';
+            const job=groupKey(staff.Chuc_Danh).replace(/^(dieu khien|van hanh|to truong|to pho|truong ca)\s+/, '');
+            const matches=[...new Set(allEquipment.map(pt=>String(pt.Nhom_PT||'').trim()).filter(Boolean))].filter(g=>groupKey(g)===job);
+            return matches.length===1?matches[0]:'';
+        };
+        const groupedAssignments = rows => {
+            const groups=new Map();
+            (rows||[]).forEach(row=>{const nv=String(row.Ma_NV_Ref||'').trim(),key=nv||String(row.Ma_PC);if(!groups.has(key))groups.set(key,Object.assign({},row,{Ma_PT_Ref:''}));const item=groups.get(key),a=/^(.*?)(\d+)$/.exec(String(row.Ma_PC)),b=/^(.*?)(\d+)$/.exec(String(item.Ma_PC));if(a&&b&&a[1]===b[1]&&Number(a[2])>Number(b[2]))item.Ma_PC=row.Ma_PC;item.Ma_PT_Ref=ptCodes([item.Ma_PT_Ref,row.Ma_PT_Ref]).join('; ');});
+            return [...groups.values()];
+        };
+        const refreshSelectedPtSummary = () => {
+            const codes=ptCodes(Array.from(modalMaPtAssignmentSelect.selectedOptions).map(option=>option.value));
+            assignmentSelectedPtCodes.textContent=codes.join('; ');
+            assignmentSelectedPtLabel.textContent=isEditing?'Mã PT được phân công:':'Mã PT đã chọn:';
+            assignmentSelectedPtRow.hidden=assignmentGroupRow.hidden || codes.length===0;
+        };
+        const refreshPtForStaff = (selected=[]) => {
+            const staff=allStaff.find(nv=>String(nv.Ma_NV).trim()===modalMaNvAssignmentSelect.value);
+            const group=staffGroup(staff);
+            const available=assignableEquipment.filter(pt=>group && groupKey(pt.Nhom_PT)===groupKey(group));
+            populateDropdown(modalMaPtAssignmentSelect,available.map(pt=>({Ma_PT:pt.Ma_PT,Ten_PT:`${pt.Ma_PT} - ${pt.Ten_PT}`})),'Ma_PT','Ten_PT');
+            Array.from(modalMaPtAssignmentSelect.options).forEach(option=>option.selected=selected.includes(option.value));
+            modalMaPtAssignmentSelect.multiple=true;modalMaPtAssignmentSelect.size=5;modalMaPtAssignmentSelect.disabled=!group;
+            assignmentGroupName.textContent=group;
+            assignmentGroupRow.hidden=!group;
+            assignmentPtFieldLabel.textContent=isEditing?'Mã Phương tiện được phân công:':'Chọn Mã Phương tiện phân công:';
+            ptSelectInstruction.classList.remove('hidden');
+            ptSelectInstruction.textContent=isEditing
+                ?'Giữ Ctrl (Windows) hoặc Command (Mac) rồi nhấn để chọn thêm hoặc bỏ chọn PT.'
+                :'Giữ Ctrl (Windows) hoặc Command (Mac) rồi nhấn các PT để chọn nhiều.';
+            refreshSelectedPtSummary();
+            showMessage(modalMessageDiv.id,staff&&!group?'Chưa xác định được nhóm PT từ Chức danh nhân viên. Hãy kiểm tra DM_NV.':'','info');
+        };
         const resetForm = () => {
             window.contextTargetMa = null;
             isEditing = false;
-            showMessage(manageAssignmentMessageDiv.id, '', '');
+            modalMaNvAssignmentSelect.disabled = false;
+            modalTenNvAssignmentSelect.disabled = false;
             showMessage(modalMessageDiv.id, '', ''); 
+            clearAssignmentFieldErrors();
             // THAY ĐỔI CỐT LÕI: Reset DataTables highlight
             if (dataTableInstance) {
                 dataTableInstance.rows().nodes().to$().removeClass('active');
@@ -308,9 +407,24 @@
         ];
 
         const getAssignmentGroupKey = (row) => {
+            const pt = allEquipment.find(item => String(item.Ma_PT || '').trim() === ptCodes(row.Ma_PT_Ref)[0]);
+            const custom = pt && assignmentGroupDefs.find(def => def.groupName === String(pt.Nhom_PT || '').trim());
+            if (custom) return custom.key;
             const maPc = String(row.Ma_PC || '').trim().toUpperCase();
-            const matched = assignmentGroupDefs.find(def => maPc.startsWith(def.prefix));
+            const matched = assignmentGroupDefs.slice().sort((a,b)=>b.prefix.length-a.prefix.length).find(def => def.prefix && maPc.startsWith(def.prefix) && /^\d+$/.test(maPc.slice(def.prefix.length)));
             return matched ? matched.key : '';
+        };
+
+        const addCustomAssignmentGroups = groups => {
+            (groups || []).filter(g => !g.Nhom_Cu).forEach(g => {
+                if (!assignmentGroupDefs.some(def => def.groupName === g.Ten_Nhom)) assignmentGroupDefs.push({key:'name:'+g.Ten_Nhom,label:g.Ten_Nhom,groupName:g.Ten_Nhom,prefix:g.Ma_Nhom,icon:'fas fa-cogs'});
+            });
+            // A populated client cache can still discover custom groups by equipment.
+            const oldNames = ['Xe Nâng','Xe Đầu kéo','Xe Nâng container','Cần cẩu Gantry','Cần cẩu bờ di động','Cần cẩu RTG'];
+            allEquipment.forEach(pt => {
+                const name = String(pt.Nhom_PT || '').trim();
+                if (name && !oldNames.includes(name) && !assignmentGroupDefs.some(def => def.groupName === name)) assignmentGroupDefs.push({key:'name:'+name,label:name,groupName:name,prefix:'',icon:'fas fa-cogs'});
+            });
         };
 
         // Bộ lọc đang được áp dụng cho bảng (null = hiển thị tất cả)
@@ -337,16 +451,16 @@
             };
 
             const totalActiveClass = isActive({ type: 'total' }) ? ' active' : '';
-            const totalHtml = `<div class="asset-summary-item total clickable${totalActiveClass}" title="Tổng số phân công" data-filter-type="total">
+            const totalHtml = `<div class="asset-summary-item total clickable${totalActiveClass}" title="Số nhân viên có phân công; mỗi nhân viên một dòng" data-filter-type="total">
                 <span class="asset-summary-icon"><i class="fas fa-clipboard-list"></i></span>
-                <span><span class="asset-summary-label">Tổng số PC</span><span class="asset-summary-value">${allRows.length}</span></span>
+                <span><span class="asset-summary-label">NV có phân công</span><span class="asset-summary-value">${allRows.length}</span></span>
             </div>`;
 
             const groupHtml = assignmentGroupDefs.map(def => {
                 const activeClass = isActive({ type: 'group', value: def.key }) ? ' active' : '';
-                return `<div class="asset-summary-item clickable${activeClass}" title="${def.label}" data-filter-type="group" data-filter-value="${def.key}">
+                return `<div class="asset-summary-item clickable${activeClass}" title="${catalogEscape(def.label)}" data-filter-type="group" data-filter-value="${catalogEscape(def.key)}">
                 <span class="asset-summary-icon"><i class="${def.icon}"></i></span>
-                <span><span class="asset-summary-label">${def.label}</span><span class="asset-summary-value">${counts[def.key]}</span></span>
+                <span><span class="asset-summary-label">${catalogEscape(def.label)}</span><span class="asset-summary-value">${counts[def.key]}</span></span>
             </div>`;
             }).join('');
 
@@ -354,19 +468,14 @@
 
             // Gán sự kiện click cho từng thẻ
             assignmentSummaryDiv.querySelectorAll('.asset-summary-item.clickable').forEach(el => {
+                el.tabIndex=0;el.setAttribute('role','button');
+                el.addEventListener('keydown',event=>{if(['Enter',' '].includes(event.key)){event.preventDefault();el.click();}});
                 el.addEventListener('click', () => {
                     const filterType = el.dataset.filterType;
                     const filterValue = el.dataset.filterValue;
                     let newFilter = (filterType === 'total') ? { type: 'total' } : { type: filterType, value: filterValue };
 
-                    // Toggle off nếu click lại thẻ đang active
-                    if (activeSummaryFilter &&
-                        activeSummaryFilter.type === newFilter.type &&
-                        activeSummaryFilter.value === newFilter.value) {
-                        activeSummaryFilter = null;
-                    } else {
-                        activeSummaryFilter = newFilter;
-                    }
+                    activeSummaryFilter = newFilter;
                     applySummaryFilter();
                     renderAssignmentSummary(currentAssignments);
                 });
@@ -380,12 +489,12 @@
         };
 
         // Đăng ký custom search filter (chỉ 1 lần) - lọc theo activeSummaryFilter
-        $.fn.dataTable.ext.search.push(function (settings, searchData, dataIndex, rowData, counter) {
-            if (settings.nTable.id !== 'assignmentTable') return true;
+        const summaryFilter = function (settings, searchData, dataIndex) {
+            if (settings.nTable !== document.getElementById('assignmentTable')) return true;
             if (!activeSummaryFilter) return true;
 
-            const maPc = String(rowData[0] || '').trim();
-            const row = { Ma_PC: maPc };
+            const row = currentAssignments[dataIndex];
+            if (!row) return false;
 
             if (activeSummaryFilter.type === 'total') {
                 return true;
@@ -394,7 +503,13 @@
                 return getAssignmentGroupKey(row) === activeSummaryFilter.value;
             }
             return true;
-        });
+        };
+        summaryFilter.qlbtCatalogTableId = 'assignmentTable';
+        const registeredFilters = $.fn.dataTable.ext.search;
+        for (let i=registeredFilters.length-1;i>=0;i--) {
+            if (registeredFilters[i].qlbtCatalogTableId === 'assignmentTable') registeredFilters.splice(i,1);
+        }
+        registeredFilters.push(summaryFilter);
 
         const displayAssignmentList = (data) => {
             if (topControlsDiv) {
@@ -405,52 +520,70 @@
                 dataTableInstance = null;
                 assignmentListDiv.innerHTML = '';
             }
-            if (data.length === 0) {
-                activeSummaryFilter = null;
-                renderAssignmentSummary([]);
-                assignmentListDiv.innerHTML = '<div class="alert alert-info">Chưa có phân công nào.</div>';
-                return;
-            }
+            if (data.length === 0) activeSummaryFilter = null;
 
+            data = groupedAssignments(data);
             currentAssignments = data;
             
             let tableHtml = '<table class="table table-striped table-bordered table-hover align-middle" id="assignmentTable"><thead><tr>' +
-                '<th>Mã PC</th><th>Mã NV</th><th>Tên NV</th><th>Mã PT</th><th>Tên PT</th>' + // ĐÃ BỎ 2 CỘT NGÀY
+                '<th>STT</th><th class="catalog-action-heading" data-catalog-label="Mã PC"><span class="catalog-header-controls"><button type="button" class="catalog-header-add" id="openCatalogAddBtn" title="Thêm phân công" aria-label="Thêm phân công"><span class="catalog-header-label">Mã PC</span><span class="catalog-header-plus" aria-hidden="true">＋</span></button><button type="button" class="catalog-header-sort" data-catalog-sort="1" aria-label="Sắp xếp theo Mã PC">↕</button></span></th><th>Mã NV</th><th>Tên NV</th><th>Mã PT</th><th>Tên PT</th>' + // ĐÃ BỎ 2 CỘT NGÀY
                 '</tr></thead><tbody>';
-            data.forEach(row => {
+            data.forEach((row,index) => {
                 const tenNv = allStaff.find(nv => String(nv.Ma_NV).trim() === String(row.Ma_NV_Ref).trim())?.Ten_NV || row.Ma_NV_Ref;
-                const tenPt = allEquipment.find(pt => String(pt.Ma_PT).trim() === String(row.Ma_PT_Ref).trim())?.Ten_PT || row.Ma_PT_Ref;
-                tableHtml += `<tr data-mapc="${row.Ma_PC}">
-                    <td class="context-trigger-cell" data-mapc="${row.Ma_PC}">${row.Ma_PC}</td>
-                    <td>${row.Ma_NV_Ref}</td>
-                    <td>${tenNv}</td>
-                    <td>${row.Ma_PT_Ref}</td>
-                    <td>${tenPt}</td>
+                const tenPt = ptCodes(row.Ma_PT_Ref).map(code=>allEquipment.find(pt=>String(pt.Ma_PT).trim()===code)?.Ten_PT||code).filter((v,i,a)=>a.indexOf(v)===i).join('; ');
+                tableHtml += `<tr data-mapc="${catalogEscape(row.Ma_PC)}">
+                    <td>${catalogEscape(index+1)}</td>
+                    <td class="context-trigger-cell" tabindex="0" role="button" aria-haspopup="menu" data-mapc="${catalogEscape(row.Ma_PC)}">${catalogEscape(row.Ma_PC)}</td>
+                    <td>${catalogEscape(row.Ma_NV_Ref)}</td>
+                    <td>${catalogEscape(tenNv)}</td>
+                    <td>${catalogEscape(row.Ma_PT_Ref)}</td>
+                    <td>${catalogEscape(tenPt)}</td>
                 </tr>`;
             });
             assignmentListDiv.innerHTML = tableHtml + '</tbody></table>';
            
             // THAY ĐỔI CỐT LÕI 9: KHỞI TẠO DATATABLES VÀ ĐỊNH VỊ LẠI SEARCH
             dataTableInstance = $('#assignmentTable').DataTable({
-                paging: true, // <--- True : bật ,false: VÔ HIỆU HÓA PHÂN TRANG
+                paging: false,
                 searching: true,
                 ordering: true,
-                info: true, // BẬT THÔNG TIN hiển thị ở bottom
-                responsive: true,
-                pageLength: 9, // Mặc định 10 dòng
-                // THAY ĐỔI CỐT LÕI 5: Cấu hình DOM: Filter (f) ở trên cùng, Length (l), Info (i), Paginate (p) ở dưới cùng
-                dom: '<"top"f>rt<"bottom"lip>', 
-                language: DATA_TABLE_VI_LANGUAGE
+                info: false,
+                lengthChange: false,
+                autoWidth: false,
+                pageLength: 17,
+                // Chỉ giữ ô tìm kiếm và bảng; toàn bộ kết quả cuộn dọc, không phân trang.
+                dom: '<"top"f>rt',
+                order: [],
+                columnDefs: [
+                    {targets:0,orderable:false,searchable:false,className:'text-center'},
+                    {targets:0,width:'6%'},
+                    {targets:1,width:'14%'},
+                    {targets:2,width:'12%'},
+                    {targets:3,width:'27%'},
+                    {targets:4,width:'12%'},
+                    {targets:5,width:'29%'}
+                ],
+                drawCallback: function() {
+                    const api=this.api();
+                    const labels=api.columns().header().toArray().map(th=>th.dataset.catalogLabel || th.textContent.trim());
+                    api.rows({search:'applied',order:'applied'}).nodes().each((row,index)=>{
+                        row.cells[0].textContent=index+1;
+                        Array.from(row.cells).forEach((cell,column)=>{cell.dataset.label=labels[column];});
+                    });
+                },
+                language: Object.assign({}, DATA_TABLE_VI_LANGUAGE, {emptyTable: 'Chưa có phân công nào.'})
             });
             // DI CHUYỂN Ô SEARCH VÀO CONTAINER MỚI
             // Chỉ di chuyển ô Search (f) vào #topControls
             $('#assignmentTable_filter').appendTo(topControlsDiv);
+            const tableElement = document.getElementById('assignmentTable');
+            const tableScroll = document.createElement('div');tableScroll.className='master-table-scroll';
+            tableElement.parentNode.insertBefore(tableScroll,tableElement);tableScroll.appendChild(tableElement);
+            tableScroll.addEventListener('scroll',window.hideContextMenu);
+            if (window.configureQlbtCatalogHeaders) window.configureQlbtCatalogHeaders(tableElement, dataTableInstance, { openCatalogAddBtn: openAddModal });
 
             // GÁN SỰ KIỆN CONTEXT MENU BẰNG JAVASCRIPT (Sử dụng delegation trên body/document)
-            $('#assignmentTable').on('contextmenu', '.context-trigger-cell', function(event) {
-                  const maPc = String($(this).attr('data-mapc') || '').trim();
-                  showContextMenuCustom(event, maPc); 
-              });
+
 
             // Render thẻ tổng hợp sau khi DataTables đã sẵn sàng (cần cho việc filter)
             renderAssignmentSummary(data);
@@ -465,13 +598,50 @@
         };
 
         const isEquipmentAssignable = (pt) => {
-            return String((pt && pt.Trang_thai) || '').trim() !== 'Thanh lý';
+            return !['Thanh lý','Chuyển đơn vị'].includes(String((pt && pt.Trang_thai) || '').trim());
         };
 
+        const staffCombos = [];
+        const syncStaffCombos = () => staffCombos.forEach(combo=>combo.sync());
+        const makeStaffCombo = select => {
+            const wrapper=document.createElement('div');wrapper.style.position='relative';
+            const bar=document.createElement('div');bar.style.display='flex';
+            const input=document.createElement('input');input.className='form-control';input.style.minWidth='0';input.placeholder=select===modalMaNvAssignmentSelect?'Nhập mã NV để tìm':'Nhập tên để tìm';input.autocomplete='off';input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');
+            const button=document.createElement('button');button.type='button';button.className='btn btn-outline-secondary';button.textContent='▾';button.setAttribute('aria-label','Mở danh sách nhân viên');
+            const list=document.createElement('div');list.id=select.id+'List';list.setAttribute('role','listbox');list.hidden=true;
+            Object.assign(list.style,{position:'absolute',top:'100%',left:'0',right:'0',maxHeight:'210px',overflowY:'auto',background:'#fff',border:'1px solid #abc',zIndex:'1055',boxShadow:'0 3px 8px #0002'});
+            input.setAttribute('aria-controls',list.id);select.before(wrapper);select.hidden=true;select.tabIndex=-1;
+            bar.append(input,button);wrapper.append(bar,list);const label=document.querySelector(`label[for="${select.id}"]`);input.id=select.id+'Search';if(label)label.htmlFor=input.id;
+            let index=-1;
+            const close=()=>{list.hidden=true;input.setAttribute('aria-expanded','false');index=-1;};
+            const sync=()=>{input.value=select.value?(select.selectedOptions[0]?.textContent||select.value):'';input.disabled=select.disabled;button.disabled=select.disabled;close();};
+            const open=all=>{
+                const query=all?'':groupKey(input.value);list.innerHTML='';index=-1;
+                Array.from(select.options).filter(o=>o.value&&(!query||groupKey(o.textContent+' '+o.value).includes(query))).forEach(option=>{
+                    const item=document.createElement('button');item.type='button';item.setAttribute('role','option');item.className='btn btn-light text-start';item.style.cssText='display:block;width:100%;border:0;border-radius:0;font-size:13px;white-space:normal;text-align:left';item.textContent=option.textContent;
+                    item.addEventListener('click',()=>{select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));sync();input.focus();});list.append(item);
+                });
+                list.hidden=false;input.setAttribute('aria-expanded','true');
+            };
+            button.addEventListener('click',()=>{if(list.hidden)open(true);else close();});input.addEventListener('click',()=>open(true));
+            input.addEventListener('input',()=>{select.value='';const nv=modalMaNvAssignmentSelect,ten=modalTenNvAssignmentSelect;nv.value='';ten.value='';staffCombos.filter(c=>c.select!==select).forEach(c=>c.sync());refreshPtForStaff();open(false);});
+            input.addEventListener('keydown',event=>{
+                if(event.key==='Escape'){close();return;}if(event.key==='Tab'){close();return;}
+                if(!['ArrowDown','ArrowUp','Enter'].includes(event.key))return;
+                event.preventDefault();if(list.hidden)open(true);const items=Array.from(list.children);
+                if(event.key==='Enter'){if(index>=0)items[index]?.click();return;}
+                index=items.length?(index+(event.key==='ArrowDown'?1:-1)+items.length)%items.length:-1;
+                items.forEach((item,i)=>{item.style.background=i===index?'#e8f2ff':'#fff';item.setAttribute('aria-selected',String(i===index));});items[index]?.scrollIntoView({block:'nearest'});
+            });
+            document.addEventListener('click',event=>{if(!wrapper.contains(event.target)){close();if(!select.value)input.value='';}});
+            window.bindModalFieldValidation([input],modalMessageDiv);
+            select.addEventListener('change',sync);staffCombos.push({sync,select});sync();
+        };
         const refreshAssignmentDropdowns = () => {
             populateDropdown(modalMaNvAssignmentSelect, activeStaff.map(nv => ({ Ma_NV: nv.Ma_NV, Ten_NV: nv.Ma_NV })), 'Ma_NV', 'Ten_NV');
             populateDropdown(modalTenNvAssignmentSelect, activeStaff.map(nv => ({ Ma_NV: nv.Ma_NV, Ten_NV: nv.Ten_NV })), 'Ma_NV', 'Ten_NV');
-            populateDropdown(modalMaPtAssignmentSelect, assignableEquipment.map(pt => ({ Ma_PT: pt.Ma_PT, Ten_PT: `${pt.Ma_PT} - ${pt.Ten_PT}` })), 'Ma_PT', 'Ten_PT');
+            refreshPtForStaff();
+            syncStaffCombos();
         };
 
         const loadAssignmentData = async () => { 
@@ -483,7 +653,8 @@
                 if (cachedStaff.length > 0 && cachedEquipment.length > 0 && cachedAssignments.length > 0) {
                     allStaff = cachedStaff;
                     allEquipment = cachedEquipment;
-                    activeStaff = allStaff.filter(isStaffAvailable);
+                    addCustomAssignmentGroups(window.PROJECT_CACHE.equipmentGroups);
+                    activeStaff = allStaff.filter(nv=>isStaffAvailable(nv)&&staffGroup(nv));
                     assignableEquipment = allEquipment.filter(isEquipmentAssignable);
                     refreshAssignmentDropdowns();
                     displayAssignmentList(cachedAssignments);
@@ -495,7 +666,8 @@
                 debugLog("Assignment data received:", data);
                 allStaff = data.staffList;
                 allEquipment = data.equipmentList;
-                activeStaff = data.activeStaffList || allStaff.filter(isStaffAvailable);
+                addCustomAssignmentGroups(data.equipmentGroups);
+                activeStaff = (data.activeStaffList || allStaff).filter(nv=>isStaffAvailable(nv)&&staffGroup(nv));
                 assignableEquipment = data.assignableEquipmentList || allEquipment.filter(isEquipmentAssignable);
                 
                 // Populate dropdowns in Modal (2 chiều) (Giữ nguyên)
@@ -512,70 +684,77 @@
         const saveAssignment = async () => {
             const maNv = modalMaNvAssignmentSelect.value || modalTenNvAssignmentSelect.value;
             // THAY ĐỔI CỐT LÕI: Lấy giá trị từ Multi-select
-            const maPtRefs = isEditing ? [modalMaPtAssignmentSelect.value] : Array.from(modalMaPtAssignmentSelect.selectedOptions).map(option => option.value);
+            const maPtRefs = Array.from(modalMaPtAssignmentSelect.selectedOptions).map(option => option.value).filter(Boolean);
             
-            if (!maNv || maPtRefs.length === 0) {
-                showMessage(modalMessageDiv.id, 'Vui lòng điền đầy đủ Mã NV và Mã PT.', 'error');
-                return;
-            }
+            clearAssignmentFieldErrors();
+            if (!maNv) { showAssignmentFieldError(modalMaNvAssignmentSelect, 'Chưa chọn Nhân viên. Hãy chọn nhân viên để tiếp tục.'); return; }
+            if (maPtRefs.length === 0) { showAssignmentFieldError(modalMaPtAssignmentSelect, 'Chưa chọn Phương tiện. Hãy chọn ít nhất một phương tiện.'); return; }
             const selectedStaff = allStaff.find(nv => String(nv.Ma_NV).trim() === String(maNv).trim());
             if (!selectedStaff || !isStaffAvailable(selectedStaff)) {
-                showMessage(modalMessageDiv.id, 'Không thể phân công cho nhân viên đã nghỉ việc hoặc chuyển công tác.', 'error');
+                showAssignmentFieldError(modalMaNvAssignmentSelect, 'Nhân viên đã nghỉ việc hoặc chuyển công tác. Hãy chọn nhân viên đang làm việc.');
                 return;
             }
             const invalidPt = maPtRefs.find(maPt => {
                 const pt = allEquipment.find(item => String(item.Ma_PT).trim() === String(maPt).trim());
-                return !pt || !isEquipmentAssignable(pt);
+                return !pt || !isEquipmentAssignable(pt) || !staffGroup(selectedStaff) || groupKey(pt.Nhom_PT)!==groupKey(staffGroup(selectedStaff));
             });
             if (invalidPt) {
-                showMessage(modalMessageDiv.id, 'Không thể phân công phương tiện đã thanh lý.', 'error');
+                showAssignmentFieldError(modalMaPtAssignmentSelect, `Phương tiện ${invalidPt} không còn phù hợp để phân công. Hãy chọn phương tiện khác.`);
                 return;
             }
 
             const assignmentData = {
                 Ma_NV_Ref: maNv,
-                Ma_PT_Ref: isEditing ? maPtRefs[0] : maPtRefs,
+                Ma_PT_Ref: maPtRefs,
             };
 
             const buttonToSetLoading = saveAssignmentModalBtn;
             window.setLoadingState(buttonToSetLoading.id, modalMessageDiv.id, true, '<i class="fas fa-spinner fa-spin me-2"></i> Đang lưu...');
+            window.setMasterDataSyncState(true, 'Đang lưu và đồng bộ danh sách phân công...');
             
              try {
                 let response;
-                if (isEditing) {   // Sửa chỉ cho phép 1 PT
+                if (isEditing) {   // Sửa toàn bộ danh sách PT của một nhân viên
                     response = await window.googleScriptRunPromise('updateAssignment', window.contextTargetMa, assignmentData);
                 } else {    // Thêm cho phép nhiều PT
                     response = await window.googleScriptRunPromise('addAssignment', assignmentData);
                 }
                 
                 window.setLoadingState(buttonToSetLoading.id, modalMessageDiv.id, false);
-                showMessage(modalMessageDiv.id, response.message, response.success ? 'success' : 'error');
+                if (!response.success) showMessage(modalMessageDiv.id, response.message, 'error');
                 if (response.success) { 
                     await window.refreshProjectCache('full');
                     assignmentEditModal.classList.add('hidden');
-                    loadAssignmentData(); 
+                    await loadAssignmentData();
+                    showMessage(manageAssignmentMessageDiv.id, response.message, 'success');
                 }
             } catch (error) {
                 window.setLoadingState(buttonToSetLoading.id, modalMessageDiv.id, false);
                 console.error('Lỗi khi lưu phân công:', error.message);
                 showMessage(modalMessageDiv.id, 'Lỗi khi lưu phân công: ' + error.message, 'error');
+            } finally {
+                window.setMasterDataSyncState(false);
             }
         };
 
         const deleteAssignment = async (maPc) => { // CHUYỂN THÀNH ASYNC
             showMessage(manageAssignmentMessageDiv.id, `<i class="fas fa-spinner fa-spin me-2"></i> Đang xóa phân công ${maPc}...`, 'info');
+            window.setMasterDataSyncState(true, `Đang xóa phân công ${maPc} và đồng bộ dữ liệu...`);
 
             try {
-                const response = await window.googleScriptRunPromise('deleteAssignment', maPc); // SỬ DỤNG AWAIT
+                const row=currentAssignments.find(item=>String(item.Ma_PC).trim()===String(maPc).trim());
+                const response = await window.googleScriptRunPromise('deleteAssignment', maPc, {Ma_NV_Ref:row?.Ma_NV_Ref||'',Ma_PT_Ref:ptCodes(row?.Ma_PT_Ref)});
                 
-                showMessage(manageAssignmentMessageDiv.id, response.message, response.success ? 'success' : 'error');
                 if (response.success) {
                     await window.refreshProjectCache('full');
-                    loadAssignmentData();
-                }
+                    await loadAssignmentData();
+                    showMessage(manageAssignmentMessageDiv.id, response.message, 'success');
+                } else showMessage(manageAssignmentMessageDiv.id, response.message, 'error');
             } catch (error) {
                 console.error('Lỗi khi xóa phân công:', error.message);
                 showMessage(manageAssignmentMessageDiv.id, 'Lỗi khi xóa phân công: ' + error.message, 'error');
+            } finally {
+                window.setMasterDataSyncState(false);
             }
         };
         
@@ -589,6 +768,8 @@
             // Đảm bảo Mã NV và Tên NV cùng chọn Mã NV làm value để đồng bộ
             modalTenNvAssignmentSelect.value = maNv;
             modalMaNvAssignmentSelect.value = maNv;
+            refreshPtForStaff();
+            syncStaffCombos();
         };
 
         const openEditModal = (maPc) => {
@@ -602,31 +783,18 @@
             assignmentModalTitle.textContent = `Cập nhật Phân công: ${targetMaPc}`;
             
             const maNv = String(selected.Ma_NV_Ref).trim();
-            const maPt = String(selected.Ma_PT_Ref).trim();
-            if (!Array.from(modalMaNvAssignmentSelect.options).some(opt => opt.value === maNv)) {
-                const opt = new Option(maNv, maNv);
-                modalMaNvAssignmentSelect.add(opt);
-            }
-            if (!Array.from(modalTenNvAssignmentSelect.options).some(opt => opt.value === maNv)) {
-                const staff = allStaff.find(nv => String(nv.Ma_NV).trim() === maNv);
-                const opt = new Option(staff ? staff.Ten_NV : maNv, maNv);
-                modalTenNvAssignmentSelect.add(opt);
-            }
-            if (!Array.from(modalMaPtAssignmentSelect.options).some(opt => opt.value === maPt)) {
-                const pt = allEquipment.find(item => String(item.Ma_PT).trim() === maPt);
-                const opt = new Option(pt ? `${maPt} - ${pt.Ten_PT}` : maPt, maPt);
-                modalMaPtAssignmentSelect.add(opt);
-            }
-
-            // Cấu hình cho chế độ Sửa
-            modalMaPtAssignmentSelect.removeAttribute('multiple');
-            modalMaPtAssignmentSelect.size = 1;
-            ptSelectInstruction.classList.add('hidden');
-
-            // Điền dữ liệu (cùng dùng Mã NV làm value)
             modalMaNvAssignmentSelect.value = maNv;
-            modalTenNvAssignmentSelect.value = maNv; 
-            modalMaPtAssignmentSelect.value = maPt;
+            modalTenNvAssignmentSelect.value = maNv;
+            modalMaNvAssignmentSelect.disabled = true;
+            modalTenNvAssignmentSelect.disabled = true;
+            refreshPtForStaff(ptCodes(selected.Ma_PT_Ref));
+            syncStaffCombos();
+            const selectedCodes=ptCodes(selected.Ma_PT_Ref);
+            const visibleCodes=new Set(Array.from(modalMaPtAssignmentSelect.options).map(o=>o.value));
+            const invalid=selectedCodes.filter(code=>!visibleCodes.has(code));
+            if(invalid.length){
+                showAssignmentFieldError(modalMaPtAssignmentSelect,`PT không còn hợp lệ/đúng nhóm: ${invalid.join('; ')}. Chọn lại danh sách phù hợp trước khi lưu.`);
+            }
 
             assignmentEditModal.classList.remove('hidden');
         };
@@ -644,12 +812,14 @@
             // Reset Multi-select
             Array.from(modalMaPtAssignmentSelect.options).forEach(option => option.selected = false);
 
+            refreshPtForStaff();
             assignmentModalTitle.textContent = `Thêm Phân công mới`;
+            syncStaffCombos();
             assignmentEditModal.classList.remove('hidden');
         };
 
         // GÁN SỰ KIỆN CONTEXT MENU SỬ DỤNG DELEGATION CHO PHẦN TỬ CHA
-        assignmentListDiv.addEventListener('contextmenu', function(event) {
+        assignmentListDiv.addEventListener('click', function(event) {
             const targetCell = event.target.closest('.context-trigger-cell');
             if (targetCell) {
                 const maPc = targetCell.dataset.mapc;
@@ -657,28 +827,61 @@
             }
         });
 
-        // Gán sự kiện cho Context Menu (Logic xử lý)
-        assignmentContextMenu.addEventListener('click', function(e) {
-            const action = e.target.dataset.action;
-            window.hideContextMenu();
-
-            if (action === window.contextMenuActions.ADD) {
-                openAddModal();
-            } else if (action === window.contextMenuActions.EDIT && window.contextTargetMa) {
-                openEditModal(window.contextTargetMa);
-            } else if (action === window.contextMenuActions.DELETE && window.contextTargetMa) {
-                deleteAssignment(window.contextTargetMa);
+        assignmentListDiv.addEventListener('keydown', event => {
+            const cell=event.target.closest('.context-trigger-cell');
+            if(cell&&['Enter',' '].includes(event.key)){showContextMenuCustom(event,cell.dataset.mapc);assignmentContextMenu.querySelector('[data-action]').focus();}
+        });
+        assignmentContextMenu.setAttribute('role','menu');
+        assignmentContextMenu.querySelectorAll('[data-action]').forEach(item=>{item.tabIndex=-1;item.setAttribute('role','menuitem');});
+        assignmentContextMenu.addEventListener('keydown', event => {
+            const items=[...assignmentContextMenu.querySelectorAll('[data-action]')];
+            const index=items.indexOf(document.activeElement);
+            if(['ArrowDown','ArrowUp','Home','End','Enter',' ','Escape','Tab'].includes(event.key)){
+                event.stopPropagation();
+                if(event.key==='Tab'){window.hideContextMenu();return;}
+                event.preventDefault();
+                if(event.key==='Escape'){window.hideContextMenu();assignmentContextMenu._trigger?.focus();}
+                else if(['Enter',' '].includes(event.key))document.activeElement.click();
+                else items[event.key==='Home'?0:event.key==='End'?items.length-1:(index+(event.key==='ArrowDown'?1:-1)+items.length)%items.length].focus();
             }
         });
+
+        // Gán sự kiện cho Context Menu (Logic xử lý)
+        assignmentContextMenu.addEventListener('click', function(e) {
+            const item=e.target.closest('[data-action]');
+            const action=item?item.dataset.action:'';
+            window.hideContextMenu();
+
+            if (action === window.contextMenuActions.EDIT && window.contextTargetMa) {
+                openEditModal(window.contextTargetMa);
+            } else if (action === window.contextMenuActions.DELETE && window.contextTargetMa) {
+                openAssignmentDeleteConfirm(window.contextTargetMa);
+            }
+        });
+
 
         // Gán sự kiện cho các nút Modal
         saveAssignmentModalBtn.onclick = saveAssignment;
         document.getElementById('closeAssignmentModalBtn').onclick = () => assignmentEditModal.classList.add('hidden');
         document.getElementById('cancelAssignmentModalBtn').onclick = () => assignmentEditModal.classList.add('hidden');
+        document.getElementById('closeAssignmentDeleteConfirmBtn').onclick = closeAssignmentDeleteConfirm;
+        document.getElementById('cancelAssignmentDeleteBtn').onclick = closeAssignmentDeleteConfirm;
+        document.getElementById('confirmAssignmentDeleteBtn').onclick = () => {
+            const maPc = pendingDeleteAssignmentCode;
+            closeAssignmentDeleteConfirm();
+            if (maPc) deleteAssignment(maPc);
+        };
+        assignmentDeleteConfirmModal.addEventListener('click', event => {
+            if (event.target === assignmentDeleteConfirmModal) closeAssignmentDeleteConfirm();
+        });
         
         // GÁN SỰ KIỆN LOOKUP 2 CHIỀU
         modalMaNvAssignmentSelect.onchange = (e) => syncStaffSelection(e.target);
         modalTenNvAssignmentSelect.onchange = (e) => syncStaffSelection(e.target);
+        modalMaPtAssignmentSelect.addEventListener('change',refreshSelectedPtSummary);
+        modalMaPtAssignmentSelect.addEventListener('input',refreshSelectedPtSummary);
+        makeStaffCombo(modalMaNvAssignmentSelect);
+        makeStaffCombo(modalTenNvAssignmentSelect);
         
         // THÊM: ẨN MENU KHI CUỘN
         window.addEventListener('scroll', window.hideContextMenu);

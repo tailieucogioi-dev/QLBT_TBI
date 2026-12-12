@@ -1,0 +1,424 @@
+<style>
+.qd-status{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;font:italic 12px/1.4 Arial,sans-serif;color:#087a9e;margin-left:12px}.qd-status button{border:0;background:transparent;color:#087a9e;text-decoration:underline;padding:2px;font:inherit}.qd-status.qd-warning{color:#a55c00}
+.qd-overlay{position:fixed;inset:0;z-index:45000;background:#0006;display:flex;align-items:center;justify-content:center;padding:14px}.qd-dialog{background:white;color:#263238;border-radius:9px;width:min(650px,100%);max-height:calc(100dvh - 28px);display:flex;flex-direction:column;box-shadow:0 8px 40px #0004;font-size:13px}.qd-head{display:grid;grid-template-columns:auto minmax(0,1fr) 34px;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid #ddd}.qd-head h3{font-size:17px;margin:0;border:0;padding:0}.qd-head .qd-note{font-size:12px;color:#087a9e}.qd-body{overflow:auto;padding:10px 14px}.qd-item{padding:10px 0;border-bottom:1px solid #eee;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.qd-description{flex:1 1 260px;overflow-wrap:anywhere}.qd-description small{display:block;color:#667}.qd-footer{display:flex;justify-content:flex-end;gap:8px;padding:10px 14px;border-top:1px solid #ddd}.qd-dialog button{min-height:34px;font-size:13px}.qd-dialog .qd-close{width:34px;padding:0;border:0;background:transparent;font-size:21px}.qd-dialog button.btn{height:34px;min-height:34px;width:auto;min-width:92px;padding:5px 12px;line-height:20px;border:1px solid #aeb9c2;border-radius:5px;background:white;color:#334155;font-weight:500}.qd-dialog button.btn-primary{background:#007bff;border-color:#007bff;color:white}.qd-dialog button.btn-outline-danger{color:#b42318;border-color:#b42318}.qd-dialog button.btn-danger{background:#b42318;border-color:#b42318;color:white}.qd-dialog .qd-danger{color:#b42318}.qd-dialog .qd-error{color:#b42318}.qd-dialog button:disabled{opacity:.6}@media(max-width:600px){.qd-head{grid-template-columns:minmax(0,1fr) 34px}.qd-head .qd-note{grid-row:2;grid-column:1 / -1}.qd-head .qd-close{grid-column:2;grid-row:1}.qd-status{margin-left:0;display:flex}}
+
+.qd-home{margin:8px 0 12px;padding:8px 12px;border:1px solid #c8d9e6;border-radius:7px;background:#fff;color:#274157;font:13px/1.4 Arial,sans-serif}
+.qd-home>strong{font-size:13px;color:#0759ad}.qd-home-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}.qd-home-description{flex:1 1 280px;overflow-wrap:anywhere}.qd-countdown{font-size:12px;color:#a55c00;white-space:nowrap;min-width:67px;font-variant-numeric:tabular-nums}.qd-home-note{display:block;margin-top:6px;font-size:12px;color:#087a9e}.qd-home .btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:34px;min-height:34px;min-width:92px;width:auto;margin:0;padding:5px 12px;font:13px/20px Arial,sans-serif;border:1px solid #aeb9c2;border-radius:5px;background:white;color:#334155}.qd-home .btn-primary{background:#007bff;border-color:#007bff;color:#fff}.qd-home .qd-error{color:#b42318}.qd-status[hidden]{display:none}
+@media(max-width:600px){.qd-home{padding:8px}.qd-home-description{flex-basis:100%}.qd-home-row{gap:6px}.qd-countdown{margin-right:auto}.qd-home .btn{min-width:82px;padding:5px 9px}}
+</style>
+<script>
+(function () {
+  'use strict';
+  if (window.qlbtDrafts) return;
+  const labels = {StartRepair:'Bắt đầu sửa chữa', EndRepair:'Kết thúc sửa chữa', LogEquipmentHours:'Nhập giờ hoạt động'};
+  const methods = {submitStartRepair:'StartRepair', submitStartRepairForBacklog:'StartRepair', submitAdditionalRepair:'StartRepair', submitEndRepair:'EndRepair', submitEndRepairBatch:'EndRepair', submitHourLog:'LogEquipmentHours'};
+  const contexts = new Map(), staged = new Map(), checking = new Set(), claims = new Map();
+  let active = null, overlay = null, storageError = false, homeView = '', clockTimer = null, homeNotice = '';
+  const clone = value => JSON.parse(JSON.stringify(value));
+  const user = () => String(window.currentUserMaNV || '').trim();
+  const scope = () => {const s = window.QLBT_DRAFT_SCOPE || {}; return String(s.environment || 'LOCAL_TEST') + '|' + String(s.app || location.origin);};
+  const namespace = (type, owner = user()) => type + '|' + encodeURIComponent(scope()) + '|' + encodeURIComponent(owner) + '|';
+  const prefix = owner => namespace('QLBT_RECOVERY_V2', owner);
+  const receiptPrefix = owner => namespace('QLBT_SAVE_V2', owner);
+  const id = () => Date.now() + '-' + (window.crypto?.randomUUID?.() || Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));
+  const pageId = id();
+  let restoringNavigation = false;
+  const when = value => {const p = Object.fromEntries(new Intl.DateTimeFormat('vi-VN', {timeZone:'Asia/Ho_Chi_Minh', day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit', hourCycle:'h23'}).formatToParts(new Date(value)).map(p => [p.type,p.value])); return p.day+'/'+p.month+'/'+p.year+' '+p.hour+':'+p.minute;};
+  const description = record => record.view === 'LogEquipmentHours' ? record.entity.replace(/^(\d{4})-(\d{2})-(\d{2})/, '$3/$2/$1') : record.view === 'EndRepair' ? 'Phiếu ' + Object.keys(record.data?.drafts || {}).join(', ') : record.entity === 'main' ? 'Biểu mẫu' : record.entity;
+  function storedRecords(keyPrefix) {
+    if (!user()) return [];
+    try {
+      const result = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key?.startsWith(keyPrefix)) continue;
+        try {const r = JSON.parse(localStorage.getItem(key)); if (r && r.owner === user() && r.scope === scope() && labels[r.view]) result.push(r);} catch (ignore) {}
+      }
+      return result;
+    } catch (error) {storageError = true; return [];}
+  }
+  function write(key, record) {
+    try {localStorage.setItem(key, JSON.stringify(record)); storageError = false; return true;}
+    catch (error) {storageError = true; hint(record.view, 'Không lưu được nội dung phục hồi trên thiết bị. Hãy giữ màn hình đang nhập.', true); return false;}
+  }
+  const put = record => write(prefix(record.owner) + record.id, record);
+  const erase = record => {try {localStorage.removeItem(prefix(record.owner) + record.id);} catch (ignore) {}};
+  const putReceipt = record => write(receiptPrefix(record.owner) + record.id, record);
+  const eraseReceipt = record => {try {localStorage.removeItem(receiptPrefix(record.owner) + record.id);} catch (ignore) {}};
+  const claimIsLive = record => !!(record.claimedAt && record.claimOwner &&
+    (record.claimOwner === pageId && claims.has(record.id) || Number(record.claimUntil) > Date.now()));
+  function releaseClaim(record, keepSource) {
+    const claim = claims.get(record.id);
+    if (!claim) return;
+    clearInterval(claim.timer); claims.delete(record.id);
+    if (keepSource) {
+      try {
+        const latest = JSON.parse(localStorage.getItem(prefix(record.owner)+record.id) || 'null');
+        if (latest && latest.claimOwner === pageId && latest.owner === record.owner && latest.scope === record.scope) {
+          latest.claimOwner = ''; latest.claimUntil = 0; put(latest);
+        }
+      } catch (ignore) {}
+    }
+    claim.finish();
+  }
+  function holdClaim(record) {
+    let finish;
+    const claim = {record, done:new Promise(resolve => {finish=resolve}), finish:() => finish()};
+    claims.set(record.id, claim);
+    claim.timer = setInterval(() => {
+      try {
+        const latest = JSON.parse(localStorage.getItem(prefix(record.owner)+record.id) || 'null');
+        if (!latest || latest.claimOwner !== pageId) {releaseClaim(record, false); return;}
+        latest.claimUntil = Date.now()+30000; put(latest);
+      } catch (ignore) {}
+    },5000);
+    return claim;
+  }
+  function readAll() {
+    const now = Date.now();
+    return storedRecords(prefix(user())).filter(record => {
+      if (record.deadline && now >= record.deadline && !record.claimedAt) {erase(record); return false;}
+      // A claim accepted before the deadline remains eligible until restoration
+      // finishes. Reload/crash must not turn that claim into an invisible draft.
+      return record.policy === 'network-v2' && !claimIsLive(record);
+    }).sort((a,b) => b.updatedAt - a.updatedAt);
+  }
+  const receipts = () => storedRecords(receiptPrefix(user()));
+  const digest = async text => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))), b => b.toString(16).padStart(2,'0')).join('');
+  function hint(view, text, warning = false) {
+    const ctx = contexts.get(view);
+    if (!ctx || ctx !== active || ctx.owner !== user()) return;
+    ctx.hintText = text; ctx.hintWarning = warning;
+    const msg = document.getElementById({StartRepair:'startMessage', EndRepair:'endMessage', LogEquipmentHours:'logHoursMessage'}[view]);
+    const mainTitle = msg?.parentElement?.querySelector('h2');
+    if (!mainTitle) return;
+    let node = document.querySelector('[data-qd-status="'+view+'"]');
+    if (!node && !text && !ctx.record?.recovered) return;
+    if (!node) {node = document.createElement('span'); node.className = 'qd-status'; node.dataset.qdStatus = view; node.setAttribute('aria-live','polite'); node.append(document.createElement('span')); node.firstChild.className = 'qd-status-text'; mainTitle.append(node);}
+    const modal = document.getElementById(view === 'StartRepair' ? 'additionalRepairModal' : 'multiEndModalMask');
+    const modalTitle = view === 'StartRepair' ? document.getElementById('modalAdditionalMessage')?.parentElement?.querySelector('h3') : document.getElementById('multiModalTitle');
+    const target = modal?.getClientRects().length && modalTitle ? modalTitle : mainTitle;
+    if (node.parentElement !== target) target.append(node);
+    node.classList.toggle('qd-warning', warning);
+    node.querySelector('.qd-status-text').textContent = text || '';
+    let cancel = node.querySelector('button');
+    if (ctx.record?.recovered && !cancel) {cancel = button('Hủy nhập', () => cancelRecovered(ctx)); node.append(cancel);}
+    if (!ctx.record?.recovered) cancel?.remove();
+    node.hidden = !text && !ctx.record?.recovered;
+  }
+  function save(view, data, entity, owner) {
+    const ctx = contexts.get(view);
+    if (!ctx || ctx !== active || ctx.owner !== user() || owner !== undefined && String(owner) !== ctx.owner || ctx.restoring || !data) return;
+    if (ctx.capturingBaseline) {ctx.baseline = JSON.stringify(data); return;}
+    if (ctx.restoreFailed) return; // Keep the intact source until Retry or Cancel.
+    if (!ctx.record && JSON.stringify(data) === ctx.baseline) return;
+    const entityId = String(entity || 'main');
+    if (!ctx.record || ctx.record.entity !== entityId) {
+      if (ctx.record) erase(ctx.record);
+      ctx.record = {id:id(), owner:ctx.owner, scope:scope(), view, entity:entityId, updatedAt:Date.now(), data:clone(data)};
+    } else if (JSON.stringify(ctx.record.data) !== JSON.stringify(data)) {ctx.record.data = clone(data); ctx.record.updatedAt = Date.now();}
+    if (navigator.onLine === false) ctx.interrupted = true;
+    if (ctx.interrupted) persistInterrupted(ctx, 'offline');
+  }
+  function snapshot(ctx = active) {
+    if (ctx && ctx === active && ctx.owner === user() && !ctx.restoring && !ctx.restoreFailed) ctx.snapshot?.();
+  }
+  function persistInterrupted(ctx, reason) {
+    if (!ctx || ctx.owner !== user() || !ctx.record || ctx.discarded) return false;
+    const record = ctx.record;
+    if (record.claimedAt && (ctx.restoring || ctx.restoreFailed)) return put(record);
+    if (record.claimedAt) {erase(record); releaseClaim(record,false); record.id = id(); delete record.claimedAt; delete record.claimOwner; delete record.claimUntil; delete record.deadline; record.recovered = false;}
+    record.policy = 'network-v2'; record.reason = reason; ctx.interrupted = true;
+    return put(record);
+  }
+  function connectionLost() {
+    const ctx = active;
+    if (!ctx || ctx.owner !== user()) return;
+    ctx.interrupted = true; snapshot(ctx);
+    const kept = persistInterrupted(ctx, 'offline');
+    if (ctx.record) hint(ctx.view, kept ? 'Mất kết nối — đã giữ nội dung để phục hồi sau đăng nhập.' : 'Mất kết nối; chưa giữ được nội dung trên thiết bị. Hãy giữ màn hình đang nhập.', true);
+  }
+  function transportFailure(error) {
+    if (navigator.onLine === false || /network|failed to fetch|connection|kết nối|net::|HTTP\s*0\b/i.test(String(error?.message || error || ''))) connectionLost();
+  }
+  function flush() {
+    snapshot();
+    if (navigator.onLine === false && active) active.interrupted = true;
+    if (active?.interrupted) persistInterrupted(active, active.record?.reason || 'offline');
+  }
+  function remove(view, owner) {
+    if (owner !== undefined && String(owner) !== user()) return;
+    const ctx = contexts.get(view);
+    if (ctx?.owner !== user()) return;
+    if (ctx.record) erase(ctx.record);
+    ctx.record = null; ctx.interrupted = false; hint(view, '');
+  }
+  function leave(reason = 'session') {
+    const ctx = active;
+    if (ctx?.owner === user()) {
+      if (reason !== 'navigate') flush();
+      if (reason !== 'navigate' && (ctx.restoring || ctx.restoreFailed)) releaseClaim(ctx.record, true);
+      else if (reason === 'navigate' || !ctx.interrupted) {
+        if (ctx.record) erase(ctx.record);
+        if (ctx.record) releaseClaim(ctx.record, false);
+        ctx.discarded = true;
+      }
+      ctx.observer?.disconnect();
+      contexts.delete(ctx.view);
+    }
+    if (!restoringNavigation) {
+      for (const claim of Array.from(claims.values())) {
+        if (reason === 'navigate') erase(claim.record);
+        releaseClaim(claim.record, reason !== 'navigate');
+      }
+      staged.clear();
+    }
+    if (reason !== 'navigate') homeNotice = '';
+    active = null; homeView = ''; document.getElementById('qdRecoveryHome')?.remove(); close();
+  }
+  function remainingAfterSave(record, receipt) {
+    const snapshot = record.pending?.data;
+    if (record.view === 'EndRepair' && record.data?.drafts) {
+      for (const key of receipt.ids || []) if (!snapshot || JSON.stringify(record.data.drafts[key]) === JSON.stringify(snapshot.drafts?.[key])) delete record.data.drafts[key];
+      if (Object.keys(record.data.drafts).length) {record.pending = null; return true;}
+    } else if (snapshot && JSON.stringify(record.data) !== JSON.stringify(snapshot)) {record.pending = null; return true;}
+    record.data = null; record.pending = null; return false;
+  }
+  function acknowledge(receipt) {
+    let retained = false;
+    const seen = new Set();
+    for (const ctx of contexts.values()) {
+      const r = ctx.record;
+      if (r?.pending?.id !== receipt.id || r.owner !== receipt.owner) continue;
+      seen.add(r.id);
+      if (remainingAfterSave(r, receipt)) {retained = true; if (ctx.interrupted && !ctx.discarded) put(r);}
+      else {erase(r); ctx.record = null; ctx.interrupted = false;}
+    }
+    for (const r of storedRecords(prefix(receipt.owner))) {
+      if (r.pending?.id !== receipt.id || seen.has(r.id)) continue;
+      if (remainingAfterSave(r, receipt)) {retained = true; put(r);} else erase(r);
+    }
+    eraseReceipt(receipt);
+    return retained;
+  }
+  function rejectReceipt(receipt) {
+    eraseReceipt(receipt);
+    for (const ctx of contexts.values()) if (ctx.record?.pending?.id === receipt.id) ctx.record.pending = null;
+    for (const r of storedRecords(prefix(receipt.owner))) if (r.pending?.id === receipt.id) {r.pending = null; put(r);}
+  }
+  function close(){if(!overlay)return;const target=overlay.__focus;overlay.remove();overlay=null;if(target?.isConnected)target.focus()}
+function dialog(title,note){close();const mask=document.createElement('div');mask.className='qd-overlay';mask.innerHTML='<section class="qd-dialog" role="dialog" aria-modal="true" aria-label=""><header class="qd-head"><h3></h3><span class="qd-note" aria-live="polite"></span><button class="qd-close" type="button" aria-label="Đóng">×</button></header><div class="qd-body"></div><footer class="qd-footer"></footer></section>';mask.__focus=document.activeElement;mask.querySelector('section').setAttribute('aria-label',title);mask.querySelector('h3').textContent=title;mask.querySelector('.qd-note').textContent=note;mask.querySelector('.qd-close').onclick=close;mask.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close()}if(event.key==='Tab'){const all=[...mask.querySelectorAll('button:not(:disabled),[href],input:not(:disabled)')].filter(e=>e.offsetParent!==null),first=all[0],last=all.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus()}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus()}}});document.body.append(mask);overlay=mask;mask.querySelector('button')?.focus();return mask}
+function button(text,run,kind){const node=document.createElement('button');node.type='button';node.className='btn btn-sm '+(kind||'btn-outline-secondary');node.textContent=text;node.onclick=run;return node}
+
+  function cancelRecovered(ctx) {
+    const r = ctx.record;
+    if (!r || ctx !== active) return;
+    const mask = dialog('Hủy nội dung khôi phục', 'Chỉ bỏ phần đang nhập; không xóa dữ liệu đã ghi lên hệ thống.');
+    mask.querySelector('.qd-body').textContent = 'Bỏ nội dung '+labels[ctx.view]+' — '+description(r)+' đang khôi phục?';
+    mask.querySelector('.qd-footer').append(button('Tiếp tục nhập', close), button('Hủy nhập', () => {
+      remove(ctx.view, ctx.owner); ctx.discarded = true; close();
+      if (typeof window.navigateTo === 'function') window.navigateTo(ctx.view);
+    }, 'btn-danger'));
+  }
+  async function applyRestored(ctx, record) {
+    ctx.record = record; ctx.restoring = true; ctx.restoreFailed = false; ctx.interrupted = false;
+    try {
+      await ctx.restore(clone(record.data));
+      if (ctx !== active || ctx.owner !== user()) return;
+      erase(record); releaseClaim(record,false); record.policy = null; record.reason = null; record.recovered = true;
+      hint(ctx.view, 'Đã khôi phục nội dung. Có thể nhập tiếp, Lưu hoặc Hủy nhập.');
+      document.querySelector('[data-qd-status="'+ctx.view+'"] [data-qd-retry]')?.remove();
+    } catch (error) {
+      ctx.restoreFailed = true; record.recovered = true;
+      hint(ctx.view, 'Chưa khôi phục đầy đủ: '+error.message, true);
+      const note = document.querySelector('[data-qd-status="'+ctx.view+'"]');
+      const retry = button('Thử khôi phục lại', () => applyRestored(ctx, record));
+      if (note && !note.querySelector('[data-qd-retry]')) {retry.dataset.qdRetry = ''; note.append(retry);}
+    } finally {ctx.restoring = false;}
+  }
+  async function restoreClaim(record) {
+    const owner = user();
+    let latest;
+    try {latest = JSON.parse(localStorage.getItem(prefix(owner)+record.id) || 'null');} catch (ignore) {}
+    if (!latest || latest.owner !== owner || latest.scope !== scope() || claimIsLive(latest) ||
+      !latest.claimedAt && (!latest.deadline || Date.now() >= latest.deadline)) {renderHome(); return null;}
+    latest.claimedAt = latest.claimedAt || Date.now(); latest.claimOwner = pageId; latest.claimUntil = Date.now()+30000; latest.recovered = true;
+    if (!put(latest)) return null;
+    const claim = holdClaim(latest);
+    renderHome();
+    if (latest.pending) {
+      try {
+        const status = await window.googleScriptRunPromise('getDraftSaveRequestStatus', latest.pending.id, latest.pending.method);
+        if (owner !== user()) {releaseClaim(latest,true); return null;}
+        if (status.state === 'DONE') {
+          const retained = acknowledge(latest.pending);
+          if (!retained) {releaseClaim(latest,false); homeNotice = savedMessage(status.result); renderHome(); return null;}
+          latest = storedRecords(prefix(owner)).find(r => r.id === latest.id) || latest;
+        } else if (status.state === 'REJECTED') {rejectReceipt(latest.pending); latest.pending = null;}
+      } catch (error) {if (owner !== user()) {releaseClaim(latest,true); return null;}}
+    }
+    if (owner !== user()) {releaseClaim(latest,true); return null;}
+    staged.set(latest.view, latest);
+    if (active?.view === latest.view && active.owner === owner) {staged.delete(latest.view); await applyRestored(active, latest);}
+    else if (typeof window.navigateTo === 'function') {
+      restoringNavigation = true;
+      try {window.navigateTo(latest.view);} finally {restoringNavigation = false;}
+    }
+    return claim;
+  }
+  async function restore(record) {
+    const run = async () => {const claim = await restoreClaim(record); if (claim) await claim.done;};
+    // Web Locks serializes claims across tabs without a server call. The lease
+    // also recovers claims left behind when a page is terminated unexpectedly.
+    if (navigator.locks?.request) {
+      return navigator.locks.request('qlbt-recovery|'+scope()+'|'+user()+'|'+record.id,{ifAvailable:true},async lock => {if (lock) await run();else renderHome();});
+    }
+    return run();
+  }
+  function homeHost() {
+    if (!['Dashboard','OperatorStatus'].includes(homeView)) return null;
+    const area = document.getElementById('content-area') || document.body;
+    const heading = area.querySelector('.dashboard-header-wrapper') || area.querySelector('h2')?.parentElement;
+    return heading && {area, heading};
+  }
+  function savedMessage(result) {return 'Lượt lưu trước đã thành công'+(result?.maNk ? ' — phiếu '+result.maNk : result?.maTd ? ' — mã '+result.maTd : '')+'. Không cần gửi lại.';}
+  function startDeadlines() {
+    for (const r of readAll()) if (!r.claimedAt && !r.deadline) {r.deadline = Date.now()+60000; put(r);}
+  }
+  function tick() {
+    const before = document.querySelectorAll('#qdRecoveryHome [data-qd-record]').length;
+    const current = readAll();
+    if (before !== current.length) {renderHome(); return;}
+    document.querySelectorAll('[data-qd-deadline]').forEach(node => {const left = Math.max(0, Math.ceil((Number(node.dataset.qdDeadline)-Date.now())/1000)); node.textContent = 'Còn '+String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');});
+    if (!current.length && !storedRecords(prefix(user())).some(claimIsLive)) {clearInterval(clockTimer); clockTimer = null;}
+  }
+  function renderHome() {
+    const host = homeHost();
+    if (!host || !user()) return;
+    startDeadlines();
+    const list = readAll(), pending = receipts(), waitingClaim = storedRecords(prefix(user())).some(claimIsLive);
+    document.getElementById('qdRecoveryHome')?.remove();
+    if (!list.length && !pending.length && !homeNotice && !storageError && !waitingClaim) return;
+    const box = document.createElement('section'); box.id = 'qdRecoveryHome'; box.className = 'qd-home'; box.setAttribute('aria-label','Khôi phục sau mất kết nối');
+    if (list.length) {
+      const title = document.createElement('strong'); title.textContent = 'Có nội dung bị gián đoạn do mất kết nối'; box.append(title);
+      for (const r of list) {
+        const row = document.createElement('div'); row.className = 'qd-home-row'; row.dataset.qdRecord = r.id;
+        const text = document.createElement('span'); text.className = 'qd-home-description'; text.textContent = labels[r.view]+' — '+description(r)+' · '+when(r.updatedAt);
+        const countdown = document.createElement('span'); countdown.className = 'qd-countdown';
+        if (r.claimedAt) countdown.textContent = 'Đã chọn — tiếp tục khôi phục';else countdown.dataset.qdDeadline = r.deadline;
+        row.append(text, countdown, button('Khôi phục', () => restore(r), 'btn-primary'), button('Bỏ qua', () => {erase(r); renderHome();})); box.append(row);
+      }
+    }
+    if (waitingClaim && !list.length) {const note=document.createElement('span');note.className='qd-home-note';note.textContent='Nội dung đang được khôi phục ở một cửa sổ. Nếu cửa sổ đó đã đóng, app sẽ cho tiếp tục khôi phục.';box.append(note);}
+    if (homeNotice) {const note = document.createElement('span'); note.className = 'qd-home-note'; note.setAttribute('role','status'); note.textContent = homeNotice; box.append(note);}
+    if (pending.length) {
+      const note = document.createElement('div'); note.className = 'qd-home-row';
+      const text = document.createElement('span'); text.textContent = 'Có '+pending.length+' lượt Lưu cần kiểm tra kết quả. Hết hạn nháp không hủy lượt đã gửi.';
+      note.append(text, button('Kiểm tra kết quả', () => checkReceipts())); box.append(note);
+    }
+    if (storageError) {const note = document.createElement('span'); note.className = 'qd-home-note qd-error'; note.textContent = 'Không đọc/ghi được vùng lưu phục hồi trên thiết bị.'; box.append(note);}
+    host.heading.insertAdjacentElement('afterend', box);
+    if ((list.length || waitingClaim) && !clockTimer) clockTimer = setInterval(tick, 1000);
+    tick();
+  }
+  async function checkReceipts() {
+    const owner = user();
+    for (const r of receipts()) {
+      if (checking.has(r.id)) continue;
+      checking.add(r.id);
+      try {
+        const status = await window.googleScriptRunPromise('getDraftSaveRequestStatus', r.id, r.method);
+        if (owner !== user()) return;
+        if (status.state === 'DONE') {acknowledge(r); homeNotice = savedMessage(status.result);}
+        else if (status.state === 'REJECTED') {rejectReceipt(r); homeNotice = 'Lượt lưu trước bị từ chối. Có thể khôi phục nội dung còn hạn để chỉnh lại hoặc bỏ qua.';}
+        else homeNotice = status.state === 'NOT_FOUND' ? 'Chưa có biên nhận lượt lưu trước. Khi chủ động Lưu lại cùng nội dung, app dùng lại mã lượt gửi.' : 'Chưa xác định kết quả lượt lưu trước. Tạm chặn gửi lại để tránh ghi trùng.';
+      } catch (error) {if (owner === user()) homeNotice = 'Chưa kiểm tra được kết quả lượt lưu trước. Hãy kiểm tra lại khi có kết nối.';}
+      finally {checking.delete(r.id);}
+    }
+    if (owner === user()) renderHome();
+  }
+  async function migrateLegacy() {
+    const legacy = storedRecords(namespace('QLBT_DRAFT_V1'));
+    for (const r of legacy) {
+      if (r.pending) {
+        const p = r.pending, receipt = {id:p.id, method:p.method, view:r.view, entity:r.entity, owner:r.owner, scope:r.scope, signatureHash:await digest(p.signature), updatedAt:r.updatedAt, ids:r.view === 'EndRepair' ? (JSON.parse(p.signature)[1][0]?.items || [JSON.parse(p.signature)[1][0]]).map(item => String(item?.maNk || '')) : []};
+        if (!putReceipt(receipt)) continue;
+      }
+      try {localStorage.removeItem(namespace('QLBT_DRAFT_V1',r.owner)+r.id);} catch (ignore) {}
+    }
+  }
+  async function bind(view, snapshotFn, restoreFn, owner) {
+    if (owner !== undefined && String(owner) !== user()) return;
+    const ctx = {view, owner:user(), snapshot:snapshotFn, restore:restoreFn, record:null, restoring:false, interrupted:false};
+    contexts.get(view)?.observer?.disconnect(); contexts.set(view,ctx); active = ctx;
+    ctx.capturingBaseline = true;
+    try {snapshotFn?.();} finally {ctx.capturingBaseline = false;}
+    const modal = document.getElementById(view === 'StartRepair' ? 'additionalRepairModal' : 'multiEndModalMask');
+    if (modal) {ctx.observer = new MutationObserver(() => hint(view,ctx.hintText || '',ctx.hintWarning)); ctx.observer.observe(modal,{attributes:true,attributeFilter:['class','style']});}
+    const selected = staged.get(view);
+    if (selected?.owner === ctx.owner) {staged.delete(view); await applyRestored(ctx,selected);}
+  }
+  async function submit(method, args, invoke) {
+    const view = methods[method], ctx = contexts.get(view);
+    if (!ctx || ctx !== active || ctx.owner !== user()) throw Error('Biểu mẫu chưa sẵn sàng. Hãy mở lại chức năng.');
+    if (ctx.submitting) throw Error('Lượt lưu đang xử lý. Vui lòng chờ kết quả.');
+    if (ctx.restoreFailed) throw Error('Chưa khôi phục đầy đủ. Hãy thử khôi phục lại hoặc Hủy nhập.');
+    ctx.submitting = true;
+    try {
+      snapshot(ctx);
+      if (navigator.onLine === false) {connectionLost(); throw Error(storageError ? 'Mất kết nối và chưa giữ được nội dung trên thiết bị. Hãy giữ màn hình đang nhập.' : 'Mất kết nối — đã giữ nội dung để phục hồi sau đăng nhập.');}
+      if (!ctx.record) ctx.record = {id:id(),owner:ctx.owner,scope:scope(),view,entity:view === 'EndRepair' ? 'main' : String(args[0]?.maPt || args[0]?.maNk || 'main'),updatedAt:Date.now(),data:{}};
+      const record = ctx.record, hash = await digest(JSON.stringify([method,args]));
+      if (ctx !== active || ctx.owner !== user()) throw Error('Màn hình đã thay đổi. Hãy kiểm tra nội dung trước khi Lưu.');
+      let receipt;
+      for (const prior of receipts().filter(r => r.view === view && r.entity === record.entity)) {
+        const status = await window.googleScriptRunPromise('getDraftSaveRequestStatus',prior.id,prior.method);
+        if (ctx !== active || ctx.owner !== user()) throw Error('Phiên hoặc màn hình đã thay đổi.');
+        if (status.state === 'DONE') {
+          const retained = acknowledge(prior);
+          if (prior.method !== method || prior.signatureHash !== hash) throw Error(savedMessage(status.result)+' Nội dung mới vẫn ở biểu mẫu; kiểm tra rồi bấm Lưu lại.');
+          return {...status.result,draftRetained:retained};
+        }
+        if (status.state === 'REJECTED') {rejectReceipt(prior); continue;}
+        if (status.state !== 'NOT_FOUND') throw Error('Chưa xác định kết quả lượt lưu trước. Tạm chặn gửi lại để tránh ghi trùng.');
+        if (prior.method !== method || prior.signatureHash !== hash) throw Error('Lượt gửi trước chưa có biên nhận và nội dung khác. Hãy kiểm tra kết quả trước khi gửi nội dung mới.');
+        receipt = prior;
+      }
+      const hasPriorAttempt = Boolean(receipt);
+      if (!receipt) receipt = {id:id(),method,view,entity:record.entity,owner:ctx.owner,scope:scope(),signatureHash:hash,updatedAt:Date.now(),ids:method === 'submitEndRepairBatch' ? (args[0]?.items || []).map(item => String(item.maNk)) : method === 'submitEndRepair' ? [String(args[0]?.maNk || '')] : []};
+      if (!putReceipt(receipt)) throw Error('Không lưu được mã lượt gửi trên thiết bị. Hãy cho phép lưu trữ rồi thử lại.');
+      record.pending = {...receipt,data:clone(record.data)};
+      if (ctx.interrupted) put(record);
+      hint(view,'Đang gửi dữ liệu…');
+      let response;
+      try {response = await invoke({requestId:receipt.id});}
+      catch (error) {
+        if (!/SESSION_|AUTH_|PERMISSION_DENIED/.test(String(error?.message || '')) && !ctx.discarded && ctx.owner === user()) persistInterrupted(ctx,'response_lost');
+        if (ctx === active) hint(view,'Chưa nhận được kết quả lượt Lưu. Cần kiểm tra trước khi gửi lại.',true);
+        throw error;
+      }
+      if (response?.success === true) {
+        const retained = acknowledge(receipt);
+        if (retained) {response.draftRetained = true; response.message = (response.message || 'Đã lưu dữ liệu.')+' Còn nội dung chưa gửi trong biểu mẫu.';}
+        if (ctx === active) hint(view,retained ? 'Đã ghi dữ liệu; phần chưa gửi vẫn ở biểu mẫu.' : 'Đã ghi dữ liệu thành công.');
+      } else if (response?.code === 'DRAFT_REQUEST_BUSY') {
+        // A previous attempt with this ID may still be running even though this attempt did not start.
+        if (!hasPriorAttempt) rejectReceipt(receipt);
+        if (ctx === active) hint(view, hasPriorAttempt ? 'Lượt lưu trước vẫn cần kiểm tra kết quả.' : '', hasPriorAttempt);
+      } else if (response?.code !== 'DRAFT_REQUEST_UNCERTAIN') {rejectReceipt(receipt); if (ctx === active) hint(view,'Chưa lưu dữ liệu. Hãy kiểm tra và chỉnh lại biểu mẫu.',true);}
+      else {if (!ctx.discarded) persistInterrupted(ctx,'response_lost'); if (ctx === active) hint(view,'Chưa xác định kết quả lượt Lưu. Tạm chặn gửi lại để tránh ghi trùng.',true);}
+      return response;
+    } finally {ctx.submitting = false;}
+  }
+  function onViewReady(view) {homeView = view; renderHome(); if (['Dashboard','OperatorStatus'].includes(view)) checkReceipts();}
+  async function afterLogin() {homeNotice = ''; await migrateLegacy(); renderHome(); if (homeHost()) checkReceipts();}
+  window.addEventListener('offline',connectionLost);
+  window.addEventListener('online',() => {if (active?.record && active.interrupted) hint(active.view,'Đã có kết nối. Có thể nhập tiếp, Lưu hoặc bỏ nội dung bằng cách chuyển chức năng.');});
+  window.addEventListener('pagehide',() => {flush();for(const claim of Array.from(claims.values()))releaseClaim(claim.record,true);});
+  document.addEventListener('visibilitychange',() => {if (document.visibilityState === 'hidden') flush(); else tick();});
+  window.addEventListener('storage',event => {if (event.key?.startsWith(prefix(user())) || event.key?.startsWith(receiptPrefix(user()))) renderHome();});
+  window.qlbtDrafts = {save,remove,bind,flush,leave,submit,readAll,afterLogin,onViewReady,transportFailure,isMutation:name => !!methods[name],offer:renderHome};
+})();
+
+</script>

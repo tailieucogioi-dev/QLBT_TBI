@@ -1,0 +1,122 @@
+<script>
+// Capture the complete chart SVG, including the portion outside a scroll viewport.
+(function(){
+  const safeName=value=>String(value||'Bieu-do').replace(/[\\/:*?"<>|]+/g,'_').trim()||'Bieu-do';
+  const styleKeys=['color','fill','fill-opacity','stroke','stroke-width','stroke-opacity','stroke-dasharray','stroke-linecap','stroke-linejoin','font-family','font-size','font-weight','font-style','text-anchor','dominant-baseline','paint-order','opacity'];
+  function snapshot(element){
+    const svg=element?.matches('svg')?element:element?.querySelector('svg');
+    if(!svg)throw new Error('Biểu đồ chưa sẵn sàng. Chờ biểu đồ hiện đầy đủ rồi thử lại.');
+    const clone=svg.cloneNode(true),originals=[svg,...svg.querySelectorAll('*')],copies=[clone,...clone.querySelectorAll('*')];
+    originals.forEach((node,i)=>{
+      const styles=getComputedStyle(node);
+      styleKeys.forEach(key=>{const value=styles.getPropertyValue(key);if(value)copies[i].style.setProperty(key,value.replace(/url\(["']?[^)#]*#([^)'"\s]+)["']?\)/g,'url(#$1)'))});
+      copies[i].removeAttribute('tabindex');
+    });
+    clone.querySelectorAll('script,foreignObject').forEach(node=>node.remove());
+    const box=svg.viewBox.baseVal;
+    const width=box.width||svg.width.baseVal.value||svg.getBoundingClientRect().width;
+    const height=box.height||svg.height.baseVal.value||svg.getBoundingClientRect().height;
+    if(!width||!height)throw new Error('Biểu đồ chưa có kích thước hợp lệ.');
+    clone.setAttribute('xmlns','http://www.w3.org/2000/svg');clone.setAttribute('width',width);clone.setAttribute('height',height);
+    if(!box.width)clone.setAttribute('viewBox',`0 0 ${width} ${height}`);
+    return {width,height,xml:new XMLSerializer().serializeToString(clone)};
+  }
+  function imageFromSvg(xml){return new Promise((resolve,reject)=>{
+    const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('Không tạo được ảnh biểu đồ. Vui lòng thử lại.'));
+    image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml);
+  })}
+  function lines(ctx,text,max){
+    const result=[];let line='';
+    String(text||'').split(/\s+/).forEach(word=>{const next=line?line+' '+word:word;if(line&&ctx.measureText(next).width>max){result.push(line);line=word}else line=next});
+    if(line)result.push(line);return result;
+  }
+  window.captureQlbtChartPng=async function(options){
+    // Freeze SVG and text before awaiting; tab/filter changes cannot mix two reports.
+    const charts=(options.charts||[]).map(chart=>({title:String(chart.title||''),legend:(chart.legend||[]).map(item=>({label:String(item.label),color:String(item.color)})),...snapshot(chart.element)}));
+    if(!charts.length)throw new Error('Không có biểu đồ để xuất.');
+    const title=String(options.title||'Biểu đồ'),subtitle=String(options.subtitle||''),summary=String(options.summary||''),notes=(options.notes||[]).filter(Boolean).map(String);
+    const width=Math.ceil(Math.max(960,...charts.map(c=>c.width+48))),pad=24;
+    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+    ctx.font='600 22px "Segoe UI", Arial, sans-serif';const titleLines=lines(ctx,title,width-2*pad);
+    ctx.font='14px "Segoe UI", Arial, sans-serif';const metaLines=[subtitle,summary].filter(Boolean).flatMap(t=>lines(ctx,t,width-2*pad));
+    const noteLines=notes.flatMap(t=>lines(ctx,t,width-2*pad));
+    const height=Math.ceil(30+titleLines.length*30+metaLines.length*23+20+charts.reduce((sum,c)=>sum+c.height+(c.title?28:0)+(c.legend.length?28:0)+20,0)+noteLines.length*22+pad);
+    const scale=Math.min(2,16000/width,16000/height,Math.sqrt(24000000/(width*height)));
+    if(scale<0.6)throw new Error('Biểu đồ quá dài để xuất ảnh rõ nét. Chọn nhịp Tuần hoặc Tháng rồi xuất lại.');
+    canvas.width=Math.ceil(width*scale);canvas.height=Math.ceil(height*scale);ctx.scale(scale,scale);
+    ctx.fillStyle='#ffffff';ctx.fillRect(0,0,width,height);let y=32;
+    ctx.font='600 22px "Segoe UI", Arial, sans-serif';ctx.fillStyle='#075cac';
+    titleLines.forEach(line=>{ctx.fillText(line,pad,y);y+=30});
+    ctx.font='14px "Segoe UI", Arial, sans-serif';ctx.fillStyle='#47627b';
+    metaLines.forEach(line=>{ctx.fillText(line,pad,y);y+=23});
+    ctx.strokeStyle='#cfe0ee';ctx.beginPath();ctx.moveTo(pad,y+2);ctx.lineTo(width-pad,y+2);ctx.stroke();y+=22;
+    for(const chart of charts){
+      if(chart.title){ctx.font='600 15px "Segoe UI", Arial, sans-serif';ctx.fillStyle='#234361';ctx.fillText(chart.title,pad,y);y+=26}
+      if(chart.legend.length){
+        let x=pad;ctx.font='600 15px "Segoe UI", Arial, sans-serif';
+        chart.legend.forEach(item=>{ctx.strokeStyle=item.color;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y-5);ctx.lineTo(x+24,y-5);ctx.stroke();ctx.fillStyle=item.color;ctx.beginPath();ctx.arc(x+12,y-5,4,0,2*Math.PI);ctx.fill();ctx.fillStyle='#234361';ctx.fillText(item.label,x+32,y);x+=ctx.measureText(item.label).width+58});
+        y+=26;
+      }
+      const image=await imageFromSvg(chart.xml);ctx.drawImage(image,pad,y,chart.width,chart.height);y+=chart.height+20;
+    }
+    ctx.font='14px "Segoe UI", Arial, sans-serif';ctx.fillStyle='#64798a';noteLines.forEach(line=>{ctx.fillText(line,pad,y);y+=22});
+    const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error('Không tạo được file PNG.')),'image/png'));
+    return {blob,width:canvas.width,height:canvas.height,title};
+  };
+  window.downloadQlbtBlob=function(blob,fileName){
+    const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=fileName;link.style.display='none';document.body.appendChild(link);
+    try{link.click()}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+  };
+  window.exportQlbtChartPng=async function(options){
+    const result=await window.captureQlbtChartPng(options);
+    window.downloadQlbtBlob(result.blob,safeName(options.fileName)+'.png');return result;
+  };
+  window.qlbtChartContext=function(title,subtitle,selectors,notes){
+    const charts=[];
+    selectors.forEach(([selector,label])=>document.querySelectorAll(selector).forEach(element=>{
+      if(element.matches('svg')||element.querySelector('svg'))charts.push({element,title:label||''});
+    }));
+    return {title,subtitle,charts,notes:notes||[]};
+  };
+  window.prepareQlbtChartExport=async function(format,options){
+    const result=Object.assign({},options||{});
+    if(format==='csv'||result.chartImage)return result;
+    if(result.chartContext?.charts.length)result.chartImage=await window.captureQlbtChartPng(result.chartContext);
+    if(format==='png'&&!result.chartImage)throw new Error('Chưa có biểu đồ. Mở biểu đồ của báo cáo rồi chọn Xuất ảnh.');
+    return result;
+  };
+  let zipLoader=null;
+  function ensureZip(){
+    if(window.JSZip)return Promise.resolve(window.JSZip);
+    if(!zipLoader)zipLoader=new Promise((resolve,reject)=>{
+      const script=document.createElement('script');let timer;
+      const fail=()=>{clearTimeout(timer);script.remove();zipLoader=null;reject(new Error('Không tải được công cụ ghép biểu đồ vào Excel. Vui lòng thử lại.'))};
+      script.src='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';script.onload=()=>{clearTimeout(timer);window.JSZip?resolve(window.JSZip):fail()};script.onerror=fail;
+      timer=setTimeout(fail,15000);document.head.appendChild(script);
+    });return zipLoader;
+  }
+  window.writeQlbtWorkbookWithChart=async function(XLSX,workbook,fileName,options){
+    const picture=options?.chartImage;
+    if(!picture){XLSX.writeFile(workbook,safeName(fileName)+'.xlsx',{cellStyles:true});return}
+    const Zip=await ensureZip(),sheetName='Biểu đồ';
+    const sheet=XLSX.utils.aoa_to_sheet([[picture.title],['Biểu đồ tại thời điểm xuất báo cáo.']]);
+    sheet.A1.s={font:{bold:true,color:{rgb:'075CAC'},sz:16}};sheet['!cols']=[{wch:38}];
+    XLSX.utils.book_append_sheet(workbook,sheet,sheetName);
+    const index=workbook.SheetNames.indexOf(sheetName)+1;
+    const zip=await Zip.loadAsync(XLSX.write(workbook,{bookType:'xlsx',type:'array',cellStyles:true}));
+    const imagePath='xl/media/qlbt-chart.png',drawingPath='xl/drawings/qlbt-chart.xml';
+    zip.file(imagePath,await picture.blob.arrayBuffer());
+    const width=Math.min(1200,picture.width),height=picture.height*width/picture.width,cx=Math.round(width*9525),cy=Math.round(height*9525);
+    zip.file(drawingPath,`<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>3</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="${cx}" cy="${cy}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="1" name="Biểu đồ báo cáo"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>`);
+    zip.file('xl/drawings/_rels/qlbt-chart.xml.rels','<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/qlbt-chart.png"/></Relationships>');
+    const sheetPath=`xl/worksheets/sheet${index}.xml`;
+    zip.file(sheetPath,(await zip.file(sheetPath).async('string')).replace('</worksheet>','<drawing xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="rIdChart"/></worksheet>'));
+    zip.file(`xl/worksheets/_rels/sheet${index}.xml.rels`,'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdChart" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/qlbt-chart.xml"/></Relationships>');
+    let types=await zip.file('[Content_Types].xml').async('string');
+    const png=/Extension="png"/.test(types)?'':'<Default Extension="png" ContentType="image/png"/>';
+    types=types.replace('</Types>',png+'<Override PartName="/'+drawingPath+'" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>');zip.file('[Content_Types].xml',types);
+    const blob=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',compression:'DEFLATE'});
+    window.downloadQlbtBlob(blob,safeName(fileName)+'.xlsx');
+  };
+})();
+</script>

@@ -1,0 +1,778 @@
+<style>
+.overhaul-page{max-width:1350px;margin:0 auto;color:#24374a}.eo-header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.eo-header h2{font-size:25px;color:#075cac;margin:0}.eo-header .message{margin-left:auto;max-width:620px;text-align:right;font-size:12px;background:none;border:0;padding:0}.eo-tabs{display:flex;gap:8px;margin-bottom:14px;border-bottom:1px solid #c9d8e8;padding-bottom:8px}.eo-tabs .btn[aria-selected="true"]{background:#075cac;color:#fff}.eo-tabs .btn[aria-selected="false"]{background:#fff;color:#075cac}.overhaul-page .btn,.eo-modal .btn{font-size:13px;min-height:34px;padding:5px 12px;margin:0}.overhaul-page [hidden],.eo-modal [hidden]{display:none!important}.overhaul-page .bdcfg-form,.eo-modal .bdcfg-form{display:grid;grid-template-columns:minmax(200px,260px) minmax(210px,240px) minmax(140px,180px);gap:12px;align-items:start}.bdcfg-overhaul-form{border:1px solid #e9dbb8;border-left:5px solid #bd7c06;border-radius:8px;background:#fff9ed;padding:16px}.bdcfg-field{min-width:0}.bdcfg-field label{display:block;font-size:13px;font-weight:700;margin-bottom:5px}.bdcfg-field input,.bdcfg-field select,.bdcfg-field textarea{font-size:13px;min-height:36px;width:100%;box-sizing:border-box}.bdcfg-field input:not([type=checkbox]),.bdcfg-field select{height:38px}.bdcfg-field input[type=checkbox]{width:auto;min-height:0}.bdcfg-field label:has(input[type=checkbox]){font-weight:500}.bdcfg-overhaul-note{grid-column:span 2}.full,.bdcfg-overhaul-history-input{grid-column:1/-1}.bdcfg-overhaul-history-input{border-top:1px solid #e1d6bc;padding-top:12px}.bdcfg-help{font-size:12px;color:#617488;margin:5px 0}.bdcfg-overhaul-history-input>.bdcfg-help{grid-column:1/-1}.bdcfg-actions{display:flex;justify-content:flex-end;gap:8px}.bdcfg-repair-combo{position:relative;display:flex}.bdcfg-repair-combo .form-control{min-width:0;border-radius:5px 0 0 5px}.bdcfg-repair-combo>.btn{min-width:34px;max-width:34px;padding:0;border-radius:0 5px 5px 0}.bdcfg-repair-list{position:absolute;left:0;right:0;top:100%;margin-top:3px;max-height:270px;overflow-y:auto;border:1px solid #a9bfd3;border-radius:5px;background:#fff;box-shadow:0 4px 12px #0002;z-index:20;min-width:min(380px,calc(100vw - 50px))}.bdcfg-repair-list button{display:block;width:100%;border:0;border-bottom:1px solid #e5edf4;background:#fff;text-align:left;font-size:13px;padding:8px 10px;white-space:normal;overflow-wrap:anywhere}.bdcfg-repair-list button:hover,.bdcfg-repair-list button:focus{background:#e8f3ff}.eo-inline-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.bdcfg-overhaul-invalid{border-color:#dc3545!important}.bdcfg-overhaul-inferred{background:#fff3cd!important}.eo-report-filters{display:flex;gap:10px;flex-wrap:wrap;align-items:end;padding:12px;background:#f1f7fe;border:1px solid #c8d9eb;border-radius:8px;margin-bottom:12px}.eo-report-filters input{max-width:180px}.eo-report-filters label{display:block;font-size:12px;font-weight:700}.eo-report-filters .form-control,.eo-report-filters .form-select{font-size:13px;height:35px}.eo-report-count{font-size:12px;color:#536b82;margin:8px 0}.eo-report-table{overflow:auto;max-height:600px;border:1px solid #c7d7e8;border-radius:7px}.eo-report-table table{width:100%;min-width:1280px;border-collapse:collapse;font-size:13px}.eo-report-table th,.eo-report-table td{padding:8px;border:1px solid #dbe4ee;text-align:center;vertical-align:middle}.eo-report-table th{position:sticky;top:0;background:#075cac;color:white;z-index:2;font-size:12px;white-space:normal;max-width:135px}.eo-report-table td{white-space:nowrap}.eo-report-table tbody tr:nth-child(even){background:#f4f8fc}.eo-report-table .eo-code{border:0;background:none;padding:0;color:#006d91;font-weight:700;text-decoration:underline dotted;min-height:0}.bdcfg-overhaul-actions{display:flex;gap:5px;flex-wrap:nowrap}.bdcfg-empty{color:#617488;text-align:center;padding:24px!important}.eo-modal .modal-content{width:min(780px,calc(100vw - 28px));padding:0;max-height:92vh;display:flex;flex-direction:column}.eo-modal .bdcfg-modal-head{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 16px;border-bottom:1px solid #cfdeeb}.eo-modal h3{font-size:19px;color:#075cac;margin:0}.eo-modal .message{background:none;border:0;padding:0;margin:0;text-align:right;font-size:12px}.eo-modal .close-button{position:static;grid-column:3;grid-row:1;justify-self:end}.eo-modal .bdcfg-modal-body{overflow:auto;padding:16px}.eo-modal .bdcfg-modal-foot{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid #cfdeeb}.eo-modal .bdcfg-form{grid-template-columns:repeat(2,minmax(0,1fr))}.eo-modal .bdcfg-overhaul-close-fields{grid-template-columns:1.3fr 1fr 1fr;align-items:end}.eo-detail-table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0}.eo-detail-table th,.eo-detail-table td{border:1px solid #d5e1ed;padding:8px;text-align:left}.eo-detail-table th{background:#eef5fc}.eo-detail-table caption{caption-side:top;text-align:left;font-weight:700;color:#075cac}.eo-detail-note{font-size:13px;margin:8px 0}.eo-detail-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px}.eo-detail-meta div{padding:8px;background:#f2f7fc;border:1px solid #d5e1ed;border-radius:5px;font-size:13px}.eo-detail-meta strong{display:block;font-size:12px;color:#617488}
+@media(max-width:760px){.eo-header h2{font-size:22px}.eo-header .message{text-align:left;margin-left:0;width:100%}.bdcfg-overhaul-form{grid-template-columns:repeat(2,minmax(0,1fr))}.bdcfg-overhaul-note{grid-column:1/-1}.eo-report-filters input{max-width:none}.eo-report-filters .bdcfg-field{flex:1 1 150px}.eo-modal .bdcfg-modal-head{grid-template-columns:minmax(0,1fr) 28px}.eo-modal .message{grid-column:1/-1;grid-row:2;text-align:left}.eo-modal .close-button{grid-column:2;grid-row:1}}@media(max-width:500px){.bdcfg-overhaul-form,.eo-modal .bdcfg-form{grid-template-columns:1fr}.bdcfg-overhaul-note{grid-column:auto}.eo-detail-meta{grid-template-columns:1fr}.eo-detail-table{font-size:12px}.eo-detail-table td,.eo-detail-table th{padding:6px}}
+
+/* Dàn trường theo khung nội dung, gồm cả khi sidebar đang mở. */
+.overhaul-page{width:100%;container-type:inline-size}
+.eo-modal:not(.hidden){display:flex;align-items:flex-start;justify-content:center}
+.overhaul-page .eo-entry-grid{grid-template-columns:repeat(12,minmax(0,1fr));gap:12px 14px;align-items:start}
+.eo-entry-grid>.eo-pt,.eo-entry-grid>.eo-meter,.eo-entry-grid>.eo-runin{grid-column:span 2}
+.eo-entry-grid>.eo-start,.eo-entry-grid>.eo-repair{grid-column:span 3}
+.eo-entry-grid>.eo-completion-slot{grid-column:span 5;min-width:0}
+.eo-completion-slot:has(>[hidden]){display:none}
+.overhaul-page #bdOverhaulHistoryFields{grid-template-columns:1.3fr 1fr;border:0;padding:0;gap:12px;align-items:end}
+#bdOverhaulRepairPeriod{display:none}
+.eo-entry-grid>.eo-notes-actions{grid-column:1/-1;display:flex;align-items:end;gap:14px;min-width:0}
+.eo-entry-grid:has(.eo-completion-slot>#bdOverhaulHistoryFields:not([hidden]))>.eo-notes-actions{grid-column:span 7}
+.eo-notes-actions>.bdcfg-field{flex:1;min-width:120px}
+.eo-notes-actions .bdcfg-actions{flex:none;align-items:center;flex-wrap:wrap}
+.eo-entry-grid .bdcfg-help{margin:4px 0 0;font-size:11px;line-height:1.35}
+.eo-unit-input{display:flex;align-items:center;gap:6px}.eo-unit-input input{min-width:0}.eo-unit-input span{font-size:12px;color:#617488;flex:none}
+.eo-repair-modal .modal-content{max-width:920px;width:calc(100vw - 32px)}
+.eo-repair-modal .bdcfg-modal-head{grid-template-columns:minmax(190px,auto) minmax(0,1fr) auto}
+.eo-repair-modal .eo-create-context{grid-template-columns:1fr 1.4fr 1fr 1.2fr;margin-bottom:14px;align-items:end}
+.eo-repair-modal .eo-repair-form{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px 0;border-top:1px solid #d5e1ed;align-items:end}
+.eo-repair-modal #bdOverhaulDamageDescription{width:100%}
+.eo-repair-modal .bdcfg-modal-foot .btn{min-height:36px;min-width:125px;margin:0}
+.eo-repair-modal #bdOverhaulHistoryFields{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:12px}
+.eo-report-table .eo-bd-status{white-space:normal;min-width:130px;max-width:160px}.eo-report-filters input:invalid{border-color:#dc3545}
+@container(max-width:1049px){
+ .eo-entry-grid>.eo-pt{grid-column:span 3}.eo-entry-grid>.eo-start{grid-column:span 5}.eo-entry-grid>.eo-meter{grid-column:span 4}
+ .eo-entry-grid>.eo-runin{grid-column:span 3}.eo-entry-grid>.eo-repair{grid-column:span 4}
+ .eo-entry-grid>.eo-notes-actions{grid-column:span 5;flex-wrap:wrap;gap:8px}.eo-notes-actions .bdcfg-actions{margin-left:auto}
+ .eo-entry-grid:has(.eo-completion-slot>#bdOverhaulHistoryFields:not([hidden]))>.eo-repair{grid-column:span 9}
+ .eo-entry-grid>.eo-completion-slot{grid-column:span 7}
+ .eo-entry-grid:has(.eo-completion-slot>#bdOverhaulHistoryFields:not([hidden]))>.eo-notes-actions{grid-column:span 5}
+}
+@container(max-width:699px){
+ .overhaul-page .eo-entry-grid{gap:10px;padding:12px}
+ .eo-entry-grid>.eo-pt{grid-column:span 6;order:1}.eo-entry-grid>.eo-meter{grid-column:span 6;order:2}
+ .eo-entry-grid>.eo-start{grid-column:1/-1;order:3}.eo-entry-grid>.eo-runin{grid-column:span 6;order:4}
+ .eo-entry-grid>.eo-repair,.eo-entry-grid:has(.eo-completion-slot>#bdOverhaulHistoryFields:not([hidden]))>.eo-repair{grid-column:span 6;order:5}
+ .eo-entry-grid>.eo-completion-slot{grid-column:1/-1;order:6}
+ .eo-entry-grid>.eo-notes-actions,.eo-entry-grid:has(.eo-completion-slot>#bdOverhaulHistoryFields:not([hidden]))>.eo-notes-actions{grid-column:1/-1;order:7}
+ .eo-entry-grid .bdcfg-field label{font-size:12px}.eo-entry-grid .bdcfg-field:has(label){align-self:end}
+ .overhaul-page #bdOverhaulHistoryFields{grid-template-columns:1.3fr 1fr;gap:8px}
+}
+@media(max-width:760px){.eo-repair-modal .bdcfg-modal-head{grid-template-columns:minmax(0,1fr) 28px}.eo-repair-modal .eo-create-context{grid-template-columns:repeat(2,minmax(0,1fr))}.eo-repair-modal .eo-create-time{grid-column:1/-1}}
+@media(max-width:500px){.eo-repair-modal .eo-repair-form,.eo-repair-modal #bdOverhaulHistoryFields{grid-template-columns:1fr}.eo-repair-modal .bdcfg-modal-body{padding:12px}.eo-repair-modal .bdcfg-modal-foot{flex-wrap:wrap;padding:10px 12px}.eo-repair-modal .bdcfg-modal-foot .btn{flex:1;min-width:110px}.eo-detail-meta{grid-template-columns:1fr}}
+
+.eo-completion-choice{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap}.eo-completion-choice label{margin:0}.eo-completion-choice .bdcfg-help{margin:0}.eo-detail-modal .modal-content{width:calc(100vw - 32px);max-width:1120px;max-height:calc(100dvh - 28px);margin:14px auto}.eo-detail-modal .eo-detail-meta{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}.eo-detail-modal .eo-detail-meta div{text-align:center}.eo-detail-scroll{overflow:auto;max-height:580px;border:1px solid #d5e1ed;border-radius:6px;margin:12px 0}.eo-detail-scroll .eo-detail-table{margin:0;min-width:750px}.eo-detail-scroll .eo-detail-table th{position:sticky;top:0;z-index:2}.eo-detail-modal .eo-detail-table th,.eo-detail-modal .eo-detail-table td{white-space:nowrap;text-align:center}.eo-detail-modal .eo-detail-table td:first-child{text-align:left}.eo-detail-modal .eo-detail-note{margin:6px 0}.eo-detail-modal .bdcfg-modal-foot{flex-wrap:wrap}@media(max-width:500px){.eo-detail-modal .modal-content{width:calc(100vw - 16px);margin:8px auto;max-height:calc(100dvh - 16px)}.eo-detail-modal .eo-detail-meta{grid-template-columns:repeat(2,minmax(0,1fr))}.eo-completion-choice .bdcfg-help{font-size:11px}}
+
+.eo-detail-scroll .eo-detail-table{min-width:1000px}.eo-history-code{border:0;background:none;color:#006d91;font-weight:700;text-decoration:underline dotted;padding:0;cursor:pointer}.eo-detail-table .eo-history-selected{background:#e9f4ff}.eo-detail-scroll .eo-detail-table th{white-space:normal;max-width:160px}.eo-detail-scroll .eo-detail-table td{font-size:12px}.eo-detail-history-count{color:#617488;font-size:12px}.eo-detail-scroll{max-height:min(600px,65vh)}@media(max-width:500px){.eo-detail-scroll{max-height:45vh}}
+
+.eo-provisional{font-size:11px;font-weight:600;color:#946200}.eo-report-table td small,.eo-detail-table td small{font-size:11px}.eo-report-table table{min-width:1400px}
+.eo-tabs{flex-wrap:wrap}
+#eoEntryTab{--eo-tab:#075cac;--eo-tab-bg:#eaf4ff}
+#eoActiveTab{--eo-tab:#8a4705;--eo-tab-bg:#fff3dc}
+#eoReportTab{--eo-tab:#176557;--eo-tab-bg:#e7f5ef}
+.eo-tabs .btn[aria-selected="false"]{color:var(--eo-tab);border-color:var(--eo-tab);background:var(--eo-tab-bg)}
+.eo-tabs .btn[aria-selected="true"]{color:white;border-color:var(--eo-tab);background:var(--eo-tab)}
+.eo-notes-actions>.bdcfg-field{max-width:clamp(200px,34vw,380px)}
+.eo-notes-actions .bdcfg-actions{margin-inline-start:0}
+.eo-active-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.eo-active-list{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.eo-active-item{display:grid;grid-template-columns:minmax(120px,1fr) minmax(140px,1fr) minmax(105px,.8fr) minmax(110px,.9fr) auto;align-items:center;gap:12px;padding:12px;border:1px solid #ead8b7;border-left:4px solid #af6a15;border-radius:7px;background:#fffbf2}
+.eo-active-item small,.eo-active-item span{display:block;font-size:12px;color:#57677b}
+.eo-active-item strong{font-size:13px;overflow-wrap:anywhere}
+.eo-active-item .eo-active-finish{color:white;background:#8a4705;border:1px solid #8a4705}
+.eo-active-item .eo-active-finish:hover{background:#703903;color:white}
+.eo-detail-modal .eo-detail-meta>div{border-top:3px solid var(--eo-card-line,#457ea9);background:var(--eo-card-bg,#edf5ff)}
+.eo-detail-modal .eo-detail-meta>.eo-meta-overhaul{--eo-card-line:#b57523;--eo-card-bg:#fff4df}
+.eo-detail-modal .eo-detail-meta>.eo-meta-bd{--eo-card-line:#397e6b;--eo-card-bg:#eaf7f0}
+.eo-detail-modal .eo-detail-meta>.eo-meta-repair{--eo-card-line:#7360a0;--eo-card-bg:#f3eef9}
+.eo-detail-modal .eo-detail-table thead th{background:#185a70;color:white}
+.eo-detail-table .eo-history-overhaul>td{background:#fff8ea;border-top:2px solid #c2a16e}
+.eo-detail-table .eo-history-bd>td{background:#eaf6f3}
+.eo-detail-table .eo-history-selected>td:first-child:has(.eo-history-code){box-shadow:inset 4px 0 #075cac}
+.eo-stage-label{font-weight:600;color:#754715}
+.eo-detail-modal .eo-detail-table td.eo-stage-label{text-align:left}
+.eo-history-bd .eo-stage-label{color:#235f53}
+@container(max-width:780px){
+ .eo-active-item{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .eo-active-item .eo-active-finish{grid-column:1/-1;justify-self:start}
+}
+@container(max-width:500px){.eo-tabs .btn{padding-inline:8px}}
+</style>
+<div id="engineOverhaulPage" class="overhaul-page">
+<header class="eo-header qlbt-sticky-page-header"><h2>Quản lý đại tu động cơ</h2><div id="bdOverhaulMessage" class="message" aria-live="polite"></div></header>
+<div class="eo-tabs" role="tablist" aria-label="Quản lý đại tu động cơ">
+ <button id="eoEntryTab" class="btn btn-outline-primary" role="tab" aria-selected="true" aria-controls="bdEngineOverhaulModal">Nhập dữ liệu đại tu</button>
+ <button id="eoActiveTab" class="btn btn-outline-primary" role="tab" aria-selected="false" aria-controls="eoActivePanel">Đang đại tu</button>
+ <button id="eoReportTab" class="btn btn-outline-primary" role="tab" aria-selected="false" aria-controls="eoReportPanel">Báo cáo đại tu</button>
+</div>
+<section id="bdEngineOverhaulModal" role="tabpanel">
+ <div class="bdcfg-form bdcfg-overhaul-form eo-entry-grid">
+  <div class="bdcfg-field eo-pt"><label for="eoPtSearch">Mã PT</label><div class="bdcfg-repair-combo"><input id="eoPtSearch" class="form-control" role="combobox" autocomplete="off" aria-label="Chọn mã phương tiện" aria-expanded="false" aria-controls="eoPtList" placeholder="Nhập hoặc chọn mã PT"><button id="eoPtToggle" type="button" class="btn btn-outline-secondary" aria-label="Mở danh sách phương tiện">▾</button><input id="bdOverhaulPt" type="hidden"><div id="eoPtList" class="bdcfg-repair-list" role="listbox" hidden></div></div></div>
+  <div class="bdcfg-field eo-start"><label for="bdOverhaulStart">Thời gian BĐ đại tu</label><input id="bdOverhaulStart" type="datetime-local" class="form-control"></div>
+  <div class="bdcfg-field eo-meter"><label for="bdOverhaulMeter">Chỉ số giờ BĐ đại tu</label><input id="bdOverhaulMeter" type="number" min="0" step="0.01" class="form-control"></div>
+  <div class="bdcfg-field eo-runin"><label for="bdOverhaulHistoryRunIn" title="Số giờ động cơ từ khi hoàn thành đại tu đến kỳ BD sau đại tu; không phải thời lượng làm bảo dưỡng.">Thời gian BD sau đại tu</label><div class="eo-unit-input"><input id="bdOverhaulHistoryRunIn" type="number" min="30" max="100" step="1" class="form-control" required aria-label="Thời gian BD sau đại tu (giờ)"><span>giờ</span></div></div>
+  <div class="bdcfg-field eo-repair"><label for="bdOverhaulRepairSearch">Phiếu SC liên kết</label><div class="bdcfg-repair-combo"><input id="bdOverhaulRepairSearch" class="form-control" type="text" role="combobox" aria-label="Phiếu sửa chữa liên kết" aria-describedby="bdOverhaulRepairStatus" aria-controls="bdOverhaulRepairList" aria-expanded="false" aria-autocomplete="list" autocomplete="off" placeholder="Chọn hoặc tìm mã phiếu" disabled><button type="button" id="bdOverhaulRepairToggle" class="btn btn-outline-secondary" aria-label="Mở danh sách phiếu sửa chữa" disabled>▾</button><input id="bdOverhaulRepair" type="hidden"><div id="bdOverhaulRepairList" class="bdcfg-repair-list" role="listbox" hidden></div></div><p id="bdOverhaulRepairStatus" class="bdcfg-help" aria-live="polite"></p><button type="button" id="bdOverhaulRepairRetry" class="btn btn-sm btn-outline-primary" hidden>Tải lại danh sách phiếu</button><input id="bdOverhaulCreateRepair" type="checkbox" hidden></div>
+  <div id="eoEntryCompletionSlot" class="eo-completion-slot"><div id="bdOverhaulHistoryFields" class="bdcfg-form bdcfg-overhaul-history-input" hidden>
+        <p id="bdOverhaulRepairPeriod" class="bdcfg-help"></p>
+        <div class="bdcfg-field"><label for="bdOverhaulHistoryEnd">Thời gian HT đại tu</label><input id="bdOverhaulHistoryEnd" type="datetime-local" class="form-control"></div>
+        <div class="bdcfg-field"><label for="bdOverhaulHistoryMeter">Chỉ số giờ HT đại tu</label><input id="bdOverhaulHistoryMeter" type="number" min="0" step="0.01" class="form-control"></div>
+      </div></div>
+  <div class="eo-notes-actions"><div class="bdcfg-field"><label for="bdOverhaulNote">Ghi chú</label><input id="bdOverhaulNote" class="form-control" maxlength="500"></div><div class="bdcfg-actions"><button type="button" id="bdOverhaulVerifySave" class="btn btn-outline-primary" hidden>Tải lại lịch sử đại tu</button><button id="bdOverhaulStartSave" type="button" class="btn btn-warning" disabled><i class="fas fa-save me-1"></i>Lưu dữ liệu</button></div></div>
+ </div>
+</section>
+<section id="eoActivePanel" class="hidden" role="tabpanel" aria-labelledby="eoActiveTab">
+ <div class="eo-active-toolbar">
+  <div id="eoActiveStatus" class="eo-report-count" role="status"></div>
+  <button id="eoActiveReload" type="button" class="btn btn-outline-secondary">Tải lại danh sách</button>
+ </div>
+ <ul id="eoActiveList" class="eo-active-list" aria-label="Các đợt đang đại tu"></ul>
+</section>
+<section id="eoReportPanel" class="hidden" role="tabpanel"><div class="eo-report-filters">
+<div class="bdcfg-field"><label for="eoReportFrom">Từ ngày BĐ đại tu</label><input id="eoReportFrom" type="date" class="form-control"></div>
+<div class="bdcfg-field"><label for="eoReportTo">Đến ngày</label><input id="eoReportTo" type="date" class="form-control"></div>
+<div class="bdcfg-field"><label for="eoReportPt">Mã PT</label><input id="eoReportPt" class="form-control" list="eoReportEquipment" placeholder="Tất cả PT"><datalist id="eoReportEquipment"></datalist></div>
+<div class="bdcfg-field"><label for="eoReportStatus" title="Hoàn thành xét ngày HT đại tu. Chờ BD là các đợt đã xong đại tu còn chưa xong BD, gồm cả BD đang làm.">Trạng thái</label><select id="eoReportStatus" class="form-select"><option value="">Tất cả</option><option value="DANG_DAI_TU">Đang đại tu</option><option value="CHO_BD_CHAY_RA">Chờ BD sau đại tu</option><option value="HOAN_THANH">Hoàn thành đại tu</option><option value="DA_HUY">Đã hủy</option></select></div>
+<button id="eoReportLoad" type="button" class="btn btn-primary">Xem báo cáo</button></div><div id="eoReportCount" class="eo-report-count"></div>
+<div class="eo-report-table"><table><thead><tr><th>Mã đại tu</th><th>Mã PT</th><th>Thời gian<br>BĐ đại tu</th><th>Chỉ số giờ<br>BĐ đại tu</th><th>Thời gian<br>HT đại tu</th><th>Chỉ số giờ<br>HT đại tu</th><th>Thời gian BD<br>sau đại tu (giờ)</th><th>Chỉ số giờ BD<br>sau đại tu</th><th>Tổng giờ HĐ<br>sau đại tu</th><th>Thời gian tính đến</th><th>Phiếu SC<br>liên kết</th><th>Trạng thái<br>đại tu</th><th>Tình trạng BD<br>sau đại tu</th><th>Thao tác</th></tr></thead><tbody id="bdOverhaulBody"><tr><td colspan="14" class="bdcfg-empty">Chọn bộ lọc rồi bấm Xem báo cáo.</td></tr></tbody></table></div></section>
+</div>
+<div id="eoRepairCreateModal" class="modal hidden eo-modal eo-repair-modal" role="dialog" aria-modal="true" aria-labelledby="eoRepairTitle"><div class="modal-content">
+ <div class="bdcfg-modal-head"><h3 id="eoRepairTitle">Bắt đầu sửa chữa</h3><div id="eoRepairMessage" class="message" aria-live="polite"></div><span class="close-button" data-close="eoRepairCreateModal">&times;</span></div>
+ <div class="bdcfg-modal-body">
+  <div class="bdcfg-form eo-create-context">
+   <div class="bdcfg-field"><label for="eoRepairPt">Mã PT</label><input id="eoRepairPt" class="form-control" readonly></div>
+   <div class="bdcfg-field eo-create-time"><label for="eoRepairStart">Thời gian BĐ đại tu</label><input id="eoRepairStart" class="form-control" readonly></div>
+   <div class="bdcfg-field"><label for="eoRepairMeter">Chỉ số giờ BĐ đại tu</label><input id="eoRepairMeter" class="form-control" type="number" min="0" step="0.01"></div>
+   <div class="bdcfg-field"><label for="eoRepairRunIn" title="Số giờ động cơ sau khi hoàn thành đại tu đến kỳ BD.">Thời gian BD sau đại tu</label><div class="eo-unit-input"><input id="eoRepairRunIn" class="form-control" type="number" min="30" max="100" step="1"><span>giờ</span></div></div>
+  </div>
+  <div id="bdOverhaulRepairDraft" class="bdcfg-form eo-repair-form">
+        <div class="bdcfg-field"><label for="bdOverhaulRepairType">Loại sửa chữa</label><select id="bdOverhaulRepairType" class="form-select"><option>Chủ động (Không hoạt động)</option><option>Đột xuất (Đang hoạt động)</option><option>Sửa chữa có kế hoạch</option></select></div>
+        <div class="bdcfg-field"><label for="bdOverhaulDamage">Mã hư hỏng chính</label><input id="bdOverhaulDamage" class="form-control" list="bdOverhaulDamageOptions" autocomplete="off" placeholder="Chọn mã hư hỏng"><datalist id="bdOverhaulDamageOptions"></datalist></div>
+        <div class="bdcfg-field"><label for="bdOverhaulDamageDescription">Mô tả hư hỏng / nội dung đại tu</label><input id="bdOverhaulDamageDescription" class="form-control"></div>
+        <div class="bdcfg-field"><label for="eoRepairNote">Ghi chú</label><input id="eoRepairNote" class="form-control" maxlength="500"></div>
+        <div id="bdOverhaulPriorActivityField" class="bdcfg-field" hidden><label for="bdOverhaulPriorActivity">Hoạt động trước sửa chữa</label><input id="bdOverhaulPriorActivity" class="form-control"></div>
+        <div id="bdOverhaulPlannedStartField" class="bdcfg-field" hidden><label for="bdOverhaulPlannedStart">Bắt đầu theo kế hoạch</label><input id="bdOverhaulPlannedStart" class="form-control" type="datetime-local"></div>
+        <div id="bdOverhaulPlannedEndField" class="bdcfg-field" hidden><label for="bdOverhaulPlannedEnd">Kết thúc theo kế hoạch</label><input id="bdOverhaulPlannedEnd" class="form-control" type="datetime-local"></div>
+        <div id="bdOverhaulPlannedHoursField" class="bdcfg-field" hidden><label for="bdOverhaulPlannedHours">Thời gian SC dự kiến (giờ)</label><input id="bdOverhaulPlannedHours" class="form-control" type="number" min="0.01" step="0.01"></div>
+        <div class="bdcfg-field full eo-completion-choice"><label><input id="bdOverhaulCompleted" type="checkbox"> Nhập đợt đại tu đã hoàn thành</label><span id="eoCompletionHint" class="bdcfg-help"></span></div>
+        <div id="bdOverhaulRepairResultField" class="bdcfg-field full" hidden><label for="bdOverhaulRepairResult">Kết quả sửa chữa</label><input id="bdOverhaulRepairResult" class="form-control"></div>
+      </div>
+  <div id="eoRepairCompletionSlot"></div>
+
+ </div>
+ <div class="bdcfg-modal-foot"><button id="eoRepairBack" type="button" class="btn btn-outline-secondary" data-close="eoRepairCreateModal">Quay lại</button><button id="eoRepairVerify" type="button" class="btn btn-outline-primary" hidden>Kiểm tra kết quả lưu</button><button id="eoRepairSave" type="button" class="btn btn-warning">Lưu dữ liệu</button></div>
+</div></div>
+<div id="bdOverhaulCloseModal" class="modal hidden eo-modal"><div class="modal-content">
+  <div class="bdcfg-modal-head"><h3 id="bdOverhaulCloseTitle">Hoàn thành đại tu</h3><div id="bdOverhaulCloseMessage" class="message"></div><span class="close-button" data-close="bdOverhaulCloseModal">&times;</span></div>
+  <div class="bdcfg-modal-body"><input id="bdOverhaulCloseId" type="hidden"><input id="bdOverhaulCloseMode" type="hidden" value="finish"><div id="bdOverhaulFinishFields" class="bdcfg-form bdcfg-overhaul-close-fields"><div class="bdcfg-field"><label for="bdOverhaulCompletedAt">Thời gian HT đại tu</label><input id="bdOverhaulCompletedAt" type="datetime-local" class="form-control"></div><div class="bdcfg-field"><label for="bdOverhaulCompletedMeter">Chỉ số giờ HT đại tu</label><input id="bdOverhaulCompletedMeter" type="number" min="0" step="0.01" class="form-control"></div><div class="bdcfg-field"><label for="bdOverhaulRunIn" data-tooltip="Chọn từ 30 đến 100 giờ.">Thời gian BD sau đại tu</label><input id="bdOverhaulRunIn" type="number" min="30" max="100" step="1" value="50" class="form-control"></div></div><div class="bdcfg-field" style="margin-top:10px"><label id="bdOverhaulCloseNoteLabel" for="bdOverhaulCloseNote">Ghi chú</label><textarea id="bdOverhaulCloseNote" class="form-control" rows="3" maxlength="500"></textarea></div></div>
+  <div class="bdcfg-modal-foot"><button class="btn btn-outline-secondary" data-close="bdOverhaulCloseModal">Đóng</button><button id="bdOverhaulCloseSave" class="btn btn-primary"><i class="fas fa-save me-1"></i>Lưu</button></div>
+</div></div>
+
+<div id="bdOverhaulDetailModal" class="modal hidden eo-modal eo-detail-modal"><div class="modal-content">
+  <div class="bdcfg-modal-head"><h3 id="bdOverhaulDetailTitle">Chi tiết đại tu</h3><div id="bdOverhaulDetailMessage" class="message"></div><span class="close-button" data-close="bdOverhaulDetailModal">&times;</span></div>
+  <div class="bdcfg-modal-body"><input id="bdOverhaulEditId" type="hidden"><div id="bdOverhaulViewSummary" class="bdcfg-overhaul-view"></div><div id="bdOverhaulEditForm" class="bdcfg-form hidden">
+    <div class="bdcfg-field"><label for="bdOverhaulEditPt">Mã PT</label><input id="bdOverhaulEditPt" class="form-control" readonly></div>
+    <div class="bdcfg-field"><label for="bdOverhaulEditStart">Thời gian BĐ đại tu</label><input id="bdOverhaulEditStart" type="datetime-local" class="form-control"></div>
+    <div class="bdcfg-field"><label for="bdOverhaulEditStartMeter">Chỉ số giờ BĐ đại tu</label><input id="bdOverhaulEditStartMeter" type="number" min="0" step="0.01" class="form-control"></div>
+    <div class="bdcfg-field"><label for="bdOverhaulEditEnd">Thời gian HT đại tu</label><input id="bdOverhaulEditEnd" type="datetime-local" class="form-control"></div>
+    <div class="bdcfg-field"><label for="bdOverhaulEditEndMeter">Chỉ số giờ HT đại tu</label><input id="bdOverhaulEditEndMeter" type="number" min="0" step="0.01" class="form-control"></div>
+    <div class="bdcfg-field"><label for="bdOverhaulEditRunIn">Thời gian BD sau đại tu (giờ)</label><input id="bdOverhaulEditRunIn" type="number" min="30" max="100" step="1" class="form-control"></div>
+    <div class="bdcfg-field full"><label for="bdOverhaulEditNote">Ghi chú</label><textarea id="bdOverhaulEditNote" class="form-control" rows="3" maxlength="500"></textarea></div>
+  </div></div>
+  <div class="bdcfg-modal-foot"><button class="btn btn-outline-secondary" data-close="bdOverhaulDetailModal">Đóng</button><button id="eoDetailRetry" type="button" class="btn btn-outline-primary hidden">Tải lại lịch sử</button><button id="bdOverhaulDetailFinish" type="button" class="btn btn-primary hidden">Ghi nhận HT đại tu</button><button id="bdOverhaulEditToggle" class="btn btn-outline-primary">Sửa thông tin</button><button id="bdOverhaulEditSave" class="btn btn-primary hidden"><i class="fas fa-save me-1"></i>Lưu</button></div>
+</div></div>
+
+<script>
+async function initEngineOverhaulPage(){
+ const $=id=>document.getElementById(id),pageRoot=$('engineOverhaulPage');
+ if(!pageRoot)return;
+ pageRoot.disposeOverhaulEvents?.();
+ const events=new AbortController();
+ const removal=new MutationObserver(()=>{if(!pageRoot.isConnected)pageRoot.disposeOverhaulEvents()});
+ pageRoot.disposeOverhaulEvents=()=>{events.abort();removal.disconnect()};
+ removal.observe(pageRoot.parentNode,{childList:true});
+ const isActive=()=>pageRoot.isConnected&&!events.signal.aborted;
+ const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+ const compactDateTime=value=>{if(!value)return'—';const date=new Date(value);if(Number.isNaN(date.getTime()))return'—';const parts=Object.fromEntries(new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date).map(part=>[part.type,part.value]));return parts.day+'/'+parts.month+'/'+parts.year+' '+parts.hour+':'+parts.minute};
+ const showMessage=(id,text,type)=>{window.showMessage(id,text,type);if(id==='bdOverhaulMessage'&&!$('eoRepairCreateModal').classList.contains('hidden'))window.showMessage('eoRepairMessage',text,type)};
+ const modalFocus=new Map();
+ const open=id=>{modalFocus.set(id,document.activeElement);$(id).classList.remove('hidden')};
+ const close=id=>{if(overhaulSaving||!isActive()||(id==='bdOverhaulCloseModal'&&completionSaving))return;if(id==='eoRepairCreateModal'){hideRepairModal();return;}if(id==='bdOverhaulDetailModal')overhaulDetailRequest++;$(id).classList.add('hidden');const target=modalFocus.get(id);if(target?.isConnected)target.focus()};
+ let overhaulData={equipment:[],history:[],runInDefault:50,runInMin:30,runInMax:100};
+ let activeOverhauls=[],activeLoadRequest=0,completionSaving=false;
+ const dateTimeInputValue=value=>{const d=value?new Date(value):new Date();if(Number.isNaN(d.getTime()))return'';const local=new Date(d.getTime()-d.getTimezoneOffset()*60000);return local.toISOString().slice(0,16)};
+ function validateOverhaulDate(id,messageId){const input=$(id);input.max=dateTimeInputValue();const future=Boolean(input.value&&new Date(input.value).getTime()>Date.now());input.classList.toggle('bdcfg-overhaul-invalid',future);if(future)showMessage(messageId,'Ngày giờ không được nằm trong tương lai. Hãy điều chỉnh trước khi lưu.','error');else if($(messageId).textContent.includes('không được nằm trong tương lai'))showMessage(messageId,'','');return !future}
+ const overhaulStatusLabel=value=>({DANG_DAI_TU:'Đang đại tu',CHO_BD_CHAY_RA:'Chờ BD sau đại tu',DANG_BD_CHAY_RA:'Đang BD sau đại tu',HOAN_THANH:'Hoàn thành',DA_HUY:'Đã hủy'})[value]||value||'—';
+ const overhaulDisplayStatus=row=>row.trangThai==='DA_HUY'?'DA_HUY':(row.hoanThanh||['CHO_BD_CHAY_RA','DANG_BD_CHAY_RA','HOAN_THANH'].includes(row.trangThai))?'HOAN_THANH':'DANG_DAI_TU';
+ const overhaulAwaitingMaintenance=row=>overhaulDisplayStatus(row)==='HOAN_THANH'&&!row.chiLuuLichSu&&['CHO_BD_CHAY_RA','DANG_BD_CHAY_RA'].includes(row.trangThai);
+ const overhaulMaintenanceLabel=row=>overhaulDisplayStatus(row)!=='HOAN_THANH'?'—':row.chiLuuLichSu?'Chưa có hồ sơ BD':overhaulAwaitingMaintenance(row)?'Chờ BD sau đại tu':'Đã hoàn thành BD';
+ let overhaulRepairRequest=0,overhaulRepairData=null,overhaulAutoMeter='',overhaulSaving=false,overhaulHistoricalRepair='',overhaulNeedsRefresh=false,overhaulContextKey='',overhaulAllowUnlinked=false,overhaulContextStale=false;
+ let overhaulNoRepairPromptedKey='';
+ let overhaulCompletionDraft=null;
+ const overhaulHistoryRequiredMessage='Nhập ngày giờ hoàn thành trong khoảng phiếu SC và chỉ số giờ thực tế.';
+ const overhaulRunInMessage='Nhập thời gian BD sau đại tu từ 30 đến 100 giờ động cơ.';
+ const overhaulRepairsReady=()=>isActive();
+ const selectedOverhaulRepair=()=>overhaulRepairData?.repairs.find(row=>row.maNk===$('bdOverhaulRepair').value);
+ function clearOverhaulHistoryValidation(){
+  if([overhaulHistoryRequiredMessage,overhaulRunInMessage].includes($('bdOverhaulMessage').textContent))showMessage('bdOverhaulMessage','','');
+ }
+ function resetOverhaulRepairOptions(message=''){
+  overhaulRepairRequest++;
+  overhaulRepairData=null;
+  overhaulAllowUnlinked=false;
+  $('bdOverhaulCreateRepair').checked=false;
+  $('bdOverhaulRepair').value='';
+  $('bdOverhaulRepairList').hidden=true;
+  $('bdOverhaulRepairSearch').setAttribute('aria-expanded','false');
+  $('bdOverhaulRepairToggle').disabled=true;
+  $('bdOverhaulRepairSearch').value='';
+  $('bdOverhaulRepairSearch').disabled=true;
+  $('bdOverhaulRepairStatus').textContent=message;
+  $('bdOverhaulRepairStatus').classList.remove('text-danger');
+  $('bdOverhaulRepairRetry').hidden=true;
+  $('bdOverhaulRepairRetry').textContent='Tải lại danh sách phiếu';
+  $('bdOverhaulRepairRetry').onclick=()=>loadOverhaulRepairOptions(true);
+  $('bdOverhaulStartSave').disabled=true;
+  $('bdOverhaulHistoryFields').hidden=true;
+  updateOverhaulRepairChoice();
+ }
+ function updateOverhaulRepairChoice(){
+  const create=$('bdOverhaulCreateRepair').checked;
+  const repair=selectedOverhaulRepair(),closed=create?$('bdOverhaulCompleted').checked:Boolean(repair?.closed);
+  const historicalRepair=closed?(create?'NEW_REPAIR':repair.maNk):'';
+  $('eoCompletionHint').textContent=$('bdOverhaulCompleted').checked?'Nhập bổ sung: điền thời gian HT, chỉ số HT và kết quả SC.':'Đang thực hiện: lưu BĐ; bổ sung HT trong Báo cáo đại tu.';
+  $('eoRepairTitle').textContent=$('bdOverhaulCompleted').checked?'Nhập đại tu đã hoàn thành':'Bắt đầu sửa chữa';
+  $('bdOverhaulRepairDraft').hidden=!create;
+  $('bdOverhaulRepairSearch').disabled=create||!overhaulRepairData||overhaulSaving;
+  $('bdOverhaulRepairToggle').disabled=create||!overhaulRepairData||overhaulSaving;
+  $('bdOverhaulPriorActivityField').hidden=$('bdOverhaulRepairType').value!=='Đột xuất (Đang hoạt động)';
+  ['bdOverhaulPlannedStartField','bdOverhaulPlannedEndField','bdOverhaulPlannedHoursField'].forEach(id=>$(id).hidden=$('bdOverhaulRepairType').value!=='Sửa chữa có kế hoạch');
+  $('bdOverhaulRepairResultField').hidden=!closed;
+  if(overhaulHistoricalRepair!==historicalRepair){
+   clearOverhaulHistoryValidation();
+   overhaulHistoricalRepair=historicalRepair;
+   $('bdOverhaulHistoryEnd').value=closed&&!create?dateTimeInputValue(repair.ketThuc):'';
+   $('bdOverhaulHistoryMeter').value=closed&&!create?(repair.chiSoHoanThanh??''):'';
+   $('bdOverhaulHistoryMeter').classList.toggle('bdcfg-overhaul-inferred',closed&&!create&&repair.chiSoHoanThanh!=null);
+  }
+  $('bdOverhaulHistoryFields').hidden=!closed;
+  const needsSelectedRepair=!overhaulAllowUnlinked||$('bdOverhaulRepairSearch').value.trim();
+  $('bdOverhaulStartSave').disabled=overhaulSaving||overhaulNeedsRefresh||overhaulContextStale||!overhaulRepairData||(!create&&needsSelectedRepair&&!repair);
+  $('bdOverhaulVerifySave').hidden=!overhaulNeedsRefresh;
+  $('bdOverhaulVerifySave').disabled=overhaulSaving;
+  $('bdOverhaulStartSave').innerHTML='<i class="fas fa-save me-1"></i>Lưu dữ liệu';
+  $('eoRepairSave').disabled=$('bdOverhaulStartSave').disabled;
+  $('eoRepairBack').disabled=overhaulSaving;
+  $('eoRepairVerify').hidden=!overhaulNeedsRefresh;
+  $('eoRepairVerify').disabled=overhaulSaving;
+  if(closed){
+   $('bdOverhaulRepairPeriod').textContent=create?'Nhập kết quả hoàn thành để lưu phiếu SC và đợt đại tu cùng nhau.':'Phiếu SC đã đóng từ '+compactDateTime(repair.batDau)+' đến '+compactDateTime(repair.ketThuc)+'. '+(repair.chiSoHoanThanh!=null?'Chỉ số giờ lấy từ lịch sử đồng hồ. Kiểm tra trước khi lưu.':'Chưa có chỉ số đồng hồ phù hợp ngày hoàn thành. Nhập chỉ số thực tế.');
+   $('bdOverhaulHistoryEnd').min=$('bdOverhaulStart').value;
+   $('bdOverhaulHistoryEnd').max=dateTimeInputValue(create?null:repair.ketThuc);
+   $('bdOverhaulHistoryEnd').title=$('bdOverhaulRepairPeriod').textContent;
+   $('bdOverhaulHistoryMeter').title=$('bdOverhaulRepairPeriod').textContent;
+  }
+ }
+ function renderOverhaulRepairOptions(){
+  const select=$('bdOverhaulRepair');
+  const query=$('bdOverhaulRepairSearch').value.trim().toUpperCase();
+  select.value=overhaulRepairData.repairs.find(row=>row.maNk.toUpperCase()===query)?.maNk||'';
+  $('bdOverhaulRepairSearch').disabled=false;
+  $('bdOverhaulRepairToggle').disabled=false;
+  const rows=overhaulRepairData.repairs;
+  $('bdOverhaulRepairStatus').textContent=rows.length
+   ? 'Có '+rows.length+' phiếu phù hợp. Mở danh sách để chọn mã NK.'
+   : 'Không tìm thấy mã NK cho PT và thời điểm đã chọn.';
+  updateOverhaulRepairChoice();
+ }
+ function showOverhaulRepairList(filter=''){
+  if(!overhaulRepairData)return;
+  const list=$('bdOverhaulRepairList');
+  const rows=overhaulRepairData.repairs.filter(row=>(row.maNk+' '+(row.moTa||'')).toUpperCase().includes(filter.toUpperCase()));
+  list.innerHTML=(!overhaulRepairData.requiresRepair?'<button type="button" role="option" data-overhaul-repair="">Không liên kết</button>':'')+rows.map(row=>`<button type="button" role="option" data-overhaul-repair="${esc(row.maNk)}">${esc(row.maNk)} · ${row.closed?'Đã đóng':'Đang mở'}${row.moTa?' · '+esc(row.moTa):''}</button>`).join('');
+  if(!list.childElementCount)list.innerHTML='<p class="bdcfg-help p-2 m-0">Không có phiếu phù hợp.</p>';
+  if(!overhaulRepairData.repairs.length){
+   const create=document.createElement('button');create.type='button';create.setAttribute('role','option');create.dataset.overhaulCreate='';create.textContent='Khai báo phiếu SC mới';create.onclick=()=>{list.hidden=true;openCreateRepairModal()};list.appendChild(create);
+  }
+  list.querySelectorAll('[data-overhaul-repair]').forEach(button=>button.onclick=()=>{
+   $('bdOverhaulRepairSearch').value=button.dataset.overhaulRepair;
+   overhaulAllowUnlinked=!button.dataset.overhaulRepair&&!overhaulRepairData.requiresRepair;
+   renderOverhaulRepairOptions();
+   list.hidden=true;
+   $('bdOverhaulRepairSearch').setAttribute('aria-expanded','false');
+   $('bdOverhaulRepairSearch').focus();
+  });
+  list.hidden=false;
+  $('bdOverhaulRepairSearch').setAttribute('aria-expanded','true');
+ }
+
+ function openCreateRepairModal(){
+  if(!isActive()||overhaulSaving||!overhaulRepairData||overhaulRepairData.repairs.length)return;
+  overhaulNoRepairPromptedKey=overhaulContextKey;
+  $('bdOverhaulCreateRepair').checked=true;overhaulAllowUnlinked=false;
+  $('eoRepairPt').value=$('bdOverhaulPt').value;
+  $('eoRepairStart').value=compactDateTime($('bdOverhaulStart').value);
+  for(const [mirror,source] of [['eoRepairMeter','bdOverhaulMeter'],['eoRepairRunIn','bdOverhaulHistoryRunIn'],['eoRepairNote','bdOverhaulNote']])$(mirror).value=$(source).value;
+  $('eoRepairCompletionSlot').appendChild($('bdOverhaulHistoryFields'));
+  updateOverhaulRepairChoice();
+  if($('bdOverhaulCompleted').checked&&overhaulCompletionDraft?.key===overhaulContextKey){$('bdOverhaulHistoryEnd').value=overhaulCompletionDraft.end;$('bdOverhaulHistoryMeter').value=overhaulCompletionDraft.meter;}
+  window.showMessage('eoRepairMessage','Không tìm thấy mã NK phù hợp. Khai báo SC để lưu cùng đại tu, hoặc chọn Quay lại.','warning');
+  open('eoRepairCreateModal');
+ }
+ function hideRepairModal(keepDraft=false){
+  if(!$('eoRepairCreateModal').classList.contains('hidden')&&$('bdOverhaulCompleted').checked)overhaulCompletionDraft={key:$('bdOverhaulPt').value+'|'+$('bdOverhaulStart').value,end:$('bdOverhaulHistoryEnd').value,meter:$('bdOverhaulHistoryMeter').value};
+  $('eoRepairCreateModal').classList.add('hidden');
+  $('eoEntryCompletionSlot').appendChild($('bdOverhaulHistoryFields'));
+  if(!keepDraft)$('bdOverhaulCreateRepair').checked=false;
+  updateOverhaulRepairChoice();
+  if(isActive()&&!$('bdEngineOverhaulModal').classList.contains('hidden'))$('bdOverhaulRepairSearch').focus();
+ }
+
+ function updateOverhaulMeterHint(reset=false){
+  const field=$('bdOverhaulMeter');
+  if(reset||field.value===overhaulAutoMeter){field.value='';overhaulAutoMeter='';}
+ }
+ async function loadOverhaulRepairOptions(force=false){
+  const maPt=$('bdOverhaulPt').value,batDau=$('bdOverhaulStart').value,key=maPt+'|'+batDau;
+  if(!force&&overhaulContextKey===key&&overhaulRepairData)return;
+  resetOverhaulRepairOptions();
+  if(!maPt||!batDau||!validateOverhaulDate('bdOverhaulStart','bdOverhaulMessage')){
+   $('bdOverhaulRepairStatus').textContent='Nhập Thời gian BĐ đại tu để tra phiếu SC và chỉ số giờ.';
+   return;
+  }
+  overhaulContextKey=key;
+  const request=overhaulRepairRequest;
+  $('bdOverhaulRepairStatus').textContent='Đang tra phiếu SC và lịch sử đồng hồ…';
+  try{
+   const result=await window.googleScriptRunPromise('getEngineOverhaulRepairOptions',maPt,batDau);
+   if(!isActive()||request!==overhaulRepairRequest)return;
+   if(!result||!Array.isArray(result.repairs))throw new Error('Máy chủ chưa trả danh sách phiếu.');
+   overhaulRepairData=result;
+   overhaulContextStale=false;
+   if($('bdOverhaulMeter').value===''||$('bdOverhaulMeter').value===overhaulAutoMeter){
+    overhaulAutoMeter=result.chiSoBatDau==null?'':String(result.chiSoBatDau);
+    $('bdOverhaulMeter').value=overhaulAutoMeter;
+   }
+   $('bdOverhaulMeter').title=result.ngayChiSoBatDau?'Chỉ số ghi nhận gần nhất tại '+compactDateTime(result.ngayChiSoBatDau):'Nhập chỉ số giờ thực tế tại thời điểm bắt đầu đại tu.';
+   $('bdOverhaulDamageOptions').innerHTML=(result.damageTypes||[]).map(row=>`<option value="${esc(row.maHh)}">${esc(row.tenHh)}</option>`).join('');
+   renderOverhaulRepairOptions();
+   if(!result.repairs.length&&(force||key!==overhaulNoRepairPromptedKey)&&!$('bdEngineOverhaulModal').classList.contains('hidden'))openCreateRepairModal();
+  }catch(error){
+   if(!isActive()||request!==overhaulRepairRequest)return;
+   $('bdOverhaulRepairStatus').textContent='Chưa tra được dữ liệu. '+error.message;
+   $('bdOverhaulRepairStatus').classList.add('text-danger');
+   $('bdOverhaulRepairRetry').hidden=false;
+  }
+ }
+
+
+ function renderOverhaulHourEndpoint(row){
+  if(!row.tinhGioDenLuc)return '—';
+  return (row.laTamTinh?'<span class="eo-provisional">Tạm tính đến</span>':esc(row.maDaiTuKeTiep||'BĐ đợt kế tiếp'))+'<br><small>'+compactDateTime(row.tinhGioDenLuc)+'</small>';
+ }
+ function renderOverhaulHistory(){
+  const status=$('eoReportStatus').value;
+  const rows=(overhaulData.history||[]).filter(row=>!status||(status==='CHO_BD_CHAY_RA'?overhaulAwaitingMaintenance(row):overhaulDisplayStatus(row)===status));
+  const number=value=>value==null?'—':Number(value).toLocaleString('vi-VN',{maximumFractionDigits:2});
+  $('eoReportCount').textContent=rows.length+' đợt đại tu · '+new Set(rows.map(row=>row.maPt)).size+' PT';
+  $('bdOverhaulBody').innerHTML=rows.length?rows.map(row=>{
+   const finish=row.trangThai==='DANG_DAI_TU';
+   const actions=`<div class="bdcfg-overhaul-actions">${finish?`<button class="btn btn-sm btn-primary" data-overhaul-finish="${esc(row.maDaiTu)}">Hoàn thành</button><button class="btn btn-sm btn-outline-danger" data-overhaul-cancel="${esc(row.maDaiTu)}">Hủy</button>`:'—'}</div>`;
+   return `<tr><td><button class="eo-code" data-overhaul-view="${esc(row.maDaiTu)}">${esc(row.maDaiTu)}</button></td><td>${esc(row.maPt)}</td><td>${compactDateTime(row.batDau)}</td><td>${number(row.chiSoBatDau)}</td><td>${compactDateTime(row.hoanThanh)}</td><td>${number(row.chiSoHoanThanh)}</td><td>${number(row.soGioChayRa)}</td><td>${number(row.mocGioChayRa)}</td><td title="${esc(row.ghiChuTinhGio||'')}">${number(row.gioHoatDongSauDaiTu)}</td><td>${renderOverhaulHourEndpoint(row)}</td><td>${esc(row.maNkScRef||'—')}</td><td>${esc(overhaulStatusLabel(overhaulDisplayStatus(row)))}</td><td class="eo-bd-status">${esc(overhaulMaintenanceLabel(row))}</td><td>${actions}</td></tr>`;
+  }).join(''):'<tr><td colspan="14" class="bdcfg-empty">Không có đợt đại tu trong phạm vi đã chọn.</td></tr>';
+  $('bdOverhaulBody').querySelectorAll('[data-overhaul-view]').forEach(button=>button.onclick=()=>openOverhaulDetail(button.dataset.overhaulView));
+  $('bdOverhaulBody').querySelectorAll('[data-overhaul-finish]').forEach(button=>button.onclick=()=>openOverhaulClose(button.dataset.overhaulFinish,'finish'));
+  $('bdOverhaulBody').querySelectorAll('[data-overhaul-cancel]').forEach(button=>button.onclick=()=>openOverhaulClose(button.dataset.overhaulCancel,'cancel'));
+ }
+ let overhaulDetailRows=[],overhaulDetailRequest=0,overhaulDetailReady=false,overhaulDetailLoading=false,overhaulDetailEditing=false;
+ const findOverhaulRow=id=>overhaulDetailRows.find(item=>item.maDaiTu===id)||(overhaulData.history||[]).find(item=>item.maDaiTu===id);
+ function renderOverhaulSummary(row){
+  const number=value=>value==null?'—':Number(value).toLocaleString('vi-VN',{maximumFractionDigits:2})+' giờ';
+  const rows=overhaulDetailRows.length?overhaulDetailRows:[row];
+  const stage=(name,start,startMeter,end,endMeter)=>`<td class="eo-stage-label">${name}</td><td>${compactDateTime(start)}</td><td>${number(startMeter)}</td><td>${compactDateTime(end)}</td><td>${number(endMeter)}</td>`;
+  const body=rows.map(item=>{
+   const selected=item.maDaiTu===row.maDaiTu?' eo-history-selected':'';
+   return `<tr class="eo-history-overhaul${selected}"><td rowspan="2"><button class="eo-history-code" data-detail-overhaul="${esc(item.maDaiTu)}" aria-pressed="${item.maDaiTu===row.maDaiTu}">${esc(item.maDaiTu)}</button></td>${stage('Đại tu động cơ',item.batDau,item.chiSoBatDau,item.hoanThanh,item.chiSoHoanThanh)}<td rowspan="2" title="${esc(item.ghiChuTinhGio||'')}">${number(item.gioHoatDongSauDaiTu)}</td><td rowspan="2">${renderOverhaulHourEndpoint(item)}</td></tr><tr class="eo-history-bd${selected}">${stage('BD sau đại tu',item.batDauBd,item.chiSoBatDauBd,item.hoanThanhBd,item.chiSoHoanThanhBd)}</tr>`;
+  }).join('');
+  $('bdOverhaulViewSummary').innerHTML=`<div class="eo-detail-meta"><div><strong>Mã PT</strong>${esc(row.maPt)}</div><div class="eo-meta-overhaul"><strong>Trạng thái đại tu</strong>${esc(overhaulStatusLabel(overhaulDisplayStatus(row)))}</div><div class="eo-meta-bd"><strong>Tình trạng BD sau đại tu</strong>${esc(overhaulMaintenanceLabel(row))}</div><div class="eo-meta-repair"><strong>Phiếu SC liên kết</strong>${esc(row.maNkScRef||'—')}</div><div class="eo-meta-bd"><strong>Thời gian BD sau đại tu</strong>${number(row.soGioChayRa)}</div><div class="eo-meta-bd"><strong>Chỉ số giờ BD sau đại tu</strong>${number(row.mocGioChayRa)}</div></div>
+   <p class="eo-detail-note eo-detail-history-count">${overhaulDetailReady?rows.length+' đợt đại tu · '+esc(row.maPt)+' · Toàn bộ lịch sử':overhaulDetailLoading?'Đang tải lịch sử '+esc(row.maPt)+'… Đang hiển thị đợt đã chọn.':'Chưa tải được đầy đủ lịch sử. Đang hiển thị đợt đã chọn.'}</p>
+   <div class="eo-detail-scroll"><table class="eo-detail-table"><thead><tr><th>Mã đại tu</th><th>Nội dung</th><th>Thời gian BĐ</th><th>Chỉ số giờ BĐ</th><th>Thời gian HT</th><th>Chỉ số giờ HT</th><th>Tổng giờ HĐ<br>sau đại tu</th><th>Thời gian tính đến</th></tr></thead><tbody>${body}</tbody></table></div>
+   <p class="eo-detail-note"><strong>Ghi chú đợt đang chọn</strong> ${esc(row.ghiChu||'—')}</p>`;
+  $('bdOverhaulViewSummary').querySelectorAll('[data-detail-overhaul]').forEach(button=>button.onclick=()=>showOverhaulDetailRow(button.dataset.detailOverhaul));
+ }
+ function setOverhaulDetailMode(edit){
+  overhaulDetailEditing=Boolean(edit);
+  const row=findOverhaulRow($('bdOverhaulEditId').value),scheduleLocked=['DANG_BD_CHAY_RA','HOAN_THANH'].includes(row?.trangThai);
+  ['bdOverhaulEditStart','bdOverhaulEditStartMeter','bdOverhaulEditEnd','bdOverhaulEditEndMeter','bdOverhaulEditRunIn','bdOverhaulEditNote'].forEach(id=>$(id).readOnly=!edit);
+  ['bdOverhaulEditStart','bdOverhaulEditStartMeter','bdOverhaulEditEnd','bdOverhaulEditEndMeter','bdOverhaulEditRunIn'].forEach(id=>$(id).readOnly=!edit||scheduleLocked);
+  $('bdOverhaulViewSummary').style.display=edit?'none':'grid';
+  $('bdOverhaulEditForm').classList.toggle('hidden',!edit);
+  $('bdOverhaulEditSave').classList.toggle('hidden',!edit);
+  $('bdOverhaulEditToggle').classList.toggle('hidden',Boolean(edit||row?.trangThai==='DA_HUY'||row?.isArchived));
+  $('bdOverhaulDetailFinish').classList.toggle('hidden',Boolean(edit||row?.trangThai!=='DANG_DAI_TU'||row?.isArchived));
+  $('eoDetailRetry').classList.toggle('hidden',Boolean(edit||overhaulDetailReady||overhaulDetailLoading));
+  $('bdOverhaulDetailTitle').textContent=(edit?'Sửa':'Chi tiết')+' đại tu '+(row?.maDaiTu||'');
+  if(edit&&scheduleLocked)showMessage('bdOverhaulDetailMessage',row.trangThai==='HOAN_THANH'?'Hồ sơ BD đã hoàn thành. Có thể sửa ghi chú.':'Kỳ BD sau đại tu đã bắt đầu. Có thể sửa ghi chú.','info');
+ }
+ function showOverhaulDetailRow(id){
+  const row=findOverhaulRow(id);if(!row)return;
+  $('bdOverhaulEditId').value=id;
+  ['bdOverhaulEditStart','bdOverhaulEditEnd'].forEach(field=>{$(field).max=dateTimeInputValue();$(field).classList.remove('bdcfg-overhaul-invalid')});
+  $('bdOverhaulEditPt').value=row.maPt;
+  $('bdOverhaulEditStart').value=dateTimeInputValue(row.batDau);
+  $('bdOverhaulEditStartMeter').value=row.chiSoBatDau??'';
+  $('bdOverhaulEditEnd').value=row.hoanThanh?dateTimeInputValue(row.hoanThanh):'';
+  $('bdOverhaulEditEndMeter').value=row.chiSoHoanThanh??'';
+  $('bdOverhaulEditRunIn').value=row.soGioChayRa??(row.hoanThanh?'':overhaulData.runInDefault??50);
+  $('bdOverhaulEditNote').value=row.ghiChu||'';
+  ['bdOverhaulEditEnd','bdOverhaulEditEndMeter'].forEach(field=>$(field).closest('.bdcfg-field').style.display=row.hoanThanh?'':'none');
+  $('bdOverhaulEditRunIn').closest('.bdcfg-field').style.display=row.hoanThanh&&row.soGioChayRa==null?'none':'';
+  renderOverhaulSummary(row);setOverhaulDetailMode(false);
+  showMessage('bdOverhaulDetailMessage',row.isArchived?'Đợt đã lưu trữ theo năm: chỉ xem lịch sử.':row.trangThai==='DA_HUY'?'Đợt đã hủy: chỉ xem lịch sử.':'Nhấn mã đại tu để chọn đợt; dùng Ghi nhận HT cho đợt đang thực hiện.','info');
+ }
+ async function openOverhaulDetail(id){
+  const row=(overhaulData.history||[]).find(item=>item.maDaiTu===id)||findOverhaulRow(id);if(!row)return;
+  const request=++overhaulDetailRequest;
+  overhaulDetailRows=[row];overhaulDetailReady=false;overhaulDetailLoading=true;
+  showOverhaulDetailRow(id);open('bdOverhaulDetailModal');
+  try{
+   const snapshot=await window.googleScriptRunPromise('getEngineOverhaulData',{mode:'detail',maPt:row.maPt});
+   if(!isActive()||request!==overhaulDetailRequest||$('bdOverhaulDetailModal').classList.contains('hidden'))return;
+   if(!snapshot||!Array.isArray(snapshot.history)||snapshot.history.some(item=>item.maPt!==row.maPt))throw new Error('Máy chủ chưa trả đúng lịch sử của PT.');
+   if(!snapshot.history.some(item=>item.maDaiTu===id))throw new Error('Không còn tìm thấy đợt đại tu đã chọn trong nguồn mới.');
+   overhaulDetailRows=snapshot.history;overhaulDetailReady=true;overhaulDetailLoading=false;
+   if(!overhaulDetailEditing)showOverhaulDetailRow($('bdOverhaulEditId').value);
+  }catch(error){
+   if(!isActive()||request!==overhaulDetailRequest||$('bdOverhaulDetailModal').classList.contains('hidden'))return;
+   overhaulDetailReady=false;overhaulDetailLoading=false;
+   if(!overhaulDetailEditing){renderOverhaulSummary(row);setOverhaulDetailMode(false);}
+   showMessage('bdOverhaulDetailMessage','Chưa tải được đầy đủ lịch sử. '+error.message,'error');
+  }
+ }
+
+ async function saveOverhaulEdit(){const id=$('bdOverhaulEditId').value;if(!validateOverhaulDate('bdOverhaulEditStart','bdOverhaulDetailMessage')||($('bdOverhaulEditEnd').value&&!validateOverhaulDate('bdOverhaulEditEnd','bdOverhaulDetailMessage')))return;const payload={maDaiTu:id,ngayGioBatDau:$('bdOverhaulEditStart').value,chiSoBatDau:$('bdOverhaulEditStartMeter').value,ngayGioHoanThanh:$('bdOverhaulEditEnd').value,chiSoHoanThanh:$('bdOverhaulEditEndMeter').value,soGioChayRa:$('bdOverhaulEditRunIn').value,ghiChu:$('bdOverhaulEditNote').value};window.setLoadingState('bdOverhaulEditSave','bdOverhaulDetailMessage',true,'Đang lưu sửa đại tu...');try{const result=await window.googleScriptRunPromise('updateEngineOverhaul',payload);if(!result.success)throw new Error(result.message);if(!isActive())return;close('bdOverhaulDetailModal');await loadOverhaulData(result.message)}catch(e){if(isActive())showMessage('bdOverhaulDetailMessage',e.message,'error')}finally{if(isActive())window.setLoadingState('bdOverhaulEditSave','bdOverhaulDetailMessage',false)}}
+
+ let overhaulLoadRequest=0;
+ async function loadOverhaulData(savedMessage=''){
+  const from=$('eoReportFrom').value,to=$('eoReportTo').value,maPt=$('eoReportPt').value.trim().toUpperCase();
+  const today=dateTimeInputValue().slice(0,10);
+  ['eoReportFrom','eoReportTo'].forEach(id=>$(id).max=today);
+  if(!from||!to||from>to){showMessage('bdOverhaulMessage','Chọn khoảng ngày báo cáo hợp lệ.','error');return;}
+  if(from>today||to>today){showMessage('bdOverhaulMessage','Thời gian báo cáo không được nằm trong tương lai.','error');return;}
+  switchOverhaulTab('report',true);
+  const request=++overhaulLoadRequest;
+  $('eoReportLoad').disabled=true;
+  $('eoReportCount').textContent='';
+  $('bdOverhaulBody').innerHTML='<tr><td colspan="14" class="bdcfg-empty">Đang tải báo cáo đại tu…</td></tr>';
+  showMessage('bdOverhaulMessage',savedMessage||'Đang tải báo cáo đại tu…',savedMessage?'success':'info');
+  try{
+   const snapshot=await window.googleScriptRunPromise('getEngineOverhaulData',{mode:'report',from,to,maPt});
+   if(!isActive()||request!==overhaulLoadRequest)return;
+   if(!snapshot||!Array.isArray(snapshot.history))throw new Error('Máy chủ chưa trả lịch sử đại tu.');
+   const verified=overhaulNeedsRefresh;
+   overhaulNeedsRefresh=false;
+   overhaulData={...overhaulData,...snapshot};
+   renderOverhaulHistory();
+   updateOverhaulRepairChoice();
+   showMessage('bdOverhaulMessage',savedMessage||(verified?'Đã tải lại lịch sử. Đối chiếu mã PT, phiếu SC và thời điểm trước khi gửi lại.':'Đã tải báo cáo đại tu.'),savedMessage?'success':'info');
+  }catch(error){
+   if(!isActive()||request!==overhaulLoadRequest)return;
+   overhaulData.history=[];
+   $('bdOverhaulBody').innerHTML='<tr><td colspan="14" class="bdcfg-empty">Chưa tải được báo cáo.</td></tr>';
+   showMessage('bdOverhaulMessage',(savedMessage?savedMessage+' Tải lại báo cáo chưa thành công. ':'')+error.message,savedMessage?'warning':'error');
+  }finally{if(isActive()&&request===overhaulLoadRequest)$('eoReportLoad').disabled=false;}
+ }
+ function resetOverhaulEntry(){
+  $('bdOverhaulPt').value='';
+  $('eoPtSearch').value='';
+  $('bdOverhaulStart').max=dateTimeInputValue();
+  $('bdOverhaulStart').value='';
+  $('bdOverhaulMeter').value='';
+  $('bdOverhaulNote').value='';
+  $('bdOverhaulHistoryRunIn').value=overhaulData.runInDefault??50;
+  $('bdOverhaulCompleted').checked=false;
+  overhaulCompletionDraft=null;
+  $('bdOverhaulRepairType').selectedIndex=0;
+  ['bdOverhaulDamage','bdOverhaulDamageDescription','bdOverhaulPriorActivity','bdOverhaulPlannedStart','bdOverhaulPlannedEnd','bdOverhaulPlannedHours','bdOverhaulRepairResult'].forEach(id=>$(id).value='');
+  overhaulAutoMeter='';
+  overhaulContextKey='';
+  resetOverhaulRepairOptions('Chọn PT và ngày giờ bắt đầu đại tu để tra dữ liệu.');
+ }
+
+ async function saveOverhaulStart(){
+  if(overhaulSaving||$('bdOverhaulStartSave').disabled||!validateOverhaulDate('bdOverhaulStart','bdOverhaulMessage'))return;
+  const payload={maPt:$('bdOverhaulPt').value,ngayGioBatDau:$('bdOverhaulStart').value,chiSoBatDau:$('bdOverhaulMeter').value,maNkScRef:$('bdOverhaulRepair').value,ghiChu:$('bdOverhaulNote').value,soGioChayRa:$('bdOverhaulHistoryRunIn').value};
+  if(payload.chiSoBatDau===''||!Number.isFinite(Number(payload.chiSoBatDau))||Number(payload.chiSoBatDau)<0){
+   const field=$('eoRepairCreateModal').classList.contains('hidden')?$('bdOverhaulMeter'):$('eoRepairMeter');window.markFieldInvalid?.(field);showMessage('bdOverhaulMessage','Nhập chỉ số giờ thực tế tại thời điểm bắt đầu đại tu.','error');field.focus();return;
+  }
+  const runIn=Number(payload.soGioChayRa);
+  if(payload.soGioChayRa===''||!Number.isFinite(runIn)||runIn<(overhaulData.runInMin??30)||runIn>(overhaulData.runInMax??100)){
+   window.markFieldInvalid?.($('eoRepairCreateModal').classList.contains('hidden')?$('bdOverhaulHistoryRunIn'):$('eoRepairRunIn'));showMessage('bdOverhaulMessage',overhaulRunInMessage,'error');return;
+  }
+  const create=$('bdOverhaulCreateRepair').checked;
+  if(create){
+   payload.maNkScRef='';
+   const damage=$('bdOverhaulDamage').value.trim();
+   if(!(overhaulRepairData.damageTypes||[]).some(row=>row.maHh===damage)||!$('bdOverhaulDamageDescription').value.trim()){
+    showMessage('bdOverhaulMessage','Chọn mã hư hỏng trong danh mục và nhập mô tả để tạo phiếu SC.','error');return;
+   }
+   payload.taoPhieuSc={loaiSC:$('bdOverhaulRepairType').value,multiRepairData:[{maHHRef:damage,moTaHH:$('bdOverhaulDamageDescription').value.trim()}],hdTruocSC:$('bdOverhaulPriorActivity').value.trim(),ngayKHBD_SC:$('bdOverhaulPlannedStart').value,ngayKH_KT_SC:$('bdOverhaulPlannedEnd').value,tongTGDuKien_SC:$('bdOverhaulPlannedHours').value,ketQuaSC:$('bdOverhaulRepairResult').value.trim()};
+   if($('bdOverhaulCompleted').checked&&!payload.taoPhieuSc.ketQuaSC){showMessage('bdOverhaulMessage','Nhập kết quả sửa chữa để lưu phiếu đã hoàn thành.','error');return;}
+  }
+  const repair=selectedOverhaulRepair();
+  if(create?$('bdOverhaulCompleted').checked:repair?.closed){
+   payload.ngayGioHoanThanh=$('bdOverhaulHistoryEnd').value;
+   payload.chiSoHoanThanh=$('bdOverhaulHistoryMeter').value;
+   if(!payload.ngayGioHoanThanh||payload.ngayGioHoanThanh<=payload.ngayGioBatDau||new Date(payload.ngayGioHoanThanh)>new Date(create?Date.now():repair.ketThuc)||payload.chiSoHoanThanh===''){
+    showMessage('bdOverhaulMessage',overhaulHistoryRequiredMessage,'error');
+    return;
+   }
+  }
+  overhaulSaving=true;
+  const inputs=[...document.querySelectorAll('#bdEngineOverhaulModal input,#bdEngineOverhaulModal select,#eoRepairCreateModal input,#eoRepairCreateModal select')].filter(control=>!control.disabled);
+  inputs.forEach(control=>control.disabled=true);
+  updateOverhaulRepairChoice();
+  showMessage('bdOverhaulMessage','Đang lưu đại tu...','info');
+  const receiptKey='QLBT_OVERHAUL_REQUEST|'+JSON.stringify(window.QLBT_DRAFT_SCOPE||{})+'|'+String(window.currentUserMaNV||'')+'|'+payload.maPt;
+  const signature=JSON.stringify(payload);
+  try{
+   const previous=JSON.parse(sessionStorage.getItem(receiptKey)||'null');
+   payload.saveRequestId=previous?.signature===signature?previous.requestId:Date.now()+'-'+crypto.randomUUID();
+   sessionStorage.setItem(receiptKey,JSON.stringify({signature,requestId:payload.saveRequestId}));
+   const result=await window.googleScriptRunPromise('startEngineOverhaul',payload);
+   if(result?.success||!['DRAFT_REQUEST_UNCERTAIN','DRAFT_REQUEST_BUSY'].includes(result?.code))sessionStorage.removeItem(receiptKey);
+   if(!result?.success)throw Object.assign(new Error(result?.message||'Chưa lưu được đại tu.'),{code:result?.code});
+   if(isActive()){hideRepairModal(true);$('eoReportPt').value=payload.maPt;$('eoReportFrom').value=payload.ngayGioBatDau.slice(0,10);$('eoReportTo').value=payload.ngayGioBatDau.slice(0,10);await loadOverhaulData(result.message);resetOverhaulEntry();}
+  }catch(error){
+   const message=String(error?.message||error||'Chưa lưu được đại tu.');
+   if(['OVERHAUL_NO_RESPONSE','DRAFT_REQUEST_UNCERTAIN','DRAFT_REQUEST_BUSY'].includes(error?.code)||error?.name==='NetworkError'||/HTTP\s+0\b|ERR_CONNECTION_|NetworkError|DEADLINE_EXCEEDED/i.test(message)){
+    overhaulNeedsRefresh=true;
+    if(overhaulRepairsReady())showMessage('bdOverhaulMessage','Chưa xác nhận được kết quả lưu. Hãy tải lại lịch sử để kiểm tra trước khi gửi lại.','warning');
+   }else if(overhaulRepairsReady())showMessage('bdOverhaulMessage',message,'error');
+  }finally{
+   overhaulSaving=false;
+   if(isActive()){
+    inputs.forEach(control=>{
+     if(control.id!=='bdOverhaulPt'&&control.id!=='bdOverhaulRepair'&&control.id!=='bdOverhaulRepairSearch')control.disabled=false;
+    });
+    $('bdOverhaulPt').disabled=!$('bdOverhaulPt').value;
+    if(overhaulRepairData)renderOverhaulRepairOptions();
+    updateOverhaulRepairChoice();
+   }
+  }
+ }
+ function openOverhaulClose(id,mode,selectedRow){
+  const row=selectedRow||findOverhaulRow(id);
+  const finishing=mode==='finish';
+  $('bdOverhaulCloseId').value=id;
+  $('bdOverhaulCloseMode').value=mode;
+  $('bdOverhaulCloseNote').value='';
+  $('bdOverhaulFinishFields').style.display=finishing?'grid':'none';
+  $('bdOverhaulCloseTitle').textContent=(finishing?'Hoàn thành đại tu':'Hủy ghi nhận đại tu')+(row?.maPt?' · '+row.maPt:'');
+  $('bdOverhaulCloseNoteLabel').textContent=finishing?'Ghi chú':'Lý do hủy';
+  $('bdOverhaulCompletedAt').max=dateTimeInputValue();
+  $('bdOverhaulCompletedAt').value=dateTimeInputValue();
+  $('bdOverhaulCompletedAt').classList.remove('bdcfg-overhaul-invalid');
+  $('bdOverhaulRunIn').value=row?.soGioChayRa??overhaulData.runInDefault??50;
+  $('bdOverhaulCompletedMeter').value=row?.chiSoBatDau??'';
+  const hint=row?.maNkScRef?'Phiếu SC liên kết được đóng ở Kết thúc sửa chữa.':'Nhập thời gian và chỉ số HT đại tu.';
+  showMessage('bdOverhaulCloseMessage',finishing?hint:'Nhập lý do hủy đại tu.','info');
+  open('bdOverhaulCloseModal');
+ }
+ async function saveOverhaulClose(){
+  if(completionSaving)return;
+  const mode=$('bdOverhaulCloseMode').value;
+  const finishing=mode==='finish',id=$('bdOverhaulCloseId').value,note=$('bdOverhaulCloseNote').value.trim();
+  if(finishing&&!validateOverhaulDate('bdOverhaulCompletedAt','bdOverhaulCloseMessage'))return;
+  if(!finishing&&!note){showMessage('bdOverhaulCloseMessage','Vui lòng nhập lý do hủy.','error');return}
+  const method=finishing?'finishEngineOverhaul':'cancelEngineOverhaul';
+  const payload=finishing?{maDaiTu:id,ngayGioHoanThanh:$('bdOverhaulCompletedAt').value,chiSoHoanThanh:$('bdOverhaulCompletedMeter').value,soGioChayRa:$('bdOverhaulRunIn').value,ghiChu:note}:{maDaiTu:id,lyDo:note};
+  completionSaving=true;
+  window.setLoadingState('bdOverhaulCloseSave','bdOverhaulCloseMessage',true,'Đang lưu...');
+  try{
+   const result=await window.googleScriptRunPromise(method,payload);
+   if(!result.success)throw new Error(result.message);
+   if(!isActive())return;
+   completionSaving=false;
+   close('bdOverhaulCloseModal');
+   if(activePanelVisible()){
+    overhaulLoadRequest++;
+    overhaulData.history=[];
+    $('eoReportLoad').disabled=false;
+    $('eoReportCount').textContent='Dữ liệu vừa thay đổi. Bấm Xem báo cáo để cập nhật.';
+    $('bdOverhaulBody').innerHTML='<tr><td colspan="14" class="bdcfg-empty">Dữ liệu vừa thay đổi. Bấm Xem báo cáo để cập nhật.</td></tr>';
+    $('eoActiveTab').focus();
+    showMessage('bdOverhaulMessage',result.message,'success');
+    await loadActiveOverhauls();
+   }else await loadOverhaulData(result.message);
+  }catch(error){
+   if(isActive())showMessage('bdOverhaulCloseMessage',error.message,'error');
+  }finally{
+   completionSaving=false;
+   if(isActive())window.setLoadingState('bdOverhaulCloseSave','bdOverhaulCloseMessage',false);
+  }
+ }
+
+
+ $('bdOverhaulStart').oninput=()=>{resetOverhaulRepairOptions();validateOverhaulDate('bdOverhaulStart','bdOverhaulMessage');updateOverhaulMeterHint()};
+ $('bdOverhaulStart').onchange=()=>loadOverhaulRepairOptions();
+ $('bdOverhaulRepairSearch').oninput=()=>{if(overhaulRepairData){renderOverhaulRepairOptions();showOverhaulRepairList($('bdOverhaulRepairSearch').value)}};
+ $('bdOverhaulRepairSearch').onclick=()=>showOverhaulRepairList();
+ $('bdOverhaulRepairToggle').onclick=()=>{if($('bdOverhaulRepairList').hidden)showOverhaulRepairList();else{$('bdOverhaulRepairList').hidden=true;$('bdOverhaulRepairSearch').setAttribute('aria-expanded','false')}};
+ $('bdOverhaulRepairSearch').onkeydown=event=>{
+  if(event.key==='ArrowDown'){event.preventDefault();showOverhaulRepairList();$('bdOverhaulRepairList').querySelector('button')?.focus()}
+  if(event.key==='Escape'){$('bdOverhaulRepairList').hidden=true;$('bdOverhaulRepairSearch').setAttribute('aria-expanded','false')}
+ };
+ $('bdOverhaulRepairList').onkeydown=event=>{
+  if(event.key==='Escape'){event.preventDefault();$('bdOverhaulRepairList').hidden=true;$('bdOverhaulRepairSearch').setAttribute('aria-expanded','false');$('bdOverhaulRepairSearch').focus()}
+  if(event.key==='ArrowDown'||event.key==='ArrowUp'){event.preventDefault();const buttons=[...$('bdOverhaulRepairList').querySelectorAll('button')],index=buttons.indexOf(document.activeElement);buttons[(index+(event.key==='ArrowDown'?1:buttons.length-1))%buttons.length]?.focus()}
+ };
+ $('bdEngineOverhaulModal').onclick=event=>{if(!event.target.closest('.bdcfg-repair-combo')){$('bdOverhaulRepairList').hidden=true;$('bdOverhaulRepairSearch').setAttribute('aria-expanded','false')}};
+ ['bdOverhaulHistoryEnd','bdOverhaulHistoryMeter','bdOverhaulHistoryRunIn'].forEach(id=>$(id).oninput=()=>{window.clearFieldInvalid?.($(id));clearOverhaulHistoryValidation()});
+ $('bdOverhaulStartSave').onclick=()=>{$('bdOverhaulCreateRepair').checked?openCreateRepairModal():saveOverhaulStart()};
+ $('eoRepairSave').onclick=saveOverhaulStart;
+ for(const [mirror,source] of [['eoRepairMeter','bdOverhaulMeter'],['eoRepairRunIn','bdOverhaulHistoryRunIn'],['eoRepairNote','bdOverhaulNote']])$(mirror).oninput=()=>{$(source).value=$(mirror).value;$(source).dispatchEvent(new Event('input'));window.clearFieldInvalid?.($(mirror))};
+ $('bdOverhaulMeter').oninput=()=>{window.clearFieldInvalid?.($('bdOverhaulMeter'));if($('bdOverhaulMessage').textContent==='Nhập chỉ số giờ thực tế tại thời điểm bắt đầu đại tu.')showMessage('bdOverhaulMessage','','')};
+ ['bdOverhaulCompleted','bdOverhaulRepairType'].forEach(id=>$(id).onchange=()=>{clearOverhaulHistoryValidation();$('bdOverhaulRepairList').hidden=true;updateOverhaulRepairChoice()});
+ $('bdOverhaulVerifySave').onclick=()=>{hideRepairModal(true);$('eoReportPt').value=$('bdOverhaulPt').value;$('eoReportFrom').value=$('bdOverhaulStart').value.slice(0,10);$('eoReportTo').value=$('eoReportFrom').value;loadOverhaulData()};
+ $('eoRepairVerify').onclick=()=>$('bdOverhaulVerifySave').click();
+ $('eoDetailRetry').onclick=()=>openOverhaulDetail($('bdOverhaulEditId').value);
+ $('bdOverhaulDetailFinish').onclick=()=>{const id=$('bdOverhaulEditId').value;close('bdOverhaulDetailModal');openOverhaulClose(id,'finish')};
+ $('bdOverhaulCompletedAt').oninput=()=>validateOverhaulDate('bdOverhaulCompletedAt','bdOverhaulCloseMessage');$('bdOverhaulCloseSave').onclick=saveOverhaulClose;$('bdOverhaulEditToggle').onclick=()=>setOverhaulDetailMode(true);$('bdOverhaulEditSave').onclick=saveOverhaulEdit;['bdOverhaulEditStart','bdOverhaulEditEnd'].forEach(id=>$(id).oninput=()=>validateOverhaulDate(id,'bdOverhaulDetailMessage'));
+ let equipmentPromise=null,equipmentReady=false,equipmentSearchId=0,equipmentRevision=0;
+ async function ensureOverhaulEquipment(){
+  if(equipmentReady)return;
+  if(!equipmentPromise){const revision=equipmentRevision;equipmentPromise=window.googleScriptRunPromise('getEngineOverhaulData',{mode:'equipment'}).then(result=>{
+   if(!result||!Array.isArray(result.equipment))throw new Error('Máy chủ chưa trả danh mục PT.');
+   if(!isActive())return;
+   if(revision!==equipmentRevision)throw new Error('Danh mục PT vừa thay đổi. Bấm lại để tải dữ liệu mới.');
+   overhaulData={...overhaulData,...result};
+   equipmentReady=true;
+   $('eoReportEquipment').innerHTML=result.equipment.map(row=>`<option value="${esc(row.maPt)}">${esc(row.tenPt||row.nhomPt)}</option>`).join('');
+  }).finally(()=>equipmentPromise=null);}
+  await equipmentPromise;
+ }
+ function chooseOverhaulEquipment(code){
+  const row=overhaulData.equipment.find(item=>item.maPt===code);
+  if(!row)return;
+  const changed=$('bdOverhaulPt').value!==code;
+  $('bdOverhaulPt').value=code;
+  $('eoPtSearch').value=code;
+  $('eoPtSearch').title=row.tenPt||row.nhomPt||code;
+  $('eoPtList').hidden=true;
+  $('eoPtSearch').setAttribute('aria-expanded','false');
+  if(changed)updateOverhaulMeterHint(true);
+  loadOverhaulRepairOptions();
+ }
+ async function showOverhaulEquipment(filter='',selectExact=false){
+  const request=++equipmentSearchId,list=$('eoPtList');
+  list.hidden=false;
+  $('eoPtSearch').setAttribute('aria-expanded','true');
+  list.innerHTML='<p class="bdcfg-help p-2 m-0">Đang tải danh mục PT…</p>';
+  try{
+   await ensureOverhaulEquipment();
+   if(!isActive()||request!==equipmentSearchId)return;
+   const exact=overhaulData.equipment.find(row=>row.maPt.toUpperCase()===filter.trim().toUpperCase());
+   if(selectExact&&exact){chooseOverhaulEquipment(exact.maPt);return;}
+   const rows=overhaulData.equipment.filter(row=>(row.maPt+' '+row.tenPt+' '+row.nhomPt).toUpperCase().includes(filter.toUpperCase()));
+   list.innerHTML=rows.length?rows.map(row=>`<button type="button" role="option" data-overhaul-pt="${esc(row.maPt)}">${esc(row.maPt)} · ${esc(row.tenPt||row.nhomPt||'')}</button>`).join(''):'<p class="bdcfg-help p-2 m-0">Không tìm thấy PT phù hợp.</p>';
+   list.querySelectorAll('[data-overhaul-pt]').forEach(button=>button.onclick=()=>chooseOverhaulEquipment(button.dataset.overhaulPt));
+  }catch(error){if(isActive()&&request===equipmentSearchId){list.textContent=error.message;showMessage('bdOverhaulMessage','Chưa tải được danh mục PT. Bấm lại để thử.','error');}}
+ }
+ function switchOverhaulTab(mode,force=false){
+  if(overhaulSaving&&!force)return;
+  for(const [name,tab,panel] of [
+   ['entry','eoEntryTab','bdEngineOverhaulModal'],
+   ['active','eoActiveTab','eoActivePanel'],
+   ['report','eoReportTab','eoReportPanel']
+  ]){
+   $(panel).classList.toggle('hidden',mode!==name);
+   $(tab).setAttribute('aria-selected',String(mode===name));
+  }
+ }
+ const activePanelVisible=()=>!$('eoActivePanel').classList.contains('hidden');
+ async function loadActiveOverhauls(){
+  const request=++activeLoadRequest;
+  const list=$('eoActiveList');
+  $('eoActiveReload').disabled=true;
+  $('eoActiveStatus').textContent='Đang tải danh sách…';
+  list.replaceChildren();
+  activeOverhauls=[];
+  try{
+   const result=await window.googleScriptRunPromise('getEngineOverhaulData',{mode:'active'});
+   if(!isActive()||request!==activeLoadRequest)return;
+   if(!Array.isArray(result?.active))throw new Error('Máy chủ chưa trả danh sách.');
+   activeOverhauls=result.active;
+   const vehicles=new Set(activeOverhauls.map(row=>row.maPt)).size;
+   $('eoActiveStatus').textContent=activeOverhauls.length?vehicles+' PT · '+activeOverhauls.length+' đợt đang đại tu':'Hiện không có PT đang đại tu.';
+   list.innerHTML=activeOverhauls.map(row=>{
+    const meter=row.chiSoBatDau==null?'—':Number(row.chiSoBatDau).toLocaleString('vi-VN',{maximumFractionDigits:2})+' giờ';
+    return `<li class="eo-active-item"><div><strong>${esc(row.maPt)}</strong><small>${esc(row.maDaiTu)}</small></div><div><span>Bắt đầu</span><strong>${compactDateTime(row.batDau)}</strong></div><div><span>Chỉ số giờ BĐ</span><strong>${meter}</strong></div><div><span>Phiếu SC</span><strong>${esc(row.maNkScRef||'—')}</strong></div><button type="button" class="btn eo-active-finish" data-active-finish="${esc(row.maDaiTu)}" aria-label="Hoàn thành đại tu ${esc(row.maPt)} ${esc(row.maDaiTu)}">Hoàn thành đại tu</button></li>`;
+   }).join('');
+   list.querySelectorAll('[data-active-finish]').forEach(button=>{
+    button.onclick=()=>openOverhaulClose(button.dataset.activeFinish,'finish',activeOverhauls.find(row=>row.maDaiTu===button.dataset.activeFinish));
+   });
+  }catch(error){
+   if(isActive()&&request===activeLoadRequest)$('eoActiveStatus').textContent='Chưa tải được danh sách đang đại tu. '+error.message;
+  }finally{
+   if(isActive()&&request===activeLoadRequest)$('eoActiveReload').disabled=false;
+  }
+ }
+ function pickerKeyboard(event,list,input){
+  if(event.key==='Escape'){event.preventDefault();list.hidden=true;input.setAttribute('aria-expanded','false');input.focus();}
+  if(event.key==='ArrowDown'||event.key==='ArrowUp'){
+   event.preventDefault();const buttons=[...list.querySelectorAll('button')],index=buttons.indexOf(document.activeElement);
+   buttons[(index+(event.key==='ArrowDown'?1:buttons.length-1))%buttons.length]?.focus();
+  }
+ }
+ $('eoPtSearch').onclick=()=>showOverhaulEquipment();
+ $('eoPtToggle').onclick=()=>showOverhaulEquipment();
+ $('eoPtSearch').oninput=()=>{
+  $('bdOverhaulPt').value='';updateOverhaulMeterHint(true);resetOverhaulRepairOptions();
+  showOverhaulEquipment($('eoPtSearch').value,true);
+ };
+ $('eoPtSearch').onkeydown=event=>{if(event.key==='ArrowDown'){event.preventDefault();showOverhaulEquipment().then(()=>$('eoPtList').querySelector('button')?.focus());}if(event.key==='Escape'){equipmentSearchId++;$('eoPtList').hidden=true;$('eoPtSearch').setAttribute('aria-expanded','false');}};
+ $('eoPtList').onkeydown=event=>pickerKeyboard(event,$('eoPtList'),$('eoPtSearch'));
+ $('eoEntryTab').onclick=()=>switchOverhaulTab('entry');
+ $('eoActiveTab').onclick=()=>{
+  if(overhaulSaving)return;
+  if(!activePanelVisible())showMessage('bdOverhaulMessage','','info');
+  switchOverhaulTab('active');
+  loadActiveOverhauls();
+ };
+ $('eoActiveReload').onclick=loadActiveOverhauls;
+ $('eoReportTab').onclick=()=>switchOverhaulTab('report');
+ $('eoReportLoad').onclick=()=>loadOverhaulData();
+ $('eoReportStatus').onchange=renderOverhaulHistory;
+ ['eoReportFrom','eoReportTo','eoReportPt'].forEach(id=>$(id).oninput=()=>{
+  overhaulLoadRequest++;
+  $('eoReportLoad').disabled=false;
+  $('eoReportCount').textContent='Bộ lọc đã thay đổi. Bấm Xem báo cáo để cập nhật.';
+ });
+ $('eoReportPt').onclick=()=>ensureOverhaulEquipment().catch(error=>showMessage('bdOverhaulMessage',error.message,'error'));
+ pageRoot.addEventListener('click',event=>{
+  for(const [listId,inputId] of [['eoPtList','eoPtSearch'],['bdOverhaulRepairList','bdOverhaulRepairSearch']]){
+   if(!$(inputId).closest('.bdcfg-repair-combo').contains(event.target)){$(listId).hidden=true;$(inputId).setAttribute('aria-expanded','false');}
+  }
+ },{signal:events.signal});
+ document.querySelectorAll('.eo-modal [data-close]').forEach(button=>button.onclick=()=>close(button.dataset.close));
+ window.addEventListener('qlbt:data-versions-changed',event=>{
+  if(!isActive()||overhaulSaving)return;
+  const changed=event.detail?.changedSheets||[];
+  if(activePanelVisible()&&!completionSaving&&changed.includes('LS_DAI_TU_DC'))loadActiveOverhauls();
+  if(!changed.some(name=>['DM_PT','DM_DAC_TINH_PT','KH_BD_PT','NK_SC','LS_GIO_HD','LS_GIO_DC','LS_DAI_TU_DC','NK_BD','LS_PHIEN_BD'].includes(name)))return;
+  if(changed.some(name=>['DM_PT','DM_DAC_TINH_PT','KH_BD_PT'].includes(name))){equipmentRevision++;equipmentReady=false;preloadOverhaulEquipment();}
+  overhaulContextKey='';overhaulRepairRequest++;overhaulContextStale=true;
+  overhaulLoadRequest++;$('eoReportLoad').disabled=false;
+  $('eoReportCount').textContent='Dữ liệu vừa thay đổi. Bấm Xem báo cáo để cập nhật.';
+  if($('bdOverhaulPt').value){
+   $('bdOverhaulStartSave').disabled=true;
+   $('bdOverhaulRepairStatus').textContent='Dữ liệu vừa thay đổi. Tải lại phiếu trước khi lưu; nội dung đang nhập được giữ lại.';
+   $('bdOverhaulRepairRetry').hidden=false;
+   updateOverhaulRepairChoice();
+   if(!$('eoRepairCreateModal').classList.contains('hidden'))showMessage('bdOverhaulMessage','Dữ liệu phiếu SC vừa thay đổi. Chọn Quay lại rồi tải lại danh sách phiếu; nội dung khai báo được giữ lại.','warning');
+  }
+ },{signal:events.signal});
+ document.addEventListener('keydown',event=>{if(!isActive()||event.key!=='Escape')return;const modal=[...document.querySelectorAll('.eo-modal:not(.hidden)')].pop();if(modal)close(modal.id);},{signal:events.signal});
+ const today=dateTimeInputValue().slice(0,10);
+ $('eoReportFrom').value=today.slice(0,4)+'-01-01';
+ $('eoReportTo').value=today;
+ ['eoReportFrom','eoReportTo'].forEach(id=>$(id).max=today);
+ resetOverhaulEntry();
+ async function preloadOverhaulEquipment(){
+  const message='Đang nạp danh mục PT…';
+  $('eoPtSearch').disabled=true;$('eoPtToggle').disabled=true;
+  showMessage('bdOverhaulMessage',message,'info');
+  try{await ensureOverhaulEquipment();if(isActive()&&$('bdOverhaulMessage').textContent===message)showMessage('bdOverhaulMessage','','');}
+  catch(error){if(isActive())showMessage('bdOverhaulMessage','Chưa nạp được danh mục PT. Nhấn ô Mã PT để thử lại.','error');}
+  finally{if(isActive()&&!overhaulSaving){$('eoPtSearch').disabled=false;$('eoPtToggle').disabled=false;}}
+ }
+ await preloadOverhaulEquipment();
+}
+registerViewInit('EngineOverhaul',initEngineOverhaulPage);
+</script>

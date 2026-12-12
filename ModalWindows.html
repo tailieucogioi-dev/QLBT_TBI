@@ -1,0 +1,125 @@
+<style>
+/* The inert ID in :is gives geometry states precedence over existing modal size rules.
+ * Geometry only: existing modal fields, colors and business controls are untouched. */
+@media (min-width: 761px) and (pointer: fine) {
+  .qmw-handle { cursor: move; touch-action: none; }
+  .qmw-handle :is(button,a,input,select,textarea,[role="button"],summary) { cursor: pointer; touch-action: auto; }
+}
+.qmw-actions { display:inline-flex; align-items:center; justify-content:flex-end; gap:6px; flex-shrink:0; }
+.qmw-actions > .close-button { position:static!important; margin:0!important; }
+button.qmw-toggle { display:inline-flex!important; align-items:center; justify-content:center; flex:none; width:30px!important; height:30px!important; min-width:30px!important; min-height:30px!important; padding:5px!important; margin:0!important; border:1px solid currentColor!important; border-radius:5px; background:transparent!important; color:inherit; line-height:1; vertical-align:middle; cursor:pointer; box-shadow:none; }
+button.qmw-toggle svg { width:16px; height:16px; pointer-events:none; }
+button.qmw-toggle:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.qmw-positioned:is(#qlbt-window-layout,.qmw-positioned) { position:fixed!important; left:var(--qmw-left)!important; top:var(--qmw-top)!important; right:auto!important; bottom:auto!important; width:var(--qmw-width)!important; max-width:calc(100vw - 16px)!important; max-height:calc(100dvh - 16px)!important; margin:0!important; box-sizing:border-box!important; }
+.qmw-maximized:is(#qlbt-window-layout,.qmw-maximized) { position:fixed!important; inset:8px!important; width:calc(100vw - 16px)!important; max-width:none!important; height:calc(100dvh - 16px)!important; max-height:calc(100dvh - 16px)!important; margin:0!important; box-sizing:border-box!important; }
+.qmw-maximized:is(#qlbt-window-layout,.qmw-maximized).qmw-has-body { display:flex!important; flex-direction:column!important; overflow:hidden!important; }
+.qmw-maximized:is(#qlbt-window-layout,.qmw-maximized).qmw-has-body > :not(.qmw-body) { flex-shrink:0; }
+.qmw-maximized:is(#qlbt-window-layout,.qmw-maximized) > .qmw-body { flex:1 1 auto!important; min-height:0!important; max-height:none!important; overflow:auto!important; }
+.qmw-legacy.qmw-positioned,.qmw-legacy.qmw-maximized { overflow:auto!important; }
+.qmw-legacy.qmw-positioned > .qmw-handle,.qmw-legacy.qmw-maximized > .qmw-handle { position:sticky!important; top:0; z-index:6; background:var(--qmw-head-bg); }
+.qmw-maximized:is(#qlbt-window-layout,.qmw-maximized) .qmw-handle { cursor:default; }
+@media(max-width:760px),(pointer:coarse) { button.qmw-toggle { display:none!important; } .qmw-handle { cursor:default; } }
+</style>
+<script>
+(function(){
+ 'use strict';
+ if(window.qlbtModalWindows)return;
+ // Explicit opt-in. Confirmations, delete/recovery dialogs and KT_PT stay fixed.
+ const large=`profileModal logDetailModal hoursChartModal detailModal gsResultsModal gsDetailTableModal meKpiDetailModal meMucTieuModal maTrendModal maDtModal ageAnalysisModal analysisModal topFailureModal failureDetailModal vrAnalysisModal bdPerfDetailModal bdPerfGuideModal bdRptModal bdRptGuideModal dailyDetailModal lastRunReportModal missingSheetModal missingChecklistModal auditDetailModal detailListModal dashboardStatusModal dashboardMaintenanceModal qsModal qsDetailModal validateModal historyModal tdEditorModal tdDetailModal tdLinkModal tdCloseModal multiEndModalMask additionalRepairModal bdTraitListModal bdTraitHistoryModal bdTraitModal bdTraitPreviewModal bdcfgChangeModal bdEngineHourHistoryModal bdEngineOverhaulModal bdOverhaulDetailModal bdcfgCatalogModal bdcfgImportModal bdPlanCatalogModal bdPlanImportModal equipmentGroupModal qlbtGuideModal`.split(' ');
+ const small=`hoursExportModal editDescriptionModal breakdownExportModal plannedExportModal gsExportModal maintenanceExportModal exportModal rfaExportModal auditExportModal dashboardStatusExportModal editModal addModal bdSessionModal bdRptEditModal bdEngineHourModal bdEngineHourEditModal bdOverhaulCloseModal bdPlanModal bdAdjustmentModal conversionModal editWorkLogModal editExtensionModal quickEditModal assignmentEditModal damageTypeEditModal equipmentEditModal staffEditModal statusExportModal`.split(' ');
+ large.push('dgRecordModal','dgReportModal','tdResults');
+ const selector=[...large,...small].map(id=>'#'+id).concat('.rht-overlay').join(',');
+ const heads='.rht-header,.profile-modal-head,.qlbt-guide-modal-header,.qlbt-scroll-modal-header,.qlbt-form-modal-header,.br-modal-header,.ps-modal-header,.rfa-modal-head,.bdperf-modal-head,.bdrpt-modal-head,.bdcfg-modal-head,.bd-modal-head,.td-modal-header,.audit-modal-header,.vr-modal-head,.ma-mhead,.ma-dt-head,.modal-head,.modal-header,#meKpiDetailHead';
+ const bodies='.modal-body,.rht-body,.qlbt-guide-modal-body,.qlbt-scroll-modal-body,.bdcfg-modal-body,.bdrpt-modal-body,.bdperf-modal-body,.td-modal-body,.audit-modal-body,.vr-modal-body,.ma-mbody,.ma-dt-body,.ps-age-panels,#meKpiDetailBody,#profileModalResults,#modalFailureDetails,#modalDetails,#lastRunReportContent,#missingSheetModalContent,#missingChecklistModalContent,#multiEndModalMask .table-wrap';
+ const closeSelector='[data-close],[data-guide-close],.close-button,.close-btn,.modal-close,.td-close,.vr-close,.ma-mclose,.ma-dt-close,.btn-close-x,[id*="Close"],[id^="close"],[aria-label^="Đóng"]';
+ const states=new Map(),charts=new Map();let pending=false,drag=null,resizeFrame=0;
+ const desktop=()=>innerWidth>760&&matchMedia('(pointer: fine)').matches;
+ const visible=el=>el.isConnected&&el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden';
+ const rect=el=>el.getBoundingClientRect();
+ const icon=max=>max?'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 6V3h11v11h-3"/><path d="M3 6h11v11H3z"/></svg>':'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 3h14v14H3z"/><path d="M3 6h14"/></svg>';
+ function updateButton(s){if(!s.button)return;const label=s.max?'Thu về kích thước trước':'Phóng to';s.button.title=label;s.button.setAttribute('aria-label',label);s.button.setAttribute('aria-pressed',String(s.max));s.button.innerHTML=icon(s.max)}
+ function syncSlot(s){if(!s.slot)return;const c=getComputedStyle(s.close);for(const prop of ['gridArea','gridColumn','gridRow','order','alignSelf','justifySelf'])s.slot.style[prop]=c[prop]}
+ function scrolls(s){return [s.dialog,...s.dialog.querySelectorAll('*')].filter(el=>el.scrollTop||el.scrollLeft).map(el=>[el,el.scrollTop,el.scrollLeft])}
+ function putScroll(saved){saved.forEach(([el,top,left])=>{if(el.isConnected){el.scrollTop=top;el.scrollLeft=left}})}
+ function redraw(s,saved){
+   cancelAnimationFrame(s.frame);s.frame=requestAnimationFrame(()=>{
+     if(!visible(s.overlay))return;
+     for(const [target,item] of charts){if(!target.isConnected){charts.delete(target);continue}if(s.dialog.contains(target)&&visible(target)&&target.querySelector('svg')){const selection=item.chart.getSelection?.();item.chart.draw(item.data,item.options);if(selection?.length)item.chart.setSelection?.(selection)}}
+     s.overlay.dispatchEvent(new CustomEvent('qlbt:modalresize'));
+     putScroll(saved||[]);
+   });
+ }
+ function position(s,left,top,width){
+   const box=rect(s.dialog),w=Math.min(width||box.width,innerWidth-16),h=Math.min(box.height,innerHeight-16);
+   s.dialog.style.setProperty('--qmw-left',Math.max(8,Math.min(left,innerWidth-w-8))+'px');
+   s.dialog.style.setProperty('--qmw-top',Math.max(8,Math.min(top,innerHeight-h-8))+'px');
+   s.dialog.style.setProperty('--qmw-width',w+'px');s.dialog.classList.add('qmw-positioned');
+ }
+ function reset(s){
+   if(drag?.state===s)stopDrag();cancelAnimationFrame(s.frame);s.max=false;
+   s.dialog.classList.remove('qmw-positioned','qmw-maximized');
+   ['--qmw-left','--qmw-top','--qmw-width'].forEach(k=>s.dialog.style.removeProperty(k));updateButton(s);
+ }
+ function toggle(s){
+   if(!desktop()||!visible(s.overlay))return;
+   s.overlay.dispatchEvent(new CustomEvent('qlbt:modalgeometrychange',{bubbles:true}));
+   const saved=scrolls(s);if(drag)stopDrag();s.max=!s.max;
+   s.dialog.classList.toggle('qmw-maximized',s.max);updateButton(s);
+   if(!s.max&&s.dialog.classList.contains('qmw-positioned')){const b=rect(s.dialog);position(s,b.left,b.top,b.width)}
+   redraw(s,saved);
+ }
+ function stopDrag(){if(!drag)return;try{drag.handle.releasePointerCapture(drag.pointer)}catch(_){}drag=null;}
+ function startDrag(e,s){
+   if(!desktop()||s.max||e.button!==0||e.pointerType==='touch'||e.target.closest('button,a,input,select,textarea,summary,[role="button"],.close-button,[contenteditable="true"]'))return;
+   const b=rect(s.dialog);if(!visible(s.overlay))return;
+   s.overlay.dispatchEvent(new CustomEvent('qlbt:modalgeometrychange',{bubbles:true}));
+   // Width stays constant during a move; no chart drawing or data loading here.
+   drag={state:s,handle:s.header,pointer:e.pointerId,x:e.clientX,y:e.clientY,left:b.left,top:b.top,width:b.width,moved:false};
+   s.header.setPointerCapture(e.pointerId);e.preventDefault();
+ }
+ function attach(overlay){
+   if(states.has(overlay)||!visible(overlay))return;
+   const dialog=overlay.firstElementChild;if(!dialog)return;
+   let header=dialog.querySelector(heads);
+   if(!header){const title=dialog.querySelector('h2,h3,h4');if(!title)return;header=title.parentElement===dialog?title:title.parentElement;}
+   const s={overlay,dialog,header,max:false,frame:0,open:true,button:null};states.set(overlay,s);
+   header.classList.add('qmw-handle');
+   // Do not add focus stops to ordinary form headers; Alt+arrows on the size button moves a report.
+   header.addEventListener('pointerdown',e=>startDrag(e,s));
+   header.addEventListener('pointermove',e=>{if(!drag||drag.state!==s||drag.pointer!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.abs(dx)+Math.abs(dy)<4)return;drag.moved=true;position(s,drag.left+dx,drag.top+dy,drag.width)});
+   header.addEventListener('pointerup',stopDrag);header.addEventListener('pointercancel',stopDrag);header.addEventListener('lostpointercapture',stopDrag);
+   const body=[...dialog.children].find(el=>el.matches(bodies));
+   if(body){dialog.classList.add('qmw-has-body');body.classList.add('qmw-body')}
+   else if(getComputedStyle(dialog).display!=='flex'){dialog.classList.add('qmw-legacy');const bg=getComputedStyle(header).backgroundColor;dialog.style.setProperty('--qmw-head-bg',bg==='rgba(0, 0, 0, 0)'?getComputedStyle(dialog).backgroundColor:bg)}
+   if(!large.includes(overlay.id)&&!overlay.matches('.rht-overlay'))return;
+   const close=header.querySelector(closeSelector)||dialog.querySelector(':scope > .close-button');
+   if(!close)return;
+   const button=document.createElement('button');button.type='button';button.className='qmw-toggle';s.button=button;updateButton(s);
+   const parent=close.parentElement,css=getComputedStyle(parent);
+   if(parent!==header&&parent!==dialog&&css.display.includes('flex'))parent.insertBefore(button,close);
+   else{
+     const slot=document.createElement('span'),c=getComputedStyle(close);slot.className='qmw-actions';
+     s.slot=slot;s.close=close;syncSlot(s);
+     if(c.position==='absolute'){slot.style.position='absolute';slot.style.top=c.top;slot.style.right=c.right;}
+     parent.insertBefore(slot,close);slot.append(button,close);
+   }
+   button.addEventListener('click',e=>{e.stopPropagation();toggle(s)});
+   button.addEventListener('keydown',e=>{if(!e.altKey||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)||s.max||!desktop())return;e.preventDefault();const b=rect(dialog),step=e.shiftKey?40:10;position(s,b.left+(e.key==='ArrowLeft'?-step:e.key==='ArrowRight'?step:0),b.top+(e.key==='ArrowUp'?-step:e.key==='ArrowDown'?step:0),b.width)});
+ }
+ function scan(){
+   pending=false;
+   for(const [el,s]of states){if(!el.isConnected){cancelAnimationFrame(s.frame);if(drag?.state===s)stopDrag();states.delete(el);continue}const open=visible(el);if(!open&&s.open)reset(s);if(open&&!s.open)syncSlot(s);s.open=open;}
+   document.querySelectorAll(selector).forEach(attach);
+   for(const target of charts.keys())if(!target.isConnected)charts.delete(target);
+ }
+ function schedule(){if(!pending){pending=true;queueMicrotask(scan)}}
+ const observer=new MutationObserver(records=>{
+   // Ignore table rows, chart points and text changes. Only modal/view lifecycle matters.
+   if(records.some(r=>r.type==='attributes'?(r.target.matches(selector)||[...states.keys()].some(el=>r.target.contains(el))):[...r.addedNodes,...r.removedNodes].some(n=>n instanceof HTMLElement&&(n.matches(selector)||n.querySelector(selector)))))schedule();
+ });
+ function init(){observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style','hidden','open']});scan()}
+ window.addEventListener('resize',()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{for(const s of states.values()){if(!visible(s.overlay))continue;syncSlot(s);const saved=scrolls(s);if(!desktop())reset(s);else if(!s.max&&s.dialog.classList.contains('qmw-positioned')){const b=rect(s.dialog);position(s,b.left,b.top,b.width)}redraw(s,saved)}})});
+ window.qlbtModalWindows={rememberChart(target,chart,data,options){if(target)charts.set(target,{chart,data,options})}};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>

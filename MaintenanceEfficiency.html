@@ -12,9 +12,9 @@
     transform: translateY(-2px);
     box-shadow: 0 6px 16px rgba(0,0,0,0.13) !important;
 }
-.me-kpi.cl-danger  { border-color:#dc3545; }
-.me-kpi.cl-warning { border-color:#ffc107; }
-.me-kpi.cl-success { border-color:#28a745; }
+.me-kpi:has(.me-badge.d)  { border-color:#dc3545; }
+.me-kpi:has(.me-badge.w) { border-color:#ffc107; }
+.me-kpi:has(.me-badge.g) { border-color:#28a745; }
 
 /* Header: tên thẻ trái, hint phải */
 .me-kpi-header {
@@ -27,10 +27,15 @@
 .me-kpi-name  { font-size:13px; font-weight:700; color:var(--color-text-primary); line-height:1.3; margin:0; }
 .me-kpi-hint  { font-size:11px; color:#0056b3; font-style:italic; white-space:nowrap; flex-shrink:0; margin:0; }
 /* Giá trị lớn */
+.me-late-rate { display:flex; align-items:baseline; gap:.4rem; background:transparent; border:0; border-radius:3px; color:inherit; padding:.15rem .25rem; font:inherit; font-size:.85rem; text-align:left; }
+.me-deadline-relation { margin:.6rem 0; color:#214c65; font-weight:600; }
+.me-late-rate span { flex:1; }
+.me-late-rate strong { color:inherit; font-size:1.05rem; }
+.me-late-rate:hover, .me-late-rate:focus-visible { background:#fff1d6; text-decoration:underline; }
 .me-kpi-val   { font-size:21px; font-weight:700; line-height:1.15; margin:2px 0 1px; }
-.me-kpi.cl-danger  .me-kpi-val { color:#A32D2D; }
-.me-kpi.cl-warning .me-kpi-val { color:#854F0B; }
-.me-kpi.cl-success .me-kpi-val { color:#27500A; }
+.me-kpi:has(.me-badge.d)  .me-kpi-val { color:#A32D2D; }
+.me-kpi:has(.me-badge.w) .me-kpi-val { color:#854F0B; }
+.me-kpi:has(.me-badge.g) .me-kpi-val { color:#27500A; }
 .me-kpi-cnt   { font-size:12px; font-weight:400; color:var(--color-text-secondary); margin-left:4px; }
 /* Dòng mục tiêu + badge cùng hàng */
 .me-kpi-footer {
@@ -45,9 +50,15 @@
 .me-badge.w { background:#fff3cd; color:#856404; }
 .me-badge.d { background:#f8d7da; color:#721c24; }
 .me-badge.n { background:#e9ecef; color:#495057; }
-.me-kpi.is-no-data { border-color:#adb5bd; }
-.me-kpi.is-no-data .me-kpi-val { color:#6c757d; font-size:18px; }
+.me-kpi:has(.me-badge.n) { border-color:#adb5bd; }
+.me-kpi:has(.me-badge.n) .me-kpi-val { color:#6c757d; font-size:18px; }
 .me-quick-summary { background:#d1ecf1; border-left:4px solid #0c5460; border-radius:4px; color:#0c5460; padding:8px 14px; margin-bottom:12px; font-size:12px; }
+.me-quick-summary p { margin:4px 0; }
+.me-quick-summary button { background:transparent; border:0; color:inherit; text-decoration:underline; padding:2px 4px; }
+.ma-chart-values { max-height:100%; overflow:auto; }
+.ma-chart-values table { width:100%; font-size:12px; }
+.ma-chart-values th, .ma-chart-values td { padding:3px 6px; text-align:right; }
+.ma-chart-values th:first-child, .ma-chart-values td:first-child { text-align:left; }
 .me-explain { background:#eef4fb; border:1px solid #b8d0e8; border-left:4px solid #1a5276; border-radius:6px; padding:10px 13px; margin-bottom:12px; color:#24485f; font-size:13px; line-height:1.5; }
 .me-explain-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 18px; }
 .me-explain strong { color:#123f5c; }
@@ -74,6 +85,13 @@
 
 .me-bx { display:inline-block; font-size:11px; padding:1px 7px; border-radius:7px; }
 .me-row2 { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+    /* Một vùng cuộn nội dung; tiêu đề và nút đóng luôn nằm trong viewport. */
+    #meMucTieuModal,#maTrendModal {overflow:hidden}
+    #meMucTieuModal .ma-modal,#maTrendModal .ma-modal {display:flex;flex-direction:column;max-height:calc(100dvh - 24px);overflow:hidden}
+    #meMucTieuModal .ma-mhead,#maTrendModal .ma-mhead {flex:0 0 auto;min-width:0}
+    #meMucTieuModal .ma-mbody,#maTrendModal .ma-mbody {flex:1 1 auto;min-height:0;max-height:none!important;overflow:auto;overscroll-behavior:contain}
+    html:has(#meMucTieuModal.show),body:has(#meMucTieuModal.show),
+    html:has(#maTrendModal.show),body:has(#maTrendModal.show) {overflow:hidden}
 </style>
 <style>
 /* ── Bo loc 3 cap ── */
@@ -204,7 +222,15 @@
 #maTrendModal .ma-mbody { max-height: calc(100vh - 80px); }
 #maTrendModal .ma-mbody { padding: 22px 24px 26px; }
 #maTrendModal .ma-info-bar { margin-bottom: 22px; }
-#maTrendModal .ma-kpi-row { gap: 16px; margin-bottom: 30px; }
+#maTrendModal .ma-kpi-row { grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); gap:12px; margin-bottom:16px; }
+#maTrendKpi .ma-kpi { color:#173b53; text-align:left; background:white; border-top:3px solid #24709a; }
+#maTrendKpi strong, #maTrendKpi small { display:block; }
+#maTrendKpi .ma-pair { display:block; font-size:19px; margin:6px 0; font-weight:700; }
+#maTrendForecast { background:#eff7f7; border-left:4px solid #127783; padding:12px 16px; margin-bottom:18px; }
+#maTrendForecast p { margin:4px 0 0; }
+#maDtBody .ma-driver-controls { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+#maDtBody .ma-driver-link { color:#07518b; text-decoration:underline; border:0; background:transparent; }
+#maDtBody .ma-dt th { position:sticky; top:0; background:#1a5276; color:white; z-index:1; }
 #maTrendModal .ma-cgrid { column-gap: 16px; row-gap: 22px; }
 #maTrendModal .ma-cc { padding: 16px 16px; min-height: 268px; }
 #maTrendModal .ma-cc-title {
@@ -245,7 +271,7 @@
 
 <div class="container">
     <div class="me-page-header qlbt-sticky-page-header">
-        <h2 class="section-header mb-0">Phân tích Bảo trì</h2>
+        <h2 class="section-header mb-0">Phân tích hiệu quả sửa chữa</h2>
         <div id="meMessage" class="message-inline"></div>
     </div>
 
@@ -268,7 +294,7 @@
             <i class="fas fa-chart-bar"></i>Đánh giá theo Mục tiêu
         </button>
         <button class="ma-tab" id="maTab2Btn" onclick="window.maSetTab(2)">
-            <i class="fas fa-chart-line"></i>Xu hướng Thời gian
+            <i class="fas fa-chart-line"></i>Xu hướng và dự báo
         </button>
     </div>
 
@@ -353,6 +379,7 @@
     <div class="ma-mbody">
         <div class="ma-info-bar" id="maTrendInfoBar" style="display:none;"></div>
         <div class="ma-kpi-row" id="maTrendKpi"></div>
+        <section id="maTrendForecast" aria-label="Dự báo sửa chữa đột xuất"></section>
         <div class="ma-cgrid">
             <div class="ma-cc c1" id="maChartMTTR" onclick="maOpenDetail('mttr')">
                 <div class="ma-cc-title">MTTR trung bình (giờ/phiếu) <span>mục tiêu ≤24h</span></div>
@@ -381,11 +408,11 @@
 </div>
 
 <!-- MODAL CHI TIET BIEU DO -->
-<div class="ma-dt-bg" id="maDtModal">
+<div class="ma-dt-bg" id="maDtModal" role="dialog" aria-modal="true" aria-labelledby="maDtTitle">
 <div class="ma-dt-modal">
     <div class="ma-dt-head" id="maDtHead">
         <h4 id="maDtTitle">Chi tiết</h4>
-        <button class="ma-dt-close" onclick="maCloseDtModal()">&#10005;</button>
+        <button class="ma-dt-close" aria-label="Đóng chi tiết" onclick="maCloseDtModal()">&#10005;</button>
     </div>
     <div class="ma-dt-body" id="maDtBody"></div>
 </div>
@@ -394,7 +421,7 @@
 <div id="maintenanceExportModal" class="modal hidden">
     <div class="modal-content" style="max-width: 520px;">
         <span class="close-button" id="closeMaintenanceExportModalBtn">&times;</span>
-        <h3 class="mb-3" id="maintenanceExportModalTitle">Xuất file Phân tích bảo trì</h3>
+        <h3 class="mb-3" id="maintenanceExportModalTitle">Xuất file Phân tích hiệu quả sửa chữa</h3>
         <div class="mb-3">
             <label for="maintenanceFileNameInput" class="form-label">Tên file:</label>
             <input type="text" id="maintenanceFileNameInput" class="form-control">
@@ -406,8 +433,9 @@
         <div class="mb-3">
             <label for="maintenanceExportFormatSelect" class="form-label">Định dạng xuất:</label>
             <select id="maintenanceExportFormatSelect" class="form-select">
-                <option value="csv">CSV (.csv) - Nhanh</option>
-                <option value="xlsx">Excel (.xlsx) - Tùy chọn</option>
+                <option value="xlsx">Excel (.xlsx) - Mặc định</option>
+                <option value="csv">CSV (.csv)</option>
+                <option value="png">Ảnh biểu đồ (.png)</option>
             </select>
         </div>
         <div class="modal-buttons d-flex justify-content-end gap-2">
@@ -476,7 +504,9 @@ function initMaintenanceEfficiencyPage() {
         rows.push('"Sửa chữa chủ động",' + (data.countCD || 0));
         rows.push('"Sửa chữa kế hoạch",' + (data.countKH || 0));
         rows.push('"MTTR (giờ)",' + (data.mttr === null || data.mttr === undefined ? '' : data.mttr));
-        rows.push('"Tỷ lệ KH đúng hạn (%)",' + (data.pctOnTime === null || data.pctOnTime === undefined ? '' : data.pctOnTime));
+        rows.push('"Tỷ lệ hoàn thành đúng hạn KH cuối cùng (%)",' + (data.pctOnTime ?? ''));
+        rows.push('"Tỷ lệ trễ theo hạn KH cuối cùng (%)",' + (data.ratioLate ?? ''));
+        rows.push('"Tỷ lệ trễ KH ban đầu (%)",' + (data.ratioLateOriginal ?? ''));
         rows.push('"Tỷ lệ đột xuất (%)",' + (data.pctDX === null || data.pctDX === undefined ? '' : data.pctDX));
         rows.push('"Tổng số lần gia hạn",' + (data.totalExtensions || 0));
         rows.push('');
@@ -519,6 +549,25 @@ function initMaintenanceEfficiencyPage() {
                 ].join(','));
             }
         }
+        if (data.comparison) {
+            rows.push('', '"So sánh hai kỳ","Kỳ","Giá trị","Đơn vị","Số phiếu tính"');
+            for (const [key, metric] of Object.entries(maComparisonMetrics)) {
+                data.comparison.tickets.forEach((tickets,side) => {
+                    const stat = maMetricTotal(tickets,key);
+                    rows.push([metric.name,normalizePeriodLabel(data.periods[data.comparison.indices[side]]),
+                        stat.value ?? '',metric.unit.trim(),stat.count].join(','));
+                });
+            }
+        }
+        const f = data.forecast;
+        if (f) {
+            rows.push('', 'Dự báo SC đột xuất,'+f.target, 'Số tháng trọn vẹn,'+f.months);
+            if (f.estimate == null) rows.push('Chưa đủ lịch sử để dự báo');
+            else rows.push('Dự báo (phiếu),'+f.estimate,'Cận dưới (phiếu),'+f.low,'Cận trên (phiếu),'+f.high,
+                'Số phiếu tháng '+f.lastMonth+','+f.lastCount,
+                'Phương pháp,'+f.method,'Số tháng kiểm tra,'+f.trials,'Sai số tuyệt đối TB (phiếu),'+f.mae,
+                'Sai số khi dùng tháng hoàn tất gần nhất (phiếu),'+f.baselineMae);
+        }
         return rows.join('\n');
     }
 
@@ -532,7 +581,7 @@ function initMaintenanceEfficiencyPage() {
             };
         }
         if (!maTrendData) return null;
-        var params = maBuildTrendParams();
+        var params = maTrendData._params || maBuildTrendParams();
         var scopeName = params.scopeType === 'all' ? 'ALL' : (params.scopeType === 'nhom' ? (params.maNhom || 'NHOM') : (params.maPt || 'PT'));
         return {
             modalTitle: 'Xuất file Xu hướng thời gian',
@@ -554,10 +603,10 @@ function initMaintenanceEfficiencyPage() {
             return;
         }
         if (maintenanceExportModalTitle) {
-            maintenanceExportModalTitle.textContent = payload.modalTitle || 'Xuất file Phân tích bảo trì';
+            maintenanceExportModalTitle.textContent = payload.modalTitle || 'Xuất file Phân tích hiệu quả sửa chữa';
         }
         maintenanceFileNameInput.value = payload.defaultName;
-        maintenanceExportFormatSelect.value = 'csv';
+        maintenanceExportFormatSelect.value = 'xlsx';
         showMessage(maintenanceExportModalMessage.id, '', '');
         maintenanceExportModal.classList.remove('hidden');
     }
@@ -568,15 +617,14 @@ function initMaintenanceEfficiencyPage() {
             showMessage(maintenanceExportModalMessage.id, 'Không có dữ liệu để xuất.', 'error');
             return;
         }
-        var exportFormat = (maintenanceExportFormatSelect.value || 'csv').toLowerCase();
+        var exportFormat = (maintenanceExportFormatSelect.value || 'xlsx').toLowerCase();
         var fileName = (maintenanceFileNameInput.value || '').trim() || payload.defaultName;
-        var loadingText = exportFormat === 'csv' ? 'Đang xuất file CSV...' : 'Đang xuất file Excel...';
+        var loadingText = exportFormat === 'png' ? 'Đang xuất ảnh...' : exportFormat === 'csv' ? 'Đang xuất file CSV...' : 'Đang xuất file Excel...';
 
         window.setLoadingState(confirmMaintenanceExportBtn.id, maintenanceExportModalMessage.id, true, loadingText);
         try {
-            window.setLoadingState(confirmMaintenanceExportBtn.id, maintenanceExportModalMessage.id, false);
+            var downloadResult = await window.downloadReportFileFromCsv(payload.csvContent, fileName, exportFormat, { chartContext: window.qlbtChartContext?.(payload.modalTitle, maCurrentTab === 1 ? document.getElementById('meMucTieuModalTitle').textContent+' · '+document.getElementById('meMucTieuModalSub').textContent : document.getElementById('maTrendModalTitle').textContent+' · '+document.getElementById('maTrendModalSub').textContent, maCurrentTab === 1 ? [['#meDonut','Cơ cấu sửa chữa'],['#meBar','Sửa chữa theo tháng']] : [['#maChartMTTRDiv','MTTR'],['#maChartSCDiv','Số lần sửa chữa'],['#maChartDXDiv','Tỷ lệ ĐX'],['#maChartKHDiv','KH đúng hạn']], maCurrentTab === 1 ? ['Màu đỏ: ĐX · Cam: CĐ · Xanh đậm: KH gốc · Xanh nhạt: KH từ CĐ'] : []) });
             closeMaintenanceExportModal();
-            var downloadResult = await window.downloadReportFileFromCsv(payload.csvContent, fileName, exportFormat);
             showMessage(msg.id, window.getExportSuccessMessage(fileName, downloadResult), 'success');
             if (maintenanceExportSuccessTimer) clearTimeout(maintenanceExportSuccessTimer);
             maintenanceExportSuccessTimer = setTimeout(function() { showMessage(msg.id, '', ''); }, 4000);
@@ -642,7 +690,8 @@ function initMaintenanceEfficiencyPage() {
             dx:{meaning:'Cho bi\u1ebft trong 100 phi\u1ebfu s\u1eeda ch\u1eefa c\u00f3 bao nhi\u00eau phi\u1ebfu ph\u00e1t sinh \u0111\u1ed9t xu\u1ea5t.',formula:'S\u1ed1 phi\u1ebfu \u0111\u1ed9t xu\u1ea5t / T\u1ed5ng phi\u1ebfu s\u1eeda ch\u1eefa \u00d7 100.',rule:'D\u01b0\u1edbi 40%: \u0110\u1ea1t; 40\u201355%: C\u1ea7n theo d\u00f5i; tr\u00ean 55%: C\u1ea7n c\u1ea3i thi\u1ec7n.',current:total?d.countDX+'/'+total+' phi\u1ebfu, t\u01b0\u01a1ng \u0111\u01b0\u01a1ng '+displayPct(d.pctDX)+'.':'Kh\u00f4ng c\u00f3 phi\u1ebfu trong k\u1ef3 n\u00ean ch\u01b0a x\u1ebfp lo\u1ea1i.'},
             cd:{meaning:'Ph\u1ea3n \u00e1nh h\u01b0 h\u1ecfng \u0111\u01b0\u1ee3c ph\u00e1t hi\u1ec7n ch\u1ee7 \u0111\u1ed9ng khi PT kh\u00f4ng ho\u1ea1t \u0111\u1ed9ng.',formula:'S\u1ed1 phi\u1ebfu ch\u1ee7 \u0111\u1ed9ng / T\u1ed5ng phi\u1ebfu s\u1eeda ch\u1eefa \u00d7 100.',rule:'T\u1eeb 15% \u0111\u1ebfn 30%: \u0110\u1ea1t; g\u1ea7n kho\u1ea3ng n\u00e0y: C\u1ea7n theo d\u00f5i.',current:total?d.countCD+'/'+total+' phi\u1ebfu, t\u01b0\u01a1ng \u0111\u01b0\u01a1ng '+displayPct(pct(d.countCD,total))+'.':'Kh\u00f4ng c\u00f3 phi\u1ebfu trong k\u1ef3 n\u00ean ch\u01b0a x\u1ebfp lo\u1ea1i.'},
             kh:{meaning:'Cho bi\u1ebft t\u1ef7 tr\u1ecdng c\u00f4ng vi\u1ec7c s\u1eeda ch\u1eefa \u0111\u01b0\u1ee3c qu\u1ea3n l\u00fd theo k\u1ebf ho\u1ea1ch.',formula:'Phi\u1ebfu KH g\u1ed1c + phi\u1ebfu chuy\u1ec3n sang KH, chia T\u1ed5ng phi\u1ebfu \u00d7 100.',rule:'Tr\u00ean 40%: \u0110\u1ea1t; 30\u201340%: C\u1ea7n theo d\u00f5i.',current:total?d.countKH+'/'+total+' phi\u1ebfu, t\u01b0\u01a1ng \u0111\u01b0\u01a1ng '+displayPct(pct(d.countKH,total))+'.':'Kh\u00f4ng c\u00f3 phi\u1ebfu trong k\u1ef3 n\u00ean ch\u01b0a x\u1ebfp lo\u1ea1i.'},
-            late:{meaning:'Cho bi\u1ebft bao nhi\u00eau phi\u1ebfu KH ho\u00e0n th\u00e0nh sau th\u1eddi h\u1ea1n k\u1ebf ho\u1ea1ch.',formula:'Phi\u1ebfu KH tr\u1ec5 / Phi\u1ebfu KH \u0111\u00e3 ho\u00e0n th\u00e0nh v\u00e0 c\u00f3 \u0111\u1ee7 th\u1eddi gian \u00d7 100.',rule:'D\u01b0\u1edbi 20%: \u0110\u1ea1t; 20\u201340%: C\u1ea7n theo d\u00f5i.',current:d.plannedDone?d.countLate+'/'+d.plannedDone+' phi\u1ebfu, t\u01b0\u01a1ng \u0111\u01b0\u01a1ng '+displayPct(d.ratioLate)+'.':'Ch\u01b0a c\u00f3 phi\u1ebfu KH ho\u00e0n th\u00e0nh \u0111\u1ee7 d\u1eef li\u1ec7u.'},
+            late:{meaning:'Hạn KH cuối cùng là ngày kết thúc của lần gia hạn cuối. Phiếu chưa gia hạn dùng ngày kết thúc KH ban đầu. Hoàn thành trong ngày đến hạn vẫn đúng KH.',formula:'Trễ KH / Phiếu KH đã hoàn thành × 100%.',rule:'Dưới 20% đạt mục tiêu. Từ 20% đến 40% cần theo dõi.',current:d.plannedDone?d.countLate+'/'+d.plannedDone+' phiếu ('+displayPct(d.ratioLate)+').':'Chưa có phiếu KH đã hoàn thành.'},
+            lateOriginal:{meaning:'Theo quy ước, phiếu đã hoàn thành có gia hạn được tính trễ KH ban đầu, kể cả khi đúng hạn gia hạn.',formula:'(Trễ KH + Đúng KH có GH) / Phiếu KH đã hoàn thành × 100%.',rule:'Đối chiếu với hạn ban đầu và số ngày chênh thực tế trong bảng.',current:d.plannedDone?d.countLateOriginal+'/'+d.plannedDone+' phiếu ('+displayPct(d.ratioLateOriginal)+').':'Chưa có phiếu KH đã hoàn thành.'},
             gh:{meaning:'S\u1ed1 l\u1ea7n trung b\u00ecnh m\u1ed7i phi\u1ebfu KH ph\u1ea3i d\u1eddi th\u1eddi h\u1ea1n.',formula:'T\u1ed5ng l\u1ea7n gia h\u1ea1n / T\u1ed5ng phi\u1ebfu KH trong k\u1ef3.',rule:'D\u01b0\u1edbi 0,5 l\u1ea7n/phi\u1ebfu: \u0110\u1ea1t; 0,5\u20131,5: C\u1ea7n theo d\u00f5i.',current:d.countKH?d.totalExtensions+' l\u1ea7n tr\u00ean '+d.countKH+' phi\u1ebfu KH.':'Kh\u00f4ng c\u00f3 phi\u1ebfu KH trong k\u1ef3.'},
             conv:{meaning:'Cho bi\u1ebft t\u1ef7 l\u1ec7 phi\u1ebfu \u0111\u1ed9t xu\u1ea5t/ch\u1ee7 \u0111\u1ed9ng sau \u0111\u00f3 ph\u1ea3i chuy\u1ec3n th\u00e0nh k\u1ebf ho\u1ea1ch.',formula:'Phi\u1ebfu chuy\u1ec3n \u0111\u1ed5i / To\u00e0n b\u1ed9 phi\u1ebfu \u0110X, C\u0110 v\u00e0 phi\u1ebfu \u0111\u00e3 chuy\u1ec3n \u0111\u1ed5i \u00d7 100.',rule:'D\u01b0\u1edbi 15%: \u0110\u1ea1t; 15\u201325%: C\u1ea7n theo d\u00f5i.',current:d.conversionBaseCount?d.countConvert+'/'+d.conversionBaseCount+' phi\u1ebfu, t\u01b0\u01a1ng \u0111\u01b0\u01a1ng '+displayPct(d.ratioConvert)+'.':'Ch\u01b0a c\u00f3 d\u1eef li\u1ec7u \u0110X/C\u0110 \u0111\u1ec3 t\u00ednh.'}
         };
@@ -710,25 +759,25 @@ function initMaintenanceEfficiencyPage() {
         openModal('S\u1eeda ch\u1eefa K\u1ebf ho\u1ea1ch ('+rows.length+' phi\u1ebfu)', kpiExplanation('kh',meData)+'<div class="me-section-label">Danh s\u00e1ch d\u1eef li\u1ec7u d\u00f9ng \u0111\u1ec3 t\u00ednh</div>'+tableWrap(html));
     }
 
-    function showLate() {
-        if(!meData) return;
-        var d=meData;
-        var html = '<table><thead><tr><th>M\u00e3 NK</th><th>M\u00e3 PT</th>'
-                 + '<th>Ng\u00e0y KH KT</th><th>Ng\u00e0y HT th\u1ef1c</th><th>Tr\u1ec5 (ng\u00e0y)</th></tr></thead><tbody>';
-        if(!d.lateDetails||!d.lateDetails.length){
-            html += '<tr><td colspan="5" style="text-align:center;color:#999;">Kh\u00f4ng c\u00f3 phi\u1ebfu tr\u1ec5</td></tr>';
-        } else {
-            d.lateDetails.forEach(function(r){
-                var cls=r.treLate>7?'color:#dc3545;font-weight:700':'color:#fd7e14;font-weight:600';
-                html += '<tr><td><strong>'+escapeHtml(r.maNk)+'</strong></td><td>'+ptCell(r)+'</td>'
-                     + '<td>'+r.khKt+'</td><td>'+r.htAt+'</td>'
-                     + '<td style="'+cls+'">+'+r.treLate+' ng\u00e0y</td></tr>';
-            });
+    function showLate(original) {
+        if (!meData) return;
+        const d = meData;
+        const currentLate = d.lateDetails || [];
+        const rows = original ? currentLate.concat(d.onTimeExtendedDetails || []).sort((a,b) =>
+            (b.originalDays ?? -Infinity) - (a.originalDays ?? -Infinity)) : currentLate;
+        const basis = original ? 'KH ban đầu' : 'hạn KH cuối cùng';
+        const count = original ? d.countLateOriginal : d.countLate;
+        let html = '<table><thead><tr><th>Mã NK</th><th>Mã PT</th><th>Hạn KH ban đầu</th><th>Gia hạn đến (lần cuối)</th><th>Hoàn thành thực tế</th><th>So với '+basis+' (ngày)</th></tr></thead><tbody>';
+        for (const r of rows) {
+            const days = original ? r.originalDays : r.treLate;
+            const delta = days == null ? 'Thiếu ngày hạn' : (days > 0 ? '+' : '') + days + ' ngày';
+            html += '<tr><td><strong>'+escapeHtml(r.maNk)+'</strong></td><td>'+ptCell(r)+'</td><td>'+escapeHtml(r.originalDue || '—')+'</td><td>'+(r.extended ? escapeHtml(r.khKt || 'Thiếu ngày') : '—')+'</td><td>'+escapeHtml(r.htAt)+'</td><td>'+delta+'</td></tr>';
         }
-        html += '</tbody></table>';
-        openModal('Phi\u1ebfu KH b\u1ecb tr\u1ec5 ('+d.countLate+'/'+d.plannedDone+')', kpiExplanation('late',d)+'<div class="me-section-label">Danh s\u00e1ch d\u1eef li\u1ec7u d\u00f9ng \u0111\u1ec3 t\u00ednh</div>'+tableWrap(html));
+        if (!rows.length) html += '<tr><td colspan="6">Không có phiếu trễ.</td></tr>';
+        openModal('Phiếu trễ theo '+basis+' ('+count+'/'+d.plannedDone+')',
+            kpiExplanation(original ? 'lateOriginal' : 'late', d)
+            + '<p class="me-deadline-relation">'+d.countLateOriginal+' phiếu trễ KH ban đầu = '+d.countLate+' phiếu trễ theo hạn KH cuối cùng + '+(d.onTimeExtendedDetails || []).length+' phiếu đúng KH có GH.</p>' + tableWrap(html+'</tbody></table>'));
     }
-
     function showGH() {
         if(!meData) return;
         var d=meData;
@@ -803,21 +852,13 @@ function initMaintenanceEfficiencyPage() {
         var total=d.totalSC;
         var pDX=pct(d.countDX,total), pCD=pct(d.countCD,total), pKH=pct(d.countKH,total);
         var pKHo=pct(d.countKH_orig,total), pKHc=pct(d.countKH_conv,total);
-        var issues=[];
-        if(total===0) issues.push('Kh\u00f4ng c\u00f3 phi\u1ebfu s\u1eeda ch\u1eefa trong ph\u1ea1m vi \u0111\u00e3 ch\u1ecdn.');
-        else {
-            if(parseFloat(pDX)>=40) issues.push('T\u1ef7 l\u1ec7 \u0111\u1ed9t xu\u1ea5t '+pDX+'% ch\u01b0a \u0111\u1ea1t m\u1ee5c ti\u00eau d\u01b0\u1edbi 40%.');
-            if(parseFloat(pCD)<15 || parseFloat(pCD)>30) issues.push('T\u1ef7 l\u1ec7 ch\u1ee7 \u0111\u1ed9ng '+pCD+'% n\u1eb1m ngo\u00e0i kho\u1ea3ng 15\u201330%.');
-            if(d.ratioLate!==null && d.ratioLate>=20) issues.push(d.countLate+' phi\u1ebfu KH ho\u00e0n th\u00e0nh tr\u1ec5.');
-            if(!issues.length) issues.push('C\u00e1c ch\u1ec9 s\u1ed1 ch\u00ednh \u0111ang trong m\u1ee5c ti\u00eau; nh\u1ea5p t\u1eebng th\u1ebb \u0111\u1ec3 xem c\u00e1ch t\u00ednh.');
-        }
-        var html = '<div class="me-quick-summary"><strong>K\u1ebft lu\u1eadn nhanh:</strong> '+issues.slice(0,3).join(' ')+' T\u1ed5ng '+total+' phi\u1ebfu trong k\u1ef3.</div>';
+        var html = '<section class="me-quick-summary" aria-label="Kết quả theo mục tiêu"></section>';
 
         // ── 6 KPI cards - Bootstrap grid giống Dashboard ──
         html += '<div class="row g-3 mb-4" id="meKpiGrid">';
 
         html += '<div class="col-lg-4 col-md-6">'
-              + '<div class="card me-kpi cl-danger shadow-sm p-3" id="kpi-dx">'
+              + '<div class="card me-kpi shadow-sm p-3" id="kpi-dx">'
               + '<div class="me-kpi-header"><p class="me-kpi-name">T\u1ef7 l\u1ec7 SC \u0110\u1ed9t xu\u1ea5t</p>'
               + '<span class="me-kpi-hint">\u2193 Xem chi ti\u1ebft</span></div>'
               + '<p class="me-kpi-val">'+displayPct(pDX)+'<span class="me-kpi-cnt">('+d.countDX+'/'+total+' phi\u1ebfu)</span></p>'
@@ -826,7 +867,7 @@ function initMaintenanceEfficiencyPage() {
               + '</div></div>';
 
         html += '<div class="col-lg-4 col-md-6">'
-              + '<div class="card me-kpi cl-warning shadow-sm p-3" id="kpi-cd">'
+              + '<div class="card me-kpi shadow-sm p-3" id="kpi-cd">'
               + '<div class="me-kpi-header"><p class="me-kpi-name">T\u1ef7 l\u1ec7 SC Ch\u1ee7 \u0111\u1ed9ng</p>'
               + '<span class="me-kpi-hint">\u2193 Xem chi ti\u1ebft</span></div>'
               + '<p class="me-kpi-val">'+displayPct(pCD)+'<span class="me-kpi-cnt">('+d.countCD+'/'+total+' phi\u1ebfu)</span></p>'
@@ -835,7 +876,7 @@ function initMaintenanceEfficiencyPage() {
               + '</div></div>';
 
         html += '<div class="col-lg-4 col-md-6">'
-              + '<div class="card me-kpi cl-success shadow-sm p-3" id="kpi-kh">'
+              + '<div class="card me-kpi shadow-sm p-3" id="kpi-kh">'
               + '<div class="me-kpi-header"><p class="me-kpi-name">T\u1ef7 l\u1ec7 SC K\u1ebf ho\u1ea1ch</p>'
               + '<span class="me-kpi-hint">\u2193 Xem chi ti\u1ebft</span></div>'
               + '<p class="me-kpi-val">'+displayPct(pKH)+'<span class="me-kpi-cnt">('+d.countKH+'/'+total+' phi\u1ebfu)</span></p>'
@@ -843,17 +884,15 @@ function initMaintenanceEfficiencyPage() {
               + badgeGreaterThan(pKH===null?null:parseFloat(pKH),40,30) + '</div>'
               + '</div></div>';
 
-        html += '<div class="col-lg-4 col-md-6">'
-              + '<div class="card me-kpi cl-warning shadow-sm p-3" id="kpi-late">'
-              + '<div class="me-kpi-header"><p class="me-kpi-name">T\u1ef7 l\u1ec7 KH b\u1ecb tr\u1ec5</p>'
-              + '<span class="me-kpi-hint">\u2193 Xem chi ti\u1ebft</span></div>'
-              + '<p class="me-kpi-val">'+displayPct(d.ratioLate===null?null:d.ratioLate.toFixed(1))+'<span class="me-kpi-cnt">('+d.countLate+'/'+d.plannedDone+' phi\u1ebfu)</span></p>'
-              + '<div class="me-kpi-footer"><span class="me-kpi-target">M\u1ee5c ti\u00eau &lt; 20%</span>'
-              + badgeLessThan(d.ratioLate,20,40) + '</div>'
-              + '</div></div>';
+        html += '<div class="col-lg-4 col-md-6"><div class="card me-kpi shadow-sm p-3" id="kpi-late">'
+              + '<div class="me-kpi-header"><p class="me-kpi-name">Tỷ lệ KH bị trễ</p><span class="me-kpi-hint">↓ Xem chi tiết</span></div>'
+              + '<button class="me-late-rate" type="button" data-basis="current" data-tooltip="So với ngày gia hạn cuối. Phiếu chưa gia hạn dùng ngày kết thúc KH ban đầu."><span>Trễ theo hạn KH cuối cùng</span><strong>'+displayPct(d.ratioLate)+'</strong> ('+d.countLate+'/'+d.plannedDone+')</button>'
+              + '<button class="me-late-rate" type="button" data-basis="original" data-tooltip="Gồm phiếu trễ theo hạn cuối và phiếu đúng KH có gia hạn."><span>Trễ theo KH ban đầu</span><strong>'+displayPct(d.ratioLateOriginal)+'</strong> ('+(d.countLateOriginal ?? '—')+'/'+d.plannedDone+')</button>'
+              + '<div class="me-kpi-footer"><span class="me-kpi-target">Hạn KH cuối cùng · Mục tiêu &lt; 20%</span>'
+              + badgeLessThan(d.ratioLate,20,40) + '</div></div></div>';
 
         html += '<div class="col-lg-4 col-md-6">'
-              + '<div class="card me-kpi cl-success shadow-sm p-3" id="kpi-gh">'
+              + '<div class="card me-kpi shadow-sm p-3" id="kpi-gh">'
               + '<div class="me-kpi-header"><p class="me-kpi-name">Gia h\u1ea1n TB / phi\u1ebfu KH</p>'
               + '<span class="me-kpi-hint">\u2193 Xem chi ti\u1ebft</span></div>'
               + '<p class="me-kpi-val">'+(d.avgExtensions===null?'\u2014':d.avgExtensions.toFixed(2))+'<span class="me-kpi-cnt">('+d.totalExtensions+' l\u1ea7n/'+d.countKH+' KH)</span></p>'
@@ -862,7 +901,7 @@ function initMaintenanceEfficiencyPage() {
               + '</div></div>';
 
         html += '<div class="col-lg-4 col-md-6">'
-              + '<div class="card me-kpi cl-danger shadow-sm p-3" id="kpi-conv">'
+              + '<div class="card me-kpi shadow-sm p-3" id="kpi-conv">'
               + '<div class="me-kpi-header"><p class="me-kpi-name">T\u1ef7 l\u1ec7 chuy\u1ec3n \u0111\u1ed5i \u0110X/C\u0110\u2192KH</p>'
               + '<span class="me-kpi-hint">\u2193 Ph\u00e2n t\u00edch</span></div>'
               + '<p class="me-kpi-val">'+displayPct(d.ratioConvert===null?null:d.ratioConvert.toFixed(1))+'<span class="me-kpi-cnt">('+d.countConvert+'/'+d.conversionBaseCount+' phi\u1ebfu)</span></p>'
@@ -903,6 +942,26 @@ function initMaintenanceEfficiencyPage() {
 
         results.innerHTML = html;
         results.classList.remove('hidden');
+        const summary = results.querySelector('.me-quick-summary');
+        const cards = Array.from(results.querySelectorAll('#meKpiGrid .me-kpi'));
+        const achieved = cards.filter(card => card.querySelector('.me-badge.g')).length;
+        summary.innerHTML = total ? '<strong>'+achieved+'/'+cards.length+' chỉ tiêu đạt mục tiêu</strong> · '+total+' phiếu sửa chữa trong kỳ.'
+            : 'Chưa có phiếu sửa chữa trong phạm vi đã chọn để đánh giá các mục tiêu.';
+        for (const [level,label] of [['d','Cần cải thiện'],['w','Cần theo dõi'],['n','Chưa đủ dữ liệu']]) {
+            const group = cards.filter(card => card.querySelector('.me-badge.'+level));
+            if (!total || !group.length) continue;
+            const row = document.createElement('p');
+            row.textContent = label+' ('+group.length+') · ';
+            group.forEach((card,i) => {
+                if (i) row.append(' · ');
+                const link = document.createElement('button');
+                link.type = 'button';
+                link.textContent = card.querySelector('.me-kpi-name').textContent;
+                link.onclick = () => card.click();
+                row.append(link);
+            });
+            summary.append(row);
+        }
 
         document.getElementById('meKpiGrid').addEventListener('click', function(e) {
             var kpi = e.target.closest('.me-kpi');
@@ -911,7 +970,7 @@ function initMaintenanceEfficiencyPage() {
                 case 'kpi-dx':   showDXCD('\u0110\u1ed9t xu\u1ea5t'); break;
                 case 'kpi-cd':   showDXCD('Ch\u1ee7 \u0111\u1ed9ng'); break;
                 case 'kpi-kh':   showKH();    break;
-                case 'kpi-late': showLate();  break;
+                case 'kpi-late': showLate(e.target.closest('[data-basis]')?.dataset.basis === 'original');  break;
                 case 'kpi-gh':   showGH();    break;
                 case 'kpi-conv': showConv();  break;
             }
@@ -921,52 +980,17 @@ function initMaintenanceEfficiencyPage() {
     }
 
     function renderCharts(d) {
-        if (typeof google === 'undefined' || !google.charts || !google.visualization) {
-            google.charts.load('current', { packages: ['corechart'] });
-        }
-        google.charts.setOnLoadCallback(function() {
-            var isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme:dark)').matches;
-            var tc = isDark ? '#ccc' : '#555';
-            // Donut
-            var donutEl = document.getElementById('meDonut');
-            if (donutEl) {
-                var dt = google.visualization.arrayToDataTable([
-                    ['Lo\u1ea1i', 'S\u1ed1 phi\u1ebfu'],
-                    ['\u0110\u1ed9t xu\u1ea5t ('+d.countDX+')', d.countDX],
-                    ['Ch\u1ee7 \u0111\u1ed9ng ('+d.countCD+')', d.countCD],
-                    ['KH g\u1ed1c ('+d.countKH_orig+')', d.countKH_orig],
-                    ['KH CD ('+d.countKH_conv+')', d.countKH_conv]
-                ]);
-                new google.visualization.PieChart(donutEl).draw(dt, {
-                    pieHole: 0.52, legend: 'none',
-                    chartArea: { width:'88%', height:'88%' },
-                    colors: ['#E24B4A','#EF9F27','#3B6D11','#97C459'],
-                    tooltip: { text: 'both' },
-                    backgroundColor: 'transparent'
-                });
-            }
-            // Bar
-            var barEl = document.getElementById('meBar');
-            if (barEl && d.trendMonths && d.trendMonths.length) {
-                var barArr = [['Th\u00e1ng','\u0110X','C\u0110','KH g\u1ed1c','KH CD']];
-                for (var i=0; i<d.trendMonths.length; i++) {
-                    barArr.push([d.trendMonths[i], d.trendDX[i], d.trendCD[i], d.trendKH[i], d.trendConv[i]]);
-                }
-                new google.visualization.ColumnChart(barEl).draw(
-                    google.visualization.arrayToDataTable(barArr), {
-                        isStacked: true, legend: 'none',
-                        colors: ['#E24B4A','#EF9F27','#3B6D11','#97C459'],
-                        chartArea: { width:'68%', height:'72%' },
-                        bar: { groupWidth: '40%' },
-                        vAxis: { minValue:0, textStyle:{color:tc}, gridlines:{color:'rgba(0,0,0,0.08)'} },
-                        hAxis: { textStyle:{color:tc} },
-                        backgroundColor: 'transparent'
-                    }
-                );
-            } else if (barEl) {
-                barEl.innerHTML = '<div style="height:100%;display:flex;align-items:center;justify-content:center;font-size:12px;color:#999;">Kh\u00f4ng c\u00f3 d\u1eef li\u1ec7u theo th\u00e1ng</div>';
-            }
-        });
+        const months = d.trendMonths || [];
+        const colors = ['#E24B4A','#EF9F27','#3B6D11','#97C459'];
+        maRenderReportCharts(document.getElementById('meMucTieuModal'), [
+            {id:'meDonut', type:'PieChart', columns:['Loại SC','Số phiếu'], empty:!d.totalSC,
+                rows:[['Đột xuất',d.countDX],['Chủ động',d.countCD],['KH gốc',d.countKH_orig],['KH chuyển đổi',d.countKH_conv]],
+                options:{pieHole:0.52, legend:'none', chartArea:{width:'88%',height:'88%'}, colors, tooltip:{text:'both'}, backgroundColor:'transparent'}},
+            {id:'meBar', type:'ColumnChart', columns:['Tháng','ĐX','CĐ','KH gốc','KH chuyển đổi'],
+                rows:months.map((month,i) => [month,d.trendDX[i],d.trendCD[i],d.trendKH[i],d.trendConv[i]]),
+                options:{isStacked:true, legend:'none', colors, chartArea:{width:'68%',height:'72%'}, bar:{groupWidth:'40%'},
+                    vAxis:{minValue:0}, hAxis:{textStyle:{fontSize:10}}, backgroundColor:'transparent'}}
+        ]);
     }
 
     btn.onclick = async function() {
@@ -1002,8 +1026,8 @@ function initMaintenanceEfficiencyPage() {
             // vi modalBody.innerHTML='' se detach #meResults khoi DOM khien renderResults()
             // ghi vao orphan element va document.getElementById('meDonut') tra ve null
             results.innerHTML = '';
-            renderResults(d);
             modalEl.classList.add('show');
+            renderResults(d);
         } catch(e) {
             window.setLoadingState(btn.id, msg.id, false);
             showMessage(msg.id, 'L\u1ed7i: ' + e.message, 'error');
@@ -1022,6 +1046,54 @@ function initMaintenanceEfficiencyPage() {
 }
 
 // Helper dung chung cho tab Xu huong va xuat file
+function maRenderReportCharts(modal, specs) {
+    // Keep the numbers readable while CoreChart loads, including offline use.
+    modal.maChartSpecs = specs;
+    const isCurrent = () => modal.isConnected && modal.classList.contains('show') && modal.maChartSpecs === specs;
+    function showValues(target, spec) {
+        if (spec.empty || !spec.rows.length) {
+            target.textContent = 'Chưa có số liệu cho biểu đồ trong kỳ.';
+            return;
+        }
+        const cells = row => row.map(value => '<td>'+maEscapeHtml(value ?? '—')+'</td>').join('');
+        target.innerHTML = '<div class="ma-chart-values"><table><thead><tr>'+spec.columns.map(name =>
+            '<th>'+maEscapeHtml(name)+'</th>').join('')+'</tr></thead><tbody>'+
+            spec.rows.map(row => '<tr>'+cells(row)+'</tr>').join('')+'</tbody></table></div>';
+    }
+    specs.forEach(spec => showValues(modal.querySelector('#'+spec.id), spec));
+    function draw() {
+        if (!isCurrent()) return;
+        const vis = window.google?.visualization;
+        for (const spec of specs) {
+            if (spec.empty || !spec.rows.length || !vis?.[spec.type]) continue;
+            const target = modal.querySelector('#'+spec.id);
+            try {
+                const data = new vis.DataTable();
+                spec.columns.forEach((name,i) => data.addColumn(i ? 'number' : 'string', name));
+                data.addRows(spec.rows);
+                const chart = new vis[spec.type](target);
+                vis.events?.addListener(chart, 'error', () => { if (isCurrent()) showValues(target,spec); });
+                if (window.drawQlbtModalChart) window.drawQlbtModalChart(chart,target,data,spec.options);
+                else chart.draw(data,spec.options);
+            } catch (error) {
+                console.warn('Biểu đồ '+spec.id, error);
+                showValues(target,spec);
+            }
+        }
+    }
+    const googleApi = window.google;
+    const onReady = () => requestAnimationFrame(draw);
+    if (specs.every(spec => googleApi?.visualization?.[spec.type])) { onReady(); return; }
+    if (!googleApi?.charts?.load) return;
+    try {
+        const loading = googleApi.charts.load('current', {packages:['corechart']});
+        if (loading?.then) loading.then(onReady, error => console.warn('Tải CoreChart',error));
+        else googleApi.charts.setOnLoadCallback(onReady);
+    } catch (error) {
+        console.warn('Tải CoreChart',error);
+    }
+}
+
 function normalizePeriodLabel(label) {
     if (!label) return '';
     return String(label)
@@ -1034,19 +1106,28 @@ function maEscapeHtml(value) {
         .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
         .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
-function maShowTrendHelp(key) {
-    var help=document.getElementById('maTrendHelp');
+function maTrendChange(value, previous, direction, unit) {
+    if (value == null || previous == null) return 'Chưa đủ hai kỳ để so sánh';
+    const delta = Math.round((value - previous) * 10) / 10;
+    if (delta === 0) return 'Ổn định';
+    const better = direction === 'up' ? delta > 0 : delta < 0;
+    const verdict = direction === 'neutral' ? '' : (better ? 'Tốt lên · ' : 'Xấu đi · ');
+    return verdict + (delta > 0 ? 'tăng ' : 'giảm ') + Math.abs(delta).toLocaleString('vi-VN')
+        + (unit === '%' ? ' điểm phần trăm' : unit === 'h' ? ' giờ' : ' phiếu');
+}
+function maShowTrendHelp(key, target) {
+    var help=target || document.getElementById('maTrendHelp');
     if(!help) return;
     var cfg={
         mttr:'<strong>MTTR \u2014 Th\u1eddi gian s\u1eeda ch\u1eefa trung b\u00ecnh:</strong> T\u1ed5ng th\u1eddi gian t\u1eeb b\u1eaft \u0111\u1ea7u \u0111\u1ebfn ho\u00e0n th\u00e0nh c\u1ee7a c\u00e1c phi\u1ebfu h\u1ee3p l\u1ec7, chia s\u1ed1 phi\u1ebfu. Th\u1ea5p h\u01a1n th\u01b0\u1eddng t\u1ed1t h\u01a1n; m\u1ee5c ti\u00eau \u226424 gi\u1edd.',
         sc:'<strong>S\u1ed1 phi\u1ebfu s\u1eeda ch\u1eefa:</strong> Cho bi\u1ebft kh\u1ed1i l\u01b0\u1ee3ng c\u00f4ng vi\u1ec7c ph\u00e1t sinh theo k\u1ef3. T\u0103ng hay gi\u1ea3m ch\u1ec9 l\u00e0 xu h\u01b0\u1edbng, kh\u00f4ng t\u1ef1 \u0111\u1ed9ng k\u1ebft lu\u1eadn t\u1ed1t/x\u1ea5u; c\u1ea7n xem c\u01a1 c\u1ea5u \u0110X, C\u0110 v\u00e0 KH.',
         dx:'<strong>T\u1ef7 l\u1ec7 s\u1eeda ch\u1eefa \u0111\u1ed9t xu\u1ea5t:</strong> S\u1ed1 phi\u1ebfu \u0110X chia t\u1ed5ng phi\u1ebfu trong k\u1ef3 \u00d7 100. D\u01b0\u1edbi 40% l\u00e0 \u0111\u1ea1t m\u1ee5c ti\u00eau.',
-        kh:'<strong>K\u1ebf ho\u1ea1ch \u0111\u00fang h\u1ea1n:</strong> Phi\u1ebfu KH ho\u00e0n th\u00e0nh kh\u00f4ng sau th\u1eddi h\u1ea1n, chia s\u1ed1 phi\u1ebfu KH ho\u00e0n th\u00e0nh c\u00f3 \u0111\u1ee7 d\u1eef li\u1ec7u \u00d7 100. M\u1ee5c ti\u00eau \u226580%.'
+        kh:'<strong>KH đúng hạn:</strong> Số phiếu hoàn thành trong hoặc trước ngày hạn KH cuối cùng chia tổng phiếu KH đã hoàn thành. Phiếu chưa gia hạn dùng hạn KH ban đầu. Mục tiêu ≥80%.'
     };
-    help.innerHTML=(cfg[key]||'')+' <span style="color:#52748d;">Nh\u1ea5n bi\u1ec3u \u0111\u1ed3 \u0111\u1ec3 xem s\u1ed1 li\u1ec7u t\u1eebng k\u1ef3.</span>';
+    help.innerHTML=cfg[key] || '';
     help.setAttribute('data-tone', key);
     help.style.display='block';
-    if (typeof help.scrollIntoView === 'function') help.scrollIntoView({behavior:'smooth',block:'nearest'});
+    if (!target && typeof help.scrollIntoView === 'function') help.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 
     // ================================================================
@@ -1150,6 +1231,11 @@ function maShowTrendHelp(key) {
             showMessage('meMessage', 'L\u1ED7i: ' + e.message, 'error');
         }
     };
+    window.registerDataSyncRefreshHandler?.('MaintenanceEfficiency', async function() {
+        var refreshButton = maCurrentTab === 2 ? document.getElementById('genTrendBtn') : btn;
+        await refreshButton.onclick();
+        return true;
+    });
 
     function maOpenTrendModal(d, params) {
         var periodDisplay = (d.periods || []).map(normalizePeriodLabel);
@@ -1165,7 +1251,7 @@ function maShowTrendHelp(key) {
         var trendEnd = periodDisplay[periodDisplay.length - 1] || '';
         document.getElementById('maTrendModalTitle').textContent =
             'Xu hướng Thời gian từ ' + trendStart + ' đến ' + trendEnd;
-        document.getElementById('maTrendModalSub').textContent = scopeLabel + ' - ' + perLabel;
+        document.getElementById('maTrendModalSub').textContent = scopeLabel + ' · ' + perLabel + ' · Chọn thẻ để xem các phiếu góp vào biến động.';
 
         // Info bar
         var infoBar = document.getElementById('maTrendInfoBar');
@@ -1177,119 +1263,162 @@ function maShowTrendHelp(key) {
             infoBar.style.display = 'none';
         }
 
-        // KPI: so sanh ky cuoi cung (ky hien tai) vs ky lien truoc no
-        // Thang: T3/2026 vs T2/2026
-        // Quy:   Q1/2026 vs Q4/2025
-        // 6T:    6T-nay (21/9/25-21/3/26) vs 6T-truoc (21/3/25-20/9/25) -> d.kyNay / d.kyTruoc
-        // 12T:   nam-nay vs nam-truoc -> d.kyNay / d.kyTruoc
-        var n = d.periods.length;
-        function safeVal(v) { return (v !== null && v !== undefined) ? v : null; }
-        // Ky hien tai = phan tu cuoi, ky truoc = phan tu ke cuoi
-        var kyNay   = { mttr: safeVal(d.mttr[n-1]),    sc: safeVal(d.scTotal[n-1]), dx: safeVal(d.dxPct[n-1]),   kh: safeVal(d.khPct[n-1]) };
-        var kyTruoc = { mttr: safeVal(d.mttr[n-2]),    sc: safeVal(d.scTotal[n-2]), dx: safeVal(d.dxPct[n-2]),   kh: safeVal(d.khPct[n-2]) };
-        // Nhan ky: Thang -> "T3/2026", Quy -> "Q1/2026", 6T/12T dung label tu server
-        var labelNay   = periodDisplay[n-1] || 'Kỳ này';
-        var labelTruoc = periodDisplay[n-2] || 'Kỳ trước';
-        var kpis = [
-            { key:'mttr', lbl:'MTTR \u2014 '+labelNay,    val:kyNay.mttr,   prev:kyTruoc.mttr,   unit:'h',  good:'dn' },
-            { key:'sc', lbl:'SC ph\u00e1t sinh \u2014 '+labelNay, val:kyNay.sc, prev:kyTruoc.sc, unit:'', good:'neutral' },
-            { key:'dx', lbl:'T\u1ef7 l\u1ec7 \u0110X \u2014 '+labelNay, val:kyNay.dx, prev:kyTruoc.dx, unit:'%', good:'dn' },
-            { key:'kh', lbl:'KH \u0111\u00fang h\u1ea1n \u2014 '+labelNay, val:kyNay.kh, prev:kyTruoc.kh, unit:'%', good:'up' }
-        ];
-        var colors = ['navy','navy','amber','green'];
-        document.getElementById('maTrendKpi').innerHTML = kpis.map(function(k,i){
-            if (k.val === null) {
-                return '<div class="ma-kpi" onclick="maShowTrendHelp(\''+k.key+'\')"><div class="ma-kv ' + colors[i] + '">\u2014</div>'
-                    + '<div class="ma-kl">' + k.lbl + '</div>'
-                    + '<div class="ma-kd">(kh\u00F4ng c\u00F3 d\u1EEF li\u1EC7u)</div></div>';
-            }
-            var delta = k.prev !== null ? Math.round((k.val - k.prev)*10)/10 : null;
-            var dSign = delta !== null && delta > 0 ? '+' : '';
-            var isNeutral = k.good==='neutral';
-            var isBetter = delta !== null && !isNeutral && ((k.good==='dn' && delta < 0) || (k.good==='up' && delta > 0));
-            var dCls = delta === null || delta === 0 || isNeutral ? '' : (isBetter ? 'ma-d-dn' : 'ma-d-up');
-            return '<div class="ma-kpi" onclick="maShowTrendHelp(\''+k.key+'\')">'
-                + '<div class="ma-kv ' + colors[i] + '">' + k.val + k.unit + '</div>'
-                + '<div class="ma-kl">' + k.lbl + '</div>'
-                + '<div class="ma-kd ' + dCls + '">' + (delta===null ? '' : delta!==0 ? (isNeutral?'Thay \u0111\u1ed5i ':'')+dSign+delta+k.unit+' so v\u1EDBi '+labelTruoc : '\u1ED4n \u0111\u1ECBnh') + '</div>'
-                + '</div>';
-        }).join('');
+        d._partialCalendar = d.isCurrentPeriodPartial && ['1T','1Q'].includes(params.period);
+        if (d._partialCalendar) infoBar.textContent += ' Các thẻ so sánh hai kỳ đã kết thúc.';
+        d._params = Object.assign({}, params);
+        maRenderComparison(d);
+        maRenderForecast(d.forecast);
         document.getElementById('maTrendHelp').style.display='none';
 
-        // Ve bieu do bang Google Charts
-        google.charts.setOnLoadCallback(function(){
-            maDrawTrendCharts(d);
-        });
-
         document.getElementById('maTrendModal').classList.add('show');
+        maDrawTrendCharts(d);
     }
 
+    var maComparisonMetrics = {
+        hours:{name:'Thời gian sửa trung bình', unit:' giờ', sample:'phiếu hoàn thành có thời gian hợp lệ'},
+        dx:{name:'Tỷ lệ sửa chữa đột xuất', unit:'%', sample:'phiếu sửa chữa'},
+        late:{name:'Tỷ lệ trễ theo hạn KH cuối cùng', unit:'%', sample:'phiếu KH hoàn thành'}
+    };
+    function maNumber(value) {
+        return value.toLocaleString('vi-VN', {maximumFractionDigits:1});
+    }
+    function maMetricTotal(tickets, key) {
+        let sum = 0, count = 0;
+        for (const ticket of tickets) {
+            if (ticket[key] == null) continue;
+            sum += Number(ticket[key]);
+            count++;
+        }
+        return {sum, count, value:count ? sum / count * (key === 'hours' ? 1 : 100) : null};
+    }
+    function maMetricValue(metric, unit) {
+        return metric.value == null ? '—' : maNumber(metric.value) + unit;
+    }
+    function maSample(metric, key) {
+        return (key === 'hours' ? metric.count : metric.sum + '/' + metric.count) + ' phiếu';
+    }
+    function maRenderComparison(data) {
+        const panel = document.getElementById('maTrendKpi');
+        const comparison = data.comparison;
+        if (!comparison) { panel.textContent = 'Chưa có dữ liệu so sánh.'; return; }
+        const labels = comparison.indices.map(i => maEscapeHtml(data._periodDisplay[i]));
+        panel.innerHTML = Object.entries(maComparisonMetrics).map(([key, metric]) => {
+            const [previous, current] = comparison.tickets.map(rows => maMetricTotal(rows, key));
+            const change = maTrendChange(current.value, previous.value, 'dn', key === 'hours' ? 'h' : '%');
+            const color = change.startsWith('Tốt') ? 'ma-d-dn' : change.startsWith('Xấu') ? 'ma-d-up' : '';
+            return '<button type="button" class="ma-kpi" data-metric="'+key+'"><strong>'+metric.name+'</strong>' +
+                '<small>'+labels[0]+' → '+labels[1]+'</small><span class="ma-pair">'+maMetricValue(previous,metric.unit)+' → '+maMetricValue(current,metric.unit)+'</span>' +
+                '<small>'+maSample(previous,key)+' → '+maSample(current,key)+'</small><strong class="'+color+'">'+change+'</strong></button>';
+        }).join('');
+        panel.querySelectorAll('[data-metric]').forEach(button => {
+            button.onclick = () => maShowDrivers(button.dataset.metric, 'group');
+        });
+    }
+    function maShowDrivers(key, dimension, selected) {
+        const metric = maComparisonMetrics[key];
+        const comparison = maTrendData.comparison;
+        const labels = comparison.indices.map(i => maEscapeHtml(maTrendData._periodDisplay[i]));
+        const dimensions = {group:'Nhóm PT', pt:'Phương tiện', fault:'Mã hư hỏng'};
+        const groups = new Map();
+        comparison.tickets.forEach((tickets, side) => {
+            for (const ticket of tickets) {
+                if (ticket[key] == null) continue;
+                const name = ticket[dimension] || 'Chưa ghi nhận';
+                if (!groups.has(name)) groups.set(name, [[], []]);
+                groups.get(name)[side].push(ticket);
+            }
+        });
+        const body = document.getElementById('maDtBody');
+        const modal = document.getElementById('maDtModal');
+        document.getElementById('maDtTitle').textContent = metric.name + (selected ? ' · '+selected : ' · Phân tích biến động');
+        document.getElementById('maDtHead').style.background = '#1a5276';
+        let header, content;
+        const toolbar = '<div class="ma-driver-controls"><label>Xem theo <select id="maDriverDimension">'+
+            Object.entries(dimensions).map(([id, label]) => '<option value="'+id+'"'+(id===dimension?' selected':'')+'>'+label+'</option>').join('')+
+            '</select></label>'+(selected ? '<button type="button" id="maDriverBack">Quay lại danh sách</button>' : '')+'</div>';
+        const names = [];
+        if (selected && groups.has(selected)) {
+            header = ['Kỳ','Mã NK','Mã PT','Mã hư hỏng',metric.name];
+            content = groups.get(selected).map((tickets,side) => tickets.map(ticket => {
+                const value = key === 'hours' ? maNumber(ticket.hours)+' giờ' : key === 'dx'
+                    ? (ticket.dx ? 'Đột xuất' : 'Loại SC khác') : (ticket.late ? 'Trễ KH' : 'Đúng KH');
+                return '<tr><td>'+labels[side]+'</td><td>'+maEscapeHtml(ticket.id)+'</td><td>'+maEscapeHtml(ticket.pt)+
+                    '</td><td>'+maEscapeHtml(ticket.fault)+'</td><td>'+value+'</td></tr>';
+            }).join('')).join('');
+        } else {
+            const totals = comparison.tickets.map(tickets => maMetricTotal(tickets,key));
+            const ranked = Array.from(groups, ([name,sides]) => {
+                const stats = sides.map(tickets => maMetricTotal(tickets,key));
+                const delta = totals.every(t => t.count) ? (stats[1].sum / totals[1].count - stats[0].sum / totals[0].count) *
+                    (key === 'hours' ? 1 : 100) : null;
+                return {name,stats,delta};
+            }).sort((a,b) => Math.abs(b.delta)-Math.abs(a.delta) || a.name.localeCompare(b.name,'vi'));
+            header = [dimensions[dimension],labels[0],labels[1],'Đóng góp vào thay đổi chung'];
+            content = ranked.map(({name,stats,delta}, index) => {
+                names.push(name);
+                const contribution = delta == null ? '—' : (delta > 0 ? '+' : '') + maNumber(delta) + (key==='hours' ? ' giờ' : ' điểm %');
+                return '<tr><td><button type="button" class="ma-driver-link" data-driver="'+index+'">'+maEscapeHtml(name)+'</button></td>'+
+                    stats.map(stat => '<td>'+maMetricValue(stat,metric.unit)+' ('+maSample(stat,key)+')</td>').join('')+'<td>'+contribution+'</td></tr>';
+            }).join('');
+        }
+        body.innerHTML = toolbar + (selected ? '' : '<p>Mẫu số mỗi kỳ là tổng '+metric.sample+'. Cột đóng góp cho biết từng mục làm chỉ tiêu chung tăng hoặc giảm bao nhiêu. Chọn một mục để xem phiếu.</p>') +
+            (content ? '<table class="ma-dt"><thead><tr>'+header.map(h => '<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+content+'</tbody></table>' : '<p>Hai kỳ chưa có phiếu đủ điều kiện.</p>');
+        body.querySelector('select').onchange = event => maShowDrivers(key, event.target.value);
+        body.querySelectorAll('[data-driver]').forEach(link => {
+            link.onclick = () => maShowDrivers(key, dimension, names[Number(link.dataset.driver)]);
+        });
+        const back = body.querySelector('#maDriverBack');
+        if (back) back.onclick = () => maShowDrivers(key, dimension);
+        body.scrollTop = 0;
+        modal.dataset.metric = key;
+        modal.onkeydown = event => {
+            if (event.key === 'Escape') { event.stopPropagation(); maCloseDtModal(); }
+        };
+        modal.classList.add('show');
+        (back || body.querySelector('select')).focus();
+    }
+    function maRenderForecast(forecast) {
+        const panel = document.getElementById('maTrendForecast');
+        panel.hidden = !forecast;
+        if (!forecast) return;
+        const title = 'Dự báo sửa chữa đột xuất tháng ' + forecast.target;
+        if (forecast.estimate == null) {
+            panel.innerHTML = '<strong>'+maEscapeHtml(title)+'</strong><p>Chưa đủ lịch sử. Có '+forecast.months+
+                ' tháng trọn vẹn. Cần ít nhất 10 tháng, trong đó ít nhất 3 tháng phát sinh SC đột xuất.</p>';
+            return;
+        }
+        const change = forecast.estimate - forecast.lastCount;
+        const direction = change === 0 ? 'Bằng' : (change > 0 ? 'Tăng ' : 'Giảm ') + Math.abs(change)+' phiếu so với';
+        panel.innerHTML = '<strong>'+maEscapeHtml(title)+' · '+forecast.estimate+' phiếu</strong><p>'+direction+' tháng '+maEscapeHtml(forecast.lastMonth)+
+            ' ('+forecast.lastCount+' phiếu). Khoảng tham khảo '+forecast.low+'–'+forecast.high+
+            ' phiếu. Phương pháp: '+maEscapeHtml(forecast.method)+'.</p><p>Kiểm tra trên '+forecast.trials+' tháng cũ. Sai số tuyệt đối trung bình '+
+            maNumber(forecast.mae)+' phiếu, so với '+maNumber(forecast.baselineMae)+' phiếu khi dùng số của tháng hoàn tất gần nhất.</p>';
+    }
     function maCloseTrendModal() {
         document.getElementById('maTrendModal').classList.remove('show');
     }
 
     // Ve bieu do Google Charts
     function maDrawTrendCharts(d) {
-        var periods = d._periodDisplay || d.periods || [];
-        // MTTR - Line chart
-        var mttrRows = periods.map(function(p,i){ return [p, d.mttr[i]===null?null:d.mttr[i], 24]; });
-        var mttrData = new google.visualization.DataTable();
-        mttrData.addColumn('string', 'K\u1EF3');
-        mttrData.addColumn('number', 'MTTR (gi\u1EDD)');
-        mttrData.addColumn('number', 'M\u1EE5c ti\u00EAu');
-        mttrData.addRows(mttrRows);
-        new google.visualization.LineChart(document.getElementById('maChartMTTRDiv'))
-            .draw(mttrData, {
-                legend:{position:'top'}, height:182, chartArea:{left:42,right:10,top:28,bottom:34},
-                series:{0:{color:'#1a5276'},1:{color:'#dc3545',lineDashStyle:[4,4]}},
-                vAxis:{minValue:0}, hAxis:{textStyle:{fontSize:10}}, pointSize:4
-            });
-
-        // SC - Stacked bar
-        var scRows = periods.map(function(p,i){ return [p, d.scDX[i]||0, d.scCD[i]||0, d.scKH[i]||0]; });
-        var scData = new google.visualization.DataTable();
-        scData.addColumn('string','K\u1EF3');
-        scData.addColumn('number','\u0110\u1ED9t xu\u1EA5t');
-        scData.addColumn('number','Ch\u1EE7 \u0111\u1ED9ng');
-        scData.addColumn('number','K\u1EBF ho\u1EA1ch');
-        scData.addRows(scRows);
-        var scGroupWidth = periods.length <= 2 ? 46 : (periods.length === 3 ? 40 : '34%');
-        new google.visualization.ColumnChart(document.getElementById('maChartSCDiv'))
-            .draw(scData, {
-                legend:{position:'top'}, height:182, isStacked:true,
-                chartArea:{left:42,right:20,top:28,bottom:34},
-                colors:['#c0392b','#e67e22','#1e8449'],
-                bar:{groupWidth:scGroupWidth},
-                hAxis:{textStyle:{fontSize:10}}, vAxis:{minValue:0}
-            });
-
-        // DX% - Line chart
-        var dxRows = periods.map(function(p,i){ return [p, d.dxPct[i]===null?null:d.dxPct[i], 40]; });
-        var dxData = new google.visualization.DataTable();
-        dxData.addColumn('string','K\u1EF3');
-        dxData.addColumn('number','T\u1EF7 l\u1EC7 \u0110X (%)');
-        dxData.addColumn('number','Ng\u01B0\u1EE1ng');
-        dxData.addRows(dxRows);
-        new google.visualization.LineChart(document.getElementById('maChartDXDiv'))
-            .draw(dxData, {
-                legend:{position:'top'}, height:182, chartArea:{left:42,right:10,top:28,bottom:34},
-                series:{0:{color:'#b7770d'},1:{color:'#dc3545',lineDashStyle:[4,4]}},
-                vAxis:{minValue:0,maxValue:100}, hAxis:{textStyle:{fontSize:10}}, pointSize:4
-            });
-
-        // KH% - Line chart
-        var khRows = periods.map(function(p,i){ return [p, d.khPct[i]===null?null:d.khPct[i], 80]; });
-        var khData = new google.visualization.DataTable();
-        khData.addColumn('string','K\u1EF3');
-        khData.addColumn('number','KH \u0111\u00FAng h\u1EA1n (%)');
-        khData.addColumn('number','M\u1EE5c ti\u00EAu');
-        khData.addRows(khRows);
-        new google.visualization.LineChart(document.getElementById('maChartKHDiv'))
-            .draw(khData, {
-                legend:{position:'top'}, height:182, chartArea:{left:42,right:10,top:28,bottom:34},
-                series:{0:{color:'#1e8449'},1:{color:'#dc3545',lineDashStyle:[4,4]}},
-                vAxis:{minValue:0,maxValue:100}, hAxis:{textStyle:{fontSize:10}}, pointSize:4
-            });
+        const periods = d._periodDisplay || d.periods || [];
+        const common = {legend:{position:'top'}, height:182, chartArea:{left:42,right:10,top:28,bottom:34},
+            hAxis:{textStyle:{fontSize:10}}};
+        function line(id, label, values, goal, color, percent) {
+            return {id, type:'LineChart', columns:['Kỳ',label,'Mục tiêu'],
+                rows:periods.map((period,i) => [period,values[i],goal]),
+                empty:values.every(value => value == null),
+                options:{...common, pointSize:4, vAxis:percent ? {minValue:0,maxValue:100} : {minValue:0},
+                    series:{0:{color},1:{color:'#dc3545',lineDashStyle:[4,4]}}}};
+        }
+        maRenderReportCharts(document.getElementById('maTrendModal'), [
+            line('maChartMTTRDiv','MTTR (giờ)',d.mttr,24,'#1a5276',false),
+            {id:'maChartSCDiv', type:'ColumnChart', columns:['Kỳ','Đột xuất','Chủ động','Kế hoạch'],
+                rows:periods.map((period,i) => [period,d.scDX[i],d.scCD[i],d.scKH[i]]),
+                options:{...common,isStacked:true,colors:['#c0392b','#e67e22','#1e8449'],
+                    bar:{groupWidth:periods.length<=2 ? 46 : periods.length===3 ? 40 : '34%'},vAxis:{minValue:0}}},
+            line('maChartDXDiv','Tỷ lệ đột xuất (%)',d.dxPct,40,'#b7770d',true),
+            line('maChartKHDiv','KH đúng hạn (%)',d.khPct,80,'#1e8449',true)
+        ]);
     }
 
     // Mo modal chi tiet bieu do
@@ -1303,11 +1432,7 @@ function maShowTrendHelp(key) {
                 headers: ['K\u1EF3','MTTR','S\u1ED1 SC','vs M\u1EE5c ti\u00EAu 24h','Xu h\u01B0\u1EDBng'],
                 rows: periods.map(function(p,i){
                     var ok = d.mttr[i] !== null && d.mttr[i] <= 24;
-                    var trend = i > 0 && d.mttr[i]!==null && d.mttr[i-1]!==null
-                        ? (d.mttr[i] < d.mttr[i-1]
-                            ? '<span class="ma-d-dn">\u25BC T\u1ED1t l\u00EAn</span>'
-                            : '<span class="ma-d-up">\u25B2 X\u1EA5u \u0111i</span>')
-                        : '\u2014';
+                    var trend = d._partialCalendar && i === periods.length-1 ? 'Kỳ đang diễn ra' : maTrendChange(d.mttr[i], d.mttr[i-1], 'dn', 'h');
                     var v = d.mttr[i] !== null ? d.mttr[i] + 'h' : '\u2014';
                     return '<td>' + p + '</td>'
                         + '<td><span class="ma-bar" style="width:' + Math.min(Math.round((d.mttr[i]||0)/40*80),80) + 'px;background:#1a5276;"></span>' + v + '</td>'
@@ -1321,7 +1446,7 @@ function maShowTrendHelp(key) {
                 headers: ['K\u1EF3','T\u1ED5ng','\u0110\u1ED9t xu\u1EA5t','Ch\u1EE7 \u0111\u1ED9ng','K\u1EBF ho\u1EA1ch','T\u1EF7 l\u1EC7 \u0110X'],
                 rows: periods.map(function(p,i){
                     var total = d.scTotal[i]||0;
-                    var pct = total > 0 ? Math.round((d.scDX[i]||0)/total*100) : null;
+                    var pct = d.dxPct[i];
                     return '<td>' + p + '</td>'
                         + '<td><strong>' + total + '</strong></td>'
                         + '<td><span style="color:#c0392b;font-weight:600">' + (d.scDX[i]||0) + '</span></td>'
@@ -1336,11 +1461,7 @@ function maShowTrendHelp(key) {
                 rows: periods.map(function(p,i){
                     var pct = d.dxPct[i];
                     var ok = pct !== null && pct < 40;
-                    var trend = i > 0 && pct!==null && d.dxPct[i-1]!==null
-                        ? (pct < d.dxPct[i-1]
-                            ? '<span class="ma-d-dn">\u25BC T\u1ED1t l\u00EAn</span>'
-                            : '<span class="ma-d-up">\u25B2 X\u1EA5u \u0111i</span>')
-                        : '\u2014';
+                    var trend = d._partialCalendar && i === periods.length-1 ? 'Kỳ đang diễn ra' : maTrendChange(d.dxPct[i], d.dxPct[i-1], 'dn', '%');
                     return '<td>' + p + '</td>'
                         + '<td><span class="ma-tag ' + (pct!==null?(pct<40?'ma-tok':pct<=55?'ma-tmd':'ma-tbd'):'') + '">' + (pct!==null?pct+'%':'\u2014') + '</span></td>'
                         + '<td>' + (d.scDX[i]||0) + '</td>'
@@ -1351,18 +1472,14 @@ function maShowTrendHelp(key) {
             },
             kh: {
                 title: 'Chi ti\u1EBFt KH \u0111\u00FAng h\u1EA1n theo k\u1EF3', color: '#c0392b',
-                headers: ['K\u1EF3','T\u1EF7 l\u1EC7 \u0111\u00FAng h\u1EA1n','S\u1ED1 KH','vs M\u1EE5c ti\u00EAu 80%','Xu h\u01B0\u1EDBng'],
+                headers: ['K\u1EF3','T\u1EF7 l\u1EC7 \u0111\u00FAng h\u1EA1n','Đúng hạn / đã hoàn thành','vs M\u1EE5c ti\u00EAu 80%','Xu h\u01B0\u1EDBng'],
                 rows: periods.map(function(p,i){
                     var pct = d.khPct[i];
                     var ok = pct !== null && pct >= 80;
-                    var trend = i > 0 && pct!==null && d.khPct[i-1]!==null
-                        ? (pct > d.khPct[i-1]
-                            ? '<span class="ma-d-dn">\u25B2 T\u1ED1t l\u00EAn</span>'
-                            : '<span class="ma-d-up">\u25BC X\u1EA5u \u0111i</span>')
-                        : '\u2014';
+                    var trend = d._partialCalendar && i === periods.length-1 ? 'Kỳ đang diễn ra' : maTrendChange(d.khPct[i], d.khPct[i-1], 'up', '%');
                     return '<td>' + p + '</td>'
                         + '<td><span class="ma-tag ' + (pct!==null?(ok?'ma-tok':pct>=60?'ma-tmd':'ma-tbd'):'') + '">' + (pct!==null?pct+'%':'\u2014') + '</span></td>'
-                        + '<td>' + (d.scKH[i]||0) + '</td>'
+                        + '<td>' + (d.khCompleted?.[i] == null ? '—' : d.khOnTime[i]+'/'+d.khCompleted[i]) + '</td>'
                         + '<td><span class="ma-tag ' + (pct!==null?(ok?'ma-tok':'ma-tbd'):'') + '">' + (pct!==null?(ok?'\u0110\u1EA1t':'Ch\u01B0a \u0111\u1EA1t'):'\u2014') + '</span></td>'
                         + '<td>' + trend + '</td>';
                 })
@@ -1374,12 +1491,8 @@ function maShowTrendHelp(key) {
         var th = cfg.headers.map(function(h){ return '<th style="background:'+cfg.color+'">'+h+'</th>'; }).join('');
         var tbody = cfg.rows.map(function(r){ return '<tr>'+r+'</tr>'; }).join('');
         document.getElementById('maDtBody').innerHTML =
-            '<div class="me-explain">'+({
-                mttr:'<strong>MTTR:</strong> Th\u1eddi gian s\u1eeda ch\u1eefa trung b\u00ecnh tr\u00ean m\u1ed7i phi\u1ebfu ho\u00e0n th\u00e0nh h\u1ee3p l\u1ec7. M\u1ee5c ti\u00eau \u226424 gi\u1edd.',
-                sc:'<strong>S\u1ed1 phi\u1ebfu SC:</strong> D\u00f9ng \u0111\u1ec3 xem kh\u1ed1i l\u01b0\u1ee3ng v\u00e0 c\u01a1 c\u1ea5u c\u00f4ng vi\u1ec7c; t\u0103ng/gi\u1ea3m kh\u00f4ng t\u1ef1 \u0111\u1ed9ng l\u00e0 t\u1ed1t/x\u1ea5u.',
-                dx:'<strong>T\u1ef7 l\u1ec7 \u0110X:</strong> S\u1ed1 phi\u1ebfu \u0111\u1ed9t xu\u1ea5t / t\u1ed5ng phi\u1ebfu \u00d7 100. M\u1ee5c ti\u00eau d\u01b0\u1edbi 40%.',
-                kh:'<strong>KH \u0111\u00fang h\u1ea1n:</strong> Phi\u1ebfu KH ho\u00e0n th\u00e0nh \u0111\u00fang h\u1ea1n / phi\u1ebfu KH ho\u00e0n th\u00e0nh c\u00f3 \u0111\u1ee7 th\u1eddi gian \u00d7 100. M\u1ee5c ti\u00eau \u226580%.'
-            }[key]||'')+'</div><table class="ma-dt"><thead><tr>'+th+'</tr></thead><tbody>'+tbody+'</tbody></table>';
+            '<div class="me-explain"></div><table class="ma-dt"><thead><tr>'+th+'</tr></thead><tbody>'+tbody+'</tbody></table>';
+        maShowTrendHelp(key, document.querySelector('#maDtBody .me-explain'));
         var detailModal=document.getElementById('maDtModal');
         document.getElementById('maDtBody').scrollTop=0;
         detailModal.scrollTop=0;
@@ -1387,7 +1500,12 @@ function maShowTrendHelp(key) {
     }
 
     function maCloseDtModal() {
-        document.getElementById('maDtModal').classList.remove('show');
+        const modal = document.getElementById('maDtModal');
+        modal.classList.remove('show');
+        if (modal.dataset.metric) {
+            document.querySelector('#maTrendKpi [data-metric="'+modal.dataset.metric+'"]')?.focus();
+            delete modal.dataset.metric;
+        }
     }
 
     // Populate dropdown nhom/PT khi load trang
@@ -1408,8 +1526,19 @@ function maShowTrendHelp(key) {
         }
     }
 
+    function maPrepareScopeDropdowns() {
+        var ensureCache = typeof window.ensureProjectCacheLevel === 'function'
+            ? window.ensureProjectCacheLevel('lite')
+            : Promise.resolve();
+        return ensureCache
+            .catch(function(error) {
+                console.warn('Không tải được danh mục phạm vi Phân tích hiệu quả sửa chữa:', error && error.message ? error.message : error);
+            })
+            .then(maPopulateScopeDropdowns);
+    }
+
     maUpdatePeriodHint();
-    maPopulateScopeDropdowns();
+    maPrepareScopeDropdowns();
 
     registerViewInit('MaintenanceEfficiency', initMaintenanceEfficiencyPage);
 </script>

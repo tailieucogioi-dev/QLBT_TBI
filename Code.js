@@ -20,6 +20,9 @@ const QLBT_ALLOWED_ENVIRONMENTS_ = Object.freeze(['PRODUCTION', 'TEST', 'RECOVER
 const QLBT_PRODUCTION_SPREADSHEET_ID_ = '1JaVQvyMH1NJLxsiGpbKW8cl3cUyP-3A5AVMi7DiPjuo';
 const QLBT_PRODUCTION_SCRIPT_ID_ = '1UWvzB1ERrP0CR_FKt9j0zjdyXS2fDCYsfkYsdrY0-JPmee1QvLC-wPcN';
 
+//const QLBT_PRODUCTION_SPREADSHEET_ID_ = '1Cc63DxOkb4_y0oI69eiadOJZl0shKcIhgDthK2RNLp4';
+//const QLBT_PRODUCTION_SCRIPT_ID_ = '1TYJJlT90U7WVGwO0LFiN_R4QbS4SXcHRIq5HwhRCtzb8p5PSoL5HqNcG';
+
 function loadQlbtEnvironmentConfig_() {
   // Hỗ trợ các test Node cũ chỉ nạp riêng Code.js. Apps Script thật luôn có
   // đồng thời PropertiesService và ScriptApp, nên nhánh này không thể được
@@ -34,7 +37,7 @@ function loadQlbtEnvironmentConfig_() {
     });
   }
 
-  const properties = PropertiesService.getScriptProperties();
+  const properties = (typeof recoveryProperties_ === 'function' ? recoveryProperties_() : PropertiesService.getScriptProperties());
   const environment = String(properties.getProperty(QLBT_ENV_PROPERTY_KEYS_.ENVIRONMENT) || '')
     .trim()
     .toUpperCase();
@@ -120,19 +123,35 @@ function diagnoseExportToLog() {
     throw new Error('Chan doan xuat file that bai: ' + (error && error.message ? error.message : error));
   }
 }
-const DEEP_ARCHIVE_THRESHOLD = 3; // Số năm giữ lại trong file chính trước khi đẩy ra Deep Archive
+// File chính giữ tối đa 2 năm dương lịch: năm hiện tại và năm liền trước.
+// Ví dụ trong năm 2027, các sheet *_2025 đến hạn chuyển sang kho sâu.
+const DEEP_ARCHIVE_RETENTION_YEARS = 2;
+const DEEP_ARCHIVE_FIRST_DATA_YEAR = 2025;
+const DEEP_ARCHIVE_WARNING_START_MONTH = 9; // Tháng 10 (chỉ số tháng bắt đầu từ 0).
 
 // Tên các sheet trong file QLBT_TBI đã thống nhất
 const SHEET_NAMES = {
   NK_SC: 'NK_SC',
   LS_GH: 'LS_GH',
   DM_PT: 'DM_PT',
+  DM_NHOM_PT: 'DM_NHOM_PT',
   DM_NV: 'DM_NV',
   PHAN_CONG_PT: 'PHAN_CONG_PT',
   DM_HU_HONG: 'DM_HU_HONG',
   LS_CV_SC: 'LS_CV_SC',
   LS_GIO_HD: 'LS_GIO_HD',
-  LS_AUDIT_LOG: 'LS_AUDIT_LOG' // <--- HẰNG SỐ MỚI
+  LS_GIO_DC: 'LS_GIO_DC',
+  LS_AUDIT_LOG: 'LS_AUDIT_LOG',
+  NDK_HO_SO: 'NDK_HO_SO',
+  CHI_TIET_HS: 'Chi_tiet_HS',
+  TON_DONG_PT: 'TON_DONG_PT',
+  LK_TD_NK_SC: 'LK_TD_NK_SC',
+  DM_CAP_BD: 'DM_CAP_BD',
+  DM_DAC_TINH_PT: 'DM_DAC_TINH_PT',
+  KH_BD_PT: 'KH_BD_PT',
+  NK_BD: 'NK_BD',
+  LS_PHIEN_BD: 'LS_PHIEN_BD',
+  LS_DAI_TU_DC: 'LS_DAI_TU_DC'
 };
 
 // Các vai trò người dùng (từ cột Vai_Tro trong DM_NV)
@@ -190,27 +209,56 @@ function isEquipmentAssignable_(equipment) {
   return !isEquipmentLiquidated_(equipment) && !isEquipmentTransferred_(equipment);
 }
 
-function ensureSheetColumns_(sheetName, requiredColumns) {
-  const ss = getSS_();
-  const sheet = ss.getSheetByName(sheetName);
-  if (!sheet) throw new Error('Không tìm thấy sheet: ' + sheetName);
-  const headerRow = 3;
-  const lastCol = Math.max(sheet.getLastColumn(), 1);
-  const headers = sheet.getRange(headerRow, 1, 1, lastCol).getValues()[0].map(function(h) {
+const MASTER_DATA_WRITE_HEADER_CACHE_ = {};
+const WRITE_HEADER_CACHE_PREFIX_ = 'write_headers_v1_';
+const WRITE_HEADER_CACHE_TTL_SECONDS_ = 21600;
+
+function getWriteHeadersCached_(sheetName) {
+  const execKey = String(sheetName) + '|__HEADERS__';
+  if (MASTER_DATA_WRITE_HEADER_CACHE_[execKey]) return MASTER_DATA_WRITE_HEADER_CACHE_[execKey];
+  const cacheKey = WRITE_HEADER_CACHE_PREFIX_ + String(sheetName || '').replace(/[^A-Za-z0-9_-]/g, '_');
+  try {
+    const cached = CacheService.getScriptCache().get(cacheKey);
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      if (Array.isArray(parsed) && parsed.length) {
+        MASTER_DATA_WRITE_HEADER_CACHE_[execKey] = parsed;
+        return parsed;
+      }
+    }
+  } catch (e) {}
+
+  const sheet = getSS_().getSheetByName(sheetName);
+  if (!sheet) throw new Error('Không thể ghi dữ liệu: không tìm thấy sheet "' + sheetName + '".');
+  const headers = sheet.getRange(3, 1, 1, Math.max(sheet.getLastColumn(), 1)).getValues()[0].map(function(h) {
     return String(h || '').trim();
   });
+  MASTER_DATA_WRITE_HEADER_CACHE_[execKey] = headers;
+  try { CacheService.getScriptCache().put(cacheKey, JSON.stringify(headers), WRITE_HEADER_CACHE_TTL_SECONDS_); } catch (e) {}
+  return headers;
+}
+
+function assertSheetColumnsForWrite_(sheetName, requiredColumns) {
+  const cacheKey = sheetName + '|' + (requiredColumns || []).join('|');
+  if (MASTER_DATA_WRITE_HEADER_CACHE_[cacheKey]) return;
+  const headers = getWriteHeadersCached_(sheetName);
   const missing = (requiredColumns || []).filter(function(col) {
     return headers.indexOf(col) === -1;
   });
-  if (missing.length === 0) return { added: false, missing: [] };
-  sheet.getRange(headerRow, lastCol + 1, 1, missing.length).setValues([missing]);
-  invalidateSheetCaches_(sheetName);
-  return { added: true, missing: missing };
+  if (missing.length > 0) {
+    throw new Error('Không thể ghi dữ liệu vào sheet "' + sheetName + '": hàng tiêu đề 3 thiếu cột ' + missing.join(', ') + '.');
+  }
+  MASTER_DATA_WRITE_HEADER_CACHE_[cacheKey] = true;
 }
 
-function ensureLifecycleColumns_() {
-  ensureSheetColumns_(SHEET_NAMES.DM_NV, ['Trang_Thai']);
-  ensureSheetColumns_(SHEET_NAMES.DM_PT, ['Trang_thai']);
+function assertMasterDataWriteReady_(targets) {
+  const requirements = {};
+  requirements[SHEET_NAMES.DM_PT] = ['Ma_PT', 'Ten_PT', 'Nhom_PT', 'Model', 'So_Seri', 'Nam_SX', 'Nam_Su_Dung', 'Trang_thai', 'Trang_thai_Truoc_SC'];
+  requirements[SHEET_NAMES.DM_NV] = ['Ma_NV', 'Ten_NV', 'Vai_Tro', 'Chuc_Danh', 'Trang_Thai'];
+  requirements[SHEET_NAMES.PHAN_CONG_PT] = ['Ma_PC', 'Ma_NV_Ref', 'Ma_PT_Ref']; // Ngay_Phan_Cong is optional; live sheet has four columns including STT.
+  (targets || []).forEach(function(sheetName) {
+    assertSheetColumnsForWrite_(sheetName, requirements[sheetName] || []);
+  });
 }
 // CẤU HÌNH HỆ SỐ ĐIỀU CHỈNH TUỔI THỌ (fallback khi chưa cấu hình từ UI)
 // Dùng maxAge: 99 cho bậc cuối (nhất quán với DEFAULT_AGE_CONFIG và logic client-side)
@@ -269,7 +317,7 @@ const CONFIG_KEYS = {
 // THÊM: CẤU HÌNH HỆ SỐ ĐIỀU CHỈNH TUỔI THỌ (mặc định)
 const DEFAULT_AGE_CONFIG = [
     { maxAge: 7, label: 'Mới (0-7 năm)', MTTR_Factor: 0.90, MTBF_Factor: 1.10, AVAIL_Factor: 1.10 },
-    { maxAge: 12, label: 'Trung bình (8-12 nam)', MTTR_Factor: 1.00, MTBF_Factor: 1.00, AVAIL_Factor: 1.00 }, 
+    { maxAge: 12, label: 'Trung bình (8-12 nam)', MTTR_Factor: 1.00, MTBF_Factor: 1.00, AVAIL_Factor: 1.00 },
     { maxAge: 99, label: 'Cũ (> 12 năm)', MTTR_Factor: 1.15, MTBF_Factor: 0.85, AVAIL_Factor: 0.90 }
 ];
 
@@ -338,7 +386,7 @@ function getGlobalInitData(mode = 'full', forceRefresh) {
     const isLiteMode = loadMode === 'lite';
     const bypassCache = forceRefresh === true;
     const scriptCache = CacheService.getScriptCache();
-    const GLOBAL_INIT_CACHE_VERSION = 'v1_20260404';
+    const GLOBAL_INIT_CACHE_VERSION = 'v2_data_versions_20260923';
     const globalInitVersionToken = typeof getSheetVersionToken_ === 'function'
     ? getSheetVersionToken_([SHEET_NAMES.DM_PT, SHEET_NAMES.DM_NV, SHEET_NAMES.DM_HU_HONG, SHEET_NAMES.PHAN_CONG_PT])
     : '0';
@@ -355,9 +403,9 @@ function getGlobalInitData(mode = 'full', forceRefresh) {
             }
         }
     }
-    
+
     const allPhuongTien = getCachedSheetData_(SHEET_NAMES.DM_PT);
-    const nhomPtList = [...new Set(allPhuongTien.map(pt => String(pt.Nhom_PT).trim()).filter(np => np))];
+    const nhomPtList = typeof equipmentGroupCatalog_ === 'function' ? equipmentGroupCatalog_().filter(r => r.Trang_Thai === 'DANG_DUNG').map(r => r.Ten_Nhom) : [...new Set(allPhuongTien.map(pt => String(pt.Nhom_PT).trim()).filter(np => np))];
     const assignedPhuongTien = getAssignedPhuongTienForUser_(userMaNV, userRole, allPhuongTien, true);
 
     const result = {
@@ -372,11 +420,12 @@ function getGlobalInitData(mode = 'full', forceRefresh) {
         })),
         damageTypesRaw: isLiteMode ? [] : getCachedSheetData_(SHEET_NAMES.DM_HU_HONG),
         assignmentList: isLiteMode ? [] : getCachedSheetData_(SHEET_NAMES.PHAN_CONG_PT),
-        prefixMap: PHUONG_TIEN_PREFIX_MAP,
+        prefixMap: typeof equipmentGroupPrefixMap_ === 'function' ? equipmentGroupPrefixMap_() : PHUONG_TIEN_PREFIX_MAP,
         nhomHhToMaHtMap: NHOM_HH_TO_MA_HT_MAP,
-        nhomHhFilterMap: NHOM_HH_FILTER_MAP,
+        nhomHhFilterMap: typeof equipmentDamageGroupFilterMap_ === 'function' ? equipmentDamageGroupFilterMap_() : NHOM_HH_FILTER_MAP,
         userRole: userRole,
         userMaNV: userMaNV,
+        dataVersions: typeof getClientDataVersions_ === 'function' ? getClientDataVersions_() : {},
         cacheLevel: isLiteMode ? 'lite' : 'full'
     };
     try {
@@ -399,10 +448,12 @@ function getAssignedMaPtsForUser_(maNv, useCache = true, tempMaPt = null) {
 
     for (const pc of assignmentData) {
         if (String(pc.Ma_NV_Ref || '').trim() === maNvTrimmed) {
-            assignedMaPts.add(String(pc.Ma_PT_Ref || '').trim());
+            assignmentPtCodes_(pc.Ma_PT_Ref).forEach(code => assignedMaPts.add(code));
         }
     }
 
+    const fixedAllowed = new Set(assignmentFilterStaffCodes_(maNvTrimmed, Array.from(assignedMaPts)));
+    assignedMaPts.forEach(code=>{if(!fixedAllowed.has(code))assignedMaPts.delete(code);});
     if (tempMaPt) {
         assignedMaPts.add(String(tempMaPt).trim());
     }
@@ -546,7 +597,7 @@ function generateNewMaHH(ptPrefix, maHeThong) {
 
   const maxSequence = findMaxSequenceForMaHH(fullPrefix, sequenceLength);
   const nextSequence = String(maxSequence + 1).padStart(sequenceLength, '0');
-  
+
   const newMaHH = `${fullPrefix}-${nextSequence}`;
   safeLog(`Code.gs: Generated Ma_HH: ${newMaHH}`);
   return newMaHH;
@@ -602,7 +653,7 @@ function findMaxSequenceForDay(sheetName, idColumnName, fullPrefix, sequenceLeng
  * Hàm sinh mã nhật ký duy nhất theo cấu trúc: [Tiền tố loại SC]yyMMdd-XXX
  * Dùng LockService để tránh race condition khi nhiều user cùng tạo mã.
  */
-function generateMaNK(loaiSC) {
+function resolveMaNkPrefix_(loaiSC) {
   let prefix = NK_PREFIX_MAP[loaiSC];
   if (!prefix) {
     // Fallback an to n chống l?ch m  h a chu?i ti?ng Vi?t.
@@ -619,23 +670,37 @@ function generateMaNK(loaiSC) {
   if (!prefix) {
     throw new Error(`Không tìm thấy tiền tố cho Loại SC: ${loaiSC}`);
   }
- 
-  const buildId = function() {
+  return prefix;
+}
+
+function generateMaNKBatch_(loaiSC, count) {
+  const total = Math.max(0, parseInt(count, 10) || 0);
+  if (total === 0) return [];
+  const prefix = resolveMaNkPrefix_(loaiSC);
+
+  const buildIds = function() {
     const dateString = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyMMdd');
     const fullPrefix = prefix + dateString;
     const sequenceLength = 3;
     const maxSequence = findMaxSequenceForDay(SHEET_NAMES.NK_SC, 'Ma_NK', fullPrefix, sequenceLength);
-    const nextSequence = String(maxSequence + 1).padStart(sequenceLength, '0');
-    const newMaNK = `${fullPrefix}-${nextSequence}`;
-    safeLog(`Code.gs: Generated Ma_NK: ${newMaNK}`);
-    return newMaNK;
+    return Array.from({ length: total }, function(_, index) {
+      const nextSequence = String(maxSequence + index + 1).padStart(sequenceLength, '0');
+      return `${fullPrefix}-${nextSequence}`;
+    });
   };
-  if (typeof ACTIVE_SHEET_WRITE_TRANSACTION_ !== 'undefined' && ACTIVE_SHEET_WRITE_TRANSACTION_) return buildId();
+  if (typeof ACTIVE_SHEET_WRITE_TRANSACTION_ !== 'undefined' && ACTIVE_SHEET_WRITE_TRANSACTION_) return buildIds();
   const lock = LockService.getScriptLock();
   lock.waitLock(10000); // Chờ tối đa 10 giây
-  try { return buildId(); } finally { lock.releaseLock(); }
+  try { return buildIds(); } finally { lock.releaseLock(); }
 }
- 
+
+function generateMaNK(loaiSC) {
+  const generated = generateMaNKBatch_(loaiSC, 1);
+  const newMaNK = generated[0];
+  safeLog(`Code.gs: Generated Ma_NK: ${newMaNK}`);
+  return newMaNK;
+}
+
 /**
  * Hàm sinh mã lịch sử gia hạn duy nhất: GHyyMMdd-XX
  * Dùng LockService để tránh race condition.
@@ -657,7 +722,7 @@ function generateMaLSGH() {
   lock.waitLock(10000);
   try { return buildId(); } finally { lock.releaseLock(); }
 }
- 
+
 /**
  * Hàm sinh mã lịch sử công việc sửa chữa duy nhất: CVyyMMdd-XX
  * Dùng LockService để tránh race condition.
@@ -720,18 +785,35 @@ function getMaintenanceEfficiencyData(startDateString, endDateString, scopeParam
             scopeType: scopeType,
             maNhom: scopeNhom,
             maPt: scopeMaPt,
-            calculationVersion: 'MAINTENANCE_ANALYSIS_V2_EXPLAINABLE'
+            calculationVersion: 'MAINTENANCE_ANALYSIS_V4_BOTH_DEADLINES'
         },
         [SHEET_NAMES.NK_SC, SHEET_NAMES.LS_GH, SHEET_NAMES.DM_PT]
     );
     if (maintenanceEffCacheEntry.hit) return maintenanceEffCacheEntry.value;
 
     var tz = Session.getScriptTimeZone();
+    var today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
     var PLANNED = ['S\u1eeda ch\u1eefa c\u00f3 k\u1ebf ho\u1ea1ch','K\u1ebf ho\u1ea1ch t\u1eeb Ch\u1ee7 \u0111\u1ed9ng','K\u1ebf ho\u1ea1ch t\u1eeb \u0110\u1ed9t xu\u1ea5t'];
     var CONV    = ['K\u1ebf ho\u1ea1ch t\u1eeb Ch\u1ee7 \u0111\u1ed9ng','K\u1ebf ho\u1ea1ch t\u1eeb \u0110\u1ed9t xu\u1ea5t'];
- 
-    var allNk = getCombinedDataByRange_(SHEET_NAMES.NK_SC, startDateString, endDateString, 'Ngay_Gio_BD');
-    var allGh = getCombinedDataByRange_(SHEET_NAMES.LS_GH, startDateString, endDateString, 'Ngay_Gio_Ghi_Nhan');
+
+    var allNk = getCombinedDataByRange_(
+        SHEET_NAMES.NK_SC,
+        startDateString,
+        endDateString,
+        'Ngay_Gio_BD',
+        [
+            'Ma_NK', 'Ma_PT_Ref', 'Loai_SC', 'Trang_Thai', 'Ngay_Gio_BD',
+            'Ngay_Gio_HT', 'Mo_Ta_HH', 'Ngay_KH_KT_SC_BD', 'Ma_NK_Goc_Ref',
+            'Ket_Qua_SC'
+        ]
+    );
+    var allGh = getCombinedDataByRange_(
+        SHEET_NAMES.LS_GH,
+        startDateString,
+        today,
+        'Ngay_Gio_Ghi_Nhan',
+        ['Ma_LSGH', 'Ma_NK_Ref', 'Ngay_Gio_Ghi_Nhan', 'Lan_Gia_Han_Thu', 'Ngay_KT_Moi']
+    );
     var allPt = getCachedSheetData_(SHEET_NAMES.DM_PT);
     var ptByCode = {};
     allPt.forEach(function(pt) {
@@ -751,10 +833,10 @@ function getMaintenanceEfficiencyData(startDateString, endDateString, scopeParam
         }
         return true;
     };
- 
+
     var sDate = parseDateSafe(startDateString); sDate.setHours(0,0,0,0);
     var eDate = parseDateSafe(endDateString);   eDate.setHours(23,59,59,999);
- 
+
     var fmtDate = function(v) {
         if (!v) return '';
         var d = v instanceof Date ? v : new Date(v);
@@ -765,18 +847,24 @@ function getMaintenanceEfficiencyData(startDateString, endDateString, scopeParam
         var d = v instanceof Date ? v : new Date(v);
         return isNaN(d.getTime()) ? '' : Utilities.formatDate(d, tz, 'dd/MM/yyyy');
     };
- 
+
     var filtered = allNk.filter(function(nk) {
         if (!nk.Ngay_Gio_BD) return false;
-        var bd = nk.Ngay_Gio_BD instanceof Date ? nk.Ngay_Gio_BD : new Date(nk.Ngay_Gio_BD);
+        var bd = parseDateSafe(nk.Ngay_Gio_BD);
         return !isNaN(bd.getTime()) && bd >= sDate && bd <= eDate && isInScope(nk);
     });
- 
+
+    var filteredByMaNk = {};
+    filtered.forEach(function(nk) {
+        var maNk = String(nk.Ma_NK || '').trim();
+        if (maNk && !filteredByMaNk[maNk]) filteredByMaNk[maNk] = nk;
+    });
+
     var total = filtered.length;
     var countDX = 0, countCD = 0, countKH_orig = 0, countKH_conv = 0;
     var allRows = [];
     var mttrMs = 0, mttrCount = 0;
- 
+
     filtered.forEach(function(nk) {
         var loai = String(nk.Loai_SC || '').trim();
         var row = {
@@ -802,38 +890,39 @@ function getMaintenanceEfficiencyData(startDateString, endDateString, scopeParam
         else if (loai.indexOf('Ch\u1ee7 \u0111\u1ed9ng') !== -1)        countCD++;
         else                                                             countDX++;
     });
- 
+
     var countKH = countKH_orig + countKH_conv;
- 
+
     // Ty le KH tre
     var plannedRows = filtered.filter(function(nk) {
         return PLANNED.indexOf(String(nk.Loai_SC||'').trim()) !== -1;
     });
-    var countLate = 0, plannedDone = 0;
-    var lateDetails = [];
+    var extensionHistory = groupPlannedRepairExtensions_(allGh, new Set(plannedRows.map(nk => String(nk.Ma_NK || '').trim())));
+    var plannedDone = 0;
+    var lateDetails = [], onTimeExtendedDetails = [];
     plannedRows.forEach(function(nk) {
-        var tt = String(nk.Trang_Thai || '').trim().toLowerCase();
-        if (tt.indexOf('ho\u00e0n') === -1) return;
-        if (!nk.Ngay_KH_KT_SC_BD || !nk.Ngay_Gio_HT) return;
-        var khKt = nk.Ngay_KH_KT_SC_BD instanceof Date ? nk.Ngay_KH_KT_SC_BD : new Date(nk.Ngay_KH_KT_SC_BD);
-        var htAt = nk.Ngay_Gio_HT instanceof Date ? nk.Ngay_Gio_HT : new Date(nk.Ngay_Gio_HT);
-        if (isNaN(khKt.getTime()) || isNaN(htAt.getTime())) return;
+        var maNk = String(nk.Ma_NK || '').trim();
+        var extensions = extensionHistory[maNk] || [];
+        var timing = plannedRepairTiming_(nk, extensions, today, tz);
+        if (!timing.completedAt) return;
         plannedDone++;
-        if (htAt > khKt) {
-            countLate++;
-            lateDetails.push({
-                maNk: String(nk.Ma_NK||'').trim(),
-                maPt: String(nk.Ma_PT_Ref||'').trim(),
-                khKt: fmtDay(khKt),
-                htAt: fmtDate(htAt),
-                treLate: Math.round((htAt - khKt) / 86400000 * 10) / 10,
-                trangThaiPt: statusOf(nk.Ma_PT_Ref)
-            });
-        }
+        if (timing.onTime && !extensions.length) return;
+        var originalDue = parseDateSafe(nk.Ngay_KH_KT_SC_BD);
+        var originalDay = isNaN(originalDue.getTime()) ? null : Utilities.formatDate(originalDue, tz, 'yyyy-MM-dd');
+        var row = {
+            maNk: maNk, maPt: String(nk.Ma_PT_Ref || '').trim(), trangThaiPt: statusOf(nk.Ma_PT_Ref),
+            khKt: fmtDay(timing.due), htAt: fmtDate(timing.actualEnd), treLate: timing.daysFromDue,
+            originalDue: fmtDay(originalDue), originalDays: plannedRepairDaysFromDue_(originalDay, timing.completedAt.slice(0, 10)),
+            extended: extensions.length > 0
+        };
+        (timing.onTime ? onTimeExtendedDetails : lateDetails).push(row);
     });
-    lateDetails.sort(function(a,b){return b.treLate-a.treLate;});
-    var ratioLate = plannedDone > 0 ? Math.round(countLate/plannedDone*1000)/10 : null;
- 
+    lateDetails.sort((a,b) => (b.treLate ?? -Infinity) - (a.treLate ?? -Infinity));
+    var countLate = lateDetails.length;
+    var countLateOriginal = countLate + onTimeExtendedDetails.length;
+    var ratioLate = plannedDone ? Math.round(countLate / plannedDone * 1000) / 10 : null;
+    var ratioLateOriginal = plannedDone ? Math.round(countLateOriginal / plannedDone * 1000) / 10 : null;
+
     // Gia han
     var plannedMaNks = {};
     plannedRows.forEach(function(nk){ plannedMaNks[String(nk.Ma_NK||'').trim()] = String(nk.Loai_SC||'').trim(); });
@@ -842,22 +931,24 @@ function getMaintenanceEfficiencyData(startDateString, endDateString, scopeParam
     allGh.forEach(function(ls) {
         var maNk = String(ls.Ma_NK_Ref||'').trim();
         if (!plannedMaNks[maNk]) return;
+        var recordedAt = getReportRowDateMs_(ls, 'Ngay_Gio_Ghi_Nhan');
+        if (!(recordedAt >= sDate.getTime() && recordedAt <= eDate.getTime())) return;
         totalExt++;
         extByNk[maNk] = (extByNk[maNk]||0) + 1;
     });
     var extDetails = Object.keys(extByNk).map(function(maNk) {
-        var nkRec = plannedRows.find(function(n){ return String(n.Ma_NK||'').trim() === maNk; });
+        var nkRec = filteredByMaNk[maNk] || null;
         var maPt = nkRec ? String(nkRec.Ma_PT_Ref||'').trim() : '';
         return { maNk: maNk, maPt: maPt, loaiSC: nkRec ? String(nkRec.Loai_SC||'').trim() : '', soLanGH: extByNk[maNk], trangThaiPt: statusOf(maPt) };
     }).sort(function(a,b){return b.soLanGH-a.soLanGH;}).slice(0,10);
     var avgExt = countKH > 0 ? Math.round(totalExt/countKH*100)/100 : null;
- 
+
     // Chuyen doi
     var convRows = filtered.filter(function(nk){ return CONV.indexOf(String(nk.Loai_SC||'').trim()) !== -1; });
     var countConvert = convRows.length;
     var totalDXCD = countDX + countCD + countConvert; // goc: DX+CD+cac phieu goc cua conv
     var ratioConvert = totalDXCD > 0 ? Math.round(countConvert/totalDXCD*1000)/10 : null;
- 
+
     var convertDetails = [];
     var totalConvDays = 0, validConvDays = 0;
     var dist = { lt2: 0, range2_7: 0, gt7: 0, unknown: 0 };
@@ -866,7 +957,7 @@ function getMaintenanceEfficiencyData(startDateString, endDateString, scopeParam
         var ngayCD  = nk.Ngay_Gio_BD instanceof Date ? nk.Ngay_Gio_BD : new Date(nk.Ngay_Gio_BD);
         var ngayBDGoc = null;
         if (maNkGoc) {
-            var orig = filtered.find(function(r){ return String(r.Ma_NK||'').trim() === maNkGoc; });
+            var orig = filteredByMaNk[maNkGoc] || null;
             if (orig && orig.Ngay_Gio_BD) ngayBDGoc = orig.Ngay_Gio_BD instanceof Date ? orig.Ngay_Gio_BD : new Date(orig.Ngay_Gio_BD);
         }
         var daysBefore = null;
@@ -882,13 +973,13 @@ function getMaintenanceEfficiencyData(startDateString, endDateString, scopeParam
             else if (daysBefore <= 7) dist.range2_7++;
             else dist.gt7++;
         }
- 
+
         var loai = String(nk.Loai_SC||'').trim();
         var loaiGoc = loai.indexOf('\u0110\u1ed9t') !== -1 ? '\u0110\u1ed9t xu\u1ea5t' : 'Ch\u1ee7 \u0111\u1ed9ng';
         // Lay ly do tu Ket_Qua_SC cua phieu goc (neu co)
         var lyDo = '';
         if (maNkGoc) {
-            var origRec = filtered.find(function(r){ return String(r.Ma_NK||'').trim() === maNkGoc; });
+            var origRec = filteredByMaNk[maNkGoc] || null;
             if (origRec && origRec.Ket_Qua_SC) {
                 var kq = String(origRec.Ket_Qua_SC);
                 var m = kq.match(/L\u00fd do:\s*(.+)$/i);
@@ -904,7 +995,7 @@ function getMaintenanceEfficiencyData(startDateString, endDateString, scopeParam
         return b.daysBefore-a.daysBefore;
     });
     var avgConvDays = validConvDays > 0 ? Math.round(totalConvDays/validConvDays*10)/10 : null;
- 
+
     // Trend theo thang
     var byMonth = {}, byMonthLabel = {};
     filtered.forEach(function(nk) {
@@ -930,6 +1021,7 @@ function getMaintenanceEfficiencyData(startDateString, endDateString, scopeParam
         countDX: countDX, countCD: countCD,
         countKH: countKH, countKH_orig: countKH_orig, countKH_conv: countKH_conv,
         plannedDone: plannedDone, countLate: countLate, ratioLate: ratioLate,
+        countLateOriginal: countLateOriginal, ratioLateOriginal: ratioLateOriginal,
         pctOnTime: plannedDone > 0 ? Math.round((plannedDone-countLate)/plannedDone*1000)/10 : null,
         pctDX: total > 0 ? Math.round(countDX/total*1000)/10 : null,
         mttr: mttrCount > 0 ? Math.round(mttrMs/mttrCount/3600000*10)/10 : null,
@@ -937,7 +1029,7 @@ function getMaintenanceEfficiencyData(startDateString, endDateString, scopeParam
         totalExtensions: totalExt, avgExtensions: avgExt,
         countConvert: countConvert, conversionBaseCount: totalDXCD, ratioConvert: ratioConvert,
         avgConvertDays: avgConvDays, validConvertDays: validConvDays,
-        lateDetails: lateDetails.slice(0,20),
+        lateDetails: lateDetails, onTimeExtendedDetails: onTimeExtendedDetails,
         extDetails: extDetails,
         convertDetails: convertDetails.slice(0,30),
         convertDist: dist,
@@ -965,18 +1057,27 @@ function getFailureDetailsByPtAndHh(maPt, maHh, startDateString, endDateString, 
         ? Number(options.recurrenceDays) : 30;
     const includePlanned = options.includePlanned === true;
     const plannedTypes = ['Sửa chữa có kế hoạch', 'Kế hoạch từ Chủ động', 'Kế hoạch từ Đột xuất'];
-    const allNkScData = getCombinedDataByRange_(SHEET_NAMES.NK_SC, startDateString, endDateString, 'Ngay_Gio_BD');
+    const allNkScData = getCombinedDataByRange_(
+        SHEET_NAMES.NK_SC,
+        startDateString,
+        endDateString,
+        'Ngay_Gio_BD',
+        [
+            'Ma_NK', 'Ma_PT_Ref', 'Ma_HH_Ref', 'Loai_SC', 'Ngay_Gio_BD',
+            'Ngay_Gio_HT', 'Trang_Thai', 'Mo_Ta_HH', 'Ket_Qua_SC'
+        ]
+    );
     const startDate = parseDateSafe(startDateString);
     const endDate = parseDateSafe(endDateString);
     endDate.setHours(23, 59, 59, 999);
 
     const filteredDetails = allNkScData.filter(nk => {
         const bdDate = parseDateSafe(nk.Ngay_Gio_BD);
-        
+
         const isPtMatch = String(nk.Ma_PT_Ref || '').trim() === maPt;
         const isHhMatch = String(nk.Ma_HH_Ref || '').trim() === maHh;
         const isInDateRange = !isNaN(bdDate.getTime()) && bdDate >= startDate && bdDate <= endDate;
-        
+
         const loaiSc = String(nk.Loai_SC || '').trim();
         const isIncludedType = includePlanned || (plannedTypes.indexOf(loaiSc) === -1
             && (loaiSc.indexOf('Đột xuất') === 0 || loaiSc.indexOf('Chủ động') === 0));
@@ -987,7 +1088,7 @@ function getFailureDetailsByPtAndHh(maPt, maHh, startDateString, endDateString, 
             const d = (val instanceof Date) ? val : new Date(val);
             return isNaN(d.getTime()) ? val : Utilities.formatDate(d, Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss");
         };
-        
+
         const bd = parseDateSafe(nk.Ngay_Gio_BD);
         const ht = nk.Ngay_Gio_HT ? parseDateSafe(nk.Ngay_Gio_HT) : null;
         let gapDays = null;
@@ -1015,7 +1116,7 @@ function getFailureDetailsByPtAndHh(maPt, maHh, startDateString, endDateString, 
           ketQuaSc: String(nk.Ket_Qua_SC || '').trim() || 'Chưa hoàn thành'
         };
     });
-    
+
     Logger.log(`Code.gs: getFailureDetailsByPtAndHh found ${filteredDetails.length} records for ${maPt}-${maHh}.`);
     return filteredDetails;
 }
@@ -1045,15 +1146,40 @@ function getUniqueNhomPtList() {
  * @param {string} analysisLevel Cấp độ phân tích (GROUP/INDIVIDUAL).
  * @returns {object} Chứa MTTR, MTBF tổng thể và chi tiết theo PT.
  */
+// Cache ngày theo object chỉ tồn tại trong một request Apps Script.
+// Báo cáo hiệu suất dùng lại cùng các mốc thời gian qua nhiều
+// bước lọc/tính; memo này loại việc parse lặp mà không ghi
+// thêm thuộc tính vào bản ghi hay thay đổi giá trị.
+var REPORT_ROW_DATE_MS_CACHE_ = new WeakMap();
+
+function resetReportRowDateCache_() {
+    REPORT_ROW_DATE_MS_CACHE_ = new WeakMap();
+}
+
+function getReportRowDateMs_(row, fieldName) {
+    if (!row || typeof row !== 'object') return NaN;
+    let cachedFields = REPORT_ROW_DATE_MS_CACHE_.get(row);
+    if (!cachedFields) {
+        cachedFields = {};
+        REPORT_ROW_DATE_MS_CACHE_.set(row, cachedFields);
+    }
+    const field = String(fieldName || '');
+    if (Object.prototype.hasOwnProperty.call(cachedFields, field)) return cachedFields[field];
+    const parsed = parseDateSafe(row[field]);
+    const timeMs = parsed.getTime();
+    cachedFields[field] = timeMs;
+    return timeMs;
+}
+
 function calculateMTTR_MTBF_(nkScData, allPhuongTien, allHourLogs, nhomPtFilter, analysisLevel, startDateString, endDateString, options) {
     const calculationOptions = options || {};
     const overlapRepairData = Array.isArray(calculationOptions.overlapRepairData)
         ? calculationOptions.overlapRepairData
         : nkScData;
-    const ptDataMap = {}; 
-    const ptGroupMap = {}; 
+    const ptDataMap = {};
+    const ptGroupMap = {};
     // THAY ĐỔI CỐT LÕI 1: Lấy cấu hình hệ số mới nhất từ ScriptProperties
-    const ageConfigSegments = getAgeFactorConfig(); 
+    const ageConfigSegments = getAgeFactorConfig();
     const CURRENT_YEAR = new Date().getFullYear();
 
     // Báo cáo gồm PT có sửa chữa HOẶC có ghi đồng hồ giờ trong kỳ.
@@ -1098,12 +1224,12 @@ function calculateMTTR_MTBF_(nkScData, allPhuongTien, allHourLogs, nhomPtFilter,
             ptAge: safePtAge,
             ageKnown: safePtAge !== null
         };
-        
+
         if (!ptGroupMap[nhomPt]) {
             ptGroupMap[nhomPt] = { totalRepairTimeMs: 0, totalBreakdowns: 0, totalUptimeHours: 0 };
         }
     });
-    
+
     // Lấy ngày BĐ và KT từ dữ liệu NK_SC (hoặc dùng tham số)
     const startDate = parseDateSafe(startDateString);
     const endDate = parseDateSafe(endDateString);
@@ -1111,7 +1237,7 @@ function calculateMTTR_MTBF_(nkScData, allPhuongTien, allHourLogs, nhomPtFilter,
     const reportEndDate = parseDateSafe(endDateString);
     reportStartDate.setHours(0, 0, 0, 0);
     reportEndDate.setHours(23, 59, 59, 999);
-    
+
     // THÊM: Mảng để lưu trữ các cảnh báo
     const warnings = [];
 
@@ -1119,37 +1245,37 @@ function calculateMTTR_MTBF_(nkScData, allPhuongTien, allHourLogs, nhomPtFilter,
     // Tối ưu: Dùng Map để tìm PT nhanh hơn thay vì find trong loop
     const ptMapFull = {};
     allPhuongTien.forEach(p => ptMapFull[String(p.Ma_PT).trim()] = p);
-    
+
     const ptListToCalculateUptime = [];
     for (const maPt in ptDataMap) {
         if (ptMapFull[maPt]) ptListToCalculateUptime.push(ptMapFull[maPt]);
     }
-    
+
     // 1. Áp dụng Giờ Hoạt động (cho MTBF)
     const hoursMap = {};
     const hourStatusMap = {};
     const ptIds = ptListToCalculateUptime.map(p => String(p.Ma_PT).trim());
-    const logsBeforeStart = findLatestLogsBatch(ptIds, reportStartDate, 3);
+    const logsBeforeStart = calculationOptions.latestLogsBeforeStart || findLatestLogsBatch(ptIds, reportStartDate, 3);
 
     // THAY ĐỔI CỐT LÕI: Nhóm log theo PT ngay từ đầu
     const groupedLogs = groupHourLogsByPt(allHourLogs);
-    
-     ptListToCalculateUptime.forEach(pt => { 
+
+     ptListToCalculateUptime.forEach(pt => {
         const maPt = String(pt.Ma_PT).trim();
-                
+
         const ptLogs = groupedLogs[maPt] || [];
-        
+
          // Chèn mốc baseline
         const latestLog = logsBeforeStart[maPt];
         if (latestLog) {
-            const timeMs = parseDateSafe(latestLog.Ngay_Ghi_Nhan).getTime();
+            const timeMs = getReportRowDateMs_(latestLog, 'Ngay_Ghi_Nhan');
             if (ptLogs.length === 0 || timeMs < ptLogs[0].Ngay_Ghi_Nhan_Time) {
                 ptLogs.unshift({ ...latestLog, Ngay_Ghi_Nhan_Time: timeMs });
             }
-        }        
+        }
         // GỌI HÀM TÍNH TỔNG GIỜ HOẠT ĐỘNG TRONG KỲ (Truyền ptLogs)
-        const result = getHourLogForPeriod(maPt, reportStartDate, reportEndDate, ptLogs);  
-        
+        const result = getHourLogForPeriod(maPt, reportStartDate, reportEndDate, ptLogs);
+
         hoursMap[maPt] = result.hours;
         hourStatusMap[maPt] = {
             isValid: result.isValid === true,
@@ -1162,7 +1288,7 @@ function calculateMTTR_MTBF_(nkScData, allPhuongTien, allHourLogs, nhomPtFilter,
             startLog: result.startLog || null,
             endLog: result.endLog || null
         };
-        
+
         // THU THẬP CẢNH BÁO
         if (result.warning) {
             warnings.push(result.warning);
@@ -1184,14 +1310,14 @@ function calculateMTTR_MTBF_(nkScData, allPhuongTien, allHourLogs, nhomPtFilter,
     for (const nk of nkScData) {
         const maPt = String(nk.Ma_PT_Ref).trim();
         const loaiSC = String(nk.Loai_SC).trim();
-        const bdTime = parseDateSafe(nk.Ngay_Gio_BD).getTime();
+        const bdTime = getReportRowDateMs_(nk, 'Ngay_Gio_BD');
         const isCompleted = String(nk.Trang_Thai).trim() === 'Hoàn Thành';
-        const htTime = nk.Ngay_Gio_HT && isCompleted ? parseDateSafe(nk.Ngay_Gio_HT).getTime() : null;
+        const htTime = nk.Ngay_Gio_HT && isCompleted ? getReportRowDateMs_(nk, 'Ngay_Gio_HT') : null;
         const isBreakdown = loaiSC === 'Đột xuất (Đang hoạt động)' || loaiSC === 'Chủ động (Không hoạt động)';
         const isCompletedByReportEnd = isCompleted && htTime && !isNaN(htTime) && htTime <= reportEndDate.getTime();
 
         if (!ptDataMap[maPt]) continue; // Bỏ qua PT không có trong DM_PT
-        
+
         // Nhóm dữ liệu
         if (!groupedNkScByPt[maPt]) groupedNkScByPt[maPt] = [];
         groupedNkScByPt[maPt].push(nk);
@@ -1205,7 +1331,7 @@ function calculateMTTR_MTBF_(nkScData, allPhuongTien, allHourLogs, nhomPtFilter,
         if (isCompletedByReportEnd) {
             completedCountMap[maPt] = (completedCountMap[maPt] || 0) + 1;
         }
-        
+
         // Tính tổng thời gian sửa chữa trọn phiếu cho MTTR.
         if (isBreakdown && isCompletedByReportEnd && !isNaN(bdTime) && htTime >= bdTime) {
             const repairDurationMs = htTime - bdTime;
@@ -1228,20 +1354,23 @@ function calculateMTTR_MTBF_(nkScData, allPhuongTien, allHourLogs, nhomPtFilter,
         const isBreakdown = loaiSC === 'Đột xuất (Đang hoạt động)' || loaiSC === 'Chủ động (Không hoạt động)';
         if (!isBreakdown) return;
 
-        const bdDate = parseDateSafe(nk.Ngay_Gio_BD);
-        const bdTime = bdDate.getTime();
+        const bdTime = getReportRowDateMs_(nk, 'Ngay_Gio_BD');
         if (isNaN(bdTime) || bdTime > reportEndMs) return;
 
-        const isCompleted = String(nk.Trang_Thai || '').trim() === 'Hoàn Thành';
-        const htDate = isCompleted && nk.Ngay_Gio_HT ? parseDateSafe(nk.Ngay_Gio_HT) : null;
-        const htTime = htDate && !isNaN(htDate.getTime()) ? htDate.getTime() : reportEndMs;
+        const stopStatus = String(nk.Trang_Thai || '').trim().toLowerCase();
+        const isCompleted = stopStatus === 'hoàn thành' || stopStatus === 'đã chuyển đổi';
+        const parsedHtTime = isCompleted && nk.Ngay_Gio_HT ? getReportRowDateMs_(nk, 'Ngay_Gio_HT') : NaN;
+        if (isCompleted && (isNaN(parsedHtTime) || parsedHtTime < bdTime)) {
+            throw new Error('Phiếu ' + nk.Ma_NK + ': thiếu hoặc sai giờ kết thúc sửa chữa.');
+        }
+        const htTime = !isNaN(parsedHtTime) ? parsedHtTime : Math.min(reportEndMs, Date.now());
         const overlapStart = Math.max(reportStartMs, bdTime);
         const overlapEnd = Math.min(reportEndMs, htTime);
         if (overlapEnd > overlapStart) {
             downtimeMap[maPt] = (downtimeMap[maPt] || 0) + (overlapEnd - overlapStart);
         }
     });
-    
+
     // 3. Tổng hợp kết quả chi tiết (Từng PT)
     let totalRepairTimeMsGlobal = 0;
     let totalDowntimeMsGlobal = 0;
@@ -1254,7 +1383,7 @@ function calculateMTTR_MTBF_(nkScData, allPhuongTien, allHourLogs, nhomPtFilter,
     let ptCountForTechAvail = 0;
 
     const details = [];
-  
+
     for (const maPt in ptDataMap) {
         const ptData = ptDataMap[maPt];
         const numBreakdowns = breakdownCounts[maPt] || 0;
@@ -1266,12 +1395,12 @@ function calculateMTTR_MTBF_(nkScData, allPhuongTien, allHourLogs, nhomPtFilter,
         const completedBreakdownCount = completedBreakdownCountMap[maPt] || 0;
         const openBreakdownCount = openBreakdownCountMap[maPt] || 0;
         const hourStatus = hourStatusMap[maPt] || { isValid: false, dataStatus: 'INSUFFICIENT_HOUR_LOGS', hasMeterChange: false };
-        
+
         const ptAge = ptData.ptAge; // L?Y TU?I T? ptDataMap (   T NH ? TR N)
-        
+
         // MTTR chỉ chia cho đúng số phiếu DX/CD hoàn thành có thời gian hợp lệ.
         const mttrMs = completedBreakdownCount > 0 ? (totalRepairMs / completedBreakdownCount) : null;
-        
+
         // SỬA ĐỔI CỐT LÕI: Xử lý Giờ HĐ = 0
         let totalTimeHours = 0; // Reset cho mỗi PT
         let mtbfHours = 0;
@@ -1279,7 +1408,7 @@ function calculateMTTR_MTBF_(nkScData, allPhuongTien, allHourLogs, nhomPtFilter,
         let techAvail = 0;
         let opAvail = 0;
         let ptWarning = null; // Cờ cảnh báo cho PT này
-        
+
         if (hourStatus.isValid && totalUptimeHours > 0) {
             mtbfHours = numBreakdowns > 0 ? (totalUptimeHours / numBreakdowns) : null;
             mbi = totalDowntimeHours_DX_CD / totalUptimeHours;
@@ -1300,7 +1429,7 @@ function calculateMTTR_MTBF_(nkScData, allPhuongTien, allHourLogs, nhomPtFilter,
                 ? `PT ${maPt}: Không phát sinh giờ hoạt động trong kỳ báo cáo.`
                 : `PT ${maPt}: Dữ liệu đồng hồ giờ chưa đủ hoặc không hợp lệ.`;
         }
-        
+
         const mttrHours = mttrMs !== null ? mttrMs / 36e5 : null;
         let evaluationCode = 'READY';
         let evaluationLabel = '';
@@ -1349,7 +1478,7 @@ function calculateMTTR_MTBF_(nkScData, allPhuongTien, allHourLogs, nhomPtFilter,
             evaluationLabel: evaluationLabel,
             ptWarning: ptWarning // Thông báo cảnh báo chi tiết
         });
-        
+
         /// Cập nhật tổng thể (cho Global Avg)
         // Cập nhật tổng thể (cho Global Avg)
         // MTTR: luôn tích lũy vì không phụ thuộc giờ HĐ
@@ -1362,7 +1491,7 @@ function calculateMTTR_MTBF_(nkScData, allPhuongTien, allHourLogs, nhomPtFilter,
             totalUptimeHoursGlobal += totalUptimeHours;
             totalDowntimeMsGlobal += totalDowntimeMs;
         }
-        
+
         if (hourStatus.isValid && totalTimeHours > 0) {
             totalOpAvailSum += opAvail;
             ptCountForOpAvail++;
@@ -1372,7 +1501,7 @@ function calculateMTTR_MTBF_(nkScData, allPhuongTien, allHourLogs, nhomPtFilter,
             }
         }
     }
-    
+
     // 4. Tính toán Global Averages
     const globalMttrHours = totalCompletedBreakdownRepairsGlobal > 0
         ? (totalRepairTimeMsGlobal / totalCompletedBreakdownRepairsGlobal) / 36e5
@@ -1390,7 +1519,7 @@ function calculateMTTR_MTBF_(nkScData, allPhuongTien, allHourLogs, nhomPtFilter,
         const ptMbiRatio  = pt.MBI_Ratio !== null ? parseFloat(pt.MBI_Ratio) : null;
         const ptOpAvail = pt.Op_Avail !== null ? parseFloat(pt.Op_Avail) : null;
         const ptTechAvail = pt.Tech_Avail !== null ? parseFloat(pt.Tech_Avail) : null;
-        
+
         const ptAge = pt.ptAge; // LẤY TUỔI TỪ pt.ptAge (ĐÃ CÓ)
         // 1. Xác định Age Factor
         let ageFactor = pt.ageKnown === true
@@ -1468,7 +1597,7 @@ function calculateMTTR_MTBF_(nkScData, allPhuongTien, allHourLogs, nhomPtFilter,
                 evaluationLabel = 'Theo dõi';
             }
         }
-        
+
         return {
             ...pt,
             ptAge: ptAge,
@@ -1496,14 +1625,14 @@ function calculateMTTR_MTBF_(nkScData, allPhuongTien, allHourLogs, nhomPtFilter,
     });
 
     // 5. LỌC KẾT QUẢ TRẢ VỀ THEO YÊU CẦU CỦA CLIENT
- 
+
     return {
         MTTR_Global_Hours: globalMttrHours.toFixed(2),
         MTBF_Global_Hours: globalMtbfHours.toFixed(2),
         MBI_Global_Ratio: globalMbiRatio.toFixed(4),
         Details_PT: finalDetailsPT,
         Details_Group: [],
-        warnings: warnings  
+        warnings: warnings
     };
 }
 
@@ -1517,14 +1646,14 @@ function generateMaLSGH_HD(loaiGhiNhan) {
   }
   const dateString = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyMMdd');
   const fullPrefix = prefix + dateString;
-  
+
   // THAY ĐỔI CỐT LÕI: Nâng cấp lên 3 chữ số
-  const sequenceLength = 3; 
+  const sequenceLength = 3;
 
   // Sử dụng hàm tìm kiếm tuần tự (đã có)
   const maxSequence = findMaxSequenceForDay(SHEET_NAMES.LS_GIO_HD, 'Ma_LSGH', fullPrefix, sequenceLength);
   const nextSequence = String(maxSequence + 1).padStart(sequenceLength, '0');
-  
+
   const newMaLSGH_HD = `${fullPrefix}-${nextSequence}`;
   Logger.log(`Code.gs: Generated Ma_LSGH_HD: ${newMaLSGH_HD}`);
   return newMaLSGH_HD;
@@ -1567,7 +1696,9 @@ function validateHourIncreaseByDayLimit_(maPt, newDateValue, newHourValue, previ
             reason: `Lỗi: Ngày ghi nhận cho PT ${maPt} phải sau ngày ghi nhận cuối cùng.`
         };
     }
-    const maxAllowed = prevHour + (dayDiff * 24);
+    // Dung sai làm tròn chỉ số đồng hồ; một ngày lịch vẫn có 24 giờ.
+    const maxHoursPerDay = 25;
+    const maxAllowed = prevHour + (dayDiff * maxHoursPerDay);
     if (newHour > maxAllowed + 0.000001) {
         return {
             valid: false,
@@ -1576,7 +1707,7 @@ function validateHourIncreaseByDayLimit_(maPt, newDateValue, newHourValue, previ
             previousHour: prevHour,
             previousDate: previousLog.ngay,
             newHour: newHour,
-            reason: `Lỗi: Chỉ số mới (${newHour}) cho PT ${maPt} vượt quá giới hạn ${maxAllowed.toFixed(2)} (= ${prevHour} + ${dayDiff} ngày x 24 giờ).`
+            reason: `Lỗi: Chỉ số mới (${newHour}) cho PT ${maPt} vượt quá giới hạn ${maxAllowed.toFixed(2)} (= ${prevHour} + ${dayDiff} ngày x ${maxHoursPerDay} giờ).`
         };
     }
     return { valid: true, dayDiff: dayDiff, maxAllowed: maxAllowed };
@@ -1595,7 +1726,7 @@ function mergeHourLogsWithArchiveBaselines_(currentLogs, maPtList, targetDate) {
 
     const searchDate = targetDate instanceof Date ? new Date(targetDate) : parseDateSafe(targetDate);
     if (isNaN(searchDate.getTime())) return logs;
-    const deepThreshold = typeof DEEP_ARCHIVE_THRESHOLD !== 'undefined' ? Number(DEEP_ARCHIVE_THRESHOLD) : 3;
+    const deepThreshold = typeof DEEP_ARCHIVE_RETENTION_YEARS !== 'undefined' ? Number(DEEP_ARCHIVE_RETENTION_YEARS) : 2;
     const lookBackYears = Math.max(5, (isNaN(deepThreshold) ? 3 : deepThreshold) + 2);
     const baselineMap = findLatestLogsBatch(ptList, searchDate, lookBackYears);
     const existingIds = new Set(logs.map(function(log) { return String(log.Ma_LSGH || '').trim(); }).filter(Boolean));
@@ -1621,25 +1752,39 @@ function mergeHourLogsWithArchiveBaselines_(currentLogs, maPtList, targetDate) {
  */
 function submitHourLog(logData) {
     const userSession = requireManagerSession_();
+    try {
+        return runSheetWriteTransaction_(function() {
+            clearExecCache();
+            const result=submitHourLogLocked_(logData,userSession);
+            if(result && result.success === false)throw new Error(result.message || 'Chưa ghi dữ liệu giờ hoạt động.');
+            return result;
+        });
+    } catch(error) {
+        if(typeof QLBT_RECOVERY_WRITE_FAILED_ !== 'undefined' && QLBT_RECOVERY_WRITE_FAILED_)throw error;
+        return {success:false,message:error.message};
+    }
+}
+
+function submitHourLogLocked_(logData,userSession) {
 
      // LỆNH GIÁM SÁT MỚI: Kiểm tra dữ liệu đầu vào
     Logger.log(`DEBUG SUBMIT: logData received (length): ${logData ? logData.length : 'null'}`);
     if (logData && logData.length > 0) {
         Logger.log(`DEBUG SUBMIT: First item: ${JSON.stringify(logData[0])}`);
     }
-    
+
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const logSheet = ss.getSheetByName(SHEET_NAMES.LS_GIO_HD);
     if (!logSheet) return { success: false, message: `Sheet "${SHEET_NAMES.LS_GIO_HD}" not found.` };
-    
+
     //1. Lấy dữ liệu giờ HĐ hiện tại để kiểm tra ràng buộc
     let existingLogs = getSheetDataOptimized_(SHEET_NAMES.LS_GIO_HD);
     const submittedPtList = (logData || []).map(function(log) { return String(log.maPt || '').trim(); }).filter(Boolean);
     const latestSearchDate = new Date();
     latestSearchDate.setDate(latestSearchDate.getDate() + 1);
     existingLogs = mergeHourLogsWithArchiveBaselines_(existingLogs, submittedPtList, latestSearchDate);
-    const lastHourMap = {}; 
-    
+    const lastHourMap = {};
+
     // Tìm chỉ số cuối cùng đã ghi nhận cho mỗi PT
     existingLogs.sort((a, b) => new Date(b.Ngay_Ghi_Nhan).getTime() - new Date(a.Ngay_Ghi_Nhan).getTime());
     existingLogs.forEach(log => {
@@ -1653,7 +1798,7 @@ function submitHourLog(logData) {
     if (!logData || logData.length === 0) { // <--- KIỂM TRA NULL/RỖNG AN TOÀN
         return { success: false, message: 'Không có dữ liệu hợp lệ để ghi nhận.' };
     }
-    
+
     // THÊM RÀNG BUỘC 1: Ngày ghi nhận không được sau ngày hiện tại (Server-side)
     const today = new Date();
     today.setHours(23, 59, 59, 999); // Tính đến hết ngày hôm nay
@@ -1675,34 +1820,34 @@ function submitHourLog(logData) {
     const dateString = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyMMdd');
     const fullPrefix = prefix + dateString;
     const sequenceLength = 3;
-    
+
     // Tìm số thứ tự lớn nhất đã tồn tại trong sheet (ví dụ: 235)
     let maxSequence = findMaxSequenceForDay(SHEET_NAMES.LS_GIO_HD, 'Ma_LSGH', fullPrefix, sequenceLength);
-    
+
     // Khởi tạo bộ đếm tuần tự (ví dụ: 235)
-    let currentSequence = maxSequence; 
-    
+    let currentSequence = maxSequence;
+
     Logger.log(`DEBUG SUBMIT: Prefix: ${fullPrefix}, Max Sequence Found: ${maxSequence}`);
 
     const rowsToAdd = [];
     for (const log of logData) {
         if (log.chiSoGio === null || log.chiSoGio === undefined || String(log.maPt).trim() === '' || String(log.ngayGhiNhan).trim() === '') continue;
-        
+
         const maPt = String(log.maPt).trim();
         const loaiGhiNhan = String(log.loaiGhiNhan).trim();
         const chiSoMoi = parseFloat(log.chiSoGio);
         const chiSoCu = loaiGhiNhan === 'Thay mới đồng hồ giờ HD' ? parseFloat(log.chiSoCu) : null;
         const dNgn = parseDateSafe(log.ngayGhiNhan);
         const ngayGhiNhanTime = dNgn.getTime();
-        
+
         if (isNaN(ngayGhiNhanTime)) {
              return { success: false, message: `Lỗi: Ngày ghi nhận [${log.ngayGhiNhan}] cho PT ${maPt} không hợp lệ.` };
         }
-        
-        const lastLog = lastHourMap[maPt]; 
+
+        const lastLog = lastHourMap[maPt];
 
         // RÀNG BUỘC 1: Ngày ghi nhận phải sau ngày cuối cùng
-        if (lastLog && ngayGhiNhanTime < lastLog.ngay) { 
+        if (lastLog && ngayGhiNhanTime < lastLog.ngay) {
              return { success: false, message: `Lỗi: Ngày ghi nhận ${log.ngayGhiNhan} cho PT ${maPt} phải sau ngày ghi nhận cuối cùng (${Utilities.formatDate(new Date(lastLog.ngay), Session.getScriptTimeZone(), 'yyyy-MM-dd')}).` };
         }
 
@@ -1714,7 +1859,7 @@ function submitHourLog(logData) {
             const limitCheck = validateHourIncreaseByDayLimit_(maPt, dNgn, chiSoMoi, lastLog);
             if (!limitCheck.valid) return { success: false, message: limitCheck.reason };
         }
-        
+
         // RÀNG BUỘC 3: Chỉ số CŨ phải lớn hơn chỉ số cuối cùng (khi thay đồng hồ)
         if (lastLog && loaiGhiNhan === 'Thay mới đồng hồ giờ HD' && chiSoCu < lastLog.chiSo) {
             return { success: false, message: `Lỗi: Chỉ số CŨ (${chiSoCu}) cho PT ${maPt} phải lớn hơn chỉ số cuối cùng (${lastLog.chiSo}).` };
@@ -1728,12 +1873,12 @@ function submitHourLog(logData) {
         currentSequence++;
         const nextSequence = String(currentSequence).padStart(sequenceLength, '0');
         const newMaLSGH_HD = `${fullPrefix}-${nextSequence}`;
-        
+
         rowsToAdd.push({
             Ma_LSGH: newMaLSGH_HD, // SỬ DỤNG MÃ TUẦN TỰ MỚI
             Ma_PT_Ref: maPt,
-            Ngay_Ghi_Nhan: new Date(log.ngayGhiNhan),
-            Chi_So_Moi: chiSoMoi, 
+            Ngay_Ghi_Nhan: dNgn,
+            Chi_So_Moi: chiSoMoi,
             Loai_Ghi_Nhan: loaiGhiNhan,
             Chi_So_Cu: chiSoCu,
             Nguoi_Ghi_Nhan_Ref: userSession.maNv
@@ -1747,7 +1892,7 @@ function submitHourLog(logData) {
     try {
         const headers = getSheetHeaders_(SHEET_NAMES.LS_GIO_HD);
         if (headers.length === 0) throw new Error("Không tìm thấy tiêu đề cột trong sheet LS_GIO_HD. Vui lòng kiểm tra cấu trúc sheet.");
-        
+
         const headerIndex = {};
         headers.forEach((h, i) => { headerIndex[h] = i; });
         const lastRow = logSheet.getLastRow();
@@ -1763,22 +1908,34 @@ function submitHourLog(logData) {
                 if (colIndex === undefined || colIndex === -1) continue;
 
                 let cellValue = rowData[key];
-                if (key === 'Ma_PT_Ref' || key === 'Nguoi_Ghi_Nhan_Ref') {
-                    cellValue = formatAsText(cellValue);
-                }
+                if (key === 'Nguoi_Ghi_Nhan_Ref') cellValue = normalizeEmployeeCodeForWrite_(cellValue);
+                else if (key === 'Ma_PT_Ref') cellValue = formatAsText(cellValue);
                 newRowValues[colIndex] = cellValue;
             }
             rowsValues.push(newRowValues);
         });
 
+        prepareEmployeeCodeColumnsForWrite_(logSheet, headers, lastRow + 1, rowsValues.length);
+        if (typeof markDraftSaveWriteStarted_ === 'function') markDraftSaveWriteStarted_();
+        if (typeof ACTIVE_SHEET_WRITE_TRANSACTION_ !== 'undefined' && ACTIVE_SHEET_WRITE_TRANSACTION_) {
+            rowsValues.forEach((row,index)=>recordTransactionAppend_(logSheet,SHEET_NAMES.LS_GIO_HD,lastRow+index+1));
+        }
         logSheet.getRange(lastRow + 1, 1, rowsValues.length, headers.length).setValues(rowsValues);
         invalidateSheetCaches_(SHEET_NAMES.LS_GIO_HD);
+        let adjustedMaintenancePlans = 0;
+        rowsToAdd.filter(row => row.Loai_Ghi_Nhan === 'Thay mới đồng hồ giờ HD').forEach(row => {
+            if (typeof adjustMaintenancePlansForMeterReplacement_ !== 'function') throw new Error('Chưa cập nhật đủ module đồng hồ và bảo dưỡng.');
+            const adjusted = adjustMaintenancePlansForMeterReplacement_(
+                row.Ma_PT_Ref, row.Chi_So_Cu, row.Chi_So_Moi, row.Ngay_Ghi_Nhan, row.Ma_LSGH
+            );
+            adjustedMaintenancePlans += Number(adjusted && adjusted.adjustedPlans) || 0;
+        });
         // THÊM AUDIT LOG: TẠO (Ghi lại Mã PT và số lượng bản ghi)
         const maPtList = rowsToAdd.map(r => r.Ma_PT_Ref).join(', ');
         logAuditActionToSheet_('CREATE', SHEET_NAMES.LS_GIO_HD, `(${rowsToAdd.length} logs)`, `PTs: ${maPtList}`);
 
         Logger.log(`Code.gs: Successfully logged ${rowsToAdd.length} hour entries with sequential IDs.`);
-        return { success: true, message: `Đã ghi nhận thành công ${rowsToAdd.length} chỉ số đồng hồ giờ.` };
+        return { success: true, message: `Đã ghi nhận thành công ${rowsToAdd.length} chỉ số đồng hồ giờ.` + (adjustedMaintenancePlans ? ` Đã quy đổi ${adjustedMaintenancePlans} mốc bảo dưỡng.` : '') };
     } catch (e) {
         Logger.log(`Code.gs: Lỗi khi ghi nhận giờ HĐ: ${e.message}`);
         return { success: false, message: 'Lỗi khi ghi nhận giờ HĐ: ' + e.message };
@@ -1790,9 +1947,28 @@ function submitHourLog(logData) {
  * @param {Array<object>} rows Mang [{maPt, ngayGhiNhan, chiSoMoi, loaiGhiNhan, chiSoCu}]
  * @returns {object} { success, imported, skipped, errors: [{row, maPt, reason}] }
  */
-function importHourLogBatch(rows) {
+function importHourLogBatch(rows, requestId) {
     var userSession = requireManagerSession_();
- 
+    var write = function() {
+        try {
+            return runSheetWriteTransaction_(function() {
+                clearExecCache();
+                return importHourLogBatchLocked_(Array.isArray(rows) ? rows.slice() : [], userSession);
+            });
+        } catch (error) {
+            if (!(typeof QLBT_RECOVERY_WRITE_FAILED_ !== 'undefined' && QLBT_RECOVERY_WRITE_FAILED_)) error.draftRollback=true;
+            throw error;
+        }
+    };
+    if (requestId) {
+        if (typeof runDraftSaveRequest_ !== 'function') throw new Error('Chưa cập nhật đủ bộ mã nhận diện lượt nhập. Chưa ghi dữ liệu.');
+        return runDraftSaveRequest_('importHourLogBatch', [rows], {requestId:String(requestId)}, write);
+    }
+    return write();
+}
+
+function importHourLogBatchLocked_(rows, userSession) {
+
     // Chuan hoa ten loai: doi 'H ' -> 'HD', cat khoang trang thua
     function normalizeLoai(s) {
         return String(s||'').trim()
@@ -1803,12 +1979,12 @@ function importHourLogBatch(rows) {
     var LOAI_THAY_DH  = 'Thay mới đồng hồ giờ HD';
     var VALID_LOAI_NORM = [normalizeLoai(LOAI_CAP_NHAT), normalizeLoai(LOAI_THAY_DH)];
     var tz = Session.getScriptTimeZone();
- 
+
     // Lay danh sach Ma_PT hop le
     var dmPt = getCachedSheetData_(SHEET_NAMES.DM_PT);
     var validPtSet = {};
     dmPt.forEach(function(pt) { validPtSet[String(pt.Ma_PT || '').trim()] = true; });
- 
+
     // Lay log cuoi cung cua toan bo PT (1 lan doc sheet)
     var existingLogs = getSheetDataOptimized_(SHEET_NAMES.LS_GIO_HD);
     var importPtList = (rows || []).map(function(row) { return String(row.maPt || '').trim(); }).filter(Boolean);
@@ -1823,32 +1999,32 @@ function importHourLogBatch(rows) {
             lastHourMap[mp] = { chiSo: parseFloat(lg.Chi_So_Moi) || 0, ngay: ngay.getTime() };
         }
     }
- 
+
     var today = new Date(); today.setHours(23, 59, 59, 999);
     var rowsToAdd = [];
     var errors = [];
     var skipped = 0;
- 
+
     // Build existingLogsByPt: map Ma_PT -> [{ts, chiSo}] tu sheet hien co
     var existingLogsByPt = {};
     existingLogs.forEach(function(lg) {
         var mp = String(lg.Ma_PT_Ref || '').trim();
         if (!existingLogsByPt[mp]) existingLogsByPt[mp] = [];
         var ts = lg.Ngay_Ghi_Nhan instanceof Date ? lg.Ngay_Ghi_Nhan.getTime() : new Date(lg.Ngay_Ghi_Nhan).getTime();
-        existingLogsByPt[mp].push({ ts: ts, chiSo: parseFloat(lg.Chi_So_Moi) || 0 });
+        existingLogsByPt[mp].push({ ts: ts, chiSo: parseFloat(lg.Chi_So_Moi), loai:lg.Loai_Ghi_Nhan, chiSoCu:lg.Chi_So_Cu });
     });
     // batchLogsByPt: theo doi cac dong da duoc accept trong batch nay
     var batchLogsByPt = {};
- 
+
     // Prefix & sequence
     var dateStr = Utilities.formatDate(new Date(), tz, 'yyMMdd');
     var maxSeq = findMaxSequenceForDay(SHEET_NAMES.LS_GIO_HD, 'Ma_LSGH', 'GHD' + dateStr, 3);
- 
+
     // Sap xep theo ngay tang dan truoc khi xu ly
     rows.sort(function(a, b) {
         return new Date(a.ngayGhiNhan).getTime() - new Date(b.ngayGhiNhan).getTime();
     });
- 
+
     for (var idx = 0; idx < rows.length; idx++) {
         var r = rows[idx];
         var rowNum = idx + 2; // row 1 = header
@@ -1860,16 +2036,16 @@ function importHourLogBatch(rows) {
         if (loai === normalizeLoai(LOAI_THAY_DH))  loai = LOAI_THAY_DH;
         var chiSoMoi = parseFloat(r.chiSoMoi);
         var chiSoCu = r.chiSoCu !== undefined && r.chiSoCu !== '' ? parseFloat(r.chiSoCu) : null;
- 
+
         // --- Validate ---
         if (!maPt) { errors.push({ row: rowNum, maPt: maPt, reason: 'Mã PT trống.' }); continue; }
         if (!validPtSet[maPt]) { errors.push({ row: rowNum, maPt: maPt, reason: 'Ma_PT "' + maPt + '" không tồn tại trong DM_PT.' }); continue; }
         if (!r.ngayGhiNhan) { errors.push({ row: rowNum, maPt: maPt, reason: 'Ngày Ghi Nhận trống.' }); continue; }
- 
+
         var ngayDate = parseDateSafe(r.ngayGhiNhan);
         if (isNaN(ngayDate.getTime())) { errors.push({ row: rowNum, maPt: maPt, reason: 'Ngay_Ghi_Nhan "' + r.ngayGhiNhan + '" không hợp lệ.' }); continue; }
         ngayDate.setHours(12, 0, 0, 0);
- 
+
         if (ngayDate.getTime() > today.getTime()) { errors.push({ row: rowNum, maPt: maPt, reason: 'Ngày ghi nhận không được là ngày tương lai.' }); continue; }
         if (ngayDate.getFullYear() < today.getFullYear()) {
             errors.push({ row: rowNum, maPt: maPt, reason: 'Dữ liệu của năm đã kết thúc đang ở chế độ chỉ đọc; không import vào sheet hiện hành.' });
@@ -1880,12 +2056,12 @@ function importHourLogBatch(rows) {
             errors.push({ row: rowNum, maPt: maPt, reason: 'Loại Ghi Nhận "' + loaiRaw + '" không hợp lệ. Chỉ được dùng: "' + LOAI_CAP_NHAT + '" hoặc "' + LOAI_THAY_DH + '"' });
             continue;
         }
- 
+
         // Lay tat ca ban ghi hien co + batch da xu ly cua PT nay
         // -> Tim ban ghi lien truoc (precede) theo thoi gian
         var allPtLogs = (existingLogsByPt[maPt] || []).concat(batchLogsByPt[maPt] || []);
         allPtLogs.sort(function(a,b){ return a.ts - b.ts; });
- 
+
         // Kiem tra trung ngay (cung PT cung ngay)
         var ngayStr = Utilities.formatDate(ngayDate, tz, 'yyyy-MM-dd');
         var duplicate = allPtLogs.some(function(lg) {
@@ -1895,7 +2071,7 @@ function importHourLogBatch(rows) {
             errors.push({ row: rowNum, maPt: maPt, reason: 'PT ' + maPt + ' d  c  dữ liệu ng y ' + Utilities.formatDate(ngayDate, tz, 'dd/MM/yyyy') + '. Bỏ qua để tránh trùng lặp.' });
             continue;
         }
- 
+
         // Tim ban ghi lien truoc va lien sau theo thoi gian
         var prevLog = null, nextLog = null;
         for (var li = 0; li < allPtLogs.length; li++) {
@@ -1903,7 +2079,7 @@ function importHourLogBatch(rows) {
             if (lgTs < ngayDate.getTime()) prevLog = allPtLogs[li];
             if (lgTs > ngayDate.getTime() && !nextLog) nextLog = allPtLogs[li];
         }
- 
+
         // Validate chi so voi ban ghi truoc
         if (prevLog && loai === 'Cập nhật giờ HD định kỳ' && chiSoMoi < prevLog.chiSo) {
             errors.push({ row: rowNum, maPt: maPt, reason: 'Chỉ số mới (' + chiSoMoi + ') phải ≥ bản ghi trước ' + Utilities.formatDate(new Date(prevLog.ts), tz, 'dd/MM/yyyy') + ' (' + prevLog.chiSo + ').' });
@@ -1917,9 +2093,14 @@ function importHourLogBatch(rows) {
             }
         }
         // Validate chi so voi ban ghi sau (neu co)
-        if (nextLog && loai === 'Cập nhật giờ HD định kỳ' && chiSoMoi > nextLog.chiSo) {
-            errors.push({ row: rowNum, maPt: maPt, reason: 'Chỉ số mới (' + chiSoMoi + ') phải ≤ bản ghi sau ' + Utilities.formatDate(new Date(nextLog.ts), tz, 'dd/MM/yyyy') + ' (' + nextLog.chiSo + ').' });
+        var nextComparison = nextLog ? parseFloat(nextLog.loai === LOAI_THAY_DH ? nextLog.chiSoCu : nextLog.chiSo) : null;
+        if (nextLog && (!Number.isFinite(nextComparison) || chiSoMoi > nextComparison)) {
+            errors.push({ row: rowNum, maPt: maPt, reason: 'Chỉ số mới (' + chiSoMoi + ') phải ≤ chỉ số nối của bản ghi sau ' + Utilities.formatDate(new Date(nextLog.ts), tz, 'dd/MM/yyyy') + ' (' + nextComparison + ').' });
             continue;
+        }
+        if (nextLog) {
+            var nextLimitCheck=validateHourIncreaseByDayLimit_(maPt,new Date(nextLog.ts),nextComparison,{ngay:ngayDate,chiSo:chiSoMoi});
+            if(!nextLimitCheck.valid){errors.push({row:rowNum,maPt:maPt,reason:'Mốc tiếp theo không còn hợp lệ: '+nextLimitCheck.reason});continue;}
         }
         if (prevLog && loai === 'Thay mới đồng hồ giờ HD' && (chiSoCu === null || chiSoCu < prevLog.chiSo)) {
             errors.push({ row: rowNum, maPt: maPt, reason: 'Chỉ số cũ (' + chiSoCu + ') phải ≥ bản ghi trước (' + prevLog.chiSo + ').' });
@@ -1932,11 +2113,11 @@ function importHourLogBatch(rows) {
                 continue;
             }
         }
- 
+
         // Tao ma
         maxSeq++;
         var maLsgh = 'GHD' + dateStr + '-' + String(maxSeq).padStart(3, '0');
- 
+
         rowsToAdd.push({
             Ma_LSGH: maLsgh,
             Ma_PT_Ref: maPt,
@@ -1946,21 +2127,21 @@ function importHourLogBatch(rows) {
             Chi_So_Cu: chiSoCu,
             Nguoi_Ghi_Nhan_Ref: userSession.maNv
         });
- 
+
         // Cap nhat batchLogsByPt de validate cac dong tiep theo trong batch
         if (!batchLogsByPt[maPt]) batchLogsByPt[maPt] = [];
-        batchLogsByPt[maPt].push({ ts: ngayDate.getTime(), chiSo: chiSoMoi });
+        batchLogsByPt[maPt].push({ ts: ngayDate.getTime(), chiSo: chiSoMoi, loai:loai, chiSoCu:chiSoCu });
     }
- 
+
     if (rowsToAdd.length === 0) {
         return { success: false, imported: 0, skipped: skipped, errors: errors, message: 'Không có dòng nào hợp lệ để import.' };
     }
- 
+
     // Ghi vao sheet
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     var logSheet = ss.getSheetByName(SHEET_NAMES.LS_GIO_HD);
     if (!logSheet) return { success: false, imported: 0, skipped: 0, errors: [{ row: 0, reason: 'Không tìm thấy sheet LS_GIO_HD.' }] };
- 
+
     var headers = getSheetHeaders_(SHEET_NAMES.LS_GIO_HD);
     var headerIndex = {};
     headers.forEach(function(h, i) { headerIndex[h] = i; });
@@ -1974,22 +2155,39 @@ function importHourLogBatch(rows) {
             var ci = headerIndex[key];
             if (ci === undefined || ci === -1) continue;
             var val = rowData[key];
-            if (key === 'Ma_PT_Ref' || key === 'Nguoi_Ghi_Nhan_Ref') val = formatAsText(val);
+            if (key === 'Nguoi_Ghi_Nhan_Ref') val = normalizeEmployeeCodeForWrite_(val);
+            else if (key === 'Ma_PT_Ref') val = formatAsText(val);
             newRow[ci] = val;
         }
         rowsValues.push(newRow);
     });
+    prepareEmployeeCodeColumnsForWrite_(logSheet, headers, lastRow + 1, rowsValues.length);
+    if (typeof markDraftSaveWriteStarted_ === 'function') markDraftSaveWriteStarted_();
+    if (typeof ACTIVE_SHEET_WRITE_TRANSACTION_ !== 'undefined' && ACTIVE_SHEET_WRITE_TRANSACTION_) {
+        rowsValues.forEach(function(row, index) { recordTransactionAppend_(logSheet, SHEET_NAMES.LS_GIO_HD, lastRow + index + 1); });
+    }
     logSheet.getRange(lastRow + 1, 1, rowsValues.length, headers.length).setValues(rowsValues);
     invalidateSheetCaches_(SHEET_NAMES.LS_GIO_HD);
- 
+
+    var adjustedMaintenancePlans = 0;
+    rowsToAdd.filter(function(row) { return row.Loai_Ghi_Nhan === LOAI_THAY_DH; }).forEach(function(row) {
+        if (typeof adjustMaintenancePlansForMeterReplacement_ !== 'function') throw new Error('Chưa cập nhật đủ module đồng hồ và bảo dưỡng.');
+        var adjusted = adjustMaintenancePlansForMeterReplacement_(
+            row.Ma_PT_Ref, row.Chi_So_Cu, row.Chi_So_Moi, row.Ngay_Ghi_Nhan, row.Ma_LSGH
+        );
+        adjustedMaintenancePlans += Number(adjusted && adjusted.adjustedPlans) || 0;
+    });
+
     logAuditActionToSheet_('IMPORT', SHEET_NAMES.LS_GIO_HD, '(' + rowsToAdd.length + ' logs)', 'Import hàng loạt bởi ' + userSession.maNv);
- 
+
     return {
         success: true,
         imported: rowsToAdd.length,
         skipped: skipped,
         errors: errors,
-        message: 'Import thành công ' + rowsToAdd.length + ' dòng.' + (errors.length > 0 ? ' Có ' + errors.length + ' dòng lỗi.' : '')
+        message: 'Import thành công ' + rowsToAdd.length + ' dòng.' +
+            (adjustedMaintenancePlans ? ' Đã quy đổi ' + adjustedMaintenancePlans + ' mốc bảo dưỡng.' : '') +
+            (errors.length > 0 ? ' Có ' + errors.length + ' dòng lỗi.' : '')
     };
 }
 
@@ -2002,26 +2200,29 @@ function importEquipmentBatch(rows) {
     var userSession = getCurrentUserSession();
     if (!userSession.isLoggedIn || userSession.role !== ROLE_MANAGER)
         throw new Error('Bạn cần là Quản lý để thực hiện chức năng này.');
-    ensureLifecycleColumns_();
- 
-    var existing = getCachedSheetData_(SHEET_NAMES.DM_PT);
-    var existSet = {};
-    existing.forEach(function(pt) { existSet[String(pt.Ma_PT||'').trim()] = true; });
- 
+    assertMasterDataWriteReady_([SHEET_NAMES.DM_PT]);
+
+    rows = Array.isArray(rows) ? rows : [];
     var imported = 0, errors = [];
- 
-    for (var i = 0; i < rows.length; i++) {
-        var r = rows[i], rowNum = i + 2;
-        var maPt = String(r.maPt||'').trim();
-        if (!maPt)       { errors.push({ row:rowNum, ma:maPt, reason:'Mã PT trống.' }); continue; }
-        if (maPt.length > 10) { errors.push({ row:rowNum, ma:maPt, reason:'Mã PT vượt 10 ký tự.' }); continue; }
-        if (!r.tenPt)    { errors.push({ row:rowNum, ma:maPt, reason:'Tên PT trống.' }); continue; }
-        if (!r.nhomPt)   { errors.push({ row:rowNum, ma:maPt, reason:'Nhóm PT trống.' }); continue; }
-        if (!r.trangThai){ errors.push({ row:rowNum, ma:maPt, reason:'Trạng thái trống.' }); continue; }
-        if (existSet[maPt]) { errors.push({ row:rowNum, ma:maPt, reason:'Mã PT "'+maPt+'" đã tồn tại, bỏ qua.' }); continue; }
- 
-        try {
-            appendRowToSheet_(SHEET_NAMES.DM_PT, {
+    try {
+      runSheetWriteTransaction_(function() {
+        var existSet = {};
+        getSheetDataOptimized_(SHEET_NAMES.DM_PT).forEach(function(pt) { existSet[String(pt.Ma_PT||'').trim()] = true; });
+        var rowsToAdd = [];
+        for (var i = 0; i < rows.length; i++) {
+            var r = rows[i] || {}, rowNum = i + 2;
+            var maPt = String(r.maPt||'').trim();
+            if (!maPt)       { errors.push({ row:rowNum, ma:maPt, reason:'Mã PT trống.' }); continue; }
+            if (maPt.length > 10) { errors.push({ row:rowNum, ma:maPt, reason:'Mã PT vượt 10 ký tự.' }); continue; }
+            if (!r.tenPt)    { errors.push({ row:rowNum, ma:maPt, reason:'Tên PT trống.' }); continue; }
+            if (!r.nhomPt)   { errors.push({ row:rowNum, ma:maPt, reason:'Nhóm PT trống.' }); continue; }
+            if (typeof assertEquipmentGroupSelectable_ === 'function') { try { r.nhomPt = assertEquipmentGroupSelectable_(r.nhomPt); } catch(e) { errors.push({row:rowNum, ma:maPt, reason:e.message}); continue; } }
+            if (!r.trangThai){ errors.push({ row:rowNum, ma:maPt, reason:'Trạng thái trống.' }); continue; }
+            if (existSet[maPt]) { errors.push({ row:rowNum, ma:maPt, reason:'Mã PT "'+maPt+'" đã tồn tại, bỏ qua.' }); continue; }
+            const validation = validateEquipmentInput_({Ten_PT:r.tenPt, Nhom_PT:r.nhomPt, Trang_thai:r.trangThai, Nam_SX:r.namSx, Nam_Su_Dung:r.namSd});
+            if (validation) { errors.push({row:rowNum, ma:maPt, reason:validation}); continue; }
+
+            rowsToAdd.push({
                 Ma_PT: maPt,
                 Ten_PT: String(r.tenPt||'').trim(),
                 Nhom_PT: String(r.nhomPt||'').trim(),
@@ -2033,15 +2234,24 @@ function importEquipmentBatch(rows) {
                 Trang_thai_Truoc_SC: ''
             });
             existSet[maPt] = true;
-            logAuditActionToSheet_('IMPORT', SHEET_NAMES.DM_PT, maPt, 'Import hàng loạt bởi ' + userSession.maNv);
-            imported++;
-        } catch(e) { errors.push({ row:rowNum, ma:maPt, reason:'Lỗi ghi: '+e.message }); }
+        }
+        if (rowsToAdd.length > 0) {
+          appendRowsToSheet_(SHEET_NAMES.DM_PT, rowsToAdd);
+          imported = rowsToAdd.length;
+          var equipmentCodes = rowsToAdd.map(function(item) { return item.Ma_PT; });
+          logAuditActionToSheet_('IMPORT', SHEET_NAMES.DM_PT, imported + ' PT',
+            'Ghi lô bởi ' + userSession.maNv + ': ' + equipmentCodes.slice(0, 50).join(', ')
+              + (equipmentCodes.length > 50 ? ' ... và ' + (equipmentCodes.length - 50) + ' mã khác' : ''));
+        }
+      });
+    } catch(e) {
+      imported = 0;
+      errors.push({ row:0, ma:'', reason:'Không ghi dữ liệu vì giao dịch bị hoàn tác: ' + e.message });
     }
-    if (imported > 0) clearStaticCacheForSheet_(SHEET_NAMES.DM_PT);
     return { success: imported > 0, imported:imported, errors:errors,
-             message: 'Import ' + imported + ' phương tiện thành công.' + (errors.length?' Có '+errors.length+' dòng lỗi.':'') };
+             message: 'Import ' + imported + ' phương tiện thành công. Hãy kiểm tra thiết lập Checklist và khai báo đặc tính cho các PT mới.' + (errors.length?' Có '+errors.length+' dòng lỗi.':'') };
 }
- 
+
 // ================================================================
 // importStaffBatch — Import hang loat Nhan vien (DM_NV)
 // @param {Array} rows [{maNv, tenNv, vaiTro, chucDanh}]
@@ -2050,27 +2260,29 @@ function importStaffBatch(rows) {
     var userSession = getCurrentUserSession();
     if (!userSession.isLoggedIn || userSession.role !== ROLE_MANAGER)
         throw new Error('Bạn cần là Quản lý để thực hiện chức năng này.');
-    ensureLifecycleColumns_();
- 
-    var existing = getCachedSheetData_(SHEET_NAMES.DM_NV);
-    var existSet = {};
-    existing.forEach(function(nv){ existSet[String(nv.Ma_NV||'').trim()] = true; });
- 
-    var VALID_VAI_TRO = [ROLE_MANAGER, ROLE_OPERATOR];
+    assertMasterDataWriteReady_([SHEET_NAMES.DM_NV]);
+
+    rows = Array.isArray(rows) ? rows : [];
+    var VALID_VAI_TRO = [ROLE_MANAGER, ROLE_OPERATOR, 'Vận hành'];
     var imported = 0, errors = [];
- 
-    for (var i = 0; i < rows.length; i++) {
-        var r = rows[i], rowNum = i + 2;
-        var maNv = String(r.maNv||'').trim();
-        if (!maNv)       { errors.push({ row:rowNum, ma:maNv, reason:'Mã NV trống.' }); continue; }
-        if (maNv.length > 10) { errors.push({ row:rowNum, ma:maNv, reason:'Mã NV vượt 10 ký tự.' }); continue; }
-        if (!r.tenNv)    { errors.push({ row:rowNum, ma:maNv, reason:'Tên NV trống.' }); continue; }
-        if (!r.vaiTro || VALID_VAI_TRO.indexOf(String(r.vaiTro).trim()) === -1)
-            { errors.push({ row:rowNum, ma:maNv, reason:'Vai trò phải là Quản lý hoặc Điều khiển.' }); continue; }
-        if (existSet[maNv]) { errors.push({ row:rowNum, ma:maNv, reason:'Mã NV "'+maNv+'" đã tồn tại, bỏ qua.' }); continue; }
- 
-        try {
-            appendRowToSheet_(SHEET_NAMES.DM_NV, {
+    try {
+      runSheetWriteTransaction_(function() {
+        var existSet = {};
+        getSheetDataOptimized_(SHEET_NAMES.DM_NV).forEach(function(nv){ existSet[String(nv.Ma_NV||'').trim()] = true; });
+        var rowsToAdd = [];
+        for (var i = 0; i < rows.length; i++) {
+            var r = rows[i] || {}, rowNum = i + 2;
+            var maNv = String(r.maNv||'').trim();
+            if (!maNv)       { errors.push({ row:rowNum, ma:maNv, reason:'Mã NV trống.' }); continue; }
+            if (maNv.length > 10) { errors.push({ row:rowNum, ma:maNv, reason:'Mã NV vượt 10 ký tự.' }); continue; }
+            if (!r.tenNv)    { errors.push({ row:rowNum, ma:maNv, reason:'Tên NV trống.' }); continue; }
+            if (!r.vaiTro || VALID_VAI_TRO.indexOf(String(r.vaiTro).trim()) === -1)
+                { errors.push({ row:rowNum, ma:maNv, reason:'Vai trò phải là Quản lý, Điều khiển hoặc Vận hành.' }); continue; }
+            if (existSet[maNv]) { errors.push({ row:rowNum, ma:maNv, reason:'Mã NV "'+maNv+'" đã tồn tại, bỏ qua.' }); continue; }
+            const validation = validateStaffInput_({Ten_NV:r.tenNv, Vai_Tro:r.vaiTro, Trang_Thai:r.trangThai || STAFF_STATUS_ACTIVE});
+            if (validation) { errors.push({row:rowNum, ma:maNv, reason:validation}); continue; }
+
+            rowsToAdd.push({
                 Ma_NV: maNv,
                 Ten_NV: String(r.tenNv||'').trim(),
                 Vai_Tro: String(r.vaiTro||'').trim(),
@@ -2078,15 +2290,24 @@ function importStaffBatch(rows) {
                 Trang_Thai: String(r.trangThai || STAFF_STATUS_ACTIVE).trim()
             });
             existSet[maNv] = true;
-            logAuditActionToSheet_('IMPORT', SHEET_NAMES.DM_NV, maNv, 'Import hàng loạt bởi ' + userSession.maNv);
-            imported++;
-        } catch(e) { errors.push({ row:rowNum, ma:maNv, reason:'Lỗi ghi: '+e.message }); }
+        }
+        if (rowsToAdd.length > 0) {
+          appendRowsToSheet_(SHEET_NAMES.DM_NV, rowsToAdd);
+          imported = rowsToAdd.length;
+          var staffCodes = rowsToAdd.map(function(item) { return item.Ma_NV; });
+          logAuditActionToSheet_('IMPORT', SHEET_NAMES.DM_NV, imported + ' NV',
+            'Ghi lô bởi ' + userSession.maNv + ': ' + staffCodes.slice(0, 50).join(', ')
+              + (staffCodes.length > 50 ? ' ... và ' + (staffCodes.length - 50) + ' mã khác' : ''));
+        }
+      });
+    } catch(e) {
+      imported = 0;
+      errors.push({ row:0, ma:'', reason:'Không ghi dữ liệu vì giao dịch bị hoàn tác: ' + e.message });
     }
-    if (imported > 0) clearStaticCacheForSheet_(SHEET_NAMES.DM_NV);
     return { success: imported > 0, imported:imported, errors:errors,
              message: 'Import ' + imported + ' nhân viên thành công.' + (errors.length?' Có '+errors.length+' dùng lại.':'') };
 }
- 
+
 // ================================================================
 // importDamageTypeBatch — Import hang loat Ma Hu hong (DM_HU_HONG)
 // @param {Array} rows [{maHh, nhomHh, tenHh, moTaChiTiet}]
@@ -2095,38 +2316,46 @@ function importDamageTypeBatch(rows) {
     var userSession = getCurrentUserSession();
     if (!userSession.isLoggedIn || userSession.role !== ROLE_MANAGER)
         throw new Error('Bạn cần là Quản lý để thực hiện chức năng này.');
- 
-    var existing = getCachedSheetData_(SHEET_NAMES.DM_HU_HONG);
-    var existSet = {};
-    existing.forEach(function(hh){ existSet[String(hh.Ma_HH||'').trim()] = true; });
- 
+
     var imported = 0, errors = [];
- 
-    for (var i = 0; i < rows.length; i++) {
-        var r = rows[i], rowNum = i + 2;
-        var maHh = String(r.maHh||'').trim();
-        if (!maHh)   { errors.push({ row:rowNum, ma:maHh, reason:'Mã HH trống.' }); continue; }
-        if (!r.nhomHh){ errors.push({ row:rowNum, ma:maHh, reason:'Nhóm HH trống.' }); continue; }
-        if (!r.tenHh) { errors.push({ row:rowNum, ma:maHh, reason:'Tên HH trống.' }); continue; }
-        if (existSet[maHh]) { errors.push({ row:rowNum, ma:maHh, reason:'Mã HH "'+maHh+'" đã tồn tại, bỏ qua.' }); continue; }
- 
-        try {
-            appendRowToSheet_(SHEET_NAMES.DM_HU_HONG, {
+    try {
+      runSheetWriteTransaction_(function() {
+        var existSet = {};
+        getSheetDataOptimized_(SHEET_NAMES.DM_HU_HONG).forEach(function(hh){ existSet[String(hh.Ma_HH||'').trim()] = true; });
+        var rowsToAdd = [];
+        for (var i = 0; i < rows.length; i++) {
+            var r = rows[i] || {}, rowNum = i + 2;
+            var maHh = String(r.maHh||'').trim();
+            if (!maHh)   { errors.push({ row:rowNum, ma:maHh, reason:'Mã HH trống.' }); continue; }
+            if (!r.nhomHh){ errors.push({ row:rowNum, ma:maHh, reason:'Nhóm HH trống.' }); continue; }
+            if (!r.tenHh) { errors.push({ row:rowNum, ma:maHh, reason:'Tên HH trống.' }); continue; }
+            if (existSet[maHh]) { errors.push({ row:rowNum, ma:maHh, reason:'Mã HH "'+maHh+'" đã tồn tại, bỏ qua.' }); continue; }
+
+            rowsToAdd.push({
                 Ma_HH: maHh,
                 Nhom_HH: String(r.nhomHh||'').trim(),
                 Ten_HH: String(r.tenHh||'').trim(),
                 Mo_Ta_Chi_Tiet: String(r.moTaChiTiet||'').trim()
             });
             existSet[maHh] = true;
-            logAuditActionToSheet_('IMPORT', SHEET_NAMES.DM_HU_HONG, maHh, 'Import hàng loạt bởi ' + userSession.maNv);
-            imported++;
-        } catch(e) { errors.push({ row:rowNum, ma:maHh, reason:'Lỗi ghi: '+e.message }); }
+        }
+        if (rowsToAdd.length > 0) {
+          appendRowsToSheet_(SHEET_NAMES.DM_HU_HONG, rowsToAdd);
+          imported = rowsToAdd.length;
+          var damageCodes = rowsToAdd.map(function(item) { return item.Ma_HH; });
+          logAuditActionToSheet_('IMPORT', SHEET_NAMES.DM_HU_HONG, imported + ' mã HH',
+            'Ghi lô bởi ' + userSession.maNv + ': ' + damageCodes.slice(0, 50).join(', ')
+              + (damageCodes.length > 50 ? ' ... và ' + (damageCodes.length - 50) + ' mã khác' : ''));
+        }
+      });
+    } catch(e) {
+      imported = 0;
+      errors.push({ row:0, ma:'', reason:'Không ghi dữ liệu vì giao dịch bị hoàn tác: ' + e.message });
     }
-    if (imported > 0) clearStaticCacheForSheet_(SHEET_NAMES.DM_HU_HONG);
     return { success: imported > 0, imported:imported, errors:errors,
              message: 'Import ' + imported + ' mã hư hỏng thành công.' + (errors.length?' Có '+errors.length+' dùng lại.':'') };
 }
- 
+
 // ================================================================
 // importAssignmentBatch — Import hang loat Phan cong PT (PHAN_CONG_PT)
 // @param {Array} rows [{maNvRef, maPtRef}]
@@ -2136,64 +2365,11 @@ function importAssignmentBatch(rows) {
     var userSession = getCurrentUserSession();
     if (!userSession.isLoggedIn || userSession.role !== ROLE_MANAGER)
         throw new Error('Bạn cần là Quản lý để thực hiện chức năng này.');
-    ensureLifecycleColumns_();
- 
-    var existPt = getCachedSheetData_(SHEET_NAMES.DM_PT);
-    var ptSet = {}, ptAvailableSet = {};
-    existPt.forEach(function(pt){
-        var maPtKey = String(pt.Ma_PT||'').trim();
-        ptSet[maPtKey] = true;
-        if (isEquipmentAssignable_(pt)) ptAvailableSet[maPtKey] = true;
-    });
- 
-    var existNv = getCachedSheetData_(SHEET_NAMES.DM_NV);
-    var nvSet = {}, nvAvailableSet = {};
-    existNv.forEach(function(nv){
-        var maNvKey = String(nv.Ma_NV||'').trim();
-        nvSet[maNvKey] = true;
-        if (isStaffAvailable_(nv)) nvAvailableSet[maNvKey] = true;
-    });
- 
-    var existPc = getCachedSheetData_(SHEET_NAMES.PHAN_CONG_PT);
-    var pcSet = {};
-    existPc.forEach(function(pc){
-        var k = String(pc.Ma_NV_Ref||'').trim() + '|' + String(pc.Ma_PT_Ref||'').trim();
-        pcSet[k] = true;
-    });
- 
-    var imported = 0, errors = [], ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    var today = new Date();
- 
-    for (var i = 0; i < rows.length; i++) {
-        var r = rows[i], rowNum = i + 2;
-        var maNv = String(r.maNvRef||'').trim();
-        var maPt = String(r.maPtRef||'').trim();
-        if (!maNv) { errors.push({ row:rowNum, ma:maNv+'|'+maPt, reason:'Mã NV_Ref trống.' }); continue; }
-        if (!maPt) { errors.push({ row:rowNum, ma:maNv+'|'+maPt, reason:'Mã PT_Ref trống.' }); continue; }
-        if (!nvSet[maNv]) { errors.push({ row:rowNum, ma:maNv+'|'+maPt, reason:'Mã NV "'+maNv+'" không tồn tại trong DM_NV.' }); continue; }
-        if (!ptSet[maPt]) { errors.push({ row:rowNum, ma:maNv+'|'+maPt, reason:'Mã PT "'+maPt+'" không tồn tại trong DM_PT.' }); continue; }
-        if (!nvAvailableSet[maNv]) { errors.push({ row:rowNum, ma:maNv+'|'+maPt, reason:'Nhân viên đã nghỉ việc hoặc chuyển công tác.' }); continue; }
-        if (!ptAvailableSet[maPt]) { errors.push({ row:rowNum, ma:maNv+'|'+maPt, reason:'Phương tiện đã thanh lý/chuyển đơn vị.' }); continue; }
-        var pairKey = maNv + '|' + maPt;
-        if (pcSet[pairKey]) { errors.push({ row:rowNum, ma:pairKey, reason:'Phân công NV "'+maNv+'" - PT "'+maPt+'" đã tồn tại.' }); continue; }
- 
-        try {
-            var newMaPC = generateMaPC(maPt);
-            appendRowToSheet_(SHEET_NAMES.PHAN_CONG_PT, {
-                Ma_PC: newMaPC,
-                Ma_NV_Ref: maNv,
-                Ma_PT_Ref: maPt,
-                Ngay_Phan_Cong: today
-            });
-            pcSet[pairKey] = true;
-            logAuditActionToSheet_('IMPORT', SHEET_NAMES.PHAN_CONG_PT, maNv, 'PT: '+maPt+' boi '+userSession.maNv);
-            imported++;
-        } catch(e) { errors.push({ row:rowNum, ma:pairKey, reason:'Lỗi ghi: '+e.message }); }
-    }
-    if (imported > 0) clearAssignmentCache_();
-    return { success: imported > 0, imported:imported, errors:errors,
-             message: 'Import ' + imported + ' phân công thành công.' + (errors.length?' Có '+errors.length+' dòng lại.':'') };
+    assertMasterDataWriteReady_([SHEET_NAMES.DM_NV, SHEET_NAMES.DM_PT, SHEET_NAMES.PHAN_CONG_PT]);
+
+    return assignmentImportRows_(rows, userSession);
 }
+
 /**
  * Lấy chỉ số đồng hồ giờ cuối cùng đã ghi nhận cho một danh sách PT.
  * @param {Array<string>} maPtList Mảng các Mã PT.
@@ -2275,7 +2451,7 @@ function groupHourLogsByPt(allHourLogs) {
         const existingMs = log.Ngay_Ghi_Nhan_Time;
         const timeMs = (typeof existingMs === 'number' && !isNaN(existingMs))
             ? existingMs
-            : parseDateSafe(log.Ngay_Ghi_Nhan).getTime();
+            : getReportRowDateMs_(log, 'Ngay_Ghi_Nhan');
         if (!(typeof existingMs === 'number' && !isNaN(existingMs))) {
             log.Ngay_Ghi_Nhan_Time = timeMs;
         }
@@ -2417,18 +2593,18 @@ function getHourLogForPeriod(maPt, startDate, endDate, ptLogs, options) {
     // Lấy tất cả các log từ startLog đến endLog (bao gồm cả startLog và endLog)
     const safeStartIdx = Math.max(0, startIdx);
     const calculationLogs = ptLogs.slice(safeStartIdx, endIdx + 1);
-    
-    // 4. Tính toán Giờ HĐ 
+
+    // 4. Tính toán Giờ HĐ
     let totalHours = 0;
     let hasMeterChange = false;
     const meterChangeDates = [];
     const invalidSegments = [];
-    
+
     // Bắt đầu tính từ log thứ 2 (so với log thứ 1))
     for (let i = 1; i < calculationLogs.length; i++) {
         const prevLog = calculationLogs[i - 1];
         const currentLog = calculationLogs[i];
-        
+
         const prevChiSoMoi = parseFloat(prevLog.Chi_So_Moi);
         const currentChiSoMoi = parseFloat(currentLog.Chi_So_Moi);
         const currentChiSoCu = parseFloat(currentLog.Chi_So_Cu);
@@ -2477,8 +2653,8 @@ function getHourLogForPeriod(maPt, startDate, endDate, ptLogs, options) {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const isPartialCurrentDay = reportEndDay.getTime() === today.getTime();
-    return { 
-        hours: totalHours, 
+    return {
+        hours: totalHours,
         diagnosticHours: totalHours,
         warning: boundaryWarnings.length ? `PT ${maPt}: ${boundaryWarnings.join(' ')}` : null,
         startLog: startLog,
@@ -2502,11 +2678,11 @@ function getHourLogForPeriod(maPt, startDate, endDate, ptLogs, options) {
  * @param {string} maNk Mã Nhật ký Sửa chữa.
  * @returns {object} Chi tiết phiếu sửa chữa.
  */
-function getRepairDetailsForContextMenu(maNk) {
+function getRepairDetailsForContextMenu(maNk, includePlanStatus) {
     requireManagerSession_();
     const maNkTrimmed = String(maNk).trim();
-    
-   const result = findRecordInMainAndArchives_(SHEET_NAMES.NK_SC, 'Ma_NK', maNk);
+
+    const result = findRecordInMainAndArchives_(SHEET_NAMES.NK_SC, 'Ma_NK', maNkTrimmed, true);
     if (!result) {
         throw new Error(`Không tìm thấy Nhật ký Sửa chữa với Mã NK: ${maNk}.`);
     }
@@ -2514,34 +2690,46 @@ function getRepairDetailsForContextMenu(maNk) {
 
     const formatVal = (val) => {
         if (!val) return null;
-        const d = (val instanceof Date) ? val : new Date(val);
+        const d = parseDateSafe(val);
         return isNaN(d.getTime()) ? val : Utilities.formatDate(d, Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss");
-    }; 
+    };
     const todayStr = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd");
-    const allLsGhData = getCombinedDataByRange_(SHEET_NAMES.LS_GH, '2024-01-01', todayStr, 'Ngay_Gio_Ghi_Nhan');
-    const allLsCvScData = getCombinedDataByRange_(SHEET_NAMES.LS_CV_SC, '2024-01-01', todayStr, 'Ngay_Ghi_Nhan');
-        
-    if (!repairDetail) {
-        throw new Error(`Không tìm thấy Nhật ký Sửa chữa với Mã NK: ${maNk}.`);
-    }
-    
-    // 2. Lấy Lịch sử Gia hạn
-    const extensionHistory = allLsGhData.filter(ls => String(ls.Ma_NK_Ref).trim() === maNkTrimmed)
-        .map(ls => ({
-            lan: ls.Lan_Gia_Han_Thu,
-            ngayKT_Moi: formatVal(ls.Ngay_KT_Moi),
-            lyDo: ls.Ly_Do_GH
-        }));
-        
+    const repairStart = parseDateSafe(repairDetail.Ngay_Gio_BD);
+    const historyStart = Number.isFinite(repairStart.getTime()) && repairStart.getFullYear() < 2024
+        ? Utilities.formatDate(repairStart, Session.getScriptTimeZone(), 'yyyy-MM-dd') : '2024-01-01';
+    const readHistory = (sheet, column) => repairTicketHistory_(sheet, column, historyStart, todayStr, maNkTrimmed);
+    const extensionRows = readHistory(SHEET_NAMES.LS_GH, 'Ngay_Gio_Ghi_Nhan').slice()
+        .sort((a, b) => getReportRowDateMs_(a, 'Ngay_Gio_Ghi_Nhan') - getReportRowDateMs_(b, 'Ngay_Gio_Ghi_Nhan')
+            || Number(a.Lan_Gia_Han_Thu || 0) - Number(b.Lan_Gia_Han_Thu || 0));
+    const extensionHistory = extensionRows.map((ls, index, rows) => {
+            const previous = rows[index - 1];
+            const lan = Number(ls.Lan_Gia_Han_Thu) || index + 1;
+            let priorEnd = ls.Ngay_KT_Cu;
+            if (!priorEnd && lan === 1) priorEnd = repairDetail.Ngay_KH_KT_SC_BD;
+            if (!priorEnd && previous && (Number(previous.Lan_Gia_Han_Thu) || index) === lan - 1) priorEnd = previous.Ngay_KT_Moi;
+            return {
+                lan: lan,
+                ngayKT_Cu: formatVal(priorEnd),
+                ngayKT_Moi: formatVal(ls.Ngay_KT_Moi),
+                lyDo: ls.Ly_Do_GH
+            };
+        });
+
     // 3. Lấy Lịch sử Công việc
-    const workHistory = allLsCvScData.filter(lscv => String(lscv.Ma_NK_Ref).trim() === maNkTrimmed)
+    const workHistory = readHistory(SHEET_NAMES.LS_CV_SC, 'Ngay_Ghi_Nhan')
         .map(lscv => ({
             ngay: formatVal(lscv.Ngay_Ghi_Nhan),
             moTa: lscv.Mo_Ta_Cong_Viec,
             nguoi: lscv.Nguoi_Ghi_Nhan_Ref
         }));
 
+    let planStatus;
+    if (includePlanStatus === true) {
+        const timing = plannedRepairTiming_(repairDetail, extensionRows.slice(-1), todayStr, Session.getScriptTimeZone());
+        planStatus = {daysFromDue: timing.daysFromDue, ngayKTHienTai: timing.dueDay, ngayHT: timing.completedAt};
+    }
     return {
+        ...(planStatus ? {planStatus} : {}),
         main: {
             ...repairDetail,
             // CHUẨN HÓA CÁC TRƯỜNG NGÀY THÁNG TRONG MAIN
@@ -2572,21 +2760,21 @@ function quickSearchRepair(searchType, keyword, days) {
     var today   = new Date();
     var numDays = (days && parseInt(days) > 0) ? parseInt(days) : 30;
     var results = [];
- 
+
     // Cac loai SC co ke hoach
     var PLANNED_TYPES = [
         'S\u1eeda ch\u1eefa c\u00f3 k\u1ebf ho\u1ea1ch',
         'K\u1ebf ho\u1ea1ch t\u1eeb Ch\u1ee7 \u0111\u1ed9ng',
         'K\u1ebf ho\u1ea1ch t\u1eeb \u0110\u1ed9t xu\u1ea5t'
     ];
- 
+
     var fmtDate = function(val) {
         if (!val) return '';
         var d = (val instanceof Date) ? val : new Date(val);
         if (isNaN(d.getTime())) return '';
         return Utilities.formatDate(d, tz, 'dd/MM/yyyy HH:mm');
     };
- 
+
     var buildRow = function(r) {
         var loai = String(r.Loai_SC || '').trim();
         return {
@@ -2601,7 +2789,7 @@ function quickSearchRepair(searchType, keyword, days) {
             isPlanned: PLANNED_TYPES.indexOf(loai) !== -1
         };
     };
- 
+
     if (searchType === 'MA_NK') {
         var found = findRecordInMainAndArchives_(SHEET_NAMES.NK_SC, 'Ma_NK', kw);
         if (found && found.record) {
@@ -2609,7 +2797,7 @@ function quickSearchRepair(searchType, keyword, days) {
         }
         return results;
     }
- 
+
     if (searchType === 'MA_PT') {
         var msBack   = numDays * 24 * 3600 * 1000;
         var dateFrom = new Date(today.getTime() - msBack);
@@ -2625,7 +2813,7 @@ function quickSearchRepair(searchType, keyword, days) {
         });
         return results.slice(0, 50);
     }
- 
+
     if (searchType === 'NGAY_SC') {
         var searchDate = parseDateSafe(kw);
         if (isNaN(searchDate.getTime())) return [];
@@ -2641,7 +2829,7 @@ function quickSearchRepair(searchType, keyword, days) {
         });
         return results.slice(0, 50);
     }
- 
+
     return [];
 }
 // --- THÊM HÀM setTempViewParams TRONG Code.gs ---
@@ -2686,7 +2874,7 @@ function navigateToView(viewName, params = {}) {
     }
     //const userProperties = PropertiesService.getUserProperties();
     // userProperties.setProperty('tempViewParams', JSON.stringify(params)); // DDÒNG NÀY GỌI setTempViewParams
-     setTempViewParams(params); 
+     setTempViewParams(params);
      //Logger.log(`Code.gs: Saved tempViewParams and navigating to ${viewName}.`);
     return safeViewName;
 }
@@ -2700,9 +2888,9 @@ function navigateToView(viewName, params = {}) {
  */
 function getAgeFactorConfig() {
     requireManagerSession_();
-    const properties = PropertiesService.getScriptProperties();
+    const properties = (typeof recoveryProperties_ === 'function' ? recoveryProperties_() : PropertiesService.getScriptProperties());
     const configString = properties.getProperty(CONFIG_KEYS.AGE_FACTORS);
-    
+
     if (configString) {
         try {
             const config = JSON.parse(configString);
@@ -2725,17 +2913,13 @@ function getAgeFactorConfig() {
  */
 function saveAgeFactorConfig(newConfig) {
     requireManagerSession_();
-    const properties = PropertiesService.getScriptProperties();
+    const properties = (typeof recoveryProperties_ === 'function' ? recoveryProperties_() : PropertiesService.getScriptProperties());
     try {
         // THAY ĐỔI CỐT LÕI: Sắp xếp lại theo maxAge để đảm bảo logic phân loại đúng
         newConfig.sort((a, b) => a.maxAge - b.maxAge);
-        
+
         properties.setProperty(CONFIG_KEYS.AGE_FACTORS, JSON.stringify(newConfig));
-        // THAY ĐỔI CỐT LÕI 1: XÓA CACHE DỮ LIỆU TĨNH SAU KHI LƯU CẤU HÌNH
-        invalidateSheetCaches_(SHEET_NAMES.DM_PT);
-        invalidateSheetCaches_(SHEET_NAMES.DM_NV);
-        invalidateSheetCaches_(SHEET_NAMES.DM_HU_HONG);
-        Logger.log("Đã xóa cache danh mục tĩnh sau khi lưu cấu hình.");
+        bumpSheetVersion_('CONFIG_AGE_FACTORS');
 
         Logger.log("Đã lưu cấu hình hệ số tuổi thọ mới.");
         return { success: true, message: 'Đã lưu cấu hình Hệ số Điều chỉnh MTTR/MTBF thành công.' };
@@ -2750,7 +2934,7 @@ function saveAgeFactorConfig(newConfig) {
  */
 function getConversionThreshold() {
     requireManagerSession_();
-    const properties = PropertiesService.getScriptProperties();
+    const properties = (typeof recoveryProperties_ === 'function' ? recoveryProperties_() : PropertiesService.getScriptProperties());
     // PropertiesService luôn trả về string → ép kiểu Number để nhân với 36e5 đúng
     return Number(properties.getProperty(CONFIG_KEYS.CONVERSION_THRESHOLD_HOURS)) || 48;
 }
@@ -2763,12 +2947,13 @@ function saveConversionThreshold(thresholdHours) {
     if (!userSession.isLoggedIn || userSession.role !== ROLE_MANAGER) {
         throw new Error("Bạn không có quyền thực hiện chức năng này.");
     }
-    
-    const properties = PropertiesService.getScriptProperties();
+
+    const properties = (typeof recoveryProperties_ === 'function' ? recoveryProperties_() : PropertiesService.getScriptProperties());
     properties.setProperty(CONFIG_KEYS.CONVERSION_THRESHOLD_HOURS, thresholdHours);
-    
-    Logger.log("CONFIG_UPDATE_SUCCESS: New conversion threshold saved."); 
-    
+    bumpSheetVersion_('CONFIG_CONVERSION_THRESHOLD');
+
+    Logger.log("CONFIG_UPDATE_SUCCESS: New conversion threshold saved.");
+
     return { success: true, message: `Đã lưu ngưỡng chuyển đổi thành ${thresholdHours} giờ.` };
 }
 
@@ -2777,15 +2962,15 @@ function updateWorkLog(maLsCv, ngayGhiNhan, moTaCongViec, ghiChu) {
     if (!userSession.isLoggedIn || userSession.role !== ROLE_MANAGER) {
         throw new Error("Bạn không có quyền thực hiện chức năng này.");
     }
-    
+
     const updateData = {
         Ngay_Ghi_Nhan: new Date(ngayGhiNhan),
         Mo_Ta_Cong_Viec: String(moTaCongViec).trim(),
         Ghi_Chu: String(ghiChu).trim()
     };
-    
+
     const result = updateRowInSheet_(SHEET_NAMES.LS_CV_SC, 'Ma_LS_CV', String(maLsCv).trim(), updateData);
-    
+
     if (result.success) {
         logAuditActionToSheet_('UPDATE', SHEET_NAMES.LS_CV_SC, maLsCv, `MoTa: ${moTaCongViec}`); // THÊM AUDIT LOG: CẬP NHẬT
         return { success: true, message: `Đã cập nhật Công việc ${maLsCv} thành công.` };
@@ -2802,9 +2987,9 @@ function deleteWorkLog(maLsCv) {
     if (!userSession.isLoggedIn || userSession.role !== ROLE_MANAGER) {
         throw new Error("Bạn không có quyền thực hiện chức năng này.");
     }
-    
+
     const result = deleteRowFromSheet_(SHEET_NAMES.LS_CV_SC, 'Ma_LS_CV', String(maLsCv).trim());
-    
+
     if (result.success) {
         logAuditActionToSheet_('DELETE', SHEET_NAMES.LS_CV_SC, maLsCv); // THÊM AUDIT LOG: XÓA
         return { success: true, message: `Đã xóa Công việc ${maLsCv} thành công.` };
@@ -2827,38 +3012,38 @@ function findAdjacentLogs(maPt, maLsGh, ngayGhiNhan, allHourLogs) {
         .map(log => ({
             ...log,
             // CHUẨN HÓA: Sử dụng parseDateSafe để lấy mốc thời gian chính xác
-            Ngay_Ghi_Nhan_Time: parseDateSafe(log.Ngay_Ghi_Nhan).getTime() 
+            Ngay_Ghi_Nhan_Time: parseDateSafe(log.Ngay_Ghi_Nhan).getTime()
         }))
         .sort((a, b) => a.Ngay_Ghi_Nhan_Time - b.Ngay_Ghi_Nhan_Time);
 
     const targetTime = ngayGhiNhan.getTime();
     let prevLog = null;
     let nextLog = null;
-    
+
     // Tìm Log liền trước (Ngay_Ghi_Nhan_Time < targetTime)
     for (let i = ptLogs.length - 1; i >= 0; i--) {
         const log = ptLogs[i];
         // Bỏ qua bản ghi đang thao tác
-        if (String(log.Ma_LSGH).trim() === maLsGh) continue; 
-        
+        if (String(log.Ma_LSGH).trim() === maLsGh) continue;
+
         if (log.Ngay_Ghi_Nhan_Time < targetTime) {
             prevLog = log;
             break;
         }
     }
-    
+
     // Tìm Log liền sau (Ngay_Ghi_Nhan_Time > targetTime)
     for (let i = 0; i < ptLogs.length; i++) {
         const log = ptLogs[i];
         // B? qua b?n ghi dang thao t c
-        if (String(log.Ma_LSGH).trim() === maLsGh) continue; 
-        
+        if (String(log.Ma_LSGH).trim() === maLsGh) continue;
+
         if (log.Ngay_Ghi_Nhan_Time > targetTime) {
             nextLog = log;
             break;
         }
     }
-    
+
     return { prevLog, nextLog };
 }
 /**
@@ -2875,106 +3060,163 @@ function updateHourLog(maLsGh, ngayGhiNhan, chiSoMoi, loaiGhiNhan, chiSoCu, rowN
 function updateHourLogsBatch(changes) {
     requireManagerSession_();
     if (!changes || changes.length === 0) return { success: true, message: "Không có thay đổi nào." };
+    const requestedIds=changes.map(change=>String(change.maLsGh||'').trim());
+    if(requestedIds.some(id=>!id)||new Set(requestedIds).size!==requestedIds.length)throw new Error('Mỗi mã ghi nhận chỉ được xuất hiện một lần trong lô sửa.');
 
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const sheet = ss.getSheetByName(SHEET_NAMES.LS_GIO_HD);
     if (!sheet) throw new Error('Không tìm thấy sheet LS_GIO_HD.');
-    const allHourLogs = getSheetDataOptimized_(SHEET_NAMES.LS_GIO_HD);
-    const changedIds = new Set(changes.map(function(change) { return String(change.maLsGh || '').trim(); }));
-    const changedPtList = allHourLogs
-        .filter(function(log) { return changedIds.has(String(log.Ma_LSGH || '').trim()); })
-        .map(function(log) { return String(log.Ma_PT_Ref || '').trim(); });
-    const currentYearStart = new Date(new Date().getFullYear(), 0, 1, 0, 0, 0, 0);
-    const validationHourLogs = typeof mergeHourLogsWithArchiveBaselines_ === 'function'
-        ? mergeHourLogsWithArchiveBaselines_(allHourLogs, changedPtList, currentYearStart)
-        : allHourLogs;
-    const headers = getSheetHeaders_(SHEET_NAMES.LS_GIO_HD);
-    const headerIndex = {};
-    headers.forEach((h, i) => { headerIndex[h] = i; });
-    const maLsGhColIndex = headerIndex.Ma_LSGH;
-    if (maLsGhColIndex === undefined) throw new Error('Sheet LS_GIO_HD thiếu cột Ma_LSGH.');
-
-    const plannedWrites = [];
-    
-    for (const change of changes) {
-        const { maLsGh, ngayGhiNhan, chiSoMoi, loaiGhiNhan, chiSoCu, rowNumber } = change;
-        const maLsGhTrimmed = String(maLsGh).trim();
-        
-        const dNgn = parseDateSafe(ngayGhiNhan);
-        if (isNaN(dNgn.getTime())) {
-            throw new Error(`[${maLsGh}] Lỗi: Ngày ghi nhận không hợp lệ hoặc bị thiếu.`);
-        }
-        if (chiSoMoi === null || chiSoMoi === undefined || isNaN(parseFloat(chiSoMoi))) {
-             throw new Error(`[${maLsGh}] Lỗi: Chỉ số mới không hợp lệ hoặc bị thiếu.`);
-        }
-
-        const updateData = {
-            Ngay_Ghi_Nhan: dNgn,
-            Chi_So_Moi: parseFloat(chiSoMoi),
-            Loai_Ghi_Nhan: String(loaiGhiNhan || 'Cập nhật giờ HD định kỳ').trim(),
-            Chi_So_Cu: chiSoCu ? parseFloat(chiSoCu) : ''
-        };
-
-        const currentLog = allHourLogs.find(log => String(log.Ma_LSGH).trim() === maLsGhTrimmed);
-        if (!currentLog) throw new Error(`Không tìm thấy bản ghi với Mã LSGH: ${maLsGh}.`);
-        const maPt = String(currentLog.Ma_PT_Ref).trim();
-
-        const { prevLog, nextLog } = findAdjacentLogs(maPt, maLsGhTrimmed, updateData.Ngay_Ghi_Nhan, validationHourLogs);
-
-        // Ki?m tra Ràng bu?c
-        const newChiSoMoi = updateData.Chi_So_Moi;
-        const newNgayGhiNhanTime = updateData.Ngay_Ghi_Nhan.getTime();
-        const isMeterChange = updateData.Loai_Ghi_Nhan === 'Thay mới đồng hồ giờ HD';
-        
-        if (prevLog) {
-            const prevChiSoMoi = parseFloat(prevLog.Chi_So_Moi);
-            if (newNgayGhiNhanTime < prevLog.Ngay_Ghi_Nhan_Time) throw new Error(`[${maLsGh}] Lỗi: Ngày ghi nhận mới không thể trước bản ghi trước đó.`);
-            if (isMeterChange) {
-                if (updateData.Chi_So_Cu <= prevChiSoMoi) throw new Error(`[${maLsGh}] Lỗi: Chỉ số cũ của đồng hồ mới phải lớn hơn chỉ số cuối cùng của bản ghi trước đó.`);
-            } else {
-                if (newChiSoMoi < prevChiSoMoi) throw new Error(`[${maLsGh}] Lỗi: Chỉ số mới (${newChiSoMoi}) phải >= chỉ số trước đó (${prevChiSoMoi}).`);
-            }
-        }
-
-        if (nextLog) {
-            if (newNgayGhiNhanTime > nextLog.Ngay_Ghi_Nhan_Time) throw new Error(`[${maLsGh}] Lỗi: Ngày ghi nhận mới không thể sau bản ghi tiếp theo.`);
-            const nextIsMeterChange = String(nextLog.Loai_Ghi_Nhan).trim() === 'Thay mới đồng hồ giờ HD';
-            if (nextIsMeterChange) {
-                if (parseFloat(nextLog.Chi_So_Cu) <= newChiSoMoi) throw new Error(`[${maLsGh}] Lỗi: Chỉ số mới phải nhỏ hơn chỉ số cũ của bản ghi tiếp theo.`);
-            } else {
-                if (parseFloat(nextLog.Chi_So_Moi) < newChiSoMoi) throw new Error(`[${maLsGh}] Lỗi: Chỉ số mới phải nhỏ hơn hoặc bằng chỉ số mới của bản ghi tiếp theo.`);
-            }
-        }
-
-        // Thực hiện cập nhật trực tiếp vào sheet object đã mở
-        let targetRowNum = rowNumber ? parseInt(rowNumber) : -1;
-        if (targetRowNum < 4) {
-             // Fallback tìm lại hàng nếu rowNumber không hợp lệ
-             targetRowNum = allHourLogs.findIndex(log => String(log.Ma_LSGH).trim() === maLsGhTrimmed) + 4;
-        }
-
-        if (targetRowNum >= 4 && maLsGhColIndex !== undefined) {
-            const keyAtRequestedRow = String(sheet.getRange(targetRowNum, maLsGhColIndex + 1).getValue() || '').trim();
-            if (keyAtRequestedRow !== maLsGhTrimmed) targetRowNum = -1;
-        }
-        if (targetRowNum < 4) {
-            targetRowNum = allHourLogs.findIndex(log => String(log.Ma_LSGH).trim() === maLsGhTrimmed) + 4;
-        }
-        if (targetRowNum < 4) throw new Error(`Không xác định được hàng dữ liệu của bản ghi ${maLsGh}.`);
-
-        plannedWrites.push({ maLsGh: maLsGhTrimmed, rowNum: targetRowNum, updateData: updateData });
-    }
-
-    // Chỉ bắt đầu ghi sau khi toàn bộ lô đã vượt qua kiểm tra. Nếu một lần ghi lỗi,
-    // khôi phục các hàng đã ghi trước đó để tránh trạng thái cập nhật dở dang.
-    const writeLock = LockService.getScriptLock();
-    const committedWrites = [];
+    let saved, writesStarted=false;
     try {
-        writeLock.waitLock(30000);
+    saved = runSheetWriteTransaction_(function() {
+        clearExecCache();
+        // Không dùng snapshot đọc trước lúc chờ khóa khi đối chiếu chuỗi giờ.
+        if (typeof clearExecCache === 'function') clearExecCache(SHEET_NAMES.LS_GIO_HD);
+        const allHourLogs = getSheetDataOptimized_(SHEET_NAMES.LS_GIO_HD);
+        const changedIds = new Set(changes.map(function(change) { return String(change.maLsGh || '').trim(); }));
+        const changedPtList = allHourLogs
+            .filter(function(log) { return changedIds.has(String(log.Ma_LSGH || '').trim()); })
+            .map(function(log) { return String(log.Ma_PT_Ref || '').trim(); });
+        const currentYearStart = new Date(new Date().getFullYear(), 0, 1, 0, 0, 0, 0);
+        const headers = getSheetHeaders_(SHEET_NAMES.LS_GIO_HD);
+        const headerIndex = {};
+        headers.forEach((h, i) => { headerIndex[h] = i; });
+        const maLsGhColIndex = headerIndex.Ma_LSGH;
+        if (maLsGhColIndex === undefined) throw new Error('Sheet LS_GIO_HD thiếu cột Ma_LSGH.');
+
+        const plannedWrites = [];
+
+        for (const change of changes) {
+            const { maLsGh, ngayGhiNhan, chiSoMoi, loaiGhiNhan, chiSoCu, rowNumber } = change;
+            const maLsGhTrimmed = String(maLsGh).trim();
+
+            const dNgn = parseDateSafe(ngayGhiNhan);
+            if (isNaN(dNgn.getTime())) {
+                throw new Error(`[${maLsGh}] Lỗi: Ngày ghi nhận không hợp lệ hoặc bị thiếu.`);
+            }
+            if (chiSoMoi === null || chiSoMoi === undefined || isNaN(parseFloat(chiSoMoi))) {
+                 throw new Error(`[${maLsGh}] Lỗi: Chỉ số mới không hợp lệ hoặc bị thiếu.`);
+            }
+
+            const updateData = {
+                Ngay_Ghi_Nhan: dNgn,
+                Chi_So_Moi: parseFloat(chiSoMoi),
+                Loai_Ghi_Nhan: String(loaiGhiNhan || 'Cập nhật giờ HD định kỳ').trim(),
+                Chi_So_Cu: chiSoCu ? parseFloat(chiSoCu) : ''
+            };
+
+            const currentLog = allHourLogs.find(log => String(log.Ma_LSGH).trim() === maLsGhTrimmed);
+            if (!currentLog) throw new Error(`Không tìm thấy bản ghi với Mã LSGH: ${maLsGh}.`);
+            const maPt = String(currentLog.Ma_PT_Ref).trim();
+            const today = new Date(); today.setHours(23,59,59,999);
+            const originalDate = parseDateSafe(currentLog.Ngay_Ghi_Nhan);
+            // Ô sửa chỉ chọn ngày. Nếu giữ ngày cũ, giữ cả giờ đã lưu trên Sheet.
+            if (/^\d{4}-\d{2}-\d{2}$/.test(ngayGhiNhan) && startOfDayForHourLimit_(originalDate) === startOfDayForHourLimit_(dNgn)) {
+                updateData.Ngay_Ghi_Nhan = originalDate;
+            }
+            if (dNgn > today) throw new Error(`[${maLsGh}] Ngày ghi nhận không được nằm trong tương lai.`);
+            if (dNgn.getFullYear() < today.getFullYear() || originalDate.getFullYear() < today.getFullYear()) throw new Error('Dữ liệu giờ hoạt động của năm đã kết thúc đang ở chế độ chỉ đọc.');
+            if (!Number.isFinite(updateData.Chi_So_Moi) || updateData.Chi_So_Moi < 0) throw new Error('Chỉ số mới phải là số không âm.');
+            if (!['Cập nhật giờ HD định kỳ','Thay mới đồng hồ giờ HD'].includes(updateData.Loai_Ghi_Nhan)) throw new Error('Loại ghi nhận giờ không hợp lệ.');
+            if (updateData.Loai_Ghi_Nhan === 'Thay mới đồng hồ giờ HD') {
+                const old = Number(chiSoCu);
+                if (chiSoCu === '' || chiSoCu == null || !Number.isFinite(old) || old < 0) throw new Error('Vui lòng nhập chỉ số cuối đồng hồ cũ không âm.');
+                updateData.Chi_So_Cu=old;
+            } else updateData.Chi_So_Cu='';
+
+            // Thực hiện cập nhật trực tiếp vào sheet object đã mở
+            let targetRowNum = rowNumber ? parseInt(rowNumber) : -1;
+            if (targetRowNum < 4) {
+                 // Fallback tìm lại hàng nếu rowNumber không hợp lệ
+                 targetRowNum = allHourLogs.findIndex(log => String(log.Ma_LSGH).trim() === maLsGhTrimmed) + 4;
+            }
+
+            if (targetRowNum >= 4 && maLsGhColIndex !== undefined) {
+                const keyAtRequestedRow = String(sheet.getRange(targetRowNum, maLsGhColIndex + 1).getValue() || '').trim();
+                if (keyAtRequestedRow !== maLsGhTrimmed) targetRowNum = -1;
+            }
+            if (targetRowNum < 4) {
+                targetRowNum = allHourLogs.findIndex(log => String(log.Ma_LSGH).trim() === maLsGhTrimmed) + 4;
+            }
+            if (targetRowNum < 4) throw new Error(`Không xác định được hàng dữ liệu của bản ghi ${maLsGh}.`);
+
+            plannedWrites.push({ maLsGh: maLsGhTrimmed, rowNum: targetRowNum, updateData: updateData, maPt: maPt, before: currentLog });
+        }
+
+        // Chỉ bắt đầu ghi sau khi toàn bộ lô đã vượt qua kiểm tra. Nếu một lần ghi lỗi,
+        // khôi phục các hàng đã ghi trước đó để tránh trạng thái cập nhật dở dang.
+        // Kiểm tra kết quả toàn lô với dữ liệu mới khi đang giữ khóa.
+        const finalChanges = new Map(plannedWrites.map(planned => [planned.maLsGh, planned.updateData]));
+        const prospectiveHourLogs = allHourLogs.map(log => {
+            const patch = finalChanges.get(String(log.Ma_LSGH || '').trim());
+            return patch ? Object.assign({}, log, patch) : log;
+        });
+        const validationHourLogs = typeof mergeHourLogsWithArchiveBaselines_ === 'function'
+            ? mergeHourLogsWithArchiveBaselines_(prospectiveHourLogs, changedPtList, currentYearStart)
+            : prospectiveHourLogs;
+        for (const planned of plannedWrites) {
+            const day = startOfDayForHourLimit_(planned.updateData.Ngay_Ghi_Nhan);
+            const conflict = validationHourLogs.find(log => String(log.Ma_PT_Ref).trim() === planned.maPt &&
+                String(log.Ma_LSGH).trim() !== planned.maLsGh && startOfDayForHourLimit_(log.Ngay_Ghi_Nhan) === day);
+            if (conflict) {
+                const message = `[${planned.maLsGh}] PT ${planned.maPt} đã có mốc ${conflict.Ma_LSGH} cùng ngày. Không sửa thành hai mốc trùng ngày.`;
+                throw Object.assign(new Error(message), {code: 'HOUR_LOG_DUPLICATE_DAY'});
+            }
+        }
+        for (const planned of plannedWrites) {
+            const maLsGh = planned.maLsGh, maLsGhTrimmed = planned.maLsGh;
+            const updateData = planned.updateData, maPt = planned.maPt;
+            const { prevLog, nextLog } = findAdjacentLogs(maPt, maLsGhTrimmed, updateData.Ngay_Ghi_Nhan, validationHourLogs);
+
+            // Kiểm tra ràng buộc
+            const newChiSoMoi = updateData.Chi_So_Moi;
+            const newNgayGhiNhanTime = updateData.Ngay_Ghi_Nhan.getTime();
+            const isMeterChange = updateData.Loai_Ghi_Nhan === 'Thay mới đồng hồ giờ HD';
+
+            if (prevLog) {
+                const prevChiSoMoi = parseFloat(prevLog.Chi_So_Moi);
+                if(!Number.isFinite(prevChiSoMoi))throw new Error('Chỉ số bản ghi liền trước không hợp lệ; chưa thể sửa chuỗi giờ.');
+                if (newNgayGhiNhanTime < prevLog.Ngay_Ghi_Nhan_Time) throw new Error(`[${maLsGh}] Lỗi: Ngày ghi nhận mới không thể trước bản ghi trước đó.`);
+                if (isMeterChange) {
+                    if (updateData.Chi_So_Cu < prevChiSoMoi) throw new Error(`[${maLsGh}] Lỗi: Chỉ số cũ của đồng hồ mới phải lớn hơn chỉ số cuối cùng của bản ghi trước đó.`);
+                } else {
+                    if (newChiSoMoi < prevChiSoMoi) throw new Error(`[${maLsGh}] Lỗi: Chỉ số mới (${newChiSoMoi}) phải >= chỉ số trước đó (${prevChiSoMoi}).`);
+                }
+            }
+
+            if (prevLog) {
+                const limit = validateHourIncreaseByDayLimit_(maPt, updateData.Ngay_Ghi_Nhan,
+                    isMeterChange ? updateData.Chi_So_Cu : newChiSoMoi,
+                    {ngay:prevLog.Ngay_Ghi_Nhan,chiSo:prevLog.Chi_So_Moi});
+                if (!limit.valid) throw new Error(`[${maLsGh}] ` + limit.reason);
+            }
+            if (nextLog) {
+                const nextReading = String(nextLog.Loai_Ghi_Nhan).trim() === 'Thay mới đồng hồ giờ HD' ? nextLog.Chi_So_Cu : nextLog.Chi_So_Moi;
+                const limit = validateHourIncreaseByDayLimit_(maPt, nextLog.Ngay_Ghi_Nhan, nextReading,
+                    {ngay:updateData.Ngay_Ghi_Nhan,chiSo:newChiSoMoi});
+                if (!limit.valid) throw new Error(`[${maLsGh}] Mốc tiếp theo không còn hợp lệ: ` + limit.reason);
+                if (newNgayGhiNhanTime > nextLog.Ngay_Ghi_Nhan_Time) throw new Error(`[${maLsGh}] Lỗi: Ngày ghi nhận mới không thể sau bản ghi tiếp theo.`);
+                const nextIsMeterChange = String(nextLog.Loai_Ghi_Nhan).trim() === 'Thay mới đồng hồ giờ HD';
+                if (nextIsMeterChange) {
+                    if (parseFloat(nextLog.Chi_So_Cu) < newChiSoMoi) throw new Error(`[${maLsGh}] Lỗi: Chỉ số mới phải nhỏ hơn chỉ số cũ của bản ghi tiếp theo.`);
+                } else {
+                    if (parseFloat(nextLog.Chi_So_Moi) < newChiSoMoi) throw new Error(`[${maLsGh}] Lỗi: Chỉ số mới phải nhỏ hơn hoặc bằng chỉ số mới của bản ghi tiếp theo.`);
+                }
+            }
+
+        }
+
         for (const planned of plannedWrites) {
             const currentKey = String(sheet.getRange(planned.rowNum, maLsGhColIndex + 1).getValue() || '').trim();
             if (currentKey !== planned.maLsGh) {
                 throw new Error(`Vị trí bản ghi ${planned.maLsGh} đã thay đổi. Vui lòng tải lại báo cáo rồi thao tác lại.`);
+            }
+        }
+        for (const planned of plannedWrites) {
+            const after=Object.assign({},planned.before,planned.updateData);
+            if (planned.before.Loai_Ghi_Nhan === 'Thay mới đồng hồ giờ HD' || after.Loai_Ghi_Nhan === 'Thay mới đồng hồ giờ HD') {
+                if (typeof maintenanceReconcileMeterReplacementChange_ !== 'function' || typeof maintenanceReplacementEventFromRow_ !== 'function') throw new Error('Chưa cập nhật đủ module đồng hồ và bảo dưỡng. Chưa sửa dữ liệu.');
+                maintenanceReconcileMeterReplacementChange_(planned.maPt,maintenanceReplacementEventFromRow_(planned.before,false),maintenanceReplacementEventFromRow_(after,false),false);
             }
         }
         for (const planned of plannedWrites) {
@@ -2985,36 +3227,20 @@ function updateHourLogsBatch(changes) {
                 const colIndex = headerIndex[key];
                 if (colIndex !== undefined && colIndex !== -1) newValues[0][colIndex] = planned.updateData[key];
             }
+            snapshotTransactionRow_(sheet, SHEET_NAMES.LS_GIO_HD, planned.rowNum, headers.length);
+            writesStarted=true;
             rowRange.setValues(newValues);
-            committedWrites.push({ maLsGh: planned.maLsGh, rowRange: rowRange, originalValues: originalValues });
-        }
-    } catch (writeError) {
-        if (committedWrites.length === 0) throw writeError;
-        const rollbackErrors = [];
-        for (let i = committedWrites.length - 1; i >= 0; i--) {
-            try {
-                committedWrites[i].rowRange.setValues(committedWrites[i].originalValues);
-            } catch (rollbackError) {
-                rollbackErrors.push(committedWrites[i].maLsGh);
-            }
+
         }
         invalidateSheetCaches_(SHEET_NAMES.LS_GIO_HD);
-        if (rollbackErrors.length > 0) {
-            throw new Error(`Không thể cập nhật trọn lô và không khôi phục được các bản ghi: ${rollbackErrors.join(', ')}. Vui lòng kiểm tra sheet LS_GIO_HD.`);
-        }
-        throw new Error('Không thể cập nhật trọn lô. Dữ liệu đã được khôi phục, vui lòng thử lại.');
-    } finally {
-        if (writeLock.hasLock()) writeLock.releaseLock();
+        return { success: true, message: `Đã cập nhật thành công ${changes.length} bản ghi.` };
+    });
+    } catch(error) {
+        if(writesStarted && !(typeof QLBT_RECOVERY_WRITE_FAILED_ !== 'undefined' && QLBT_RECOVERY_WRITE_FAILED_))throw new Error('Không thể cập nhật trọn lô. Dữ liệu đã được khôi phục. '+error.message);
+        throw error;
     }
-
-    // Ghi Audit Log một lần cho cả lô (Thay vì ghi trong vòng lặp)
-    const logSummary = `Batch Update ${changes.length} logs: ${changes.map(c => c.maLsGh).join(', ')}`;
-    logAuditActionToSheet_('UPDATE', SHEET_NAMES.LS_GIO_HD, 'BATCH_EDIT', logSummary);
-
-    // Xóa cache một lần duy nhất sau khi hoàn tất batch
-    invalidateSheetCaches_(SHEET_NAMES.LS_GIO_HD);
-
-    return { success: true, message: `Đã cập nhật thành công ${changes.length} bản ghi.` };
+    logAuditActionToSheet_('UPDATE', SHEET_NAMES.LS_GIO_HD, 'BATCH_EDIT', `Batch Update ${changes.length} logs: ${changes.map(c => c.maLsGh).join(', ')}`);
+    return saved;
 }
 
 /**
@@ -3023,35 +3249,46 @@ function updateHourLogsBatch(changes) {
 function deleteHourLog(maLsGh) {
     requireManagerSession_();
     const maLsGhTrimmed = String(maLsGh).trim();
-    
-    // THAY ĐỔI CỐT LÕI 3: Đọc toàn bộ log CHỈ MỘT LẦN
-    const allHourLogs = getSheetDataOptimized_(SHEET_NAMES.LS_GIO_HD);
-    const currentLog = allHourLogs.find(log => String(log.Ma_LSGH).trim() === maLsGhTrimmed);
-    if (!currentLog) throw new Error(`Không tìm thấy bản ghi với Mã LSGH: ${maLsGh}.`);
-    const maPt = String(currentLog.Ma_PT_Ref).trim();
-    const validationHourLogs = typeof mergeHourLogsWithArchiveBaselines_ === 'function'
-        ? mergeHourLogsWithArchiveBaselines_(allHourLogs, [maPt], parseDateSafe(currentLog.Ngay_Ghi_Nhan))
-        : allHourLogs;
 
-    /// THAY ĐỔI CỐT LÕI 4: Sử dụng hàm tìm kiếm tối ưu (tìm log liền trước/sau của bản ghi đang bị xóa)
-    // Cần tìm log liền trước và liền sau của bản ghi đang bị xóa
-    const { prevLog, nextLog } = findAdjacentLogs(maPt, maLsGhTrimmed, parseDateSafe(currentLog.Ngay_Ghi_Nhan), validationHourLogs);
-
-    // 2. Kiểm tra Ràng buộc Chỉ số (Chỉ số sau >= Chỉ số trước)
-    if (prevLog && nextLog) {
-        const prevChiSoMoi = parseFloat(prevLog.Chi_So_Moi);
-        const nextChiSoMoi = parseFloat(nextLog.Chi_So_Moi);
-        const nextIsMeterChange = String(nextLog.Loai_Ghi_Nhan).trim() === 'Thay mới đồng hồ giờ HD';
-        
-        // Nếu bản ghi tiếp theo KHÔNG phải là Thay đồng hồ, chỉ số của nó phải >= chỉ số của bản ghi trước đó
-        if (!nextIsMeterChange && nextChiSoMoi < prevChiSoMoi) {
-            throw new Error("Lỗi: Xóa bản ghi này sẽ làm hỏng chuỗi chỉ số (Chỉ số sau < Chỉ số trước).");
+    runSheetWriteTransaction_(function() {
+        // Lấy khóa trước khi đọc; bỏ cache của lượt chạy, kể cả phiên bản/mốc lưu trữ,
+        // để không kiểm tra trên dữ liệu đã cũ trong thời gian chờ khóa.
+        clearExecCache();
+        const allHourLogs = getSheetDataOptimized_(SHEET_NAMES.LS_GIO_HD);
+        const currentLog = allHourLogs.find(log => String(log.Ma_LSGH).trim() === maLsGhTrimmed);
+        if (!currentLog) {
+            throw Object.assign(new Error(`Không tìm thấy bản ghi với Mã LSGH: ${maLsGh}.`), {code: 'HOUR_LOG_DELETE_MISSING'});
         }
-    }
-    
-    // 3. TThực hiện xóa
-    const result = deleteRowFromSheet_(SHEET_NAMES.LS_GIO_HD, 'Ma_LSGH', maLsGhTrimmed);
-    if (!result.success) throw new Error(`Xóa thất bại: ${result.message}`);
+        const maPt = String(currentLog.Ma_PT_Ref).trim();
+        const validationHourLogs = typeof mergeHourLogsWithArchiveBaselines_ === 'function'
+            ? mergeHourLogsWithArchiveBaselines_(allHourLogs, [maPt], parseDateSafe(currentLog.Ngay_Ghi_Nhan))
+            : allHourLogs;
+        const { prevLog, nextLog } = findAdjacentLogs(maPt, maLsGhTrimmed, parseDateSafe(currentLog.Ngay_Ghi_Nhan), validationHourLogs);
+
+        if (prevLog && nextLog) {
+            const prevChiSoMoi = parseFloat(prevLog.Chi_So_Moi);
+            const nextIsMeterChange = String(nextLog.Loai_Ghi_Nhan).trim() === 'Thay mới đồng hồ giờ HD';
+            // Sau khi xóa, đồng hồ cũ của lần thay kế tiếp phải nối được với mốc trước.
+            const nextComparisonReading = parseFloat(nextIsMeterChange ? nextLog.Chi_So_Cu : nextLog.Chi_So_Moi);
+            if (!Number.isFinite(prevChiSoMoi) || !Number.isFinite(nextComparisonReading)) {
+                throw new Error('Lỗi: Chưa thể xóa vì chỉ số của bản ghi liền trước hoặc liền sau không hợp lệ. Vui lòng kiểm tra lại dữ liệu.');
+            }
+            if (nextComparisonReading < prevChiSoMoi) {
+                if (nextIsMeterChange) {
+                    throw new Error(`Lỗi: Không thể xóa bản ghi ${maLsGhTrimmed}. Chỉ số cũ của lần thay đồng hồ tiếp theo (${nextComparisonReading}) nhỏ hơn chỉ số của bản ghi trước đó (${prevChiSoMoi}); xóa sẽ làm hỏng chuỗi giờ hoạt động.`);
+                }
+                throw new Error('Lỗi: Xóa bản ghi này sẽ làm hỏng chuỗi chỉ số (Chỉ số sau < Chỉ số trước).');
+            }
+        }
+
+        if (currentLog.Loai_Ghi_Nhan === 'Thay mới đồng hồ giờ HD') {
+            if (typeof maintenanceReconcileMeterReplacementChange_ !== 'function' || typeof maintenanceReplacementEventFromRow_ !== 'function') throw new Error('Chưa cập nhật đủ module đồng hồ và bảo dưỡng. Chưa xóa dữ liệu.');
+            maintenanceReconcileMeterReplacementChange_(maPt,maintenanceReplacementEventFromRow_(currentLog,false),null,false);
+        }
+        // Helper dùng lại khóa/giao dịch hiện tại, không nhả khóa giữa kiểm tra và xóa.
+        const result = deleteRowFromSheet_(SHEET_NAMES.LS_GIO_HD, 'Ma_LSGH', maLsGhTrimmed);
+        if (!result.success) throw new Error(`Xóa thất bại: ${result.message}`);
+    });
     logAuditActionToSheet_('DELETE', SHEET_NAMES.LS_GIO_HD, maLsGh); // THÊM AUDIT LOG: XÓA
     return { success: true, message: `Đã xóa bản ghi ${maLsGh} thành công.` };
 }
@@ -3067,7 +3304,13 @@ function deleteHourLog(maLsGh) {
 function getEquipmentHoursChartData(startDateString, endDateString, filterLevel, filterValue, selectedMaPt) {
     requireManagerSession_();
     const allPhuongTien = getCachedSheetData_(SHEET_NAMES.DM_PT);
-    const allHourLogs = getCombinedDataByRange_(SHEET_NAMES.LS_GIO_HD, startDateString, endDateString, 'Ngay_Ghi_Nhan');
+    const allHourLogs = getCombinedDataByRange_(
+        SHEET_NAMES.LS_GIO_HD,
+        startDateString,
+        endDateString,
+        'Ngay_Ghi_Nhan',
+        ['Ma_LSGH', 'Ma_PT_Ref', 'Ngay_Ghi_Nhan', 'Chi_So_Moi', 'Chi_So_Cu', 'Loai_Ghi_Nhan']
+    );
     const startDate = parseDateSafe(startDateString);
     const endDate = parseDateSafe(endDateString);
     endDate.setHours(23, 59, 59, 999);
@@ -3085,7 +3328,7 @@ function getEquipmentHoursChartData(startDateString, endDateString, filterLevel,
     let filteredPtList = eligiblePhuongTien.filter(pt => {
         const maPt = String(pt.Ma_PT).trim();
         const nhomPt = String(pt.Nhom_PT).trim();
-        
+
         if (filterLevel === 'INDIVIDUAL' && filterValue) return maPt === filterValue;
         if (filterLevel === 'GROUP' && filterValue) return nhomPt === filterValue;
         return true;
@@ -3102,9 +3345,9 @@ function getEquipmentHoursChartData(startDateString, endDateString, filterLevel,
         ptDetailMap[String(pt.Ma_PT).trim()] = pt;
     });
     ptListToCalculate.forEach(maPt => {
-        const ptDetail = ptDetailMap[maPt] || null;  
+        const ptDetail = ptDetailMap[maPt] || null;
         const ptLogs = groupedLogs[maPt] || [];
-        
+
         // Chèn baseline nếu có
         const latestLog = logsBeforeStart[maPt];
         if (latestLog) {
@@ -3113,7 +3356,7 @@ function getEquipmentHoursChartData(startDateString, endDateString, filterLevel,
                 ptLogs.unshift({ ...latestLog, Ngay_Ghi_Nhan_Time: timeMs });
             }
         }
-        
+
         const result = getHourLogForPeriod(maPt, startDate, endDate, ptLogs);
         ptHoursMap[maPt] = {
             totalHours: result.isValid === true ? result.hours : null,
@@ -3159,9 +3402,9 @@ function getEquipmentHoursChartData(startDateString, endDateString, filterLevel,
         //  Chế độ ALL: Phân nhóm thành 6 biểu đồ (theo yêu cầu)
         const groupedData = {};
         const uniqueNhomPt = Array.from(new Set(filteredPtList.map(pt => String(pt.Nhom_PT).trim())));
-        
+
         uniqueNhomPt.forEach(nhomPt => { groupedData[nhomPt] = buildGroupChartData_(nhomPt); });
-        
+
         // Lọc bỏ các nhóm không có dữ liệu (chỉ có header)
         const finalGroupedData = {};
         for (const nhomPt in groupedData) {
@@ -3169,12 +3412,12 @@ function getEquipmentHoursChartData(startDateString, endDateString, filterLevel,
                 finalGroupedData[nhomPt] = groupedData[nhomPt];
             }
         }
-        
+
         return Object.assign({ mode: 'ALL', data: finalGroupedData }, chartMeta_);
     } else if (filterLevel === 'GROUP' && filterValue) {
         return Object.assign({ mode: 'GROUP', data: buildGroupChartData_(filterValue), groupName: filterValue }, chartMeta_);
     }
-    
+
     return { mode: 'NONE', data: [] };
 }
 /**
@@ -3183,7 +3426,7 @@ function getEquipmentHoursChartData(startDateString, endDateString, filterLevel,
  */
 function clearStaticCacheForSheet_(sheetName) {
   const isStaticSheet = [SHEET_NAMES.DM_PT, SHEET_NAMES.DM_NV, SHEET_NAMES.DM_HU_HONG].includes(sheetName);
-  
+
   if (isStaticSheet) {
     invalidateSheetCaches_(sheetName);
     safeLog(`Code.gs: Đã xóa cache tĩnh cho sheet: ${sheetName}`);
@@ -3215,7 +3458,7 @@ function formatAsText(value) {
  * @param {string} dateColumnName Tên cột chứa ngày để lọc (mặc định 'Ngay_Gio_BD' cho NK_SC).
  * @returns {Array<object>} Mảng dữ liệu đã gộp và lọc.
  */
-function getCombinedDataByRange_(baseSheetName, startDate, endDate, dateColumnName = 'Ngay_Gio_BD') {
+function getCombinedDataByRange_(baseSheetName, startDate, endDate, dateColumnName = 'Ngay_Gio_BD', projectionColumns = null, forceRefresh = false, plannedRepairsOnly = false) {
     const startDateObj = parseDateSafe(startDate);
     const endDateObj = parseDateSafe(endDate);
 
@@ -3237,18 +3480,36 @@ function getCombinedDataByRange_(baseSheetName, startDate, endDate, dateColumnNa
         ? getSheetVersionToken_(relatedSheetsForVersion)
         : '0';
 
+    const normalizedProjectionColumns = Array.isArray(projectionColumns)
+        ? Array.from(new Set(projectionColumns.map(value => String(value || '').trim()).filter(Boolean)))
+        : [];
+    if (normalizedProjectionColumns.length > 0 && normalizedProjectionColumns.indexOf(dateColumnName) === -1) {
+        normalizedProjectionColumns.push(dateColumnName);
+    }
+    const projectionToken = normalizedProjectionColumns.length > 0
+        ? digestToHex_(normalizedProjectionColumns.join('|'))
+        : 'FULL';
+    const rangeScope = plannedRepairsOnly ? '_planned' : '';
+    const readSheetRows = function(sheetName) {
+        return normalizedProjectionColumns.length > 0
+            ? getProjectedSheetData_(sheetName, normalizedProjectionColumns)
+            : getCachedSheetData_(sheetName);
+    };
+
     // 1) Fast execution cache
-    const cacheKey = `combined_${combinedVersionToken}_${baseSheetName}_${startDate}_${endDate}_${dateColumnName}`;
-    if (EXEC_DATA_CACHE[cacheKey]) {
+    const cacheKey = `combined_complete_v2_${combinedVersionToken}_${baseSheetName}_${startDate}_${endDate}_${dateColumnName}_${projectionToken}${rangeScope}`;
+    if (!forceRefresh && EXEC_DATA_CACHE[cacheKey]) {
         safeLog(`Code.gs: getCombinedDataByRange - served from EXEC cache (${baseSheetName}).`);
         return EXEC_DATA_CACHE[cacheKey];
     }
 
     // 2) Materialized range cache (service cache)
     const scriptCache = CacheService.getScriptCache();
-    const serviceCacheKey = `combined_service_${combinedVersionToken}_${baseSheetName}_${startDate}_${endDate}_${dateColumnName}`;
-    const serviceCachedRaw = scriptCache.get(serviceCacheKey);
-    if (serviceCachedRaw) {
+    const serviceCacheKey = `combined_service_complete_v2_${combinedVersionToken}_${baseSheetName}_${startDate}_${endDate}_${dateColumnName}_${projectionToken}${rangeScope}`;
+    const serviceCacheStartedAt = Date.now();
+    const serviceCachedPayload = forceRefresh || isPerformanceCacheReadBypassed_() ? null : getCachePayload_(scriptCache, serviceCacheKey);
+    if (serviceCachedPayload && serviceCachedPayload.raw) {
+        const serviceCachedRaw = serviceCachedPayload.raw;
         try {
             const cachedCombined = JSON.parse(serviceCachedRaw, (key, value) => {
                 if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)) {
@@ -3257,11 +3518,28 @@ function getCombinedDataByRange_(baseSheetName, startDate, endDate, dateColumnNa
                 return value;
             });
             EXEC_DATA_CACHE[cacheKey] = cachedCombined;
+            recordReportCacheMetric_(
+                `RANGE:${baseSheetName}`,
+                'serviceHit',
+                Date.now() - serviceCacheStartedAt,
+                serviceCachedPayload.maxItemBytes,
+                serviceCachedPayload.logicalBytes,
+                serviceCachedPayload.chunkCount
+            );
             return cachedCombined;
         } catch (e) {
-            scriptCache.remove(serviceCacheKey);
+            removeCachePayload_(scriptCache, serviceCacheKey);
+            recordReportCacheMetric_(
+                `RANGE:${baseSheetName}`,
+                'parseError',
+                Date.now() - serviceCacheStartedAt,
+                serviceCachedPayload.maxItemBytes,
+                serviceCachedPayload.logicalBytes,
+                serviceCachedPayload.chunkCount
+            );
         }
     }
+    recordReportCacheMetric_(`RANGE:${baseSheetName}`, 'miss', Date.now() - serviceCacheStartedAt);
 
     const searchDateStart = new Date(startDateObj);
     searchDateStart.setHours(0, 0, 0, 0);
@@ -3271,29 +3549,41 @@ function getCombinedDataByRange_(baseSheetName, startDate, endDate, dateColumnNa
 
     const startTime = searchDateStart.getTime();
     const endTime = searchDateEnd.getTime();
-    const rowTimeCache = new WeakMap();
     const getRowTime = (row) => {
         if (!row || typeof row !== 'object') return NaN;
-        if (rowTimeCache.has(row)) return rowTimeCache.get(row);
-        const val = row[dateColumnName];
-        const rowTime = val ? parseDateSafe(val).getTime() : NaN;
-        rowTimeCache.set(row, rowTime);
-        return rowTime;
+        return getReportRowDateMs_(row, dateColumnName);
     };
 
     // Step 1: load base sheet and filter by range
     let baseData = [];
     try {
-        baseData = getCachedSheetData_(baseSheetName);
+        baseData = readSheetRows(baseSheetName);
     } catch (e2) {
         safeLog(`Code.gs: getCombinedDataByRange - error loading ${baseSheetName}: ${e2.message}`);
+        throw new Error(`Không đọc được nguồn ${baseSheetName}. Vui lòng thử tải lại báo cáo. ${e2.message}`);
     }
 
-    const filteredBaseData = baseData.filter(row => {
+    const filteredBaseData = [];
+    const shouldCaptureHourBaseline = baseSheetName === SHEET_NAMES.LS_GIO_HD && dateColumnName === 'Ngay_Ghi_Nhan';
+    const hourBaselineByPt = shouldCaptureHourBaseline ? {} : null;
+    baseData.forEach(row => {
         const rowTime = getRowTime(row);
-        if (isNaN(rowTime)) return false;
-        return rowTime >= startTime && rowTime <= endTime;
+        if (isNaN(rowTime)) return;
+        if (rowTime >= startTime && rowTime <= endTime) filteredBaseData.push(row);
+        if (shouldCaptureHourBaseline && rowTime < startTime) {
+            const maPt = String(row.Ma_PT_Ref || '').trim();
+            if (maPt && (!hourBaselineByPt[maPt] || rowTime > hourBaselineByPt[maPt].Ngay_Ghi_Nhan_Time)) {
+                hourBaselineByPt[maPt] = { ...row, Ngay_Ghi_Nhan_Time: rowTime };
+            }
+        }
     });
+    if (shouldCaptureHourBaseline) {
+        const baselineExecKey = `__REPORT_HOUR_BASELINE__${Utilities.formatDate(searchDateStart, Session.getScriptTimeZone(), 'yyyy-MM-dd')}`;
+        EXEC_DATA_CACHE[baselineExecKey] = {
+            mainSheetScanned: true,
+            byPt: hourBaselineByPt
+        };
+    }
 
     // Step 2: determine archives to search
     const archivesToSearch = [];
@@ -3310,7 +3600,7 @@ function getCombinedDataByRange_(baseSheetName, startDate, endDate, dateColumnNa
         archivesToSearch.forEach(year => {
             const targetSheetName = baseSheetName + '_' + year;
             try {
-                const archiveData = getCachedSheetData_(targetSheetName);
+                const archiveData = readSheetRows(targetSheetName);
                 if (archiveData && archiveData.length > 0) {
                     const filteredArchive = archiveData.filter(row => {
                         const rowTime = getRowTime(row);
@@ -3322,7 +3612,7 @@ function getCombinedDataByRange_(baseSheetName, startDate, endDate, dateColumnNa
                     }
                 }
             } catch (e3) {
-                // Ignore missing archive sheet
+                throw new Error(`Không đọc được nguồn ${targetSheetName}. Vui lòng thử tải lại báo cáo. ${e3.message}`);
             }
         });
     }
@@ -3337,17 +3627,32 @@ function getCombinedDataByRange_(baseSheetName, startDate, endDate, dateColumnNa
         if (!uniqueMap.has(id)) uniqueMap.set(id, row);
     });
 
+    // Deduplicate before narrowing so the main sheet still wins over an annual copy.
     const combinedData = Array.from(uniqueMap.values());
-    combinedData.sort((a, b) => getRowTime(a) - getRowTime(b));
+    const resultRows = plannedRepairsOnly
+        ? combinedData.filter(row => PLANNED_REPORT_TYPES_.has(String(row.Loai_SC).trim()))
+        : combinedData;
+    resultRows.sort((a, b) => getRowTime(a) - getRowTime(b));
 
-    safeLog(`Code.gs: getCombinedDataByRange [${baseSheetName}] - Total Unique Result: ${combinedData.length} records.`);
+    safeLog(`Code.gs: getCombinedDataByRange [${baseSheetName}] - Total Unique Result: ${resultRows.length} records.`);
 
     // Step 5: cache materialized result
-    EXEC_DATA_CACHE[cacheKey] = combinedData;
-    try {
-        scriptCache.put(serviceCacheKey, JSON.stringify(combinedData), 600);
-    } catch (e4) {}
-    return combinedData;
+    EXEC_DATA_CACHE[cacheKey] = resultRows;
+    let serializedCombined = null;
+    try { serializedCombined = JSON.stringify(resultRows); } catch (e4) {}
+    const combinedWriteStartedAt = Date.now();
+    const combinedWriteResult = serializedCombined === null
+        ? { success: false }
+        : putCachePayload_(scriptCache, serviceCacheKey, serializedCombined, REPORT_RESULT_CACHE_TTL_SECONDS);
+    recordReportCacheMetric_(
+        `RANGE:${baseSheetName}`,
+        combinedWriteResult.success ? 'serviceWriteOk' : 'serviceWriteFail',
+        Date.now() - combinedWriteStartedAt,
+        combinedWriteResult.maxItemBytes,
+        combinedWriteResult.logicalBytes,
+        combinedWriteResult.chunkCount
+    );
+    return resultRows;
 }
 /**
  * Hàm tự động lưu trữ dữ liệu cũ (Scheduled Task).
@@ -3366,10 +3671,222 @@ function getAnnualArchiveSheetNames_() {
     return [
         SHEET_NAMES.NK_SC,
         SHEET_NAMES.LS_GIO_HD,
+        SHEET_NAMES.LS_GIO_DC,
         SHEET_NAMES.LS_CV_SC,
         SHEET_NAMES.LS_GH,
-        SHEET_NAMES.LS_AUDIT_LOG
+        SHEET_NAMES.LS_AUDIT_LOG,
+        SHEET_NAMES.LS_PHIEN_BD,
+        SHEET_NAMES.NK_BD,
+        SHEET_NAMES.LS_DAI_TU_DC,
+        SHEET_NAMES.LK_TD_NK_SC,
+        SHEET_NAMES.TON_DONG_PT
     ];
+}
+
+/** Danh sách nguồn hiện hành + các sheet năm trong file chính/kho sâu. */
+var ANNUAL_ARCHIVE_SOURCE_NAMES_ = null;
+// Chỉ thu thập thông tin nguồn trong RPC báo cáo yêu cầu; không thêm lượt đọc.
+var QLBT_HISTORY_READ_SCOPE_ = null;
+function qlbtRecordHistorySource_(sheetName, store) {
+    if (!QLBT_HISTORY_READ_SCOPE_) return;
+    const key = store + ':' + sheetName;
+    if (!QLBT_HISTORY_READ_SCOPE_.sources.some(source => source.key === key)) {
+        const year = /_(\d{4})$/.exec(sheetName);
+        QLBT_HISTORY_READ_SCOPE_.sources.push({key:key, sheet:sheetName, store:store, year:year ? Number(year[1]) : null});
+    }
+}
+function qlbtRecordReportCacheHit_() {
+    if (QLBT_HISTORY_READ_SCOPE_) QLBT_HISTORY_READ_SCOPE_.cachedResult = true;
+}
+function getAnnualArchiveSources_(baseSheetName, fresh, yearRange, metadataOnly) {
+    const names = new Set([baseSheetName]);
+    const pattern = new RegExp('^' + String(baseSheetName).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '_(\\d{4})$');
+    // Dùng lại danh sách nguồn trong cùng lượt đọc; fresh vẫn liệt kê lại.
+    let catalog = fresh !== true ? ANNUAL_ARCHIVE_SOURCE_NAMES_ : null;
+    if (!catalog) {
+        catalog = [];
+        [getSS_(), getDeepSS_()].forEach(function(ss, index) {
+            if (!ss) return;
+            ss.getSheets().forEach(function(sheet) { catalog.push({sheetName:sheet.getName(), sheet:sheet, store:index === 0 ? 'main' : 'deep'}); });
+        });
+        ANNUAL_ARCHIVE_SOURCE_NAMES_ = catalog;
+    }
+    catalog.forEach(function(entry) { if(pattern.test(entry.sheetName))names.add(entry.sheetName); });
+    return Array.from(names).sort(function(a, b) {
+        if (a === baseSheetName) return -1;
+        if (b === baseSheetName) return 1;
+        return a.localeCompare(b);
+    }).filter(function(sheetName) {
+        // Bộ lọc nội bộ cho báo cáo có đủ khoảng ngày; sheet hiện hành luôn được đọc.
+        if (!yearRange || sheetName === baseSheetName) return true;
+        const match = pattern.exec(sheetName);
+        return !match || Number(match[1]) >= yearRange.fromYear && Number(match[1]) <= yearRange.toYear;
+    }).reduce(function(sources, sheetName) {
+        const physical = catalog.filter(entry => entry.sheetName === sheetName);
+        if (metadataOnly) return sources.concat(physical);
+        if (physical.length > 1) {
+            // A partly completed deep move can leave the same year in both files.
+            // Read both physical sheets; a name-only cache cannot distinguish them.
+            physical.forEach(entry => {
+                const sheet = entry.sheet, lastRow = sheet.getLastRow(), width = sheet.getLastColumn();
+                if (lastRow < 4 || !width) { sources.push({sheetName:sheetName,rows:[]}); qlbtRecordHistorySource_(sheetName, entry.store); return; }
+                const values = sheet.getRange(3,1,lastRow-2,width).getValues();
+                const headers = values.shift().map(h=>String(h).trim());
+                const rows = values.map(cells=>{
+                    const row={}; headers.forEach((h,i)=>row[h]=cells[i]==null?'':cells[i]); return row;
+                });
+                sources.push({sheetName:sheetName,rows:rows});
+                qlbtRecordHistorySource_(sheetName, entry.store);
+            });
+            return sources;
+        }
+        const rows = fresh === true ? getSheetDataOptimized_(sheetName) : getCachedSheetData_(sheetName);
+        sources.push({sheetName:sheetName,rows:Array.isArray(rows)?rows:[]});
+        qlbtRecordHistorySource_(sheetName, physical[0] ? physical[0].store : 'main');
+        return sources;
+    }, []);
+}
+
+/** Gộp dữ liệu hiện hành và lưu trữ, loại trùng theo khóa nghiệp vụ. */
+function getAnnualArchiveRows_(baseSheetName, fresh, yearRange, repairIds) {
+  const invoke=()=>getAnnualArchiveRows_MeasuredImpl_(baseSheetName,fresh,yearRange,repairIds);
+  return typeof operationPerformanceStage_==='function'?operationPerformanceStage_("historyReadMs",invoke):invoke();
+}
+
+// Read the ID column first. Include duplicate keys so the existing archive conflict
+// check still sees both physical records during an incomplete archive move.
+function getSelectedRepairSources_(fresh, yearRange, repairIds) {
+    const required = new Set(repairIds);
+    const seen = new Set();
+    const sources = getAnnualArchiveSources_(SHEET_NAMES.NK_SC, fresh, yearRange, true);
+    const indexed = sources.map(({sheet, sheetName, store}) => {
+        qlbtRecordHistorySource_(sheetName, store);
+        const count = sheet.getLastRow() - 3;
+        const width = sheet.getLastColumn();
+        if (count <= 0 || !width) return {sheetName, keys:[]};
+        const headers = sheet.getRange(3, 1, 1, width).getValues()[0].map(h => String(h).trim());
+        const keyColumn = headers.indexOf('Ma_NK');
+        if (keyColumn < 0) throw new Error('Thiếu cột Ma_NK trong ' + sheetName + '.');
+        const keys = sheet.getRange(4, keyColumn + 1, count, 1).getValues().map(([key]) => String(key || '').trim());
+        keys.forEach(key => {
+            if (key && seen.has(key)) required.add(key);
+            seen.add(key);
+        });
+        return {sheet, sheetName, headers, keyColumn, keys};
+    });
+    return indexed.map(({sheet, sheetName, headers, keyColumn, keys}) => {
+        const rows = [];
+        const blocks = [];
+        keys.forEach((key, index) => {
+            if (!required.has(key)) return;
+            const previous = blocks[blocks.length - 1];
+            if (previous && previous.end === index) previous.end++;
+            else blocks.push({start:index, end:index + 1});
+        });
+        // A dense selection is cheaper in one read than many isolated ranges.
+        if (blocks.length > 12) blocks.splice(0, blocks.length, {start:blocks[0].start, end:blocks[blocks.length - 1].end});
+        blocks.forEach(({start, end}) => {
+            sheet.getRange(4 + start, 1, end - start, headers.length).getValues().forEach((cells, offset) => {
+                if (String(cells[keyColumn] || '').trim() !== keys[start + offset]) {
+                    throw new Error('Vị trí phiếu NK_SC đã thay đổi. Vui lòng tải lại.');
+                }
+                if (!required.has(keys[start + offset])) return;
+                const row = {};
+                headers.forEach((header, col) => { row[header] = cells[col] == null ? '' : cells[col]; });
+                rows.push(row);
+            });
+        });
+        return {sheetName, rows};
+    });
+}
+
+function getAnnualArchiveRows_MeasuredImpl_(baseSheetName, fresh, yearRange, repairIds) {
+    const seen = new Map();
+    // Chỉ chuẩn hóa nội dung khi một mã xuất hiện nhiều lần.
+    const comparedContents = new Map();
+    const content = row => JSON.stringify(Object.keys(row).filter(k=>k!=='STT' && row[k]!=='' && row[k]!=null).sort().map(k=>[k,row[k] instanceof Date?row[k].toISOString():row[k]]));
+    const result = [];
+    const requested = repairIds && baseSheetName === SHEET_NAMES.NK_SC ? new Set(repairIds) : null;
+    const sources = requested
+        ? getSelectedRepairSources_(fresh, yearRange, requested) : getAnnualArchiveSources_(baseSheetName, fresh, yearRange);
+    sources.forEach(function(source) {
+        source.rows.forEach(function(row) {
+            const objectKeyMap = {
+                NK_SC: row.Ma_NK,
+                LS_GIO_HD: row.Ma_LSGH,
+                LS_GIO_DC: row.Ma_LSGDC,
+                LS_CV_SC: row.Ma_LS_CV,
+                LS_GH: row.Ma_LSGH,
+                NK_BD: row.Ma_NK_BD,
+                LS_PHIEN_BD: row.Ma_Phien_BD,
+                LS_DAI_TU_DC: row.Ma_Dai_Tu,
+                TON_DONG_PT: row.Ma_TD,
+                LK_TD_NK_SC: [row.Ma_TD_Ref, row.Ma_NK_SC_Ref].join('|')
+            };
+            let key = objectKeyMap[baseSheetName];
+            if (baseSheetName === SHEET_NAMES.LS_AUDIT_LOG) {
+                key = [row.Ma_NV_Ref, row.Ngay_Gio_IN, row.Chi_Tiet].join('|');
+            }
+            key = String(key == null ? '' : key).trim();
+            if (key && seen.has(key)) {
+                if (!comparedContents.has(key)) comparedContents.set(key, content(seen.get(key)));
+                if (comparedContents.get(key) !== content(row)) throw new Error('Xung đột dữ liệu lịch sử ' + baseSheetName + ', mã ' + key + ' giữa các nguồn. Hãy đối chiếu trước khi xem kết quả.');
+                return;
+            }
+            if (key) seen.set(key, row);
+            if (!requested || requested.has(key)) result.push(row);
+        });
+    });
+    return result;
+}
+
+/**
+ * Chuẩn bị quan hệ cho các sheet không tự có cột năm độc lập.
+ * - NK_BD/LS_PHIEN_BD dùng năm của phiên bắt đầu đầu tiên.
+ * - TON_DONG_PT/LK_TD_NK_SC dùng năm Ngay_Bat_Dau của tồn đọng.
+ */
+function buildAnnualArchiveRelationshipContext_() {
+    const maintenanceRecords = getAnnualArchiveRows_(SHEET_NAMES.NK_BD, true);
+    const maintenanceSessions = getAnnualArchiveRows_(SHEET_NAMES.LS_PHIEN_BD, true);
+    const sessionsByRecord = {};
+    maintenanceSessions.forEach(function(session) {
+        const recordId = String(session.Ma_NK_BD_Ref || '').trim();
+        if (!recordId) return;
+        if (!sessionsByRecord[recordId]) sessionsByRecord[recordId] = [];
+        sessionsByRecord[recordId].push(session);
+    });
+
+    const maintenance = {};
+    maintenanceRecords.forEach(function(record) {
+        const recordId = String(record.Ma_NK_BD || '').trim();
+        if (!recordId) return;
+        const status = String(record.Trang_Thai || '').trim().toUpperCase();
+        const sessions = sessionsByRecord[recordId] || [];
+        const terminal = status === 'HOAN_THANH' || status === 'HUY';
+        const allClosed = sessions.length > 0 && sessions.every(function(session) { return Boolean(session.Ngay_Gio_KT); });
+        const starts = sessions.map(function(session) { return parseDateSafe(session.Ngay_Gio_BD); })
+            .filter(function(date) { return date && !isNaN(date.getTime()); })
+            .sort(function(a, b) { return a.getTime() - b.getTime(); });
+        maintenance[recordId] = {
+            eligible: terminal && allClosed && starts.length > 0,
+            date: starts.length ? starts[0] : null
+        };
+    });
+
+    const backlog = {};
+    getAnnualArchiveRows_(SHEET_NAMES.TON_DONG_PT, true).forEach(function(row) {
+        const backlogId = String(row.Ma_TD || '').trim();
+        if (!backlogId) return;
+        const cancelled = String(row.Huy_Ghi_Nhan || '').trim().toLowerCase()
+            .normalize('NFD').replace(/[\u0300-\u036f]/g, '') === 'co';
+        const date = parseDateSafe(row.Ngay_Bat_Dau);
+        backlog[backlogId] = {
+            eligible: Boolean(row.Ngay_Ket_Thuc) || cancelled,
+            date: date && !isNaN(date.getTime()) ? date : null
+        };
+    });
+
+    return { maintenance: maintenance, backlog: backlog };
 }
 
 /**
@@ -3383,15 +3900,19 @@ function manualArchiveByYear_(targetYear, targetMonth) {
     const dynamicSheets = getAnnualArchiveSheetNames_();
     const lock = LockService.getScriptLock();
     lock.waitLock(30000);
-    
+
     let totalArchived = 0;
+    let totalMovedToDeep = 0;
     let details = [];
-    
+
     const errors = [];
+    let recoveryTracked = false;
     try {
+      if (typeof beginRecoveryTrackedWrite_ === 'function') recoveryTracked = beginRecoveryTrackedWrite_();
+      const relationshipContext = buildAnnualArchiveRelationshipContext_();
       dynamicSheets.forEach(sheetName => {
         try {
-            const result = performArchivingForSheet_(ss, sheetName, currentYear, targetYear, targetMonth);
+            const result = performArchivingForSheet_(ss, sheetName, currentYear, targetYear, targetMonth, relationshipContext);
             totalArchived += result.archivedCount;
             if (result.archivedCount > 0) {
                 details.push(`${sheetName}: ${result.archivedCount} dòng`);
@@ -3402,7 +3923,17 @@ function manualArchiveByYear_(targetYear, targetMonth) {
             errors.push(`${sheetName}: ${e.message}`);
         }
       });
+      try {
+          const deepResult = moveDueAnnualArchivesToDeep_(ss, currentYear, targetYear);
+          totalMovedToDeep = deepResult.movedRows;
+          if (deepResult.movedRows > 0) details.push(`Kho sâu: ${deepResult.movedRows} dòng`);
+      } catch (deepError) {
+          safeLog(`Deep Archive Error: ${deepError.message}`);
+          errors.push(`Kho lưu trữ sâu: ${deepError.message}`);
+      }
     } finally {
+
+      try { if (typeof endRecoveryTrackedWrite_ === 'function') endRecoveryTrackedWrite_(recoveryTracked); } catch (e) { safeLog('Dấu mốc DR lưu trữ: ' + e.message); }
       if (lock.hasLock()) lock.releaseLock();
     }
 
@@ -3411,28 +3942,30 @@ function manualArchiveByYear_(targetYear, targetMonth) {
         timeRangeStr = `cho Tháng ${targetMonth}/${targetYear}`;
     }
 
-    const baseMessage = totalArchived > 0
-        ? `Thành công! Đã di chuyển tổng cộng ${totalArchived} dòng dữ liệu (${details.join(', ')}).` 
+    const totalProcessed = totalArchived + totalMovedToDeep;
+    const baseMessage = totalProcessed > 0
+        ? `Thành công! Đã xử lý ${totalProcessed} dòng dữ liệu (${details.join(', ')}).`
         : `Không tìm thấy dữ liệu phù hợp để lưu trữ ${timeRangeStr}.`;
     const success = errors.length === 0;
-    const partialMessage = totalArchived > 0
-        ? `Đã chuyển ${totalArchived} dòng nhưng quá trình chưa hoàn tất.`
+    const partialMessage = totalProcessed > 0
+        ? `Đã xử lý ${totalProcessed} dòng nhưng quá trình chưa hoàn tất.`
         : `Chưa hoàn tất lưu trữ ${timeRangeStr}.`;
     const msg = success
         ? baseMessage
         : `${partialMessage} Có ${errors.length} sheet lỗi: ${errors.join('; ')}. Có thể chạy lại an toàn sau khi xử lý lỗi.`;
 
     try {
-        const props = PropertiesService.getScriptProperties();
+        const props = (typeof recoveryProperties_ === 'function' ? recoveryProperties_() : PropertiesService.getScriptProperties());
         props.setProperty('ARCHIVE_LAST_RUN_AT', new Date().toISOString());
         props.setProperty('ARCHIVE_LAST_SUCCESS', String(success));
         props.setProperty('ARCHIVE_LAST_MESSAGE', msg.substring(0, 1500));
     } catch (statusError) {}
 
-    return { 
+    return {
         success: success,
         message: msg,
         archivedCount: totalArchived,
+        deepArchivedCount: totalMovedToDeep,
         errors: errors
     };
 }
@@ -3447,7 +3980,7 @@ function archiveSpecificYear(year, month) {
     if (!year) throw new Error("Vui lòng chọn năm để lưu trữ.");
     const targetYear = parseInt(year);
     if (isNaN(targetYear)) throw new Error("Năm không hợp lệ.");
-    
+
     // Chỉ lưu trữ năm đã kết thúc. Không chuyển một phần dữ liệu năm hiện tại.
     const currentYear = new Date().getFullYear();
     if (targetYear >= currentYear) throw new Error("Chỉ có thể lưu trữ một năm đã kết thúc.");
@@ -3460,7 +3993,7 @@ function archiveSpecificYear(year, month) {
  * Phiếu sửa chữa phải kết thúc; phiên Audit phải có giờ OUT để không làm mất
  * khả năng cập nhật khi người dùng vẫn đang đăng nhập.
  */
-function isArchiveRowEligible_(sheetName, row, headers) {
+function isArchiveRowEligible_(sheetName, row, headers, relationshipContext) {
     if (sheetName === SHEET_NAMES.NK_SC) {
         const statusIdx = headers.indexOf('Trang_Thai');
         const status = statusIdx !== -1 ? String(row[statusIdx] || '').trim().toLowerCase() : '';
@@ -3471,7 +4004,56 @@ function isArchiveRowEligible_(sheetName, row, headers) {
         const outValue = outIdx !== -1 ? row[outIdx] : null;
         return Boolean(outValue && String(outValue).trim() !== '' && String(outValue).trim() !== 'Đang hoạt động');
     }
+    const valueAt = function(header) {
+        const index = headers.indexOf(header);
+        return index === -1 ? '' : String(row[index] == null ? '' : row[index]).trim();
+    };
+    const context = relationshipContext || { maintenance: {}, backlog: {} };
+    if (sheetName === SHEET_NAMES.NK_BD) {
+        const info = context.maintenance[valueAt('Ma_NK_BD')];
+        return Boolean(info && info.eligible);
+    }
+    if (sheetName === SHEET_NAMES.LS_PHIEN_BD) {
+        const info = context.maintenance[valueAt('Ma_NK_BD_Ref')];
+        return Boolean(info && info.eligible);
+    }
+    if (sheetName === SHEET_NAMES.LS_DAI_TU_DC) {
+        return Boolean(valueAt('Ngay_Gio_HT_Dai_Tu') || valueAt('Ngay_Gio_Huy'));
+    }
+    if (sheetName === SHEET_NAMES.TON_DONG_PT) {
+        const info = context.backlog[valueAt('Ma_TD')];
+        return Boolean(info && info.eligible);
+    }
+    if (sheetName === SHEET_NAMES.LK_TD_NK_SC) {
+        const info = context.backlog[valueAt('Ma_TD_Ref')];
+        return Boolean(info && info.eligible);
+    }
     return true;
+}
+
+/** Ngày phân năm của một dòng, kể cả sheet quan hệ không có cột ngày riêng. */
+function getArchiveRowDate_(sheetName, row, headers, relationshipContext) {
+    const valueAt = function(header) {
+        const index = headers.indexOf(header);
+        return index === -1 ? '' : row[index];
+    };
+    const context = relationshipContext || { maintenance: {}, backlog: {} };
+    if (sheetName === SHEET_NAMES.NK_BD) {
+        const info = context.maintenance[String(valueAt('Ma_NK_BD') || '').trim()];
+        return info && info.date ? info.date : null;
+    }
+    if (sheetName === SHEET_NAMES.LS_PHIEN_BD) {
+        const info = context.maintenance[String(valueAt('Ma_NK_BD_Ref') || '').trim()];
+        return info && info.date ? info.date : null;
+    }
+    if (sheetName === SHEET_NAMES.TON_DONG_PT) return parseDateSafe(valueAt('Ngay_Bat_Dau'));
+    if (sheetName === SHEET_NAMES.LK_TD_NK_SC) {
+        const info = context.backlog[String(valueAt('Ma_TD_Ref') || '').trim()];
+        return info && info.date ? info.date : null;
+    }
+    if (sheetName === SHEET_NAMES.LS_DAI_TU_DC) return parseDateSafe(valueAt('Ngay_Gio_BD_Dai_Tu'));
+    const dateColumnIndex = findArchivingDateColumn_(headers, sheetName);
+    return dateColumnIndex === -1 ? null : parseDateSafe(row[dateColumnIndex]);
 }
 
 /** Khóa ổn định dùng để chạy lại lưu trữ mà không tạo dòng trùng. */
@@ -3482,7 +4064,13 @@ function getArchiveRowKey_(sheetName, row, headers) {
     };
     if (sheetName === SHEET_NAMES.NK_SC) return valueAt('Ma_NK');
     if (sheetName === SHEET_NAMES.LS_GIO_HD || sheetName === SHEET_NAMES.LS_GH) return valueAt('Ma_LSGH');
+    if (sheetName === SHEET_NAMES.LS_GIO_DC) return valueAt('Ma_LSGDC');
     if (sheetName === SHEET_NAMES.LS_CV_SC) return valueAt('Ma_LS_CV');
+    if (sheetName === SHEET_NAMES.NK_BD) return valueAt('Ma_NK_BD');
+    if (sheetName === SHEET_NAMES.LS_PHIEN_BD) return valueAt('Ma_Phien_BD');
+    if (sheetName === SHEET_NAMES.LS_DAI_TU_DC) return valueAt('Ma_Dai_Tu');
+    if (sheetName === SHEET_NAMES.TON_DONG_PT) return valueAt('Ma_TD');
+    if (sheetName === SHEET_NAMES.LK_TD_NK_SC) return [valueAt('Ma_TD_Ref'), valueAt('Ma_NK_SC_Ref')].join('|');
     if (sheetName === SHEET_NAMES.LS_AUDIT_LOG) {
         const inValue = valueAt('Ngay_Gio_IN');
         return [valueAt('Ma_NV_Ref'), inValue, valueAt('Chi_Tiet')].join('|');
@@ -3500,6 +4088,9 @@ function getArchivePreview(year) {
     }
 
     const ss = getSS_();
+    const relationshipContext = buildAnnualArchiveRelationshipContext_();
+    const requiresDeepArchive = targetYear <= currentYear - DEEP_ARCHIVE_RETENTION_YEARS;
+    const deepArchiveConfigured = Boolean((typeof recoveryProperties_ === 'function' ? recoveryProperties_() : PropertiesService.getScriptProperties()).getProperty('DEEP_ARCHIVE_SS_ID'));
     const details = [];
     let totalRows = 0;
     getAnnualArchiveSheetNames_().forEach(sheetName => {
@@ -3507,26 +4098,37 @@ function getArchivePreview(year) {
         let count = 0;
         if (sheet && sheet.getLastRow() >= 4) {
             const headers = getSheetHeaders_(sheetName);
-            const dateColIndex = findArchivingDateColumn_(headers, sheetName);
-            if (dateColIndex === -1) throw new Error(`Sheet ${sheetName} thiếu cột ngày dùng để lưu trữ.`);
             const values = sheet.getRange(4, 1, sheet.getLastRow() - 3, sheet.getLastColumn()).getValues();
             values.forEach(row => {
-                const dateObj = parseDateSafe(row[dateColIndex]);
-                if (!isNaN(dateObj.getTime()) && dateObj.getFullYear() === targetYear && isArchiveRowEligible_(sheetName, row, headers)) {
+                const dateObj = getArchiveRowDate_(sheetName, row, headers, relationshipContext);
+                if (dateObj && !isNaN(dateObj.getTime()) && dateObj.getFullYear() === targetYear && isArchiveRowEligible_(sheetName, row, headers, relationshipContext)) {
                     count++;
                 }
             });
         }
+        if (requiresDeepArchive) {
+            const annualSheet = ss.getSheetByName(`${sheetName}_${targetYear}`);
+            if (annualSheet && annualSheet.getLastRow() >= 4) count += annualSheet.getLastRow() - 3;
+        }
         details.push({ sheetName: sheetName, count: count });
         totalRows += count;
     });
-    return { success: true, year: targetYear, totalRows: totalRows, details: details };
+    return {
+        success: true,
+        year: targetYear,
+        totalRows: totalRows,
+        details: details,
+        destination: requiresDeepArchive ? 'Kho lưu trữ sâu' : 'QLBT_TBI',
+        requiresDeepArchive: requiresDeepArchive,
+        deepArchiveConfigured: deepArchiveConfigured,
+        canArchive: !requiresDeepArchive || deepArchiveConfigured
+    };
 }
 
 /** Trạng thái gọn cho màn hình Lưu trữ & Bảo trì. */
 function getArchivingStatus() {
     requireManagerSession_();
-    const props = PropertiesService.getScriptProperties();
+    const props = (typeof recoveryProperties_ === 'function' ? recoveryProperties_() : PropertiesService.getScriptProperties());
     const triggerEnabled = ScriptApp.getProjectTriggers().some(function(trigger) {
         return trigger.getHandlerFunction() === 'autoArchiveOldData';
     });
@@ -3538,6 +4140,7 @@ function getArchivingStatus() {
         lastSuccess: props.getProperty('ARCHIVE_LAST_SUCCESS') || '',
         lastMessage: props.getProperty('ARCHIVE_LAST_MESSAGE') || '',
         deepArchiveConfigured: Boolean(props.getProperty('DEEP_ARCHIVE_SS_ID')),
+        retentionYears: DEEP_ARCHIVE_RETENTION_YEARS,
         sheetNames: getAnnualArchiveSheetNames_()
     };
 }
@@ -3545,38 +4148,27 @@ function getArchivingStatus() {
 /**
  * Thực hiện di chuyển dữ liệu cũ cho một sheet cụ thể.
  */
-function performArchivingForSheet_(ss, sheetName, currentYear, targetYear, targetMonth) {
+function performArchivingForSheet_(ss, sheetName, currentYear, targetYear, targetMonth, relationshipContext) {
+    restoreInterruptedArchive_(ss, sheetName);
     const sheet = ss.getSheetByName(sheetName);
     if (!sheet || sheet.getLastRow() < 4) return { archivedCount: 0 };
-    
-    const headers = getSheetHeaders_(sheetName);
-    const dateColIndex = findArchivingDateColumn_(headers, sheetName);
-    if (dateColIndex === -1) {
-        throw new Error(`Không tìm thấy cột ngày tháng trong sheet ${sheetName}`);
-    }
-    
+
+    const headers = getSheetHeaders_(sheetName).map(value => String(value || '').trim());
     const lastRow = sheet.getLastRow();
     const lastCol = sheet.getLastColumn();
-    const values = sheet.getRange(4, 1, lastRow - 3, lastCol).getValues();
-    
+    const values = archiveReadRows_(sheet, 4, lastRow - 3, lastCol);
+
     const toArchive = {}; // { year: [rows] }
     const toKeep = [];
-    
+
     values.forEach(row => {
-        const rawDate = row[dateColIndex];
-        let dateObj = null;
-        
-        if (rawDate instanceof Date) {
-            dateObj = rawDate;
-        } else if (rawDate && (typeof rawDate === 'string' || typeof rawDate === 'number')) {
-            dateObj = new Date(rawDate);
-        }
-        
+        const dateObj = getArchiveRowDate_(sheetName, row, headers, relationshipContext);
+
         if (dateObj && !isNaN(dateObj.getTime())) {
             const rowYear = dateObj.getFullYear();
             const rowMonth = dateObj.getMonth() + 1; // 1-12
 
-            const isCompletable = isArchiveRowEligible_(sheetName, row, headers);
+            const isCompletable = isArchiveRowEligible_(sheetName, row, headers, relationshipContext);
 
             // Kiểm tra khớp năm và tháng
             let isYearMatch = targetYear ? (rowYear == targetYear) : (rowYear < currentYear);
@@ -3585,7 +4177,7 @@ function performArchivingForSheet_(ss, sheetName, currentYear, targetYear, targe
             if (isYearMatch && isMonthMatch && isCompletable) {
                 if (!toArchive[rowYear]) toArchive[rowYear] = [];
                 toArchive[rowYear].push(row);
-                return; 
+                return;
             }
         }
         toKeep.push(row);
@@ -3594,84 +4186,144 @@ function performArchivingForSheet_(ss, sheetName, currentYear, targetYear, targe
     let archivedCount = 0;
     // Thực hiện ghi vào các sheet Archive
     for (const year in toArchive) {
-      const targetYearInt = parseInt(year);
-        const isDeepArchive = targetYearInt < currentYear - DEEP_ARCHIVE_THRESHOLD;
-        
-        let targetSS = ss;
-        if (isDeepArchive) {
-            const deepSs = getDeepSS_();
-            if (deepSs) {
-                targetSS = deepSs;
-            } else {
-                safeLog(`Code.gs: Kho lưu trữ sâu cho năm ${year} chưa được cấu hình. Lưu tạm vào file chính.`);
-            }
-        }
         const targetSheetName = `${sheetName}_${year}`;
-        let targetSheet = targetSS.getSheetByName(targetSheetName);
-        
+        let targetSheet = ss.getSheetByName(targetSheetName);
+
         if (!targetSheet) {
-            targetSheet = targetSS.insertSheet(targetSheetName);
-            // Copy header từ hàng 3 (Dùng copyTo nếu cùng file, hoặc get/set nếu khác file)
-            if (targetSS.getId() === ss.getId()) {
-                sheet.getRange(3, 1, 1, lastCol).copyTo(targetSheet.getRange(3, 1));
-            } else {
-                const headerValues = sheet.getRange(3, 1, 1, lastCol).getValues();
-                targetSheet.getRange(3, 1, 1, lastCol).setValues(headerValues);
-            }
+            targetSheet = ss.insertSheet(targetSheetName);
+            sheet.getRange(3, 1, 1, lastCol).copyTo(targetSheet.getRange(3, 1));
             targetSheet.setFrozenRows(3);
         }
-        
+
         const targetLastRow = targetSheet.getLastRow();
         const rowsToArchive = toArchive[year];
-        const existingKeys = new Set();
-        if (targetLastRow >= 4) {
-            const existingRows = targetSheet.getRange(4, 1, targetLastRow - 3, lastCol).getValues();
-            existingRows.forEach(existingRow => {
-                const key = getArchiveRowKey_(sheetName, existingRow, headers);
-                if (key) existingKeys.add(key);
-            });
-        }
-        const rowsToWrite = rowsToArchive.filter(row => {
-            const key = getArchiveRowKey_(sheetName, row, headers);
-            if (!key) return true;
-            if (existingKeys.has(key)) return false;
-            existingKeys.add(key);
-            return true;
-        });
-        
+        archiveAssertHeaders_(targetSheet, headers);
+        const existingRows = archiveReadRows_(targetSheet, 4, Math.max(0, targetLastRow - 3), lastCol);
+        const rowsToWrite = archiveMergeRows_(sheetName, rowsToArchive, existingRows, headers);
+
         // Cập nhật STT cho dữ liệu archive
         const sttIdx = headers.indexOf('STT');
         if (sttIdx !== -1 && rowsToWrite.length > 0) {
             let nextStt = targetLastRow > 3 ? (parseInt(targetSheet.getRange(targetLastRow, sttIdx + 1).getValue()) || 0) + 1 : 1;
             rowsToWrite.forEach(r => r[sttIdx] = nextStt++);
         }
-        
+
         if (rowsToWrite.length > 0) {
             targetSheet.getRange(targetLastRow + 1, 1, rowsToWrite.length, lastCol).setValues(rowsToWrite);
         }
+        SpreadsheetApp.flush();
+        archiveVerifyRows_(sheetName, rowsToArchive, targetSheet, headers);
         invalidateSheetCaches_(targetSheetName);
         // Tính cả dòng đã có ở đích: lần chạy lại sẽ dọn phần nguồn còn sót mà không ghi trùng.
         archivedCount += rowsToArchive.length;
     }
-    
+
     // Cập nhật lại sheet gốc (Xóa trắng và ghi lỗi toKeep)
     if (archivedCount > 0) {
-        sheet.getRange(4, 1, lastRow - 3, lastCol).clearContent();
+        const keepRows = toKeep.map(row => row.slice());
         if (toKeep.length > 0) {
             // Sắp xếp lại STT cho sheet hiện hành
             const sttIdx = headers.indexOf('STT');
             if (sttIdx !== -1) {
                 let nextStt = 1;
-                toKeep.forEach(r => r[sttIdx] = nextStt++);
+                keepRows.forEach(r => r[sttIdx] = nextStt++);
             }
-            sheet.getRange(4, 1, toKeep.length, lastCol).setValues(toKeep);
         }
+        compactArchiveSourceSafely_(ss, sheet, headers, values, keepRows);
         // Xóa cache
         clearExecCache(sheetName);
         clearShortTermCacheForSheet_(sheetName);
     }
-    
+
     return { archivedCount };
+}
+
+/** Các năm sheet archive trong file chính đã đến hạn chuyển kho sâu. */
+function getDueDeepArchiveYears_(ss, currentYear, targetYear) {
+    const allowed = new Set(getAnnualArchiveSheetNames_());
+    const years = new Set();
+    ss.getSheets().forEach(function(sheet) {
+        const match = /^(.*)_(\d{4})$/.exec(sheet.getName());
+        if (!match || !allowed.has(match[1])) return;
+        const year = parseInt(match[2], 10);
+        if (year > currentYear - DEEP_ARCHIVE_RETENTION_YEARS) return;
+        if (targetYear && year !== parseInt(targetYear, 10)) return;
+        years.add(year);
+    });
+    return Array.from(years).sort(function(a, b) { return a - b; });
+}
+
+/**
+ * Ghi và kiểm tra toàn bộ nhóm sheet của một năm trước khi xóa bất kỳ sheet nguồn nào.
+ * Lần chạy lại không tạo trùng nhờ khóa nghiệp vụ của từng sheet.
+ */
+function moveAnnualArchiveYearToDeep_(mainSs, deepSs, year) {
+    const prepared = [];
+    getAnnualArchiveSheetNames_().forEach(function(baseSheetName) {
+        const archiveSheetName = `${baseSheetName}_${year}`;
+        const sourceSheet = mainSs.getSheetByName(archiveSheetName);
+        if (!sourceSheet) return;
+        if (sourceSheet.getLastRow() < 3 || sourceSheet.getLastColumn() < 1) {
+            throw new Error(`Sheet ${archiveSheetName} không có tiêu đề hợp lệ.`);
+        }
+        const lastColumn = sourceSheet.getLastColumn();
+        const headers = sourceSheet.getRange(3, 1, 1, lastColumn).getValues()[0].map(function(value) { return String(value || '').trim(); });
+        const sourceRows = sourceSheet.getLastRow() >= 4
+            ? archiveReadRows_(sourceSheet, 4, sourceSheet.getLastRow() - 3, lastColumn)
+            : [];
+        let targetSheet = deepSs.getSheetByName(archiveSheetName);
+        if (!targetSheet) {
+            targetSheet = deepSs.insertSheet(archiveSheetName);
+            targetSheet.getRange(3, 1, 1, lastColumn).setValues([headers]);
+            targetSheet.setFrozenRows(3);
+        } else {
+            if (targetSheet.getLastRow() < 3 || targetSheet.getLastColumn() < 1) {
+                throw new Error(`Sheet ${archiveSheetName} trong kho sâu chưa có tiêu đề hợp lệ.`);
+            }
+            const targetHeaders = targetSheet.getRange(3, 1, 1, targetSheet.getLastColumn()).getValues()[0]
+                .map(function(value) { return String(value || '').trim(); });
+            if (targetHeaders.length !== headers.length || targetHeaders.some(function(value, index) { return value !== headers[index]; })) {
+                throw new Error(`Tiêu đề ${archiveSheetName} trong kho sâu không khớp file chính.`);
+            }
+        }
+
+        const existingRows = archiveReadRows_(targetSheet, 4, Math.max(0, targetSheet.getLastRow() - 3), lastColumn);
+        const rowsToWrite = archiveMergeRows_(baseSheetName, sourceRows, existingRows, headers);
+        if (rowsToWrite.length) {
+            targetSheet.getRange(targetSheet.getLastRow() + 1, 1, rowsToWrite.length, lastColumn).setValues(rowsToWrite);
+        }
+        SpreadsheetApp.flush();
+        archiveVerifyRows_(baseSheetName, sourceRows, targetSheet, headers);
+        prepared.push({ sheet: sourceSheet, sheetName: archiveSheetName, rowCount: sourceRows.length });
+    });
+
+    let movedRows = 0;
+    prepared.forEach(function(item) {
+        mainSs.deleteSheet(item.sheet);
+        invalidateSheetCaches_(item.sheetName);
+        movedRows += item.rowCount;
+    });
+    return { movedRows: movedRows, movedSheets: prepared.map(function(item) { return item.sheetName; }) };
+}
+
+/** Chuyển các sheet năm đã quá thời hạn 2 năm từ file chính sang kho sâu. */
+function moveDueAnnualArchivesToDeep_(mainSs, currentYear, targetYear) {
+    const dueYears = getDueDeepArchiveYears_(mainSs, currentYear, targetYear);
+    if (!dueYears.length) return { movedRows: 0, movedSheets: [], years: [] };
+    const deepSs = getDeepSS_();
+    if (!deepSs) {
+        throw new Error(`Cần cấu hình ID kho sâu trước khi chuyển dữ liệu năm ${dueYears.join(', ')}.`);
+    }
+    if (deepSs.getId() === mainSs.getId()) throw new Error('Kho lưu trữ sâu phải là một Spreadsheet khác file QLBT_TBI.');
+
+    let movedRows = 0;
+    let movedSheets = [];
+    dueYears.forEach(function(year) {
+        const result = moveAnnualArchiveYearToDeep_(mainSs, deepSs, year);
+        movedRows += result.movedRows;
+        movedSheets = movedSheets.concat(result.movedSheets);
+    });
+    return { movedRows: movedRows, movedSheets: movedSheets, years: dueYears };
 }
 
 /**
@@ -3680,14 +4332,20 @@ function performArchivingForSheet_(ss, sheetName, currentYear, targetYear, targe
 function saveDeepArchiveConfig(id) {
     requireManagerSession_();
     if (!id || id.trim() === '') {
-        PropertiesService.getScriptProperties().deleteProperty('DEEP_ARCHIVE_SS_ID');
+        (typeof recoveryProperties_ === 'function' ? recoveryProperties_() : PropertiesService.getScriptProperties()).deleteProperty('DEEP_ARCHIVE_SS_ID');
+        bumpSheetVersion_('CONFIG_ARCHIVE');
         return { success: true, message: "Đã xóa cấu hình Kho lưu trữ sâu." };
     }
-    
+
     try {
-        // Kiểm tra xem ID có hợp lệ không bằng cách thử mở nó 
+        // Kiểm tra xem ID có hợp lệ không bằng cách thử mở nó
         const ss = SpreadsheetApp.openById(id.trim());
-        PropertiesService.getScriptProperties().setProperty('DEEP_ARCHIVE_SS_ID', id.trim());
+        if (ss.getId() === getSS_().getId()) {
+            return { success: false, message: "Kho lưu trữ sâu phải là một Spreadsheet khác file QLBT_TBI." };
+        }
+        (typeof recoveryProperties_ === 'function' ? recoveryProperties_() : PropertiesService.getScriptProperties()).setProperty('DEEP_ARCHIVE_SS_ID', id.trim());
+        GLOBAL_DEEP_SS = ss;
+        bumpSheetVersion_('CONFIG_ARCHIVE');
         return { success: true, message: `Thành công! Đã kết nối với file: ${ss.getName()}` };
     } catch (e) {
         return { success: false, message: "ID không hợp lệ hoặc bạn không có quyền truy cập file này." };
@@ -3700,15 +4358,44 @@ function saveDeepArchiveConfig(id) {
 function getDeepArchiveConfig() {
     requireManagerSession_();
     return {
-        id: PropertiesService.getScriptProperties().getProperty('DEEP_ARCHIVE_SS_ID') || '',
-        threshold: DEEP_ARCHIVE_THRESHOLD
+        id: (typeof recoveryProperties_ === 'function' ? recoveryProperties_() : PropertiesService.getScriptProperties()).getProperty('DEEP_ARCHIVE_SS_ID') || '',
+        threshold: DEEP_ARCHIVE_RETENTION_YEARS
     };
+}
+
+/**
+ * Tạo cảnh báo cấu hình kho sâu mà không mở Spreadsheet kho sâu.
+ * Cảnh báo bắt đầu từ 01/10 của năm trước lần chuyển kho sâu đầu tiên.
+ */
+function buildDeepArchiveDashboardAlert_(now, configured) {
+    const currentDate = now instanceof Date ? now : new Date(now);
+    const firstDueYear = DEEP_ARCHIVE_FIRST_DATA_YEAR + DEEP_ARCHIVE_RETENTION_YEARS;
+    const warningStart = new Date(firstDueYear - 1, DEEP_ARCHIVE_WARNING_START_MONTH, 1, 0, 0, 0, 0);
+    if (configured || isNaN(currentDate.getTime()) || currentDate < warningStart) {
+        return { show: false, configured: Boolean(configured), firstDueYear: firstDueYear };
+    }
+    return {
+        show: true,
+        configured: false,
+        firstDueYear: firstDueYear,
+        message: `Chưa cấu hình kho lưu trữ sâu. Hãy thiết lập trước 01/01/${firstDueYear} để lưu dữ liệu năm ${DEEP_ARCHIVE_FIRST_DATA_YEAR}.`,
+        targetView: 'ArchivingSettings'
+    };
+}
+
+/** API Dashboard: chỉ kiểm tra sự hiện diện của ID nên không làm chậm tải dữ liệu. */
+function getDeepArchiveDashboardAlert() {
+    requireManagerSession_();
+    const configured = Boolean(String((typeof recoveryProperties_ === 'function' ? recoveryProperties_() : PropertiesService.getScriptProperties()).getProperty('DEEP_ARCHIVE_SS_ID') || '').trim());
+    return buildDeepArchiveDashboardAlert_(new Date(), configured);
 }
 function findArchivingDateColumn_(headers, sheetName) {
     // NK_SC chỉ được chuyển khi đã hoàn thành, nhưng phải xếp vào năm bắt đầu sửa chữa
     // vì toàn bộ báo cáo NK_SC đang lọc theo Ngay_Gio_BD.
     if (sheetName === SHEET_NAMES.NK_SC) return headers.indexOf('Ngay_Gio_BD');
     if (sheetName === SHEET_NAMES.LS_GIO_HD) return headers.indexOf('Ngay_Ghi_Nhan'); // THAY ĐỔI: Sửa tên cột chính xác
+    if (sheetName === SHEET_NAMES.LS_GIO_DC) return headers.indexOf('Ngay_Ghi_Nhan');
+    if (sheetName === SHEET_NAMES.LS_DAI_TU_DC) return headers.indexOf('Ngay_Gio_BD_Dai_Tu');
     if (sheetName === SHEET_NAMES.LS_CV_SC) return headers.indexOf('Ngay_Ghi_Nhan'); // THAY ĐỔI: Dùng Ngày Ghi Nhận
     if (sheetName === SHEET_NAMES.LS_GH) return headers.indexOf('Ngay_Gio_Ghi_Nhan'); // THAY ĐỔI: Dùng Ngày Giờ Ghi Nhận
     if (sheetName === SHEET_NAMES.LS_AUDIT_LOG) return headers.indexOf('Ngay_Gio_IN');
@@ -3730,13 +4417,13 @@ function setupArchivingTrigger() {
     triggers.forEach(t => {
         if (t.getHandlerFunction() === 'autoArchiveOldData') ScriptApp.deleteTrigger(t);
     });
-    
+
     ScriptApp.newTrigger('autoArchiveOldData')
         .timeBased()
         .onWeekDay(ScriptApp.WeekDay.SUNDAY)
         .atHour(1)
         .create();
-        
+
     return { success: true, message: "Đã thiết lập lịch tự động. Hệ thống sẽ kiểm tra dữ liệu trong khoảng 01:00–02:00 Chủ Nhật hàng tuần." };
 }
 
@@ -3745,14 +4432,11 @@ function setupArchivingTrigger() {
  */
 function clearStaticCache() {
     requireManagerSession_();
-    const cache = CacheService.getScriptCache();
-    const staticSheets = [SHEET_NAMES.DM_PT, SHEET_NAMES.DM_NV, SHEET_NAMES.DM_HU_HONG];
-    
-    staticSheets.forEach(sheetName => {
-        invalidateSheetCaches_(sheetName);
-    });
-    
-    return { success: true, message: "Đã xóa bộ nhớ đệm cho các Danh mục Phương tiện, Nhân viên và Hư hỏng." };
+    const staticSheets = [SHEET_NAMES.DM_PT, SHEET_NAMES.DM_NV, SHEET_NAMES.DM_HU_HONG, SHEET_NAMES.NK_SC];
+
+    refreshSheetReadCaches_(staticSheets);
+
+    return { success: true, message: "Đã làm mới cache danh mục và phiếu sửa chữa đang mở." };
 }
 
 /**
@@ -3770,7 +4454,7 @@ function findLatestLogsBatch(ptList, targetDate, lookBackYears = 2) {
     const targetDateStr = Utilities.formatDate(targetDate, Session.getScriptTimeZone(), 'yyyy-MM-dd');
     const normalizedPtList = Array.from(new Set((ptList || []).map(p => String(p).trim()).filter(Boolean))).sort();
     if (normalizedPtList.length === 0) return {};
-    
+
     const APP_CACHE_VERSION = "v3_archive_aware";
     const cache = CacheService.getScriptCache();
     const ptListHash = digestToHex_(normalizedPtList.join('|'));
@@ -3782,18 +4466,36 @@ function findLatestLogsBatch(ptList, targetDate, lookBackYears = 2) {
         ? getSheetVersionToken_(versionSheets)
         : '0';
     const cacheKey = `latest_logs_batch_${APP_CACHE_VERSION}_${sourceVersion}_${targetDateStr}_${ptListHash}`;
-    const cached = cache.get(cacheKey);
+    const latestCacheStartedAt = Date.now();
+    const cached = isPerformanceCacheReadBypassed_() ? null : cache.get(cacheKey);
     if (cached) {
         try {
             const cachedResult = JSON.parse(cached);
             const allFound = normalizedPtList.every(maPt => Object.prototype.hasOwnProperty.call(cachedResult, maPt));
-            if (allFound) return cachedResult;
-        } catch(e) {}
+            if (allFound) {
+                recordReportCacheMetric_('LATEST_LOGS', 'serviceHit', Date.now() - latestCacheStartedAt, getCachePayloadBytesForDiagnostics_(cached));
+                return cachedResult;
+            }
+        } catch(e) {
+            recordReportCacheMetric_('LATEST_LOGS', 'parseError', Date.now() - latestCacheStartedAt, getCachePayloadBytesForDiagnostics_(cached));
+        }
     }
+    recordReportCacheMetric_('LATEST_LOGS', 'miss', Date.now() - latestCacheStartedAt);
 
-    const result = {}; 
+    const result = {};
     const ptsToFind = new Set(normalizedPtList);
     const currentYear = new Date().getFullYear();
+    const baselineExecKey = `__REPORT_HOUR_BASELINE__${targetDateStr}`;
+    const preloadedBaseline = EXEC_DATA_CACHE[baselineExecKey];
+    const preloadedBaselineMap = preloadedBaseline && preloadedBaseline.byPt
+        ? preloadedBaseline.byPt
+        : {};
+    normalizedPtList.forEach(maPt => {
+        const baseline = preloadedBaselineMap[maPt];
+        if (baseline && Number(baseline.Ngay_Ghi_Nhan_Time) < targetTime) {
+            result[maPt] = baseline;
+        }
+    });
 
     safeLog(`Code.gs: findLatestLogsBatch - targetDate: ${targetDateStr}, targetTime: ${targetTime}`);
 
@@ -3802,8 +4504,7 @@ function findLatestLogsBatch(ptList, targetDate, lookBackYears = 2) {
         data.forEach(log => {
             const maPt = String(log.Ma_PT_Ref).trim();
             if (ptsToFind.has(maPt)) {
-                 const parsed = parseDateSafe(log.Ngay_Ghi_Nhan);
-                const timeMs = parsed.getTime();
+                const timeMs = getReportRowDateMs_(log, 'Ngay_Ghi_Nhan');
                 if (!isNaN(timeMs) && timeMs < targetTime) {
                     // Cập nhật n?u chua có hoặc n?u log này m?i hon (g?n targetTime hon)
                     if (!result[maPt] || timeMs > result[maPt].Ngay_Ghi_Nhan_Time) {
@@ -3815,19 +4516,24 @@ function findLatestLogsBatch(ptList, targetDate, lookBackYears = 2) {
     };
 
     // BƯỚC 1: Tìm trong sheet CHÍNH trước (LS_GIO_HD)
-    try {
-        const mainData = getCachedSheetData_(SHEET_NAMES.LS_GIO_HD);
-        _processChunk(mainData);
-    } catch (e) {
-        safeLog(`Code.gs: findLatestLogsBatch - Main sheet load failed: ${e.message}`);
-   }
+    if (!(preloadedBaseline && preloadedBaseline.mainSheetScanned === true)) {
+        try {
+            const mainData = getCachedSheetData_(SHEET_NAMES.LS_GIO_HD);
+            _processChunk(mainData);
+        } catch (e) {
+            safeLog(`Code.gs: findLatestLogsBatch - Main sheet load failed: ${e.message}`);
+        }
+    }
    // BƯỚC 2: Tìm trong các Archive ngược thời gian
     for (let year = targetYear; year >= targetYear - lookBackYears; year--) {
-        // Optimization: N?u PT d  t m th?y log ? nam sau th  kh ng cần t m ? nam cu hon                  
+        // Dữ liệu năm hiện tại luôn nằm trong sheet chính theo quy tắc
+        // lưu trữ. Không thử mở sheet LS_GIO_HD_<năm hiện tại> không tồn tại.
+        if (year >= currentYear) continue;
+        // Optimization: N?u PT d  t m th?y log ? nam sau th  kh ng cần t m ? nam cu hon
 
         for (const maPt of Array.from(ptsToFind)) {
             //if (result[maPt]) {
-            if (result[maPt] && result[maPt].Ngay_Ghi_Nhan_Time < targetTime) {  
+            if (result[maPt] && result[maPt].Ngay_Ghi_Nhan_Time < targetTime) {
                 const foundYear = new Date(result[maPt].Ngay_Ghi_Nhan_Time).getFullYear();
                 if (foundYear > year) ptsToFind.delete(maPt);
             }
@@ -3853,9 +4559,17 @@ function findLatestLogsBatch(ptList, targetDate, lookBackYears = 2) {
         }
     });
 
+    let serializedLatest = null;
+    try { serializedLatest = JSON.stringify(result); } catch (e) {}
+    const latestPayloadBytes = getCachePayloadBytesForDiagnostics_(serializedLatest);
+    const latestWriteStartedAt = Date.now();
     try {
-        cache.put(cacheKey, JSON.stringify(result), 900);
-    } catch(e) {}
+        if (serializedLatest === null) throw new Error('Không thể chuyển cache chỉ số gần nhất sang JSON.');
+        cache.put(cacheKey, serializedLatest, 900);
+        recordReportCacheMetric_('LATEST_LOGS', 'serviceWriteOk', Date.now() - latestWriteStartedAt, latestPayloadBytes);
+    } catch(e) {
+        recordReportCacheMetric_('LATEST_LOGS', 'serviceWriteFail', Date.now() - latestWriteStartedAt, latestPayloadBytes);
+    }
 
     return result;
 }
@@ -3888,10 +4602,10 @@ function parseDateSafe(val) {
         }
         return new Date(NaN);
     }
-    
+
     const str = String(val).trim();
     if (str === '') return new Date(NaN);
-    
+
     // ƯU TIÊN 1: Kiểm tra định dạng yyyy-MM-dd hoặc yyyy/MM/dd (Format từ Input <date> )
     // Parse THỦ CÔNG để đảm bảo Local Time thay vì UTC
     const yyyymmddRegex = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})(?:\s+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?$/;
@@ -3903,7 +4617,7 @@ function parseDateSafe(val) {
         const hours = parseInt(matchYMD[4] || 0, 10);
         const minutes = parseInt(matchYMD[5] || 0, 10);
         const seconds = parseInt(matchYMD[6] || 0, 10);
-        
+
         const d = new Date(year, month, day, hours, minutes, seconds);
         if (!isNaN(d.getTime())) return d;
     }
@@ -3918,7 +4632,7 @@ function parseDateSafe(val) {
         const hours = parseInt(match[4] || 0, 10);
         const minutes = parseInt(match[5] || 0, 10);
         const seconds = parseInt(match[6] || 0, 10);
-        
+
         const d = new Date(year, month, day, hours, minutes, seconds);
         if (!isNaN(d.getTime())) return d;
     }
@@ -3926,8 +4640,22 @@ function parseDateSafe(val) {
     // ƯU TIÊN 3: Thử parse các định dạng ISO chuẩn (nếu các regex trên không khớp)
     let d = new Date(str);
     if (!isNaN(d.getTime())) return d;
-    
+
     return new Date(NaN);
+}
+
+function readSheetRecordByKey_(sheet, sheetName, idColumnName, idValueTrimmed) {
+    const last = sheet && sheet.getLastRow();
+    if (!last || last < 4) return null;
+    const headers = sheet.getRange(3, 1, 1, sheet.getLastColumn()).getValues()[0].map(h => String(h).trim());
+    const keyIndex = headers.indexOf(idColumnName);
+    if (keyIndex < 0) throw new Error('Thiếu cột ' + idColumnName + ' trong ' + sheetName);
+    const ids = sheet.getRange(4, keyIndex + 1, last - 3, 1).getValues();
+    const index = ids.findIndex(row => String(row[0]).trim() === idValueTrimmed);
+    if (index < 0) return null;
+    const values = sheet.getRange(index + 4, 1, 1, headers.length).getValues()[0];
+    if (String(values[keyIndex]).trim() !== idValueTrimmed) throw new Error('Phiếu đã thay đổi vị trí. Vui lòng tải lại.');
+    return {record: Object.fromEntries(headers.map((key, i) => [key, values[i]])), rowIndex: index + 4, sheetName};
 }
 
 /**
@@ -3937,23 +4665,25 @@ function parseDateSafe(val) {
  * @param {string} idValue Giá trị cần tìm.
  * @returns {object|null} { record, sheetName, rowIndex } hoặc null nếu không thấy.
  */
-function findRecordInMainAndArchives_(baseSheetName, idColumnName, idValue) {
+function findRecordInMainAndArchives_(baseSheetName, idColumnName, idValue, readByKey) {
     const idValueTrimmed = String(idValue).trim();
     if (!idValueTrimmed) return null;
 
-    // 1. Thử tìm trong sheet chính trước (Ưu tiên dữ liệu mới)
-    try {
-        const mainData = getCachedSheetData_(baseSheetName);
-        const mainIndex = mainData.findIndex(row => String(row[idColumnName]).trim() === idValueTrimmed);
-        if (mainIndex !== -1) {
-            return {
-                record: mainData[mainIndex],
-                sheetName: baseSheetName,
-                rowIndex: mainIndex + 4 // Hàng dữ liệu bắt đầu từ 4
-            };
+    const lookup = sheetName => {
+        if (readByKey) {
+            const sheet = getSS_().getSheetByName(sheetName) || getDeepSS_()?.getSheetByName(sheetName);
+            return readSheetRecordByKey_(sheet, sheetName, idColumnName, idValueTrimmed);
         }
+        const data = getCachedSheetData_(sheetName);
+        const index = data.findIndex(row => String(row[idColumnName]).trim() === idValueTrimmed);
+        return index < 0 ? null : {record: data[index], rowIndex: index + 4, sheetName};
+    };
+    try {
+        const main = lookup(baseSheetName);
+        if (main) return main;
     } catch (e) {
-        safeLog(`Code.gs: findRecordInMainAndArchives - Lỗi load sheet chính ${baseSheetName}: ${e.message}`);
+        if (readByKey) throw e;
+        safeLog(e.message);
     }
 
     // 2. Dự đoán năm từ ID (Ví dụ: KH25... -> 2025)
@@ -3974,20 +4704,13 @@ function findRecordInMainAndArchives_(baseSheetName, idColumnName, idValue) {
     for (const year of yearsToSearch) {
         const archiveName = baseSheetName + "_" + year;
         if (archiveName === baseSheetName) continue;
-        
+
         try {
-            const archiveData = getCachedSheetData_(archiveName);
-            const archiveIndex = archiveData.findIndex(row => String(row[idColumnName]).trim() === idValueTrimmed);
-            if (archiveIndex !== -1) {
-                return {
-                    record: archiveData[archiveIndex],
-                    sheetName: archiveName,
-                    rowIndex: archiveIndex + 4
-                };
-            }
+            const found = lookup(archiveName);
+            if (found) return found;
         } catch (e) {
-            // Archive không t?n t?i, b? qua
-        }// Archive không tồn tại, bỏ qua
+            if (readByKey) throw e;
+        }
     }
 
     return null;
@@ -3996,9 +4719,9 @@ function findRecordInMainAndArchives_(baseSheetName, idColumnName, idValue) {
 // ================================================================
 // HE THONG EMAIL TU DONG — QLBT
 // ================================================================
- 
+
 function getEmailRecipients_() {
-  var raw = PropertiesService.getScriptProperties()
+  var raw = (typeof recoveryProperties_ === 'function' ? recoveryProperties_() : PropertiesService.getScriptProperties())
               .getProperty(CONFIG_KEYS.EMAIL_RECIPIENTS) || '';
   if (!raw.trim()) return [];
   return raw.split(',')
@@ -4006,19 +4729,19 @@ function getEmailRecipients_() {
     .filter(function(e){ return e.indexOf('@') > 0; })
     .slice(0, 5);
 }
- 
+
 function isEmailEnabled_() {
-  return PropertiesService.getScriptProperties()
+  return (typeof recoveryProperties_ === 'function' ? recoveryProperties_() : PropertiesService.getScriptProperties())
            .getProperty(CONFIG_KEYS.EMAIL_ENABLED) === 'true';
 }
- 
+
 function getEmailConfig() {
   requireManagerSession_();
   return getEmailConfig_();
 }
 
 function getEmailConfig_() {
-  var sp = PropertiesService.getScriptProperties();
+  var sp = (typeof recoveryProperties_ === 'function' ? recoveryProperties_() : PropertiesService.getScriptProperties());
   return {
     recipients:       sp.getProperty(CONFIG_KEYS.EMAIL_RECIPIENTS) || '',
     scQuaLauHours:    parseInt(sp.getProperty(CONFIG_KEYS.EMAIL_SC_QUA_LAU_HOURS))   || 36,
@@ -4027,24 +4750,27 @@ function getEmailConfig_() {
     enabled:          sp.getProperty(CONFIG_KEYS.EMAIL_ENABLED) === 'true'
   };
 }
- 
+
 function saveEmailConfig(configData) {
   var session = getCurrentUserSession();
   if (!session.isLoggedIn || session.role !== ROLE_MANAGER)
     throw new Error('Ch\u1ec9 Qu\u1ea3n l\u00fd m\u1edbi c\u00f3 th\u1ec3 c\u1eadp nh\u1eadt c\u1ea5u h\u00ecnh email.');
-  var sp = PropertiesService.getScriptProperties();
+  var sp = (typeof recoveryProperties_ === 'function' ? recoveryProperties_() : PropertiesService.getScriptProperties());
   var emails = String(configData.recipients || '').split(',')
     .map(function(e){ return e.trim(); })
     .filter(function(e){ return e.indexOf('@') > 0; })
     .slice(0, 5);
-  sp.setProperty(CONFIG_KEYS.EMAIL_RECIPIENTS,          emails.join(','));
-  sp.setProperty(CONFIG_KEYS.EMAIL_SC_QUA_LAU_HOURS,    String(parseInt(configData.scQuaLauHours)    || 36));
-  sp.setProperty(CONFIG_KEYS.EMAIL_KH_TRUOC_NGAY,       String(parseInt(configData.khTruocNgay)      || 2));
-  sp.setProperty(CONFIG_KEYS.EMAIL_DX_NGUONG_PHAN_TRAM, String(parseInt(configData.dxNguongPhanTram) || 50));
-  sp.setProperty(CONFIG_KEYS.EMAIL_ENABLED,             configData.enabled ? 'true' : 'false');
+  sp.setProperties({
+    [CONFIG_KEYS.EMAIL_RECIPIENTS]:emails.join(','),
+    [CONFIG_KEYS.EMAIL_SC_QUA_LAU_HOURS]:String(parseInt(configData.scQuaLauHours)||36),
+    [CONFIG_KEYS.EMAIL_KH_TRUOC_NGAY]:String(parseInt(configData.khTruocNgay)||2),
+    [CONFIG_KEYS.EMAIL_DX_NGUONG_PHAN_TRAM]:String(parseInt(configData.dxNguongPhanTram)||50),
+    [CONFIG_KEYS.EMAIL_ENABLED]:configData.enabled?'true':'false'
+  }, false);
+  bumpSheetVersion_('CONFIG_EMAIL');
   return { success: true, message: '\u0110\u00e3 l\u01b0u c\u1ea5u h\u00ecnh email.' };
 }
- 
+
 // ---- Helpers chung ----
 function tz_() { return Session.getScriptTimeZone(); }
 function fmtDT_(d) {
@@ -4064,7 +4790,7 @@ function elapsedLabel_(ms) {
   var d = Math.floor(h / 24);
   return d > 0 ? (d + ' ng\u00e0y ' + (h % 24) + ' gi\u1edd') : (h + ' gi\u1edd');
 }
- 
+
 function emailHeader_(title) {
   return '<div style="font-family:Arial,sans-serif;max-width:720px;margin:0 auto;">'
     + '<div style="background:#1a5276;color:#fff;padding:14px 20px;border-radius:6px 6px 0 0;">'
@@ -4080,14 +4806,14 @@ function emailFooter_() {
     +   'font-size:11px;color:#6c757d;">Email t\u1ef1 \u0111\u1ed9ng &mdash; Kh\u00f4ng c\u1ea7n tr\u1ea3 l\u1eddi.</div>'
     + '</div>';
 }
- 
+
 function sectionTitle_(text, color) {
   color = color || '#1a5276';
   return '<h3 style="font-size:14px;font-weight:bold;color:' + color
     + ';margin:18px 0 8px;padding-bottom:5px;border-bottom:2px solid ' + color + ';">'
     + text + '</h3>';
 }
- 
+
 function table_(headers, rows, emptyMsg) {
   if (!rows || rows.length === 0) {
     return '<p style="font-size:13px;color:#27ae60;margin:6px 0;"><i>\u2705 ' + (emptyMsg || 'Kh\u00f4ng c\u00f3 m\u1ee5c n\u00e0o.') + '</i></p>';
@@ -4107,7 +4833,7 @@ function table_(headers, rows, emptyMsg) {
   return '<table style="width:100%;border-collapse:collapse;margin:6px 0 14px;">'
     + '<thead><tr>' + th + '</tr></thead><tbody>' + tbody + '</tbody></table>';
 }
- 
+
 // ================================================================
 // PHAN TICH DU LIEU DUNG CHUNG CHO CA 2 EMAIL
 // ================================================================
@@ -4115,11 +4841,11 @@ function buildDailyData_(cfg) {
   var now    = new Date();
   var dmPt   = getCachedSheetData_(SHEET_NAMES.DM_PT);
   var nkList = getCachedSheetData_(SHEET_NAMES.NK_SC);
- 
+
   var LOAI_DX = 'D\u1ed9t xu\u1ea5t (\u0110ang ho\u1ea1t \u0111\u1ed9ng)';
   var LOAI_CD = 'Ch\u1ee7 \u0111\u1ed9ng (Kh\u00f4ng ho\u1ea1t \u0111\u1ed9ng)';
   var LOAI_KH = ['S\u1eeda ch\u1eefa c\u00f3 k\u1ebf ho\u1ea1ch', 'K\u1ebf ho\u1ea1ch t\u1eeb Ch\u1ee7 \u0111\u1ed9ng', 'K\u1ebf ho\u1ea1ch t\u1eeb \u0110\u1ed9t xu\u1ea5t'];
- 
+
   // -- Thong ke PT theo nhom --
   var nhomMap = {};
   dmPt.forEach(function(pt) {
@@ -4131,7 +4857,7 @@ function buildDailyData_(cfg) {
     // Du phong: khong hien thi trong email
     else if (tt === '\u0110ang s\u1eeda ch\u1eefa' || tt === 'H\u01b0 h\u1ecfng') nhomMap[nhom].dangSua++;
   });
- 
+
   // -- Tao lookup NK dang sua (Trang_Thai = "Dang Sua Chua") --
   var nkMap = {}; // Ma_PT_Ref -> nk record (chi lay ban moi nhat)
   nkList.forEach(function(nk) {
@@ -4139,18 +4865,18 @@ function buildDailyData_(cfg) {
     var maPt = String(nk.Ma_PT_Ref || '').trim();
     if (!nkMap[maPt]) nkMap[maPt] = nk; // lay ban dau tien da loc
   });
- 
+
   // -- PT dang sua: DX/CD --
   var rowsDXCD = [];
   var canhBaoDXCD = [];
   var thresholdMs = cfg.scQuaLauHours * 3600000;
- 
+
   // -- PT dang sua: KH --
   var rowsKH = [];
   var canhBaoKHQuaHan = [];
   var canhBaoKHSapHan = [];
   var cutoffSap = new Date(now.getTime() + cfg.khTruocNgay * 86400000);
- 
+
   dmPt.forEach(function(pt) {
     var tt = String(pt.Trang_thai || '').trim();
     if (tt !== '\u0110ang s\u1eeda ch\u1eefa' && tt !== 'H\u01b0 h\u1ecfng') return;
@@ -4164,7 +4890,7 @@ function buildDailyData_(cfg) {
     var maNk  = String(nk.Ma_NK || '').trim();
     var moTa  = String(nk.Mo_Ta_HH || '').trim();
     var elapsed = now.getTime() - (isNaN(bd.getTime()) ? now.getTime() : bd.getTime());
- 
+
     if (isKH) {
       var khKt = nk.Ngay_KH_KT_SC_BD instanceof Date
         ? nk.Ngay_KH_KT_SC_BD : new Date(nk.Ngay_KH_KT_SC_BD || '');
@@ -4181,7 +4907,7 @@ function buildDailyData_(cfg) {
       }
     }
   });
- 
+
   return {
     nhomMap: nhomMap,
     rowsDXCD: rowsDXCD, canhBaoDXCD: canhBaoDXCD,
@@ -4189,11 +4915,11 @@ function buildDailyData_(cfg) {
     totalDang: rowsDXCD.length + rowsKH.length
   };
 }
- 
+
 // Xay dung phan noi dung bao cao ngay (dung cho ca email ngay va tuan)
 function buildDailySection_(d, cfg) {
   var html = '';
- 
+
   // 1. Thong ke PT theo nhom
   html += sectionTitle_('I. T\u00ecnh tr\u1ea1ng Ph\u01b0\u01a1ng ti\u1ec7n');
   var nhomRows = Object.keys(d.nhomMap).map(function(nhom) {
@@ -4210,7 +4936,7 @@ function buildDailySection_(d, cfg) {
     ['Nh\u00f3m PT','T\u1ed5ng','Ho\u1ea1t \u0111\u1ed9ng','\u0110ang SC'],
     nhomRows, ''
   );
- 
+
   // 2. SC Dot xuat / Chu dong
   html += sectionTitle_('II. SC \u0110\u1ed9t xu\u1ea5t / Ch\u1ee7 \u0111\u1ed9ng \u0111ang th\u1ef1c hi\u1ec7n (' + d.rowsDXCD.length + ' phi\u1ebfu)', '#c0392b');
   html += table_(
@@ -4225,7 +4951,7 @@ function buildDailySection_(d, cfg) {
       + d.canhBaoDXCD.map(function(s){ return '<li>' + s + '</li>'; }).join('')
       + '</ul></div>';
   }
- 
+
   // 3. SC Ke hoach
   html += sectionTitle_('III. SC K\u1ebf ho\u1ea1ch \u0111ang th\u1ef1c hi\u1ec7n (' + d.rowsKH.length + ' phi\u1ebfu)', '#1a5276');
   html += table_(
@@ -4250,13 +4976,14 @@ function buildDailySection_(d, cfg) {
   }
   return html;
 }
- 
+
 // ================================================================
-// EMAIL HANG NGAY — 7:00 moi ngay
+// HANDLER TƯƠNG THÍCH — trigger cũ sẽ chuyển sang email tổng hợp.
+// setupEmailTriggers() sẽ thay ba trigger cũ bằng một trigger 08:00.
 // ================================================================
 function sendEmailHangNgay(e) {
   requireInstalledTriggerEvent_('sendEmailHangNgay', e);
-  return sendEmailHangNgay_();
+  return sendEmailBaoCaoTongHop_({ force: false, testMode: false });
 }
 
 function sendEmailHangNgay_() {
@@ -4264,14 +4991,14 @@ function sendEmailHangNgay_() {
   var cfg        = getEmailConfig_();
   var recipients = getEmailRecipients_();
   if (!recipients.length) return;
- 
+
   var d   = buildDailyData_(cfg);
   var now = Utilities.formatDate(new Date(), tz_(), 'dd/MM/yyyy');
- 
+
   var html = emailHeader_('B\u00e1o c\u00e1o H\u00e0ng ng\u00e0y &mdash; ' + now);
   html += buildDailySection_(d, cfg);
   html += emailFooter_();
- 
+
   MailApp.sendEmail({
     to: recipients.join(','),
     subject: '[QLBT] B\u00e1o c\u00e1o ng\u00e0y ' + now
@@ -4281,13 +5008,13 @@ function sendEmailHangNgay_() {
   });
   Logger.log('Email hang ngay sent -> ' + recipients.join(','));
 }
- 
+
 // ================================================================
-// EMAIL HANG TUAN — 7:00 Chu nhat
+// HANDLER TƯƠNG THÍCH CHO TRIGGER EMAIL TUẦN CŨ
 // ================================================================
 function sendEmailHangTuan(e) {
   requireInstalledTriggerEvent_('sendEmailHangTuan', e);
-  return sendEmailHangTuan_();
+  return sendEmailBaoCaoTongHop_({ force: false, testMode: false });
 }
 
 function sendEmailHangTuan_() {
@@ -4295,19 +5022,19 @@ function sendEmailHangTuan_() {
   var cfg        = getEmailConfig_();
   var recipients = getEmailRecipients_();
   if (!recipients.length) return;
- 
+
   var now   = new Date();
   var day7  = new Date(now.getTime() - 7  * 86400000);
   var day14 = new Date(now.getTime() - 14 * 86400000);
- 
+
   var nkList = getCachedSheetData_(SHEET_NAMES.NK_SC);
- 
+
   // Dem so lieu trong tuan
   var cntDX = 0, cntCD = 0, cntKH = 0, cntHT = 0, cntDang = 0, total = 0;
   var cntDX_last = 0, total_last = 0;
- 
+
   var LOAI_KH_ARR = ['S\u1eeda ch\u1eefa c\u00f3 k\u1ebf ho\u1ea1ch','K\u1ebf ho\u1ea1ch t\u1eeb Ch\u1ee7 \u0111\u1ed9ng','K\u1ebf ho\u1ea1ch t\u1eeb \u0110\u1ed9t xu\u1ea5t'];
- 
+
   nkList.forEach(function(nk) {
     var bd = nk.Ngay_Gio_BD instanceof Date ? nk.Ngay_Gio_BD : new Date(nk.Ngay_Gio_BD || '');
     if (isNaN(bd.getTime())) return;
@@ -4315,7 +5042,7 @@ function sendEmailHangTuan_() {
     var tt   = String(nk.Trang_Thai || '').trim();
     var isDX = loai === '\u0110\u1ed9t xu\u1ea5t (\u0110ang ho\u1ea1t \u0111\u1ed9ng)';
     var isKH = LOAI_KH_ARR.indexOf(loai) >= 0;
- 
+
     // Tuan nay
     if (bd >= day7 && bd <= now) {
       total++;
@@ -4331,19 +5058,19 @@ function sendEmailHangTuan_() {
       if (isDX) cntDX_last++;
     }
   });
- 
+
   // Canh bao DX dot bien
   var pctThis = total > 0 ? Math.round(cntDX / total * 100) : 0;
   var pctLast = total_last > 0 ? Math.round(cntDX_last / total_last * 100) : 0;
   var dxAlert = (pctThis >= cfg.dxNguongPhanTram || pctThis > pctLast + 10);
- 
+
   // Tong hop tuan
   var fromStr = Utilities.formatDate(day7,  tz_(), 'dd/MM/yyyy');
   var toStr   = Utilities.formatDate(now,   tz_(), 'dd/MM/yyyy');
   var todayStr= Utilities.formatDate(now,   tz_(), 'dd/MM/yyyy');
- 
+
   var html = emailHeader_('B\u00e1o c\u00e1o H\u00e0ng tu\u1ea7n &mdash; ' + todayStr);
- 
+
   // Phan 1: Thong ke tuan
   html += sectionTitle_('I. Th\u1ed1ng k\u00ea tu\u1ea7n (' + fromStr + ' \u2014 ' + toStr + ')');
   html += table_(
@@ -4357,7 +5084,7 @@ function sendEmailHangTuan_() {
       ['\u0110ang s\u1eeda t\u1ea1i th\u1eddi \u0111i\u1ec3m b\u00e1o c\u00e1o', cntDang]
     ], ''
   );
- 
+
   // Canh bao DX dot bien
   if (dxAlert) {
     html += '<div style="background:#fdecea;border-left:4px solid #dc3545;padding:8px 12px;margin:4px 0 14px;border-radius:3px;">'
@@ -4368,20 +5095,20 @@ function sendEmailHangTuan_() {
       + 'Ng\u01b0\u1ee1ng: ' + cfg.dxNguongPhanTram + '%</p>'
       + '</div>';
   }
- 
+
   // Phan 2: Tinh hinh tai thoi diem bao cao (giong email ngay)
   var d = buildDailyData_(cfg);
   html += buildDailySection_(d, cfg);
   html += emailFooter_();
- 
+
   var subject = '[QLBT] B\u00e1o c\u00e1o tu\u1ea7n ' + fromStr + ' - ' + toStr
     + ' | Ph\u00e1t sinh: ' + total
     + (dxAlert ? ' | \u26a0\ufe0f \u0110X t\u0103ng!' : '');
- 
+
   MailApp.sendEmail({ to: recipients.join(','), subject: subject, htmlBody: html });
   Logger.log('Email hang tuan sent -> ' + recipients.join(','));
 }
- 
+
 // ================================================================
 // EMAIL TEST — GUI THANG KHONG KIEM TRA DIEU KIEN
 // ================================================================
@@ -4390,34 +5117,22 @@ function testSendEmail() {
   var recipients = getEmailRecipients_();
   if (!recipients.length)
     throw new Error('Ch\u01b0a c\u00f3 \u0111\u1ecba ch\u1ec9 email. Vui l\u00f2ng L\u01b0u c\u1ea5u h\u00ecnh tr\u01b0\u1edbc.');
- 
-  var cfg = getEmailConfig_();
-  var now = Utilities.formatDate(new Date(), tz_(), 'dd/MM/yyyy HH:mm');
-  var d   = buildDailyData_(cfg);
- 
-  // Gui email co noi dung thuc tu du lieu
-  var html = emailHeader_('Email ki\u1ec3m tra &mdash; ' + now);
-  html += '<p style="font-size:13px;color:#155724;background:#d1e7dd;padding:8px 12px;border-radius:4px;">'
-    + '\u2705 Email g\u1eedi th\u1eed th\u00e0nh c\u00f4ng. N\u1ed9i dung b\u00e1o c\u00e1o th\u1ef1c t\u1ebf d\u01b0\u1edbi \u0111\u00e2y:</p>';
-  html += buildDailySection_(d, cfg);
-  html += emailFooter_();
- 
-  MailApp.sendEmail({
-    to: recipients.join(','),
-    subject: '[QLBT] Email ki\u1ec3m tra &mdash; ' + now,
-    htmlBody: html
-  });
-  Logger.log('Test email sent to: ' + recipients.join(','));
-  return { success: true, message: '\u0110\u00e3 g\u1eedi email ki\u1ec3m tra \u0111\u1ebfn: ' + recipients.join(', ') };
+  var result = sendEmailBaoCaoTongHop_({ force: true, testMode: true });
+  return {
+    success: true,
+    message: '\u0110\u00e3 g\u1eedi email ki\u1ec3m tra k\u00e8m file Excel \u0111\u1ebfn: ' + recipients.join(', '),
+    fileName: result.fileName,
+    sheetLabels: result.sheetLabels
+  };
 }
- 
- 
+
+
 // ================================================================
-// EMAIL HANG THANG — 7:00 ngay 1 hang thang
+// HANDLER TƯƠNG THÍCH CHO TRIGGER EMAIL THÁNG CŨ
 // ================================================================
 function sendEmailHangThang(e) {
   requireInstalledTriggerEvent_('sendEmailHangThang', e);
-  return sendEmailHangThang_();
+  return sendEmailBaoCaoTongHop_({ force: false, testMode: false });
 }
 
 function sendEmailHangThang_() {
@@ -4425,7 +5140,7 @@ function sendEmailHangThang_() {
   var cfg        = getEmailConfig_();
   var recipients = getEmailRecipients_();
   if (!recipients.length) return;
- 
+
   var tz    = tz_();
   var now   = new Date();
   // Thang bao cao = thang truoc
@@ -4436,23 +5151,23 @@ function sendEmailHangThang_() {
   var thangStr = lastMonth + '/' + lastMonthYear;
   // Thang truoc nua (de so sanh)
   var firstPrevMonth = new Date(now.getFullYear(), now.getMonth() - 2, 1);
- 
+
   var nkList = getCachedSheetData_(SHEET_NAMES.NK_SC);
   var dmPt   = getCachedSheetData_(SHEET_NAMES.DM_PT);
- 
+
   var ptMap = {};
   dmPt.forEach(function(pt){
     ptMap[String(pt.Ma_PT||'').trim()] = String(pt.Ma_PT||'').trim() + ' - ' + String(pt.Ten_PT||'').trim();
   });
- 
+
   var LOAI_KH = ['Sửa chữa có kế hoạch','Kế hoạch từ Chủ động','Kế hoạch từ Đột xuất'];
- 
+
   // -- Dem so lieu thang nay va thang truoc --
   var cur = { dx:0, cd:0, kh:0, ht:0, total:0, tongSCMs:0, countMTTR:0 };
   var prv = { dx:0, cd:0, kh:0, total:0 };
   var ptCount = {};  // dem so lan SC theo PT trong thang
   var khDone = 0, khLate = 0; // KH hoan thanh dung han / tre han
- 
+
   nkList.forEach(function(nk) {
     var bd = nk.Ngay_Gio_BD instanceof Date ? nk.Ngay_Gio_BD : new Date(nk.Ngay_Gio_BD||'');
     if (isNaN(bd.getTime())) return;
@@ -4462,7 +5177,7 @@ function sendEmailHangThang_() {
     var isCD = loai === 'Chủ động (Không hoạt động)';
     var isKH = LOAI_KH.indexOf(loai) >= 0;
     var maPt = String(nk.Ma_PT_Ref||'').trim();
- 
+
     // Thang bao cao (thang truoc)
     if (bd >= firstLastMonth && bd < firstThisMonth) {
       cur.total++;
@@ -4496,22 +5211,22 @@ function sendEmailHangThang_() {
       else if (isKH) prv.kh++;
     }
   });
- 
+
   // Top 5 PT hong nhieu nhat
   var ptArr = Object.keys(ptCount).map(function(mp){
     return { maPt: mp, ten: (ptMap[mp] || mp), count: ptCount[mp] };
   });
   ptArr.sort(function(a,b){ return b.count - a.count; });
   var top5 = ptArr.slice(0, 5);
- 
+
   // Tinh MTTR trung binh (gio)
   var mttrHours = cur.countMTTR > 0
     ? Math.round(cur.tongSCMs / cur.countMTTR / 3600000 * 10) / 10 : 0;
- 
+
   // Ty le KH dung han
   var khTotal = khDone + khLate;
   var khPct   = khTotal > 0 ? Math.round(khDone / khTotal * 100) : 100;
- 
+
   // So sanh voi thang truoc (delta)
   function delta_(cur, prv) {
     if (!prv) return '';
@@ -4523,10 +5238,10 @@ function sendEmailHangThang_() {
   function pct_(n, total) {
     return total > 0 ? Math.round(n/total*100) + '%' : '0%';
   }
- 
+
   // Build HTML
   var html = emailHeader_('B o c o Th ng ' + thangStr);
- 
+
   // I. Tong quan
   html += sectionTitle_('I. Tồng quan Th ng ' + thangStr);
   html += table_(
@@ -4550,7 +5265,7 @@ function sendEmailHangThang_() {
       ['Hoàn Thành', cur.ht, pct_(cur.ht, cur.total), '—', '']
     ], ''
   );
- 
+
   // II. Hieu qua bao tri
   html += sectionTitle_('II. Hi?u qu? B?o trì');
   var mttrLabel = mttrHours > 0 ? mttrHours + ' giờ/phi?u' : 'Chua có dữ liệu';
@@ -4574,7 +5289,7 @@ function sendEmailHangThang_() {
           : '<span style="color:#c0392b">? Vu?t ngu?ng</span>']
     ], ''
   );
- 
+
   // III. Top 5 PT hong nhieu nhat
   html += sectionTitle_('III. Top 5 Phương tiện hu h?ng nhi?u nh?t');
   if (top5.length > 0) {
@@ -4589,22 +5304,22 @@ function sendEmailHangThang_() {
       }), 'Không có dữ liệu.'
     );
   }
- 
+
   // IV. Tinh hinh hien tai
   html += sectionTitle_('IV. Tênh tr?ng hi?n t?i (t?i th?i di?m b o c o)');
   var d = buildDailyData_(cfg);
   html += buildDailySection_(d, cfg);
   html += emailFooter_();
- 
+
   var subject = '[QLBT] B o c o th ng ' + thangStr
     + ' | Tồng: ' + cur.total + ' phi?u'
     + ' |  X: ' + pct_(cur.dx, cur.total)
     + ' | KH dúng h?n: ' + khPct + '%';
- 
+
   MailApp.sendEmail({ to: recipients.join(','), subject: subject, htmlBody: html });
   Logger.log('Email hang thang sent -> ' + recipients.join(','));
 }
- 
+
 // ================================================================
 // THIET LAP TRIGGER
 // Chay setupEmailTriggers() 1 lan trong GAS Script Editor
@@ -4613,33 +5328,33 @@ function setupEmailTriggers() {
   requireManagerSession_();
   ScriptApp.getProjectTriggers().forEach(function(t) {
     var fn = t.getHandlerFunction();
-    if (fn === 'sendEmailHangNgay' || fn === 'sendEmailHangTuan' || fn === 'sendEmailHangThang') {
+    if (fn === 'sendEmailHangNgay' || fn === 'sendEmailHangTuan' || fn === 'sendEmailHangThang'
+        || fn === QLBT_COMBINED_EMAIL_HANDLER_) {
       ScriptApp.deleteTrigger(t);
     }
   });
-  // Hang ngay 7:00
-  ScriptApp.newTrigger('sendEmailHangNgay')
-    .timeBased().everyDays(1).atHour(7).create();
-  // Chu nhat 7:00
-  ScriptApp.newTrigger('sendEmailHangTuan')
-    .timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(7).create();
-  // Ngay 1 hang thang 7:00
-  ScriptApp.newTrigger('sendEmailHangThang')
-    .timeBased().onMonthDay(1).atHour(7).create();
-  Logger.log('Da thiet lap 3 email triggers (hangNgay + hangTuan + hangThang).');
-  return 'OK: 3 triggers da duoc thiet lap.';
+  ScriptApp.newTrigger(QLBT_COMBINED_EMAIL_HANDLER_)
+    .timeBased()
+    .everyDays(1)
+    .atHour(8)
+    .nearMinute(0)
+    .inTimezone(QLBT_COMBINED_EMAIL_TIMEZONE_)
+    .create();
+  Logger.log('Đã thiết lập một trigger email báo cáo tổng hợp quanh 08:00 mỗi ngày.');
+  return 'Đã thiết lập một trigger email báo cáo tổng hợp quanh 08:00 mỗi ngày.';
 }
- 
+
 function removeEmailTriggers() {
   requireManagerSession_();
   var n = 0;
   ScriptApp.getProjectTriggers().forEach(function(t) {
     var fn = t.getHandlerFunction();
-    if (fn === 'sendEmailHangNgay' || fn === 'sendEmailHangTuan' || fn === 'sendEmailHangThang') {
+    if (fn === 'sendEmailHangNgay' || fn === 'sendEmailHangTuan' || fn === 'sendEmailHangThang'
+        || fn === QLBT_COMBINED_EMAIL_HANDLER_) {
       ScriptApp.deleteTrigger(t); n++;
     }
   });
-  return 'Da xoa ' + n + ' trigger.';
+  return 'Đã xóa ' + n + ' trigger email.';
 }
 // ================================================================
 // HAM LAY DU LIEU XU HUONG THOI GIAN
@@ -4647,23 +5362,64 @@ function removeEmailTriggers() {
 // period: '1T' | '1Q' | '6T' | '12T'
 // scopeType: 'all' | 'nhom' | 'pt'
 // ================================================================
+// The current month is still open. The forecast target is two steps past the
+// last closed month, so each historical trial also skips one month.
+function forecastRepairMonth_(counts, target) {
+  const forecast = {target, months:counts.length, trials:0, estimate:null};
+  if (counts.length < 10 || counts.filter(count => count > 0).length < 3) return forecast;
+  const estimates = end => [
+    counts[end],
+    (counts[end] + counts[end - 1] + counts[end - 2]) / 3
+  ];
+  const absoluteErrors = [0, 0];
+  const residuals = [];
+  for (let targetIndex = 4; targetIndex < counts.length; targetIndex++) {
+    // At this origin, the immediately preceding month's outcome is still unknown.
+    const origin = targetIndex - 2;
+    if (origin >= 4) {
+      estimates(origin - 2).forEach((estimate, method) => {
+        absoluteErrors[method] += Math.abs(counts[origin] - estimate);
+      });
+    }
+    const chosen = absoluteErrors[1] < absoluteErrors[0] ? 1 : 0;
+    residuals.push(counts[targetIndex] - estimates(origin)[chosen]);
+  }
+  // The final origin now knows the last two scored months as well.
+  for (let i = Math.max(4, counts.length - 2); i < counts.length; i++) {
+    estimates(i - 2).forEach((estimate, method) => {
+      absoluteErrors[method] += Math.abs(counts[i] - estimate);
+    });
+  }
+  const method = absoluteErrors[1] < absoluteErrors[0] ? 1 : 0;
+  const estimate = estimates(counts.length - 1)[method];
+  const mae = residuals.reduce((sum,v) => sum + Math.abs(v), 0) / residuals.length;
+  residuals.sort((a,b) => a-b);
+  const last = residuals.length - 1;
+  return Object.assign(forecast, {
+    estimate:Math.round(estimate), method:method ? 'Trung bình 3 tháng gần nhất' : 'Tháng hoàn tất gần nhất',
+    trials:residuals.length, mae, baselineMae:absoluteErrors[0] / residuals.length, lastCount:counts[counts.length - 1],
+    low:Math.max(0, Math.floor(estimate + Math.min(0, residuals[Math.floor(last * 0.1)]))),
+    high:Math.ceil(estimate + Math.max(0, residuals[Math.ceil(last * 0.9)]))
+  });
+}
+
 function getTrendData(params) {
   requireManagerSession_();
   var period    = params.period    || '6T';
   var scopeType = params.scopeType || 'all';
   var maNhom    = String(params.maNhom || '').trim();
   var maPtFilter= String(params.maPt   || '').trim();
- 
+
   var tz   = Session.getScriptTimeZone();
   var now  = new Date();
   var today= Utilities.formatDate(now, tz, 'yyyy-MM-dd');
- 
+
   // Xac dinh danh sach ky (periods) can tinh
   var periods = [];
   var LOAI_KH = ['S\u1eeda ch\u1eefa c\u00f3 k\u1ebf ho\u1ea1ch','K\u1ebf ho\u1ea1ch t\u1eeb Ch\u1ee7 \u0111\u1ed9ng','K\u1ebf ho\u1ea1ch t\u1eeb \u0110\u1ed9t xu\u1ea5t'];
   var isCurrentPartial = false;
   var partialNote = '';
- 
+
   if (period === '1T') {
     // 6 thang don vi thang
     for (var i = 5; i >= 0; i--) {
@@ -4671,13 +5427,12 @@ function getTrendData(params) {
       periods.push({ label: 'T'+(d.getMonth()+1)+'/'+d.getFullYear(), from: new Date(d.getFullYear(),d.getMonth(),1), to: new Date(d.getFullYear(),d.getMonth()+1,0,23,59,59) });
     }
     // Kiem tra thang hien tai co phai partial khong
-    var pctMonth = now.getDate() / new Date(now.getFullYear(), now.getMonth()+1, 0).getDate();
-    if (pctMonth < 1) {
+    if (periods[periods.length-1].to > now) {
       isCurrentPartial = true;
       partialNote = Utilities.formatDate(now, tz, 'dd/MM/yyyy');
       periods[periods.length-1].to = now;
     }
- 
+
   } else if (period === '1Q') {
     // 4 quy gan nhat
     var curQ = Math.ceil((now.getMonth()+1)/3);
@@ -4692,7 +5447,7 @@ function getTrendData(params) {
     }
     var lastP = periods[periods.length-1];
     if (lastP.to > now) { isCurrentPartial = true; lastP.to = now; partialNote = Utilities.formatDate(now, tz, 'dd/MM/yyyy'); }
- 
+
   } else if (period === '6T') {
     // 2 periods: ky nay (6 thang gan nhat) va ky truoc (6 thang lien truoc)
     // Ky truoc: now - 12 thang -> now - 6 thang
@@ -4705,7 +5460,7 @@ function getTrendData(params) {
     periods.push({ label: sixAgoStr+' ? '+todayStr+'*', from: sixAgo,     to: now });
     isCurrentPartial = true;
     partialNote = todayStr;
- 
+
   } else { // 12T
     // 2 periods: ky nay (12 thang gan nhat) va ky truoc (12 thang lien truoc)
     var twelveAgo2  = new Date(now.getFullYear(), now.getMonth() - 12, now.getDate());
@@ -4723,14 +5478,18 @@ function getTrendData(params) {
   // và các sheet NK_SC_YYYY nằm trong đúng khoảng xu hướng. Trước đây chỉ đọc
   // NK_SC hiện hành nên kỳ 6/12 tháng bị thiếu dữ liệu ngay sau khi lưu trữ năm cũ.
   var trendStart = periods[0].from;
+  var currentMonth = now.getFullYear() * 12 + now.getMonth();
+  var forecastStart = new Date(now.getFullYear(), now.getMonth() - 18, 1);
+  var readStart = new Date(Math.min(trendStart.getTime(), forecastStart.getTime()));
   var trendEnd = periods[periods.length - 1].to;
-  var trendDependencySheets = [SHEET_NAMES.NK_SC, SHEET_NAMES.DM_PT];
-  for (var year = trendStart.getFullYear(); year <= trendEnd.getFullYear(); year++) {
+  var trendDependencySheets = [SHEET_NAMES.NK_SC, SHEET_NAMES.DM_PT, SHEET_NAMES.LS_GH];
+  for (var year = readStart.getFullYear(); year <= trendEnd.getFullYear(); year++) {
     if (year < now.getFullYear()) trendDependencySheets.push(SHEET_NAMES.NK_SC + '_' + year);
+    if (year < now.getFullYear()) trendDependencySheets.push(SHEET_NAMES.LS_GH + '_' + year);
   }
   const trendCacheEntry = tryGetReportResultCache_(
     'getTrendData',
-    params || {},
+    Object.assign({}, params, {day:today, deadlineVersion:3}),
     trendDependencySheets
   );
   if (trendCacheEntry.hit) return trendCacheEntry.value;
@@ -4739,12 +5498,12 @@ function getTrendData(params) {
   var trendEndString = Utilities.formatDate(trendEnd, tz, 'yyyy-MM-dd');
   var nkList = getCombinedDataByRange_(
     SHEET_NAMES.NK_SC,
-    trendStartString,
+    Utilities.formatDate(readStart, tz, 'yyyy-MM-dd'),
     trendEndString,
     'Ngay_Gio_BD'
   );
   var dmPt   = getCachedSheetData_(SHEET_NAMES.DM_PT);
- 
+
   // Loc pham vi
   var validMaPts = null; // null = tat ca
   if (scopeType === 'nhom' && maNhom) {
@@ -4756,12 +5515,32 @@ function getTrendData(params) {
     validMaPts = {};
     validMaPts[maPtFilter] = true;
   }
- 
+
+  var groups = new Map(dmPt.map(pt => [String(pt.Ma_PT || '').trim(), String(pt.Nhom_PT || '').trim()]));
+  var LOAI_DX = 'Đột xuất (Đang hoạt động)';
+  var monthlyDX = Array(18).fill(0);
+  var firstObserved = Infinity;
+  var scoped = [];
+  nkList.forEach(nk => {
+    var pt = String(nk.Ma_PT_Ref || '').trim();
+    if (validMaPts && !validMaPts[pt]) return;
+    var start = parseDateSafe(nk.Ngay_Gio_BD);
+    if (!Number.isFinite(start.getTime()) || start > now) return;
+    firstObserved = Math.min(firstObserved, start.getTime());
+    var index = start.getFullYear() * 12 + start.getMonth() - currentMonth + 18;
+    if (index >= 0 && index < 18 && String(nk.Loai_SC || '').trim() === LOAI_DX) monthlyDX[index]++;
+    if (start >= trendStart) scoped.push({nk, start});
+  });
+  var plannedIds = new Set(scoped.filter(row => LOAI_KH.includes(String(row.nk.Loai_SC || '').trim()))
+      .map(row => String(row.nk.Ma_NK || '').trim()));
+  var extensions = plannedIds.size ? getCombinedDataByRange_(SHEET_NAMES.LS_GH, trendStartString, today,
+      'Ngay_Gio_Ghi_Nhan', ['Ma_NK_Ref','Ngay_Gio_Ghi_Nhan','Lan_Gia_Han_Thu','Ngay_KT_Moi']) : [];
+  var history = groupPlannedRepairExtensions_(extensions, plannedIds);
   // Tinh chi so tung ky
   var result = {
     periods: periods.map(function(p){ return p.label; }),
     mttr: [], scTotal: [], scDX: [], scCD: [], scKH: [],
-    dxPct: [], khPct: [],
+    dxPct: [], khPct: [], khOnTime: [], khCompleted: [],
     isCurrentPeriodPartial: isCurrentPartial,
     partialNote: partialNote,
     scopePtStatus: ''
@@ -4770,55 +5549,71 @@ function getTrendData(params) {
     var selectedPt = dmPt.find(function(pt){ return String(pt.Ma_PT || '').trim() === maPtFilter; });
     result.scopePtStatus = selectedPt ? String(selectedPt.Trang_thai || '').trim() : '';
   }
- 
-  var LOAI_DX = '\u0110\u1ed9t xu\u1ea5t (\u0110ang ho\u1ea1t \u0111\u1ed9ng)';
+
   var LOAI_CD = 'Ch\u1ee7 \u0111\u1ed9ng (Kh\u00f4ng ho\u1ea1t \u0111\u1ed9ng)';
- 
-  periods.forEach(function(per) {
-    var scInPeriod = nkList.filter(function(nk) {
-      var maPt = String(nk.Ma_PT_Ref||'').trim();
-      if (validMaPts && !validMaPts[maPt]) return false;
-      var bd = nk.Ngay_Gio_BD instanceof Date ? nk.Ngay_Gio_BD : new Date(nk.Ngay_Gio_BD||'');
-      return !isNaN(bd.getTime()) && bd >= per.from && bd <= per.to;
-    });
- 
+  var targetMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  var coverage = [];
+  if (Number.isFinite(firstObserved)) {
+    var first = new Date(firstObserved);
+    var firstComplete = first.getFullYear() * 12 + first.getMonth() + (first.getDate() > 1 ? 1 : 0);
+    coverage = monthlyDX.slice(Math.max(0, firstComplete - currentMonth + 18));
+  }
+  result.forecast = forecastRepairMonth_(coverage, Utilities.formatDate(targetMonth, tz, 'MM/yyyy'));
+  result.forecast.lastMonth = Utilities.formatDate(new Date(now.getFullYear(), now.getMonth()-1, 1), tz, 'MM/yyyy');
+  var currentIndex = periods.length - 1 - (isCurrentPartial && (period === '1T' || period === '1Q') ? 1 : 0);
+  result.comparison = {indices:[currentIndex - 1, currentIndex], tickets:[[], []]};
+  periods.forEach(function(per, periodIndex) {
+    var scInPeriod = scoped.filter(row => row.start >= per.from && row.start <= per.to);
+    var comparisonSide = result.comparison.indices.indexOf(periodIndex);
+
     var total = scInPeriod.length;
     var cntDX = 0, cntCD = 0, cntKH = 0;
     var tongMs = 0, cntHT = 0;
     var khDone = 0, khTotal = 0;
- 
-    scInPeriod.forEach(function(nk) {
+
+    scInPeriod.forEach(function(row) {
+      var nk = row.nk;
       var loai = String(nk.Loai_SC||'').trim();
       var tt   = String(nk.Trang_Thai||'').trim();
       var isKH = LOAI_KH.indexOf(loai) >= 0;
- 
+
       if (loai === LOAI_DX) cntDX++;
       else if (loai === LOAI_CD) cntCD++;
       else if (isKH) cntKH++;
- 
+
       // MTTR: chi tinh phieu da Hoan Thanh
-      if (tt === 'Ho\u00e0n Th\u00e0nh') {
-        var bd = nk.Ngay_Gio_BD instanceof Date ? nk.Ngay_Gio_BD : new Date(nk.Ngay_Gio_BD||'');
-        var ht = nk.Ngay_Gio_HT instanceof Date ? nk.Ngay_Gio_HT : new Date(nk.Ngay_Gio_HT||'');
+      var hours = null;
+      var late = null;
+      if (tt.toLowerCase() === 'hoàn thành') {
+        var bd = row.start;
+        var ht = parseDateSafe(nk.Ngay_Gio_HT);
         if (!isNaN(bd.getTime()) && !isNaN(ht.getTime()) && ht > bd) {
           tongMs += (ht.getTime() - bd.getTime());
           cntHT++;
-        }
-        // KH dung han
-        if (isKH) {
-          var khKt = nk.Ngay_KH_KT_SC_BD instanceof Date ? nk.Ngay_KH_KT_SC_BD : new Date(nk.Ngay_KH_KT_SC_BD||'');
-          if (!isNaN(khKt.getTime()) && !isNaN(ht.getTime())) {
-            khTotal++;
-            if (ht <= khKt) khDone++;
-          }
+          hours = (ht - bd) / 3600000;
         }
       }
+      if (isKH) {
+        var timing = plannedRepairTiming_(nk, history[String(nk.Ma_NK || '').trim()] || [], today, tz);
+        if (timing.completedAt) {
+          khTotal++;
+          if (timing.onTime) khDone++;
+          late = !timing.onTime;
+        }
+      }
+      if (comparisonSide >= 0) {
+        var pt = String(nk.Ma_PT_Ref || '').trim();
+        result.comparison.tickets[comparisonSide].push({
+          id:String(nk.Ma_NK || '').trim(), pt, group:groups.get(pt) || '', fault:String(nk.Ma_HH_Ref || '').trim(),
+          hours, dx:loai === LOAI_DX, late
+        });
+      }
     });
- 
+
     var mttr = cntHT > 0 ? Math.round(tongMs / cntHT / 3600000 * 10) / 10 : null;
-    var dxPct = total > 0 ? Math.round(cntDX / total * 100) : null;
-    var khPct = khTotal > 0 ? Math.round(khDone / khTotal * 100) : null;
- 
+    var dxPct = total > 0 ? Math.round(cntDX / total * 1000) / 10 : null;
+    var khPct = khTotal > 0 ? Math.round(khDone / khTotal * 1000) / 10 : null;
+
     result.mttr.push(mttr);
     result.scTotal.push(total);
     result.scDX.push(cntDX);
@@ -4826,7 +5621,9 @@ function getTrendData(params) {
     result.scKH.push(cntKH);
     result.dxPct.push(dxPct);
     result.khPct.push(khPct);
+    result.khCompleted.push(khTotal);
+    result.khOnTime.push(khDone);
   });
- 
+
   return saveReportResultCache_(trendCacheEntry, result);
 }

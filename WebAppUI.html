@@ -22,8 +22,8 @@
     
     <!-- THÊM: Select2 JS -->
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-
+    <!-- xlsx-js-style giữ API SheetJS 0.18.5 và ghi được font/fill/border thật vào file Excel. -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js" data-lib="xlsx-js-style" onload="this.dataset.ready='true';window.__QLBT_XLSX_STYLE_READY=true"></script>
     <!-- KẾT THÚC THÊM BOOTSTRAP 5 CSS VÀ FONT AWESOME -->
   <style>
     
@@ -51,6 +51,16 @@
         box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
     }
     .navbar h1 { margin: 0; font-size: 24px; }
+    .navbar .app-brand { display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; min-width:0; }
+    .navbar .app-version { font-size:12px; line-height:1.4; color:white; border:1px solid #ffffff99; border-radius:5px; padding:2px 7px; white-space:nowrap; }
+    .qlbt-app-support-host { position:fixed; inset:14px; z-index:1060; background:#f4f7fb; border:1px solid #b9cfe3; border-radius:10px; box-shadow:0 0 0 100vmax #17334e80; overflow:hidden; padding:18px; display:flex; flex-direction:column; }
+    .qlbt-app-support-host #appSupportRoot { flex:1; min-height:0; display:flex; flex-direction:column; }
+    .qlbt-app-support-host #asReportsPanel { flex:1; min-height:0; display:flex; flex-direction:column; }
+    .qlbt-app-support-host .as-table-wrap { flex:1; min-height:0; max-height:none!important; }
+    .qlbt-app-support-host #asPerformancePanel { flex:1; min-height:0; overflow:auto; }
+    .qlbt-app-support-host #appSupportRoot > .as-head { padding-right:88px; }
+    .qlbt-app-support-close { position:absolute; right:16px; top:16px; height:34px; min-width:76px; font-size:13px; z-index:2; }
+    @media(max-width:680px) { .navbar .app-brand { max-width:100%; } .navbar .app-brand h1 { white-space:normal; min-width:0; } }
     .navbar-user-info { 
         font-size: 14px; 
         display: flex; /* Để căn chỉnh tên và nút đăng xuất */
@@ -124,6 +134,84 @@
         background-color: white;
         overflow-x: hidden;
     }
+    .content-area.qlbt-master-sync-busy,
+    .content-area.qlbt-data-sync-refresh-busy {
+        position: relative;
+        pointer-events: none;
+        cursor: wait;
+    }
+    .content-area.qlbt-master-sync-busy::before,
+    .content-area.qlbt-data-sync-refresh-busy::before {
+        content: '⏳  ' attr(data-master-sync-message);
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        z-index: 10000;
+        transform: translate(-50%, -50%);
+        max-width: min(520px, calc(100vw - 40px));
+        padding: 14px 20px 14px 48px;
+        border: 1px solid #8cc7d1;
+        border-radius: 8px;
+        background: #d9f2f6;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, .2);
+        color: #0c5460;
+        font-size: 15px;
+        font-weight: 600;
+        text-align: left;
+    }
+    .content-area.qlbt-master-sync-busy::after,
+    .content-area.qlbt-data-sync-refresh-busy::after {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: 9998;
+        background: rgba(255, 255, 255, .5);
+    }
+    .qlbt-data-sync-notice {
+        position: fixed;
+        top: 76px;
+        right: 18px;
+        z-index: 12000;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: center;
+        gap: 10px;
+        width: min(560px, calc(100vw - 36px));
+        padding: 10px 12px;
+        border: 1px solid #d49b22;
+        border-radius: 8px;
+        background: #fff7df;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, .16);
+        color: #6b4a00;
+        font-size: 12px;
+    }
+    .qlbt-data-sync-notice.success {
+        border-color: #9bc7a6;
+        background: #d4edda;
+        color: #155724;
+    }
+    .qlbt-data-sync-notice.info {
+        border-color: #86c8d2;
+        background: #d1ecf1;
+        color: #0c5460;
+    }
+    .qlbt-data-sync-notice button {
+        min-height: 32px;
+        padding: 5px 10px;
+        border: 1px solid #a66f00;
+        border-radius: 5px;
+        background: #fff;
+        color: #6b4a00;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    .qlbt-data-sync-notice .qlbt-data-sync-close {
+        min-width: 28px;
+        padding: 4px;
+        border: 0;
+        background: transparent;
+        font-size: 18px;
+    }
 
     /* Headers */
     .section-header {
@@ -178,8 +266,25 @@
     }
     /* Tooltip dùng chung: gắn trực tiếp vào body để không bị bảng/modal có
        overflow cắt mất. Vị trí được _Utils.html tính phía trên phần tử. */
+    /* Chỉ áp dụng cho các báo cáo đã chọn: khung trang cố định, cuộn dữ liệu. */
+    .main-container:has(> .content-area > .qlbt-fixed-report-page) {height:var(--qlbt-report-shell-height,calc(100dvh - 70px));min-height:0;overflow:hidden}
+    .content-area:has(> .qlbt-fixed-report-page) {min-width:0;min-height:0;overflow:hidden}
+    .qlbt-fixed-report-page {display:flex;flex-direction:column;height:100%;min-height:0;overflow:hidden}
+    .qlbt-fixed-report-page > * {flex:0 0 auto}
+    .qlbt-fixed-report-page .qlbt-report-results {display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:hidden}
+    .qlbt-fixed-report-page .qlbt-report-results-table {display:flex;flex-direction:column;flex:1 1 auto;min-height:0;max-height:none!important;overflow:visible!important}
+    .qlbt-fixed-report-page .qlbt-report-datatable {display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+    .qlbt-fixed-report-page .qlbt-report-datatable > .top:empty {display:none}
+    .qlbt-fixed-report-page .qlbt-report-datatable > .bottom {flex:0 0 auto}
+    .qlbt-fixed-report-page .qlbt-report-table-body {flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
+    .qlbt-fixed-report-page .qlbt-report-table-body table {overflow:visible!important;margin:0!important}
+    .qlbt-fixed-report-page .qlbt-report-table-body thead th {position:sticky!important;top:0;z-index:4;background:#0056b3;color:#fff}
+
     .qlbt-floating-tooltip {
         position: fixed;
+        inset: auto;
+        margin: 0;
+        border: 0;
         z-index: 10000;
         width: max-content;
         max-width: min(300px, calc(100vw - 16px));
@@ -273,6 +378,7 @@
     .message.success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
     .message.error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
     .message.info { background-color: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+    .message.warning { background-color: #fff7df; color: #805500; border: 1px solid #d49b22; }
     #loginMessage:empty { display: none; }
     .hidden { 
         display: none !important; /* Quan trọng để đảm bảo ẩn */
@@ -740,6 +846,157 @@
     .modal-buttons button {
         margin-left: 10px;
     }
+    /* Modal danh mục: thông báo gọn ở cùng hàng tiêu đề theo chuẩn QLBT. */
+    .qlbt-form-modal-header {
+        display: grid;
+        grid-template-columns: minmax(190px, auto) minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 14px;
+        border-bottom: 1px solid #d9e2ec;
+        padding-bottom: 8px;
+    }
+    .qlbt-form-modal-header h3 {
+        grid-column: 1;
+        margin: 0;
+        padding: 0 0 6px;
+        font-size: 18px;
+    }
+    /* Dùng selector theo vị trí thay vì chỉ theo qlbt-modal-message vì
+       showMessage/setLoadingState thay class theo trạng thái info/error. */
+    .qlbt-form-modal-header .message {
+        grid-column: 2;
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        border-radius: 0;
+        font-size: 12px;
+        line-height: 1.35;
+        font-style: italic;
+    }
+    .qlbt-form-modal-header .message:empty { display: none; }
+    .qlbt-form-modal-header .message.info { color: #0c5460; }
+    .qlbt-form-modal-header .message.success { color: #155724; }
+    .qlbt-form-modal-header .message.error { color: #721c24; }
+    .qlbt-form-modal-header .message.warning { color: #805500; }
+    .qlbt-form-modal-header .close-button {
+        grid-column: 3;
+        position: static;
+        justify-self: end;
+        line-height: 1;
+    }
+    .qlbt-field-invalid {
+        border-color: #c83f49 !important;
+        background-color: #fff0f0 !important;
+        box-shadow: 0 0 0 1px rgba(200, 63, 73, .12);
+    }
+    .modal-buttons.qlbt-compact-modal-buttons button {
+        min-height: 34px;
+        margin: 0;
+        padding: 6px 14px;
+        font-size: 13px;
+    }
+    .qlbt-master-page-header {
+        display: grid;
+        grid-template-columns: minmax(220px, auto) minmax(0, 1fr);
+        align-items: center;
+        gap: 14px;
+    }
+    .qlbt-master-page-header .top-header { grid-column: 1; }
+    .qlbt-master-page-header .message {
+        grid-column: 2;
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        border-radius: 0;
+        font-size: 12px;
+        line-height: 1.35;
+        font-style: italic;
+        color: #0c5460;
+    }
+    .qlbt-master-page-header .message.error { color: #721c24; }
+    .qlbt-master-page-header .message.success { color: #155724; }
+    .qlbt-master-page-header .message.warning { color: #805500; }
+    .qlbt-master-page-header .message:empty { display: none; }
+    .qlbt-delete-confirm-modal .modal-content { max-width: 500px; }
+    /* Raised catalog dialogs: scoped to the four master-data views only. */
+    .modal.qlbt-catalog-modal { background-color: rgba(15, 31, 52, .46); }
+    .qlbt-catalog-modal > .modal-content {
+        background: linear-gradient(170deg, #ffffff 0%, #ffffff 55%, #f1f7fd 100%);
+        border: 1px solid #a8bfd7;
+        border-top-color: #edf6ff;
+        border-radius: 14px;
+        box-shadow: 0 24px 52px rgba(10, 30, 55, .34), 0 8px 16px rgba(10, 30, 55, .22),
+                    0 2px 0 rgba(43, 73, 105, .24), inset 0 1px 0 #ffffff;
+    }
+    .qlbt-catalog-modal .qlbt-form-modal-header {
+        background: linear-gradient(130deg, #eef6ff, #ffffff);
+        border: 1px solid #d9e6f2;
+        border-top-color: #ffffff;
+        border-radius: 8px;
+        padding: 10px 12px;
+        box-shadow: 0 2px 4px rgba(38, 77, 116, .09), inset 0 1px 0 #ffffff;
+    }
+    .qlbt-catalog-modal .form-control, .qlbt-catalog-modal .form-select {
+        border-color: #b5c7d9;
+        box-shadow: inset 0 1px 3px rgba(26, 57, 89, .09), 0 1px 0 #ffffff;
+    }
+    .qlbt-catalog-modal .form-control:focus, .qlbt-catalog-modal .form-select:focus {
+        border-color: #4a99e4;
+        box-shadow: 0 0 0 3px rgba(44, 132, 216, .15), inset 0 1px 2px rgba(26, 57, 89, .06);
+    }
+    .qlbt-catalog-modal .modal-buttons .btn {
+        box-shadow: 0 3px 0 rgba(27, 50, 75, .18), 0 4px 8px rgba(27, 50, 75, .1), inset 0 1px 0 rgba(255, 255, 255, .5);
+    }
+    .qlbt-catalog-modal .modal-buttons .btn:disabled { box-shadow: none; }
+    .qlbt-catalog-modal .assignment-group-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 4px 20px;
+        font-size: 13px;
+        line-height: 1.5;
+        color: #46647f;
+    }
+    .qlbt-catalog-modal .assignment-group-row[hidden],
+    .qlbt-catalog-modal .assignment-selected-pt-row[hidden] { display: none !important; }
+    .qlbt-catalog-modal .assignment-group-context { flex: 0 0 auto; }
+    .qlbt-catalog-modal .assignment-group-row strong { color: #075ca5; }
+    .qlbt-catalog-modal .assignment-selected-pt-row {
+        flex: 1 1 220px;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    .qlbt-catalog-modal .assignment-selected-pt-row output { margin-left: 5px; color: #075ca5; font-weight: 600; }
+    @media (max-width: 480px) {
+        .qlbt-catalog-modal > .modal-content { box-shadow: 0 14px 30px rgba(10, 30, 55, .32), 0 4px 8px rgba(10, 30, 55, .2), inset 0 1px 0 #ffffff; }
+        .qlbt-catalog-modal .qlbt-form-modal-header { padding: 8px; gap: 8px; }
+    }
+    .qlbt-delete-confirm-body {
+        margin: 4px 0 14px;
+        padding: 10px 12px;
+        border-left: 3px solid #dc3545;
+        background: #fff7f7;
+        color: #493232;
+        font-size: 14px;
+        line-height: 1.45;
+    }
+    @media (max-width: 640px) {
+        .qlbt-form-modal-header { grid-template-columns: minmax(0, 1fr) auto; }
+        .qlbt-form-modal-header h3 { grid-column: 1; }
+        .qlbt-form-modal-header .close-button { grid-column: 2; }
+        .qlbt-form-modal-header .message {
+            grid-column: 1 / -1;
+            grid-row: 2;
+        }
+        .qlbt-master-page-header { grid-template-columns: 1fr; gap: 4px; }
+        .qlbt-master-page-header .top-header,
+        .qlbt-master-page-header .message { grid-column: 1; }
+    }
 
     /* Hiệu ứng hover card (desktop, laptop): phóng to nhẹ và đổi màu nền nhạt */
     .dashboard-cards .card {
@@ -807,6 +1064,59 @@
         color: white; 
         border-color: #004085; 
     }
+
+    /* Danh mục: hàng thao tác, tìm kiếm và bảng cuộn đồng nhất. */
+    .master-catalog .master-toolbar {display:flex;align-items:center;justify-content:flex-end;gap:12px;margin:0 0 10px}
+    .master-catalog .master-toolbar-actions {display:flex;gap:8px;flex-wrap:wrap}
+    .master-catalog {min-width:0;max-width:100%}
+    .master-catalog .master-toolbar-actions .btn {width:auto;height:36px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;margin:0;font-size:13px;font-weight:600;line-height:1;padding:0 12px;border-radius:8px;box-shadow:0 2px 5px rgba(0,86,179,.12)}
+    .master-catalog .master-toolbar-actions .btn-primary {background:linear-gradient(135deg,#0785ee,#0064c8);border:1px solid #0068d0}
+    .master-catalog .master-toolbar-actions .btn-outline-primary {background:#f4f9ff;border:1px solid #8fb9e6;color:#0056b3}
+    .master-catalog .master-add-icon {display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:5px;background:rgba(255,255,255,.2);font-size:19px;font-weight:400;line-height:1}
+    .master-catalog .btn-outline-primary .master-add-icon {background:#e1efff}
+    .master-catalog .master-toolbar-actions .btn:hover:not(:disabled) {box-shadow:0 3px 8px rgba(0,86,179,.22);filter:brightness(.97)}
+    .master-catalog .master-toolbar-actions .btn:focus-visible {outline:2px solid #0785de;outline-offset:3px}
+    .master-catalog .master-toolbar-actions .btn:disabled {box-shadow:none;opacity:.6}
+    .master-catalog #topControls {margin:0!important;min-width:0}
+    .master-catalog #topControls .dataTables_filter label {display:flex;align-items:center;gap:8px;font-size:13px;margin:0;white-space:nowrap}
+    .master-catalog #topControls input {height:36px;box-sizing:border-box;width:230px;max-width:100%;margin:0!important;border:1px solid #b9cce1;border-radius:8px;padding:5px 10px}
+    .master-catalog .master-table-scroll {width:100%;max-height:min(568px,calc(100vh - 250px));overflow:auto;border-radius:8px;border:1px solid #d7e3ef}
+    .master-catalog .master-table-scroll table {table-layout:fixed;width:100%!important;min-width:0!important;box-sizing:border-box;margin:0!important;overflow:visible!important}
+    .master-catalog .master-table-scroll th,.master-catalog .master-table-scroll td {box-sizing:border-box;white-space:normal!important;overflow-wrap:anywhere}
+    .master-catalog .master-table-scroll thead th {position:sticky!important;top:0;z-index:2;padding:8px 18px 8px 7px!important;font-size:13px;line-height:1.3}
+    .master-catalog .master-table-scroll thead th:first-child {padding-right:7px!important}
+    .master-catalog .master-table-scroll thead th::before,.master-catalog .master-table-scroll thead th::after {right:3px!important;font-size:10px!important}
+    .master-catalog .master-table-scroll thead th.catalog-action-heading {padding:7px 4px!important;cursor:default}
+    .master-catalog .master-table-scroll thead th.catalog-action-heading::before,.master-catalog .master-table-scroll thead th.catalog-action-heading::after {display:none!important}
+    .master-catalog .catalog-header-controls {display:flex;align-items:center;gap:3px;min-width:0}
+    .master-catalog .catalog-header-add {display:block;flex:1 1 auto;min-width:0;padding:0;margin:0;border:0;background:transparent;color:inherit;font:inherit;line-height:inherit;font-weight:700;text-align:left;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
+    .master-catalog .catalog-header-add .catalog-header-label {overflow-wrap:normal;word-break:normal}
+    .master-catalog .catalog-header-plus {margin-left:2px;font-size:10px;text-decoration:none}
+    .master-catalog .catalog-header-sort {display:inline-flex;align-items:center;justify-content:center;flex:0 0 16px;width:16px;height:26px;margin:0;padding:0;border:1px solid rgba(255,255,255,.4);border-radius:4px;background:rgba(255,255,255,.1);color:inherit;font-size:14px;line-height:1;cursor:pointer}
+    .master-catalog .catalog-header-add:hover,.master-catalog .catalog-header-sort:hover {background:rgba(255,255,255,.18)}
+    .master-catalog .catalog-header-add:focus-visible,.master-catalog .catalog-header-sort:focus-visible {outline:2px solid #ffdf7e;outline-offset:2px}
+    .master-catalog .master-table-scroll tbody td {padding:7px!important;font-size:13px;line-height:1.35}
+    .master-catalog .master-table-scroll tbody td:first-child {text-align:center}
+    .master-catalog .context-trigger-cell {cursor:pointer!important;text-decoration:underline;text-underline-offset:3px}
+    .master-catalog .context-trigger-cell:focus-visible {outline:2px solid #0785de;outline-offset:-3px}
+    .master-catalog .asset-summary {display:flex!important;flex-wrap:wrap;justify-content:center;gap:10px}
+    .master-catalog .asset-summary-item {flex:0 0 auto;min-width:0}
+    .master-catalog .asset-summary-label,.master-catalog .asset-summary-value {text-align:center}
+    @media(min-width:900px){.master-catalog .asset-summary{justify-content:space-evenly}}
+    .context-menu [role="menuitem"]:focus-visible {outline:2px solid #0785de;outline-offset:-2px;background:#e9f2fd}
+    @media(max-width:680px){.master-catalog .header-wrapper{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}.master-catalog .top-header{font-size:20px;max-width:100%;line-height:1.3}.master-catalog .header-alert-wrapper{margin-left:0;padding:0;font-size:12px;text-align:right}.master-catalog .master-toolbar{flex-wrap:wrap}.master-catalog #topControls{width:100%;justify-content:flex-start}.master-catalog #topControls input{flex:1;width:auto}.master-catalog #topControls .dataTables_filter,.master-catalog #topControls label{width:100%}.master-catalog .master-table-scroll{max-height:55vh}}
+    /* Màn hình hẹp: giữ đủ dữ liệu và nút sắp xếp, không ép nhiều cột vào một hàng. */
+    @media(max-width:600px){
+      .master-catalog .master-table-scroll thead {display:block;position:sticky;top:0;z-index:2;background:#edf4fc}
+      .master-catalog .master-table-scroll thead tr {display:flex;flex-wrap:wrap;gap:4px;padding:6px}
+      .master-catalog .master-table-scroll thead th {position:relative!important;top:auto;width:auto!important;max-width:100%;border-radius:4px;padding:6px 18px 6px 7px!important;font-size:12px}
+      .master-catalog .master-table-scroll tbody {display:block}
+      .master-catalog .master-table-scroll tbody tr {display:block;border-bottom:2px solid #d7e3ef;padding:6px 8px}
+      .master-catalog .master-table-scroll tbody td {display:grid;grid-template-columns:100px minmax(0,1fr);gap:8px;width:100%!important;border:0!important;padding:4px!important;text-align:left!important}
+      .master-catalog .master-table-scroll tbody td[data-label]::before {content:attr(data-label);font-weight:600;color:#52657b;text-decoration:none}
+      .master-catalog .master-table-scroll tbody td.dataTables_empty {display:block}
+    }
+
     /* KHỐI CHỨA SEARCH (CĂN PHẢI) */
     #topControls {
         display: flex;
@@ -847,18 +1157,158 @@
         display: block !important; 
     }
 
+    .qlbt-context-guide-button{position:relative;display:inline-flex!important;align-items:center;justify-content:center;width:30px;min-width:30px;height:30px;min-height:30px;margin-left:8px;padding:0!important;border:2px solid #1594a8!important;border-radius:50%!important;background:linear-gradient(145deg,#fff,#e8f8fb)!important;color:#126b80!important;box-shadow:0 2px 6px rgba(21,97,132,.2);font-size:18px!important;line-height:1!important;vertical-align:middle;cursor:pointer}
+    .qlbt-context-guide-button::after{content:'';position:absolute;right:3px;top:3px;width:6px;height:6px;border:1px solid #fff;border-radius:50%;background:#f28c28;box-shadow:0 0 0 1px rgba(111,71,43,.18)}
+    .qlbt-context-guide-button:hover,.qlbt-context-guide-button:focus{background:#fff!important;color:#0b5263!important;transform:translateY(-1px);box-shadow:0 4px 9px rgba(21,97,132,.3);outline:2px solid rgba(242,140,40,.3);outline-offset:2px}
+    .qlbt-guide-modal{position:fixed;inset:0;z-index:2100;display:flex;align-items:flex-start;justify-content:center;padding:18px;background:rgba(20,30,42,.5)}.qlbt-guide-modal.hidden{display:none!important}
+    .qlbt-guide-dialog{display:flex;flex-direction:column;width:min(1120px,calc(100vw - 36px));max-height:calc(100vh - 36px);overflow:hidden;border-radius:10px;background:#fff;box-shadow:0 18px 46px rgba(0,0,0,.28)}
+    .qlbt-guide-modal-header{display:grid;grid-template-columns:minmax(220px,auto) minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 13px;border-bottom:2px solid #1594a8;background:#f1fbfc}.qlbt-guide-modal-title{margin:0;color:#155f72;font-size:19px}.qlbt-guide-modal-title i{color:#4f5bd5}.qlbt-guide-modal-message{margin:0;color:#52707a;font-size:12px;font-style:italic;text-align:right}.qlbt-guide-modal-actions{display:flex;gap:7px}.qlbt-guide-modal-actions button{min-height:32px;padding:5px 10px;border:1px solid #1594a8;border-radius:6px;background:#fff;color:#155f72;font-size:12px;font-weight:700}.qlbt-guide-modal-actions .qlbt-guide-close{width:32px;padding:0;border:0;background:transparent;font-size:21px}.qlbt-guide-modal-body{overflow:auto;padding:12px 14px 16px}.qlbt-guide-modal-body .guide-section{display:block!important}
+    @media(max-width:680px){.qlbt-guide-modal{padding:8px}.qlbt-guide-dialog{width:calc(100vw - 16px);max-height:calc(100vh - 16px)}.qlbt-guide-modal-header{grid-template-columns:1fr auto}.qlbt-guide-modal-message{grid-column:1/-1;grid-row:2;text-align:left}.qlbt-guide-modal-actions .qlbt-guide-full-label{display:none}}
+
   </style>
+    <script id="qlbt-tooltip-runtime">
+    function calculateQlbtTooltipPosition(targetRect, tooltipWidth, tooltipHeight, viewportWidth) {
+        const edgeGap = 8;
+        const targetCenter = targetRect.left + (targetRect.width / 2);
+        const maxLeft = Math.max(edgeGap, viewportWidth - tooltipWidth - edgeGap);
+        const left = Math.min(Math.max(targetCenter - (tooltipWidth / 2), edgeGap), maxLeft);
+        const preferredTop = targetRect.top - tooltipHeight - edgeGap;
+        const top = preferredTop >= edgeGap ? preferredTop : targetRect.bottom + edgeGap;
+        return { left: Math.round(left), top: Math.round(top), placement: preferredTop >= edgeGap ? 'top' : 'bottom' };
+    }
+    window.calculateQlbtTooltipPosition = calculateQlbtTooltipPosition;
+
+    (function installQlbtFloatingTooltip() {
+        if (window.__qlbtFloatingTooltipInstalled) return;
+        window.__qlbtFloatingTooltipInstalled = true;
+
+        let tooltipElement = null;
+        let activeTarget = null;
+
+        const ensureTooltip = () => {
+            if (tooltipElement && tooltipElement.isConnected) return tooltipElement;
+            tooltipElement = document.createElement('div');
+            tooltipElement.id = 'qlbtFloatingTooltip';
+            tooltipElement.className = 'qlbt-floating-tooltip';
+            tooltipElement.setAttribute('role', 'tooltip');
+            if (typeof tooltipElement.showPopover === 'function') tooltipElement.setAttribute('popover', 'manual');
+            document.body.appendChild(tooltipElement);
+            return tooltipElement;
+        };
+        const findTarget = node => {
+            if (!node || typeof node.closest !== 'function') return null;
+            const target = node.closest('[data-tooltip], [data-help], [title], [data-qlbt-original-title]');
+            if (!target) return null;
+            // Hai mẫu này đã có tooltip HTML riêng và đều mở phía trên.
+            if (target.closest('.checklist-scope-action')) return null;
+            if (target.classList.contains('summary-card') && target.querySelector('.help')) return null;
+            if (target.classList.contains('ps-help-th')) return null;
+            return target;
+        };
+        const tooltipText = target => String(
+            target.getAttribute('data-tooltip')
+            || target.getAttribute('data-help')
+            || target.getAttribute('title')
+            || target.getAttribute('data-qlbt-original-title')
+            || ''
+        ).trim();
+        const restoreNativeTitle = target => {
+            if (!target || !target.hasAttribute('data-qlbt-original-title')) return;
+            target.setAttribute('title', target.getAttribute('data-qlbt-original-title'));
+            target.removeAttribute('data-qlbt-original-title');
+        };
+        const positionTooltip = () => {
+            if (!activeTarget || !activeTarget.isConnected || !tooltipElement) return;
+            const rect = activeTarget.getBoundingClientRect();
+            const position = calculateQlbtTooltipPosition(rect, tooltipElement.offsetWidth, tooltipElement.offsetHeight, window.innerWidth);
+            tooltipElement.style.left = position.left + 'px';
+            tooltipElement.style.top = position.top + 'px';
+            tooltipElement.dataset.placement = position.placement;
+        };
+        const hideTooltip = () => {
+            if (tooltipElement) {
+                tooltipElement.classList.remove('is-visible');
+                if (tooltipElement.hasAttribute('popover')) tooltipElement.hidePopover();
+            }
+            restoreNativeTitle(activeTarget);
+            if (activeTarget) {
+                activeTarget.classList.remove('qlbt-tooltip-active');
+                activeTarget.removeAttribute('aria-describedby');
+            }
+            activeTarget = null;
+        };
+        const showTooltip = target => {
+            const text = tooltipText(target);
+            if (!text) return;
+            if (activeTarget && activeTarget !== target) hideTooltip();
+            activeTarget = target;
+            if (target.hasAttribute('title')) {
+                target.setAttribute('data-qlbt-original-title', target.getAttribute('title'));
+                target.removeAttribute('title');
+            }
+            const tooltip = ensureTooltip();
+            tooltip.textContent = text;
+            target.classList.add('qlbt-tooltip-active');
+            target.setAttribute('aria-describedby', tooltip.id);
+            tooltip.classList.add('is-visible');
+            if (tooltip.hasAttribute('popover') && !tooltip.matches(':popover-open')) tooltip.showPopover();
+            positionTooltip();
+        };
+
+        document.addEventListener('mouseover', event => {
+            const target = findTarget(event.target);
+            if (target) showTooltip(target);
+        }, true);
+        document.addEventListener('mouseout', event => {
+            if (!activeTarget || activeTarget.contains(event.relatedTarget) || document.activeElement === activeTarget) return;
+            hideTooltip();
+        }, true);
+        document.addEventListener('focusin', event => {
+            const target = findTarget(event.target);
+            if (target) showTooltip(target);
+        }, true);
+        document.addEventListener('focusout', event => {
+            if (!activeTarget || activeTarget.matches(':hover')) return;
+            hideTooltip();
+        }, true);
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') hideTooltip();
+        });
+        window.addEventListener('resize', positionTooltip);
+        document.addEventListener('qlbt:modalgeometrychange', hideTooltip);
+        document.addEventListener('scroll', positionTooltip, true);
+    })();
+    </script>
     <script>
+function escapeQlbtShellText(value) { return String(value==null?'':value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
         <?!= HtmlService.createHtmlOutputFromFile('_Utils').getContent() ?>
         
     </script>
+<?!= HtmlService.createHtmlOutputFromFile('ChartExport').getContent() ?>
+<?!= HtmlService.createHtmlOutputFromFile('RepairHoursCharts').getContent() ?>
+<?!= HtmlService.createHtmlOutputFromFile('ModalWindows').getContent() ?>
     <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
 </head>
 <body>
+<div id="qlbtRuntimeConfig" hidden data-draft-scope="<?= draftScope ?>" data-app-release="<?= appReleaseJson ?>"></div>
+<script>
+    (() => {
+        const config = document.getElementById('qlbtRuntimeConfig').dataset;
+        const readConfig = (key) => {
+            try { return JSON.parse(config[key]); }
+            catch (error) { console.warn('Không đọc được cấu hình khởi động:', key); return null; }
+        };
+        window.QLBT_DRAFT_SCOPE = readConfig('draftScope');
+        window.QLBT_APP_RELEASE = readConfig('appRelease');
+    })();
+</script>
+<?!= HtmlService.createHtmlOutputFromFile('DraftRecovery').getContent() ?>
+<?!= HtmlService.createHtmlOutputFromFile('AppIssueCapture').getContent() ?>
     <!-- Navbar -->
     <div class="navbar bg-primary text-white shadow-sm">
         <div class="container-fluid">
-            <h1 class="navbar-brand mb-0 fs-4">Hệ thống Quản lý Bảo trì Phương tiện</h1>
+            <div class="app-brand"><h1 class="navbar-brand mb-0 fs-4">Hệ thống Quản lý Bảo trì Phương tiện</h1><span class="app-version" title="Phiên bản bản phát hành app">Ver <?= appReleaseVersion ?></span></div>
             
             <!-- Toggle button cho sidebar trên mobile -->
             <button class="sidebar-toggle-button btn btn-primary d-lg-none" type="button" id="sidebarToggleButton">
@@ -883,6 +1333,98 @@
     </div>
 
     <script>
+        // Khung cuộn riêng cho các báo cáo đã chọn; tự dọn listener khi rời màn hình.
+        window.configureQlbtFixedReportPage = function(root) {
+            if (!root) return;
+            if (window.__qlbtFixedReportCleanup) window.__qlbtFixedReportCleanup();
+            const main = root.closest('.main-container');
+            const content = root.closest('.content-area');
+            const update = function() {
+                if (!root.isConnected) return;
+                const bottom = parseFloat(getComputedStyle(document.body).paddingBottom) || 0;
+                if (main) {
+                    main.style.setProperty('--qlbt-report-shell-height', Math.max(180, innerHeight - main.getBoundingClientRect().top - bottom - 1) + 'px');
+                } else {
+                    root.style.height = Math.max(180, innerHeight - root.getBoundingClientRect().top - bottom - 12) + 'px';
+                }
+            };
+            const observer = new MutationObserver(function() { if (!root.isConnected) cleanup(); });
+            const navbar = document.querySelector('.navbar');
+            const resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null;
+            const cleanup = function() {
+                window.removeEventListener('resize', update);
+                observer.disconnect();
+                if (resizeObserver) resizeObserver.disconnect();
+                if (main) main.style.removeProperty('--qlbt-report-shell-height');
+                if (window.__qlbtFixedReportCleanup === cleanup) window.__qlbtFixedReportCleanup = null;
+            };
+            window.__qlbtFixedReportCleanup = cleanup;
+            window.addEventListener('resize', update);
+            if (content) observer.observe(content, {childList:true});
+            if (resizeObserver && navbar) resizeObserver.observe(navbar);
+            update();
+        };
+        window.configureQlbtReportTable = function(table) {
+            if (!table || table.parentElement.classList.contains('qlbt-report-table-body')) return;
+            const wrapper = table.closest('.dataTables_wrapper');
+            if (!wrapper) return;
+            wrapper.classList.add('qlbt-report-datatable');
+            const body = document.createElement('div');
+            body.className = 'qlbt-report-table-body';
+            table.parentNode.insertBefore(body, table);
+            body.appendChild(table);
+        };
+
+        // Tiêu đề mở form thêm; nút mũi tên riêng giữ thao tác sắp xếp DataTables.
+        window.configureQlbtCatalogHeaders = function(table, api, actions) {
+            const update = function() {
+                const order = typeof api.order === 'function' ? api.order() : [];
+                table.querySelectorAll('th.catalog-action-heading').forEach(function(th) {
+                    th.tabIndex = -1;
+                    th.removeAttribute('aria-label');
+                    const sort = th.querySelector('.catalog-header-sort');
+                    const entry = order.find(item => Number(item[0]) === Number(sort.dataset.catalogSort));
+                    sort.textContent = entry ? (entry[1] === 'asc' ? '↑' : '↓') : '↕';
+                    const label = 'Sắp xếp theo ' + th.dataset.catalogLabel + (entry && entry[1] === 'asc' ? ': giảm dần' : ': tăng dần');
+                    sort.title = label;
+                    sort.setAttribute('aria-label', label);
+                });
+            };
+            table.querySelectorAll('th.catalog-action-heading').forEach(function(th) {
+                th.addEventListener('click', function(event) {
+                    if (event.target === th) { event.preventDefault(); event.stopImmediatePropagation(); }
+                }, true);
+                ['keydown','keypress'].forEach(name => th.addEventListener(name, function(event) {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                        event.stopPropagation();
+                        if (event.target === th) event.preventDefault();
+                    }
+                }, true));
+                const add = th.querySelector('.catalog-header-add');
+                add.addEventListener('click', function(event) {
+                    event.preventDefault(); event.stopPropagation();
+                    window.hideContextMenu();
+                    if (typeof actions[add.id] === 'function') actions[add.id]();
+                });
+                const sort = th.querySelector('.catalog-header-sort');
+                sort.addEventListener('click', function(event) {
+                    event.preventDefault(); event.stopPropagation();
+                    if (typeof api.order !== 'function') return;
+                    window.hideContextMenu();
+                    const column = Number(sort.dataset.catalogSort);
+                    const order = api.order().map(item => [Number(item[0]), item[1]]);
+                    const index = order.findIndex(item => item[0] === column);
+                    const next = [column, index >= 0 && order[index][1] === 'asc' ? 'desc' : 'asc'];
+                    if (event.shiftKey && index >= 0) order[index] = next;
+                    else if (event.shiftKey) order.push(next);
+                    api.order(event.shiftKey ? order : [next]).draw();
+                    update();
+                });
+            });
+            if (typeof api.on === 'function') api.on('order.dt.qlbtCatalogHeaders draw.dt.qlbtCatalogHeaders', update);
+            update();
+        };
+
         // ====================================================================
         // FALLBACK: helper tối thiểu để app vẫn khởi động nếu _Utils chưa được include
         // ====================================================================
@@ -918,7 +1460,8 @@
             window.showMessage = function(elementId, text, type) {
                 const messageElement = document.getElementById(elementId);
                 if (!messageElement) return;
-                messageElement.innerHTML = text;
+                if (typeof window.safeMessageHtml === 'function') messageElement.innerHTML = window.safeMessageHtml(text);
+                else messageElement.textContent = text;
                 messageElement.className = 'message ' + type;
             };
         }
@@ -1155,14 +1698,40 @@
 
         if (typeof window.throttledUpdateActivity !== 'function') {
             window.lastActivityUpdateTime = 0;
+            window.lastActivityAttemptTime = 0;
+            window.activityUpdateInFlight = false;
             window.throttledUpdateActivity = function(maNv) {
                 if (!maNv) return;
                 const now = Date.now();
+                if (window.activityUpdateInFlight) return;
                 if (now - (window.lastActivityUpdateTime || 0) <= 120000) return;
-                window.lastActivityUpdateTime = now;
+                if (now - (window.lastActivityAttemptTime || 0) <= 10000) return;
+                window.lastActivityAttemptTime = now;
+                window.activityUpdateInFlight = true;
                 if (window.google && google.script && google.script.run) {
-                    window.googleScriptRunPromise('updateLastActivity', maNv).catch(console.error);
+                    window.googleScriptRunPromise('updateLastActivity', maNv)
+                        .then(function(result) {
+                            if (!result || result.activityPersisted !== false) window.lastActivityUpdateTime = Date.now();
+                        })
+                        .catch(console.error)
+                        .finally(function() { window.activityUpdateInFlight = false; });
+                } else {
+                    window.activityUpdateInFlight = false;
                 }
+            };
+        }
+
+        if (typeof window.registerSessionActivityTracking !== 'function') {
+            window.registerSessionActivityTracking = function() {
+                if (window.__qlbtSessionActivityTrackingRegistered) return;
+                window.__qlbtSessionActivityTrackingRegistered = true;
+                const notifyActivity = function() {
+                    const maNv = sessionStorage.getItem('current_user_ma_nv');
+                    if (maNv) window.throttledUpdateActivity(maNv);
+                };
+                ['pointerdown', 'keydown', 'input', 'touchstart', 'scroll'].forEach(function(eventName) {
+                    document.addEventListener(eventName, notifyActivity, { passive: true, capture: eventName === 'scroll' });
+                });
             };
         }
 
@@ -1170,9 +1739,11 @@
             window.registerViewInit = function(viewName, initFunction) {
                 window['init' + viewName + 'Page'] = initFunction;
                 if (window.currentActiveView === viewName && typeof initFunction === 'function') {
+                    const viewScript = document.currentScript;
                     setTimeout(function() {
-                        initFunction();
+                        if (window.currentActiveView !== viewName || (viewScript && !viewScript.isConnected)) return;
                         window.currentActiveView = null;
+                        initFunction();
                     }, 0);
                 }
             };
@@ -1279,53 +1850,176 @@
                 link.click();
                 document.body.removeChild(link);
                 setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
-                return { extension: 'csv', downloaded: true, fallback: true };
+                return { extension: 'csv', downloaded: true, fallback: false };
             };
         }
         
-        // Xuất file Excel (.xlsx) THẬT bằng SheetJS, dùng cùng nội dung CSV do backend trả về
-        if (typeof window.downloadXlsxFile !== 'function') {
-            window.downloadXlsxFile = function(csvContent, fileName) {
+        // Runtime xuất Excel đặt ngay trong shell để không phụ thuộc helper/view cache cũ.
+        // Luồng này cố ý ghi đè các hàm xuất cũ: file không có style sẽ bị chặn thay vì tải xuống im lặng.
+        window.QLBT_EXCEL_EXPORT_RUNTIME_VERSION = '20260926_V2_SHELL_ENFORCED';
+
+        window.applyQlbtShellExcelTheme = function(sheetJs, workbook, exportOptions) {
+            if (!sheetJs || !workbook || !Array.isArray(workbook.SheetNames)) {
+                throw new Error('Workbook Excel không hợp lệ.');
+            }
+            const options = exportOptions || {};
+            const theme = Object.assign({
+                primary: '1F4E78', header: '1F4E78', pale: 'DCE6F1',
+                stripe: 'F5F8FC', border: 'B8C7D9'
+            }, options.theme || {});
+            const headerKeywords = /^(stt|mã|mã pt|mã nk|tên|tên pt|tuổi|nhóm|nhóm pt|ngày|trạng thái|nội dung|ghi chú|giờ|loại|chỉ tiêu|vai trò|mttr|mtbf|op avail|điểm|xếp loại)/i;
+            const statusHeaderPattern = /(trạng thái|tình trạng|đánh giá|mức xử lý|kết quả|đúng hạn|quá hạn|xếp loại)/i;
+            const thinBorder = {
+                top: { style: 'thin', color: { rgb: theme.border } },
+                bottom: { style: 'thin', color: { rgb: theme.border } },
+                left: { style: 'thin', color: { rgb: theme.border } },
+                right: { style: 'thin', color: { rgb: theme.border } }
+            };
+
+            workbook.SheetNames.forEach(function(sheetName) {
+                const worksheet = workbook.Sheets[sheetName];
+                if (!worksheet || !worksheet['!ref']) return;
+                const range = sheetJs.utils.decode_range(worksheet['!ref']);
+                let headerRow = range.s.r;
+                let bestScore = -1;
+                for (let row = range.s.r; row <= Math.min(range.e.r, range.s.r + 24); row += 1) {
+                    let nonEmpty = 0;
+                    let keywordCount = 0;
+                    for (let col = range.s.c; col <= range.e.c; col += 1) {
+                        const cell = worksheet[sheetJs.utils.encode_cell({ r: row, c: col })];
+                        const text = cell && cell.v !== undefined ? String(cell.v).trim() : '';
+                        if (!text) continue;
+                        nonEmpty += 1;
+                        if (headerKeywords.test(text)) keywordCount += 1;
+                    }
+                    if (nonEmpty < 2) continue;
+                    const score = nonEmpty + keywordCount * 5;
+                    if (score > bestScore) { bestScore = score; headerRow = row; }
+                }
+
+                const statusColumns = new Set();
+                for (let col = range.s.c; col <= range.e.c; col += 1) {
+                    const headerCell = worksheet[sheetJs.utils.encode_cell({ r: headerRow, c: col })];
+                    if (headerCell && statusHeaderPattern.test(String(headerCell.v || '').trim())) statusColumns.add(col);
+                }
+                const widths = [];
+                for (let col = range.s.c; col <= range.e.c; col += 1) {
+                    let maxLength = 8;
+                    for (let row = range.s.r; row <= range.e.r; row += 1) {
+                        const address = sheetJs.utils.encode_cell({ r: row, c: col });
+                        let cell = worksheet[address];
+                        if (!cell && (row === range.s.r || row === headerRow)) cell = worksheet[address] = { t: 's', v: '' };
+                        if (!cell) continue;
+                        const text = cell.v === null || cell.v === undefined ? '' : String(cell.v);
+                        maxLength = Math.max(maxLength, Math.min(44, text.length + 2));
+                        cell.s = cell.s || {};
+                        cell.s.alignment = { vertical: 'center', wrapText: true };
+                        if (row === range.s.r && headerRow !== range.s.r) {
+                            cell.s.fill = { patternType: 'solid', fgColor: { rgb: theme.primary } };
+                            cell.s.font = { bold: true, color: { rgb: 'FFFFFF' }, sz: 14 };
+                            cell.s.alignment = { horizontal: col === range.s.c ? 'left' : 'center', vertical: 'center' };
+                        } else if (row < headerRow) {
+                            if (text.trim()) {
+                                cell.s.fill = { patternType: 'solid', fgColor: { rgb: theme.pale } };
+                                cell.s.font = { bold: row === range.s.r, color: { rgb: theme.primary } };
+                                cell.s.alignment = { horizontal: 'left', vertical: 'center', wrapText: true };
+                            }
+                        } else if (row === headerRow) {
+                            cell.s.fill = { patternType: 'solid', fgColor: { rgb: theme.header } };
+                            cell.s.font = { bold: true, color: { rgb: 'FFFFFF' } };
+                            cell.s.alignment = { horizontal: 'center', vertical: 'center', wrapText: true };
+                            cell.s.border = thinBorder;
+                        } else {
+                            cell.s.border = thinBorder;
+                            if ((row - headerRow) % 2 === 0) cell.s.fill = { patternType: 'solid', fgColor: { rgb: theme.stripe } };
+                            const normalized = text.toLowerCase();
+                            if (statusColumns.has(col) && /quá hạn|cần cải thiện|không hợp lệ|cần kiểm tra|thiếu dữ liệu|đã hủy|tạm ngưng|ngừng/.test(normalized)) {
+                                cell.s.fill = { patternType: 'solid', fgColor: { rgb: 'FDE9E7' } };
+                                cell.s.font = { bold: true, color: { rgb: '9C1725' } };
+                            } else if (statusColumns.has(col) && /theo dõi|cảnh báo|sắp đến hạn|đang sửa|đang thực hiện|chưa hoàn thành/.test(normalized)) {
+                                cell.s.fill = { patternType: 'solid', fgColor: { rgb: 'FFF2CC' } };
+                                cell.s.font = { bold: true, color: { rgb: '8A5A00' } };
+                            } else if (statusColumns.has(col) && /^(tốt|đạt)$|hoàn thành|hoạt động|đúng hạn|đủ dữ liệu/.test(normalized)) {
+                                cell.s.fill = { patternType: 'solid', fgColor: { rgb: 'E2F0D9' } };
+                                cell.s.font = { bold: true, color: { rgb: '1F6D3D' } };
+                            }
+                        }
+                    }
+                    widths.push({ wch: maxLength });
+                }
+                worksheet['!cols'] = widths;
+                worksheet['!rows'] = worksheet['!rows'] || [];
+                worksheet['!rows'][range.s.r] = { hpt: 24 };
+                worksheet['!rows'][headerRow] = { hpt: 30 };
+                worksheet['!merges'] = worksheet['!merges'] || [];
+                const mergeKeys = new Set(worksheet['!merges'].map(function(merge) { return `${merge.s.r}:${merge.s.c}:${merge.e.r}:${merge.e.c}`; }));
+                for (let row = range.s.r; row < headerRow; row += 1) {
+                    let nonEmpty = 0;
+                    for (let col = range.s.c; col <= range.e.c; col += 1) {
+                        const cell = worksheet[sheetJs.utils.encode_cell({ r: row, c: col })];
+                        if (cell && String(cell.v === undefined || cell.v === null ? '' : cell.v).trim()) nonEmpty += 1;
+                    }
+                    if (nonEmpty !== 1 || range.e.c <= range.s.c) continue;
+                    const merge = { s: { r: row, c: range.s.c }, e: { r: row, c: range.e.c } };
+                    const key = `${merge.s.r}:${merge.s.c}:${merge.e.r}:${merge.e.c}`;
+                    if (!mergeKeys.has(key)) { worksheet['!merges'].push(merge); mergeKeys.add(key); }
+                }
+                worksheet['!autofilter'] = { ref: sheetJs.utils.encode_range({ s: { r: headerRow, c: range.s.c }, e: { r: range.e.r, c: range.e.c } }) };
+
+                const titleCell = worksheet[sheetJs.utils.encode_cell({ r: range.s.r, c: range.s.c })];
+                if (!titleCell || !titleCell.s || !titleCell.s.fill || !worksheet['!autofilter']) {
+                    throw new Error('Không áp dụng được định dạng Excel.');
+                }
+            });
+            return workbook;
+        };
+
+        // Xuất file Excel (.xlsx) THẬT bằng SheetJS, dùng cùng nội dung CSV do backend trả về.
+        window.downloadXlsxFile = async function(csvContent, fileName, exportOptions) {
                 if (!csvContent) {
                     throw new Error('Khong co du lieu de xuat.');
-                }
-                if (typeof XLSX === 'undefined') {
-                    // Thư viện SheetJS chưa tải được (lỗi mạng/CDN) → fallback về CSV
-                    console.warn('[EXPORT] Thu vien XLSX khong san sang, fallback ve CSV.');
-                    return window.downloadCsvFile(csvContent, fileName);
                 }
                 try {
+                    const sheetJs = typeof window.ensureSheetJsReady === 'function'
+                        ? await window.ensureSheetJsReady()
+                        : window.XLSX;
+                    if (!sheetJs) throw new Error('Thu vien XLSX khong san sang.');
                     const rows = window.parseCsvToRows(csvContent);
-                    const worksheet = XLSX.utils.aoa_to_sheet(rows);
-                    const workbook = XLSX.utils.book_new();
-                    XLSX.utils.book_append_sheet(workbook, worksheet, 'BaoCao');
+                    const worksheet = sheetJs.utils.aoa_to_sheet(rows);
+                    const workbook = sheetJs.utils.book_new();
+                    sheetJs.utils.book_append_sheet(workbook, worksheet, 'BaoCao');
+                    window.applyQlbtShellExcelTheme(sheetJs, workbook, exportOptions || {});
+                    if (exportOptions?.sourceFunction === 'exportPlannedRepairStatus' && window.formatPlannedRepairExcelDates) window.formatPlannedRepairExcelDates(sheetJs, worksheet);
                     const safeFileName = window.sanitizeExportFileName(fileName);
-                    XLSX.writeFile(workbook, safeFileName + '.xlsx');
+                    if (window.writeQlbtWorkbookWithChart) await window.writeQlbtWorkbookWithChart(sheetJs, workbook, safeFileName, exportOptions);
+                    else sheetJs.writeFile(workbook, safeFileName + '.xlsx', { cellStyles: true });
                     return { extension: 'xlsx', downloaded: true, fallback: false };
                 } catch (e) {
-                    console.error('[EXPORT] Loi tao file xlsx, fallback ve CSV.', e);
-                    const result = window.downloadCsvFile(csvContent, fileName);
-                    result.fallback = true;
-                    return result;
+                    console.error('[EXPORT] Khong the tao file xlsx.', e);
+                    throw new Error('Không thể tạo file Excel. Vui lòng thử lại hoặc chủ động chọn CSV.');
                 }
-            };
-        }
+        };
         
-        if (typeof window.downloadReportFileFromCsv !== 'function') {
-            window.downloadReportFileFromCsv = async function(csvContent, fileName, exportFormat) {
+        window.downloadReportFileFromCsv = async function(csvContent, fileName, exportFormat, exportOptions) {
+        const chartFormat=String(exportFormat||'xlsx').toLowerCase();
+        if(window.prepareQlbtChartExport)exportOptions=await window.prepareQlbtChartExport(chartFormat,exportOptions);
+        if(chartFormat==='png'){
+            if(!exportOptions?.chartImage)throw new Error('Chưa có biểu đồ để xuất ảnh.');
+            window.downloadQlbtBlob(exportOptions.chartImage.blob,String(fileName||'Bieu-do').replace(/[\\/:*?"<>|]+/g,'_')+'.png');
+            return {extension:'png',downloaded:true,fallback:false};
+        }
+
                 if (!csvContent) {
                     throw new Error('Khong co du lieu de xuat.');
                 }
-                const fmt = String(exportFormat || 'csv').toLowerCase();
+                const fmt = String(exportFormat || 'xlsx').toLowerCase();
                 if (fmt === 'xlsx' || fmt === 'excel') {
-                    return window.downloadXlsxFile(csvContent, fileName);
+                    return window.downloadXlsxFile(csvContent, fileName, exportOptions);
                 }
                 return window.downloadCsvFile(csvContent, fileName);
-            };
-        }
+        };
 
-        if (typeof window.exportReportFileFromServer !== 'function') {
-            window.exportReportFileFromServer = async function(exportFunctionName, exportArgs, fileName, exportFormat) {
+        window.exportReportFileFromServer = async function(exportFunctionName, exportArgs, fileName, exportFormat, chartOptions) {
                 if (!exportFunctionName) {
                     throw new Error('Thieu ten ham xuat file.');
                 }
@@ -1335,14 +2029,19 @@
                 }
                 console.log('[EXPORT_CLIENT_START_DIRECT_FALLBACK]', exportFunctionName, exportArgs, fileName, exportFormat);
                 const args = Array.isArray(exportArgs) ? exportArgs : [];
-                const csvContent = await window.googleScriptRunPromise(exportFunctionName, ...args);
-                const result = await window.downloadReportFileFromCsv(csvContent, fileName, exportFormat || 'csv');
+                const preparedCharts=window.prepareQlbtChartExport?await window.prepareQlbtChartExport(String(exportFormat||'xlsx').toLowerCase(),chartOptions):{};
+        if(String(exportFormat).toLowerCase()==='png')return window.downloadReportFileFromCsv('',fileName,'png',preparedCharts);
+        const csvContent = await window.googleScriptRunPromise(exportFunctionName, ...args);
+                const exportOptions = {
+                    theme: typeof window.getQlbtScreenExportTheme === 'function' ? window.getQlbtScreenExportTheme(exportFunctionName) : undefined,
+                    sourceFunction: exportFunctionName
+                };
+                const result = await window.downloadReportFileFromCsv(csvContent, fileName, exportFormat || 'xlsx', Object.assign(exportOptions,preparedCharts));
                 result.exportFunctionName = exportFunctionName;
                 result.csvLength = csvContent ? String(csvContent).length : 0;
                 console.log('[EXPORT_CLIENT_SUCCESS_FALLBACK]', result);
                 return result;
-            };
-        }
+        };
 
         if (typeof window.runExportDiagnostics !== 'function') {
             window.runExportDiagnostics = async function(messageElementId) {
@@ -1390,6 +2089,74 @@
             lastUpdated: null,
             cacheLevel: 'none'
         };
+        const CLIENT_DATA_VERSIONS_KEY = 'QLBT_DATA_VERSIONS_V1';
+        const CLIENT_DATA_CHANGE_CURSOR_KEY = 'QLBT_DATA_CHANGE_CURSOR_V1';
+        let clientDataVersions = {};
+        let clientDataChangeCursor = String(sessionStorage.getItem(CLIENT_DATA_CHANGE_CURSOR_KEY) || '');
+        try { clientDataVersions = JSON.parse(sessionStorage.getItem(CLIENT_DATA_VERSIONS_KEY) || '{}') || {}; } catch (e) {}
+
+        window.acceptDataChangeCursor = function(cursor) {
+            if (parseInt(cursor, 10) < parseInt(clientDataChangeCursor, 10)) return;
+            clientDataChangeCursor = String(cursor || '');
+            try {
+                if (clientDataChangeCursor) sessionStorage.setItem(CLIENT_DATA_CHANGE_CURSOR_KEY, clientDataChangeCursor);
+                else sessionStorage.removeItem(CLIENT_DATA_CHANGE_CURSOR_KEY);
+            } catch (e) {}
+        };
+        window.acceptDataVersionSnapshot = function(snapshot, dispatchChanges, changeInfo) {
+            if (!snapshot || typeof snapshot !== 'object') return [];
+            const initialized = Object.keys(clientDataVersions).length > 0;
+            // A read or a save may also see another user's write. Only acknowledge
+            // our own committed versions here; heartbeat delivers the shared changes.
+            const incoming = initialized && !dispatchChanges ? changeInfo?.writtenVersions || {} : snapshot;
+            const changedSheets = [];
+            let updated = false;
+            Object.entries(incoming).forEach(function([name, token]) {
+                const previous = clientDataVersions[name];
+                if (previous !== undefined && Number(token) <= Number(previous)) return;
+                if (!/^\d+$/.test(String(token))) return;
+                clientDataVersions[name] = String(token);
+                updated = true;
+                if (initialized && Number(token) > Number(previous || 0)) changedSheets.push(name);
+            });
+            if (updated) {
+                try { sessionStorage.setItem(CLIENT_DATA_VERSIONS_KEY, JSON.stringify(clientDataVersions)); } catch (e) {}
+            }
+            if ((dispatchChanges || !initialized) && changeInfo?.cursor) window.acceptDataChangeCursor(changeInfo.cursor);
+
+            if (dispatchChanges && changedSheets.some(name => ['DM_PT', 'DM_NHOM_PT', 'DM_NV', 'DM_HU_HONG', 'PHAN_CONG_PT'].includes(name)) &&
+                typeof window.invalidateProjectCache === 'function') {
+                window.invalidateProjectCache();
+            }
+            if (dispatchChanges && changedSheets.length) {
+                window.dispatchEvent(new CustomEvent('qlbt:data-versions-changed', {
+                    detail: {
+                        changedSheets: changedSheets,
+                        versions: Object.assign({}, clientDataVersions),
+                        events: changeInfo && Array.isArray(changeInfo.events) ? changeInfo.events : []
+                    }
+                }));
+            }
+            return changedSheets;
+        };
+        window.recordRepairPerformance = function(action, startedAt, response) {
+            try {
+            const endAt = window.performance && typeof window.performance.now === 'function'
+                ? window.performance.now()
+                : Date.now();
+            const entry = {
+                action: String(action || ''),
+                capturedAt: new Date().toISOString(),
+                clientTotalMs: Math.max(0, Math.round(endAt - Number(startedAt || endAt))),
+                server: response && response.performanceDiagnostics ? response.performanceDiagnostics : {}
+            };
+            window.__qlbtRepairPerfHistory = Array.isArray(window.__qlbtRepairPerfHistory) ? window.__qlbtRepairPerfHistory : [];
+            window.__qlbtRepairPerfHistory.push(entry);
+            if (window.__qlbtRepairPerfHistory.length > 20) window.__qlbtRepairPerfHistory.shift();
+            console.info('[QLBT repair performance]', entry);
+            return entry;
+            } catch (measurementError) { return null; }
+        };
 
         // SỬ DỤNG GETTER/SETTER ĐỂ GIÁM SÁT BIẾN TOÀN CỤC
         window._currentUserMaNV = null;
@@ -1397,14 +2164,26 @@
         window._currentUserTenNV = null;
         const CLIENT_SESSION_TOKEN_KEY = 'qlbt_session_token_v2';
         let suppressSessionExpiredMessageUntilNextLogin = false;
+        window.qlbtIsSessionEnding = () => suppressSessionExpiredMessageUntilNextLogin;
 
         function getClientSessionToken() {
             return String(sessionStorage.getItem(CLIENT_SESSION_TOKEN_KEY) || '').trim();
         }
 
         function clearClientSessionIdentity() {
+            if (window.qlbtDrafts) window.qlbtDrafts.leave();
+            pendingLoginAudit = false;
+            if (loginAuditFallbackTimer) {
+                clearTimeout(loginAuditFallbackTimer);
+                loginAuditFallbackTimer = null;
+            }
             sessionStorage.removeItem(CLIENT_SESSION_TOKEN_KEY);
             sessionStorage.removeItem('current_user_ma_nv');
+            sessionStorage.removeItem(CLIENT_DATA_VERSIONS_KEY);
+            sessionStorage.removeItem(CLIENT_DATA_CHANGE_CURSOR_KEY);
+            clientDataVersions = {};
+            clientDataChangeCursor = '';
+            pendingHeartbeatDataChange = null;
             window._currentUserMaNV = null;
             window._currentUserRole = null;
             window._currentUserTenNV = null;
@@ -1418,10 +2197,7 @@
         function handleSessionServerError(error) {
             const message = String(error && error.message ? error.message : error || '');
             if (!isSessionServerError(error)) return false;
-            if (heartbeatInterval) {
-                clearInterval(heartbeatInterval);
-                heartbeatInterval = null;
-            }
+            stopSessionHeartbeat();
             clearClientSessionIdentity();
             // Các request nền có thể trả về sau khi người dùng chủ động đăng xuất.
             // Khi đó không được đổi thông báo đăng xuất thành thông báo hết hạn phiên.
@@ -1461,9 +2237,124 @@
             set: function(val) { this._currentUserTenNV = val; }
         });
 
+        let activeAuthenticatedRpcCount = 0;
+        window.qlbtCanRunAppIssueWork=function(){return activeAuthenticatedRpcCount===0&&!isViewLoading&&!loginRequestPending&&!window.qlbtPrioritizeDashboardRead?.()&&!!getClientSessionToken();};
+        let pendingHeartbeatDataChange = null;
+        function completeAuthenticatedRpcVersionSync(response) {
+            activeAuthenticatedRpcCount = Math.max(0, activeAuthenticatedRpcCount - 1);
+            if (response && response.dataVersions && typeof window.acceptDataVersionSnapshot === 'function') {
+                window.acceptDataVersionSnapshot(response.dataVersions, false, {
+                    writtenVersions: response.dataWrittenVersions
+                });
+            }
+            if (activeAuthenticatedRpcCount === 0 && pendingHeartbeatDataChange && typeof window.acceptDataVersionSnapshot === 'function') {
+                // The view applies its RPC result and releases its controls first.
+                setTimeout(function() {
+                    if (activeAuthenticatedRpcCount || !pendingHeartbeatDataChange) return;
+                    const pending = pendingHeartbeatDataChange;
+                    pendingHeartbeatDataChange = null;
+                    window.acceptDataVersionSnapshot(pending.dataVersions, true, {
+                        cursor: pending.dataChangeCursor || '',
+                        events: pending.dataChangeEvents || []
+                    });
+                }, 0);
+            }
+        }
+
+        // Đo thụ động, mặc định tắt. Không lưu args/token/nội dung hồ sơ.
+        const operationPerformanceMethods = Object.freeze({
+            getPlannedRepairStatusData:['SC','Tải báo cáo SC có kế hoạch'],
+            getRepairDetailsForContextMenu:['SC','Xem chi tiết phiếu SC'],
+            getRepairDetailsForEdit:['SC','Mở phiếu SC để sửa'],
+            updateRepairDetails:['SC','Lưu chỉnh sửa phiếu SC'],
+            getStartRepairPageData:['SC','Tải Bắt đầu SC'],
+            getActiveRepairData:['SC','Tải Kết thúc SC'],
+            checkEquipmentStatusAndActiveRepair:['SC','Kiểm tra trạng thái PT'],
+            submitStartRepair:['SC','Lưu Bắt đầu SC'], submitAdditionalRepair:['SC','Lưu bổ sung SC'],
+            submitEndRepair:['SC','Lưu Kết thúc SC'], submitEndRepairBatch:['SC','Lưu Kết thúc SC nhiều phiếu'],
+            getMaintenancePlanData:['BD','Tải kế hoạch BD'],getMaintenanceConfigData:['BD','Tải thiết lập BD'],
+            startMaintenanceSession:['BD','Lưu Bắt đầu BD'],endMaintenanceSession:['BD','Lưu Kết thúc BD'],applyMaintenanceCancellation:['BD','Hủy bảo dưỡng'],
+            previewMaintenanceAdjustment:['BD','Xem trước điều chỉnh BD'],applyMaintenanceAdjustment:['BD','Lưu điều chỉnh BD'],
+            getMaintenanceAdjustmentData:['BD','Tải dữ liệu điều chỉnh'],
+            saveMaintenanceConfig:['BD','Lưu bộ cấp BD'],saveInitialMaintenancePlan:['BD','Lưu kế hoạch ban đầu'],
+            previewMaintenanceCycleChange:['BD','Xem trước đổi chu kỳ'],applyMaintenanceCycleChange:['BD','Lưu đổi chu kỳ'],
+            stopMaintenanceProcess:['BD','Ngừng quy trình'],setInitialMaintenancePlanStatus:['BD','Đổi trạng thái kế hoạch'],
+            getMaintenanceEngineHourData:['BD','Tải giờ động cơ'],submitMaintenanceEngineHourLogs:['BD','Lưu giờ động cơ'],
+            updateMaintenanceEngineHourRecord:['BD','Sửa giờ động cơ'],deleteMaintenanceEngineHourRecord:['BD','Xóa giờ động cơ'],
+            getMaintenanceCharacteristicData:['Đặc tính PT','Tải đặc tính PT'],
+            previewMaintenanceCharacteristic:['Đặc tính PT','Xem trước đặc tính'],applyMaintenanceCharacteristic:['Đặc tính PT','Lưu đặc tính'],
+            previewEquipmentWithCharacteristic:['Đặc tính PT','Xem trước PT mới'],addEquipmentWithCharacteristic:['Đặc tính PT','Lưu PT và đặc tính'],
+            getEmployeeRecordsData:['Hồ sơ nhân viên','Tải hồ sơ'],saveEmployeeRecord:['Hồ sơ nhân viên','Lưu hồ sơ'],getEmployeeRecordFile:['Hồ sơ nhân viên','Đọc chứng từ'],
+            getEquipmentBacklogData:['Tồn đọng PT','Tải tồn đọng'],getEquipmentBacklogDetail:['Tồn đọng PT','Tải chi tiết tồn đọng'],
+            saveEquipmentBacklog:['Tồn đọng PT','Lưu tồn đọng'],saveEquipmentBacklogBatch:['Tồn đọng PT','Lưu tồn đọng theo nhóm'],
+            updateEquipmentBacklog:['Tồn đọng PT','Sửa tồn đọng'],closeEquipmentBacklog:['Tồn đọng PT','Kết thúc tồn đọng'],
+            linkEquipmentBacklogRepairs:['Tồn đọng PT','Liên kết SC'],unlinkEquipmentBacklogRepair:['Tồn đọng PT','Bỏ liên kết SC'],
+            findEquipmentBacklogRepairCandidates:['Tồn đọng PT','Tìm phiếu SC'],
+            setEquipmentBacklogCancelled:['Tồn đọng PT','Hủy tồn đọng'],reopenEquipmentBacklog:['Tồn đọng PT','Mở lại tồn đọng'],
+            submitStartRepairForBacklog:['Tồn đọng PT','Bắt đầu SC từ tồn đọng']
+        });
+        let operationPerformanceEnabled = false;
+        let operationPerformanceGeneration = 0;
+        let operationPerformanceHistory = [];
+        let operationPerformanceSequence = 0;
+        function operationPerformanceNow() {
+            return window.performance && typeof window.performance.now === 'function' ? window.performance.now() : Date.now();
+        }
+        function startOperationPerformance(method) {
+            try {
+                if (!operationPerformanceEnabled || !Object.prototype.hasOwnProperty.call(operationPerformanceMethods, method)) return null;
+                return { method:method, start:operationPerformanceNow(), generation:operationPerformanceGeneration, sequence:++operationPerformanceSequence, capturedAt:new Date().toISOString() };
+            } catch (measurementError) { return null; }
+        }
+        function finishOperationPerformance(ticket, response, transportError) {
+            try {
+                if (!ticket || !operationPerformanceEnabled || ticket.generation !== operationPerformanceGeneration) return;
+                const server = {};
+                const details = response && response.performanceDiagnostics;
+                if (details && typeof details === 'object') Object.keys(details).forEach(function(key) {
+                    if (/Ms$/.test(key) && typeof details[key] === 'number' && Number.isFinite(details[key])) server[key] = details[key];
+                });
+                const meta = operationPerformanceMethods[ticket.method];
+                operationPerformanceHistory.push({ sequence:ticket.sequence,capturedAt:ticket.capturedAt,method:ticket.method,module:meta[0],action:meta[1],
+                    rpcMs:Math.max(0,Math.round(operationPerformanceNow()-ticket.start)),
+                    status:transportError?'Lỗi RPC':response&&response.success===false?'Không thành công':'RPC hoàn tất',server:server });
+                if (operationPerformanceHistory.length > 100) operationPerformanceHistory.shift();
+            } catch (measurementError) {}
+        }
+        window.setOperationPerformanceEnabled = function(enabled) {
+            operationPerformanceEnabled = enabled === true;
+            operationPerformanceGeneration++;
+        };
+        window.clearOperationPerformance = function() { operationPerformanceHistory=[];operationPerformanceGeneration++; };
+        window.getOperationPerformance = function() {
+            return { enabled:operationPerformanceEnabled,limit:100,rows:JSON.parse(JSON.stringify(operationPerformanceHistory)) };
+        };
+
+        function renderQlbtReadScope(scope, heading) {
+            if (!heading || !heading.isConnected || !scope) return;
+            const sources = Array.isArray(scope.sources) ? scope.sources : [];
+            if (!sources.length && !scope.cachedResult) return;
+            const years = [...new Set(sources.map(source => source.year).filter(Boolean))].sort();
+            const note = document.createElement('button');
+            note.type = 'button';
+            note.className = 'qlbt-read-scope-note';
+            note.style.cssText = 'border:0;background:transparent;padding:0 4px;margin-left:6px;font-size:12px;font-weight:400;color:#326775;vertical-align:middle;line-height:1.3';
+            note.textContent = 'Nguồn: ' + (sources.length ? 'hiện hành' + (years.length ? ' + ' + years.join(', ') : '') : 'kết quả lưu tạm') + ' ⓘ';
+            const text = (sources.length ? 'Nguồn lịch sử trong lượt tổng hợp: ' + sources.map(source => source.sheet + ' (' + (source.store === 'deep' ? 'kho sâu' : 'file chính') + ')').join('; ') + '.' : '') + (scope.cachedResult ? ' Có kết quả lấy từ bộ nhớ đệm theo phiên bản dữ liệu.' : '');
+            note.setAttribute('data-tooltip', text);
+            note.setAttribute('aria-label', text);
+            heading.querySelector('.qlbt-read-scope-note')?.remove();
+            heading.appendChild(note);
+        }
+
         // THAY ĐỔI CỐT LÕI: Wrapper để cập nhật hoạt động cuối cùng
         window.googleScriptRunPromise = function(functionName, ...args) {
-            return new Promise((resolve, reject) => {
+            const invoke = requestMeta => new Promise((resolve, reject) => {
+                requestMeta = Object.assign({},requestMeta||{},{deferAppIssues:true});
+                if (functionName === 'startEngineOverhaul' && args[0]?.saveRequestId) requestMeta.requestId = args[0].saveRequestId;
+                const isReport = /Report|Statistics|Analysis|Summary|Performance/.test(functionName);
+                const reportHeading = isReport ? document.getElementById('content-area')?.querySelector('.td-page-title,.qlbt-sticky-page-header h2,h2,h1') : null;
+                reportHeading?.querySelector('.qlbt-read-scope-note')?.remove();
                 const sessionToken = getClientSessionToken();
                 if (!sessionToken) {
                     const error = new Error('SESSION_REQUIRED: Bạn cần đăng nhập để thực hiện chức năng này.');
@@ -1471,47 +2362,214 @@
                     reject(error);
                     return;
                 }
-                google.script.run
-                    .withSuccessHandler(resolve)
-                    .withFailureHandler(function(error) {
-                        handleSessionServerError(error);
-                        reject(error);
+                activeAuthenticatedRpcCount++;
+                const measurementTicket = startOperationPerformance(functionName);
+                let callbackPending = true;
+                let overhaulTimeout = null;
+                const acceptCallback = () => {
+                    if (!callbackPending) return false;
+                    callbackPending = false;
+                    if (overhaulTimeout !== null) clearTimeout(overhaulTimeout);
+                    return true;
+                };
+                const discardStaleDashboardRead = () => {
+                    if (functionName !== 'getDashboardData' ||
+                        (getClientSessionToken() === sessionToken && !suppressSessionExpiredMessageUntilNextLogin)) return false;
+                    activeAuthenticatedRpcCount = Math.max(0, activeAuthenticatedRpcCount - 1);
+                    reject(new Error('Phiên tải Dashboard đã kết thúc.'));
+                    return true;
+                };
+                const failRequest=function(error,diagnostic,knownServerFailure){
+                    if (discardStaleDashboardRead()) return;
+                    finishOperationPerformance(measurementTicket,null,true);
+                    completeAuthenticatedRpcVersionSync(null);
+                    if(window.qlbtDrafts)window.qlbtDrafts.transportFailure(error);
+                    handleSessionServerError(error);
+                    reject(error);
+                    if(window.qlbtAppIssues){
+                        if(diagnostic)window.qlbtAppIssues.captureServer(diagnostic);
+                        else if(!knownServerFailure)window.qlbtAppIssues.capture(error,{functionName:functionName,action:functionName,references:window.qlbtAppIssues.references(args)});
+                        window.qlbtAppIssues.wake();
+                    }
+                };
+                const overhaulWaitMs = functionName === 'startEngineOverhaul' ? 40000
+                    : ['getEngineOverhaulData', 'getEngineOverhaulRepairOptions'].includes(functionName) ? 25000 : 0;
+                if (overhaulWaitMs) {
+                    overhaulTimeout = setTimeout(() => {
+                        if (!acceptCallback()) return;
+                        const error = new Error('Máy chủ chưa phản hồi.');
+                        error.code = 'OVERHAUL_NO_RESPONSE';
+                        failRequest(error,null,false);
+                    },overhaulWaitMs);
+                }
+                let storageReadRetried = false;
+                const retryStorageRead = error => {
+                    if (storageReadRetried || !['getGlobalInitData', 'getDeepArchiveDashboardAlert', 'checkEquipmentStatusAndActiveRepair'].includes(functionName) ||
+                        !/\bDEADLINE_EXCEEDED\b/i.test(String(error?.message || error))) return false;
+                    storageReadRetried = true;
+                    setTimeout(() => {
+                        if (getClientSessionToken() !== sessionToken || suppressSessionExpiredMessageUntilNextLogin) {
+                            if (acceptCallback()) {
+                                finishOperationPerformance(measurementTicket, null, true);
+                                activeAuthenticatedRpcCount = Math.max(0, activeAuthenticatedRpcCount - 1);
+                                reject(new Error('Phiên đọc dữ liệu đã kết thúc.'));
+                            }
+                            return;
+                        }
+                        try { sendRequest(); } catch (e) { if (acceptCallback()) failRequest(e, null, false); }
+                    }, 1500);
+                    return true;
+                };
+                const sendRequest = () => google.script.run
+                    .withSuccessHandler(function(response) {
+                        if (response?.qlbtRpcFailure && retryStorageRead(response.error)) return;
+                        if (!acceptCallback()) return;
+                        if (discardStaleDashboardRead()) return;
+                        if (response && response.qlbtReadEnvelope === true) {
+                            renderQlbtReadScope(response.readScope, reportHeading);
+                            response = response.result;
+                        }
+                        if(response&&response.qlbtRpcFailure===true){
+                            const error=new Error(response.error&&response.error.message||'Máy chủ chưa thực hiện được thao tác.');error.code=response.error&&response.error.code||'';
+                            failRequest(error,response.appIssue,true);return;
+                        }
+                        if (functionName === 'getDashboardData' && response == null) {
+                            const error = new Error('Máy chủ trả về dữ liệu Dashboard chưa đầy đủ');
+                            error.code = 'DASHBOARD_EMPTY_RESPONSE';
+                            failRequest(error, null, false);
+                            return;
+                        }
+                        finishOperationPerformance(measurementTicket, response, false);
+                        completeAuthenticatedRpcVersionSync(response);
+                        resolve(response);
+                        if(window.qlbtAppIssues){if(response&&response.appIssue)window.qlbtAppIssues.captureServer(response.appIssue);window.qlbtAppIssues.wake();}
                     })
-                    .authenticatedApiCall(sessionToken, functionName, args);
+                    .withFailureHandler(function(error) {
+                        if (retryStorageRead(error)) return;
+                        if (acceptCallback()) failRequest(error,null,false);
+                    })
+                    .authenticatedApiCall(sessionToken, functionName, args, isReport, requestMeta);
+                sendRequest();
             });
+            return window.qlbtDrafts && window.qlbtDrafts.isMutation(functionName)
+                ? window.qlbtDrafts.submit(functionName, args, invoke) : invoke();
         };
 
         // THÊM: Cơ chế Heartbeat để tự động đăng xuất khi hết phiên
         let heartbeatInterval = null;
+        let disposeHeartbeat = null;
         let navDebounceTimer = null;
         let latestNavigationRequestId = 0;
         let isViewLoading = false;
+        let dashboardInitialRead = null;
         const VIEW_HTML_CACHE_TTL_MS = 10 * 60 * 1000;
-        const VIEW_CACHE_PREFIX = 'VIEW_HTML_CACHE_20260828_HOURS_NOTICE_TOOLTIP_V54_';
+        const VIEW_CACHE_PREFIX = 'VIEW_HTML_CACHE_20261026_CONSISTENT_WORKFLOWS_V75_';
+        const VIEW_CACHE_VERSIONS = Object.freeze({
+            AppSupport: 'V10_ISSUE_ROW_NUMBERS_20261209',
+  EquipmentProfile: 'V15_BACKLOG_DAYS_20261130',
+            DataQualityReport: 'V9_INSIGHTS_R15',
+            EquipmentPriority: 'V5_INSIGHTS_R14',
+  ConvertRepair: 'V4_PLAIN_LOADING_20261104',
+  ImportData: 'V4_GROUPED_STAFF',
+  DailyRepairLog: 'V1_SAFETY_COMPLETE',
+  ExtendPlannedRepair: 'V2_SAFETY_COMPLETE',
+  LogEquipmentHours: 'V3_NETWORK_RECOVERY',
+  ConfigAgeFactors: 'V1_SAFETY_COMPLETE',
+            ChecklistImportManager: 'V2_READABLE_WARNING',
+            Dashboard: 'V90_INITIAL_READ_FALLBACK',
+            EmployeeRecords: 'V7_EMPLOYEE_EXPORT_20261105',
+            EquipmentBacklog: 'V104_BACKLOG_END_DATE_20261201',
+            BreakdownReport: 'V12_REPAIR_TYPE_SHARE_20261128',
+            VesselRepairReport: 'V14_REPORT_NAVIGATION_20261203',
+            DamageGroupReport: 'V11_FIVE_FILTERS_20261128',
+            PlannedRepairStatus: 'V12_PLAN_PERF_20261130',
+            EquipmentHoursReport: 'V8_LOCAL_EDIT_DATE_20261203',
+            EquipmentStatusReport: 'V2_SAFETY_COMPLETE',
+            GeneralStatistics: 'V5_MODAL_WINDOWS',
+            RecurrentFailureAnalysis: 'V3_MODAL_WINDOWS',
+            MaintenanceEfficiency: 'V8_VISIBLE_CHARTS_20261128',
+            ChecklistAbnormalReport: 'V1_MODE_AWARE_SYNC_REFRESH',
+            AuditLogReport: 'V5_AUDIT_ACCESS_REMOVED',
+            InactiveStaffReport: 'V2_REPORT_SCROLL_FINAL',
+            LiquidatedEquipmentReport: 'V2_REPORT_SCROLL_FINAL',
+            OperatorBreakdownReport: 'V2_SAFETY_COMPLETE',
+            MaintenancePlan: 'V120_CANCEL_LATEST_PERIOD_20261126',
+            MaintenanceConfig: 'V141_ENGINE_HOUR_EDIT_20261209',
+            EngineOverhaul: 'V8_ACTIVE_OVERHAUL_20261118',
+            OperatorStatus: 'V76_SERVER_TEMP_ASSIGNMENT',
+            StartRepair: 'V116_SINGLE_DATA_SYNC',
+            EndRepair: 'V113_SINGLE_DATA_SYNC',
+            ManageEquipment: 'V113_CATALOG_DEPTH',
+            ManageStaff: 'V113_STAFF_TITLES',
+            ManageDamageTypes: 'V112_CATALOG_DEPTH',
+            ManageAssignment: 'V118_LEADER_GROUPS',
+            PerformanceSummary: 'V9_MODAL_WINDOWS',
+            SettingsChecklist: 'V1_REPORT_SCROLL_FINAL',
+            MaintenanceReport: 'V26_PHASE_MARKERS_20261201',
+            MaintenancePerformanceReport: 'V7_GROUP_ALIGNMENT_20261105',
+            LoginPerformanceDiagnostics: 'V7_PASSIVE_OPERATIONS',
+            ArchivingSettings: 'V5_SAFETY_COMPLETE',
+            ClearCache: 'V1_RECOVERY_STATE',
+            UserGuide: 'V168_CHECKLIST_METER_DAY_20261211'
+        });
         const viewHtmlCache = {};
         let pendingLoginPerfSessionId = null;
+        let dashboardLoginPerfSessionId = null;
+        let pendingLoginAudit = false;
+        let loginAuditFallbackTimer = null;
         let hasMarkedFirstViewForLogin = false;
         let perfSessionCounter = 0;
         const perfSessions = {};
         const E2E_LOGIN_BENCH_CONSOLE_ENABLED = false;
-        const ENABLE_BACKGROUND_VIEW_PREFETCH = true;
-        const ENABLE_BACKGROUND_DATA_PREWARM = false;
-        const prefetchInFlightViews = new Set();
-
+        const LOGIN_PERF_HISTORY_STORAGE_KEY = 'E2E_LOGIN_BENCH_HISTORY_V2';
+        const LOGIN_PERF_HISTORY_LIMIT = 10;
         function perfNowMs() {
             return (window.performance && typeof window.performance.now === 'function')
                 ? window.performance.now()
                 : Date.now();
         }
 
+        function flushDeferredLoginAudit() {
+            if (!pendingLoginAudit) return;
+            pendingLoginAudit = false;
+            if (loginAuditFallbackTimer) {
+                clearTimeout(loginAuditFallbackTimer);
+                loginAuditFallbackTimer = null;
+            }
+            setTimeout(function() {
+                window.googleScriptRunPromise('recordLoginAuditEvent')
+                    .then(function(result) {
+                        if (result && result.success === false) {
+                            console.warn('WebAppUI: LOGIN audit chưa ghi được:', result.message);
+                        }
+                    })
+                    .catch(function(err) {
+                        console.warn('WebAppUI: recordLoginAuditEvent failed:', err && err.message ? err.message : err);
+                    });
+            }, 0);
+        }
+
+        function scheduleDeferredLoginAudit() {
+            pendingLoginAudit = true;
+            if (loginAuditFallbackTimer) clearTimeout(loginAuditFallbackTimer);
+            // Dự phòng khi Dashboard lỗi: vẫn ghi nhận đăng nhập, nhưng không
+            // cạnh tranh với lượt tải chính trong điều kiện bình thường.
+            loginAuditFallbackTimer = setTimeout(flushDeferredLoginAudit, 20000);
+        }
+
         function perfStartLoginFlow(maNv) {
+            if (dashboardLoginPerfSessionId && perfSessions[dashboardLoginPerfSessionId]) {
+                perfFlush(dashboardLoginPerfSessionId, 'incomplete');
+                dashboardLoginPerfSessionId = null;
+            }
             const id = `login_${Date.now()}_${++perfSessionCounter}`;
             perfSessions[id] = {
                 id: id,
-                maNv: String(maNv || '').trim(),
                 startedAtIso: new Date().toISOString(),
                 t0: perfNowMs(),
-                marks: []
+                marks: [],
+                role: '',
+                status: 'running'
             };
             perfMark(id, 'click_login');
             return id;
@@ -1530,26 +2588,111 @@
             });
         }
 
-        function perfFlush(id) {
+        function readLoginPerformanceHistory() {
+            try {
+                const parsed = JSON.parse(sessionStorage.getItem(LOGIN_PERF_HISTORY_STORAGE_KEY) || '[]');
+                return Array.isArray(parsed) ? parsed.slice(0, LOGIN_PERF_HISTORY_LIMIT) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function buildLoginPerformanceSummary(id, status) {
             const s = perfSessions[id];
             if (!s) return null;
             const marks = s.marks.slice();
-            const summary = {
+            return {
                 id: s.id,
-                maNv: s.maNv,
                 startedAtIso: s.startedAtIso,
+                role: s.role || '',
+                status: status || s.status || 'running',
                 totalMs: marks.length > 0 ? marks[marks.length - 1].deltaMs : 0,
                 marks: marks
             };
+        }
+
+        function saveLoginPerformanceSummary(summary) {
+            if (!summary || !summary.id) return;
+            try {
+                const history = readLoginPerformanceHistory().filter(item => item && item.id !== summary.id);
+                history.unshift(summary);
+                sessionStorage.setItem(LOGIN_PERF_HISTORY_STORAGE_KEY, JSON.stringify(history.slice(0, LOGIN_PERF_HISTORY_LIMIT)));
+                sessionStorage.setItem('E2E_LOGIN_BENCH_LAST', JSON.stringify(summary));
+            } catch (e) {}
+        }
+
+        function perfPersist(id, status) {
+            const summary = buildLoginPerformanceSummary(id, status);
+            saveLoginPerformanceSummary(summary);
+            return summary;
+        }
+
+        function perfFlush(id, status) {
+            const summary = perfPersist(id, status || 'complete');
+            if (!summary) return null;
             if (E2E_LOGIN_BENCH_CONSOLE_ENABLED) {
                 console.log('[E2E_LOGIN_BENCH]', summary);
             }
-            try {
-                sessionStorage.setItem('E2E_LOGIN_BENCH_LAST', JSON.stringify(summary));
-            } catch (e) {}
             delete perfSessions[id];
             return summary;
         }
+
+        function finishFirstViewLoginMeasurement(viewName, source) {
+            if (!pendingLoginPerfSessionId || hasMarkedFirstViewForLogin) return;
+            const perfId = pendingLoginPerfSessionId;
+            perfMark(perfId, 'first_view_ready', { viewName: viewName, source: source || 'server' });
+            hasMarkedFirstViewForLogin = true;
+            pendingLoginPerfSessionId = null;
+            if (viewName === 'Dashboard') {
+                dashboardLoginPerfSessionId = perfId;
+                perfPersist(perfId, 'dashboard_loading');
+            } else {
+                perfFlush(perfId, 'complete');
+                flushDeferredLoginAudit();
+            }
+        }
+
+        window.getLoginPerformanceDiagnostics = function() {
+            return readLoginPerformanceHistory();
+        };
+
+        window.copyLoginPerformanceDiagnostics = async function() {
+            const history = readLoginPerformanceHistory();
+            if (history.length === 0) {
+                throw new Error('Chưa có kết quả đo. Hãy đăng xuất và đăng nhập lại ít nhất một lần.');
+            }
+            const payload = JSON.stringify({
+                exportedAtIso: new Date().toISOString(),
+                recordCount: history.length,
+                records: history
+            }, null, 2);
+            let copied = false;
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                try {
+                    await navigator.clipboard.writeText(payload);
+                    copied = true;
+                } catch (e) {}
+            }
+            if (!copied) {
+                const textarea = document.createElement('textarea');
+                textarea.value = payload;
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                document.body.appendChild(textarea);
+                textarea.select();
+                copied = document.execCommand('copy');
+                textarea.remove();
+                if (!copied) throw new Error('Trình duyệt không cho phép sao chép tự động.');
+            }
+            return history.length;
+        };
+
+        window.notifyDashboardCoreReady = function(data) {
+            if (!dashboardLoginPerfSessionId) return;
+            const diagnostics = data && data.performanceDiagnostics ? data.performanceDiagnostics : {};
+            perfMark(dashboardLoginPerfSessionId, 'dashboard_core_ready', diagnostics);
+            perfPersist(dashboardLoginPerfSessionId, 'dashboard_loading');
+        };
 
         function requestNavigate(viewName, params, delayMs) {
             if (typeof params === 'undefined') params = {};
@@ -1659,45 +2802,17 @@
             }
         }
 
-        function schedulePostLoginWarmup() {
-            const mobileDelay = isOperatorMobileMode() ? 1800 : 1200;
-            scheduleIdleWork(prefetchViewsInBackground, mobileDelay);
-            if (ENABLE_BACKGROUND_DATA_PREWARM) {
-                scheduleIdleWork(prewarmManageRepairDataInBackground, mobileDelay + 1000);
-            }
-        }
-
-        function scheduleIdleWork(callback, delayMs) {
-            setTimeout(function() {
-                if (typeof window.requestIdleCallback === 'function') {
-                    window.requestIdleCallback(function() { callback(); }, { timeout: 2000 });
-                } else {
-                    callback();
-                }
-            }, Math.max(0, Number(delayMs) || 0));
-        }
-
-        function prefetchSingleViewIfNeeded(viewName) {
-            const target = String(viewName || '').trim();
-            if (!target) return;
-            if (getCachedViewHtml(target)) return;
-            if (prefetchInFlightViews.has(target)) return;
-            prefetchInFlightViews.add(target);
-            window.googleScriptRunPromise('loadView', target)
-                .then(function(html) {
-                    if (html) setCachedViewHtml(target, html);
-                    prefetchInFlightViews.delete(target);
-                })
-                .catch(function() {
-                    prefetchInFlightViews.delete(target);
-                });
-        }
-
         function getViewCacheStorageKey(viewName) {
-            return VIEW_CACHE_PREFIX + viewName;
+            const localVersion = VIEW_CACHE_VERSIONS[viewName];
+            return VIEW_CACHE_PREFIX + (localVersion ? localVersion + '_' : '') + viewName;
         }
 
         function getCachedViewHtml(viewName) {
+            if (viewName === 'Dashboard') {
+                return currentUserRole === 'Quản lý' && getClientSessionToken()
+                    ? viewHtmlCache.Dashboard?.html || null
+                    : null;
+            }
             const now = Date.now();
             const mem = viewHtmlCache[viewName];
             if (mem && (now - mem.ts) < VIEW_HTML_CACHE_TTL_MS && mem.html) {
@@ -1720,13 +2835,17 @@
             if (!viewName || !htmlContent) return;
             const payload = { html: htmlContent, ts: Date.now() };
             viewHtmlCache[viewName] = payload;
+            // Dashboard.html contains only the static view. Keep it in this tab's memory.
+            if (viewName === 'Dashboard') return;
             try {
                 sessionStorage.setItem(getViewCacheStorageKey(viewName), JSON.stringify(payload));
             } catch (e) {}
         }
 
-        function clearViewHtmlCache() {
-            Object.keys(viewHtmlCache).forEach(k => delete viewHtmlCache[k]);
+        function clearViewHtmlCache({ keepDashboardInTab = false } = {}) {
+            Object.keys(viewHtmlCache).forEach(viewName => {
+                if (!keepDashboardInTab || viewName !== 'Dashboard') delete viewHtmlCache[viewName];
+            });
             try {
                 for (let i = sessionStorage.length - 1; i >= 0; i--) {
                     const key = sessionStorage.key(i);
@@ -1738,28 +2857,102 @@
         }
         window.clearViewHtmlCache = clearViewHtmlCache;
 
+        function stopSessionHeartbeat() {
+            if (heartbeatInterval !== null) clearInterval(heartbeatInterval);
+            heartbeatInterval = null;
+            if (disposeHeartbeat) disposeHeartbeat();
+            disposeHeartbeat = null;
+        }
+
         function startSessionHeartbeat() {
-            if (heartbeatInterval) {
-                clearInterval(heartbeatInterval);
-                debugLog("WebAppUI: Heartbeat cũ đã được dọn dẹp.");
-            }
-            
-            debugLog("WebAppUI: Bắt đầu Heartbeat kiểm tra phiên (45 giây/lần).");
-            heartbeatInterval = setInterval(function() {
+            stopSessionHeartbeat();
+            const intervalMs = 8000;
+            const hiddenIntervalMs = 8 * intervalMs;
+            const idleIntervalMs = 4 * intervalMs;
+            const idleAfterMs = 60000;
+            const responseTimeoutMs = 25000;
+            const activityEvents = ['pointerdown', 'keydown', 'input', 'touchstart', 'scroll'];
+            let retryToken = getClientSessionToken();
+            let retryAt = 0;
+            let retryDelayMs = intervalMs;
+            let warnedTransportFailure = false;
+            let foregroundBusySince = null;
+            let lastCheckAt = Date.now();
+            let lastInteractionAt = lastCheckAt;
+            let inFlight = null;
+            const resetRetry = () => {
+                retryAt = 0;
+                retryDelayMs = intervalMs;
+                warnedTransportFailure = false;
+            };
+            const clearRequest = () => {
+                if (inFlight) clearTimeout(inFlight.timer);
+                inFlight = null;
+            };
+            const noteInteraction = () => { lastInteractionAt = Date.now(); };
+            const poll = () => {
+                const now = Date.now();
+                if (suppressSessionExpiredMessageUntilNextLogin || window.navigator?.onLine === false) return;
+                const sessionToken = getClientSessionToken();
+                if (!sessionToken) return;
+                if (retryToken !== sessionToken) {
+                    clearRequest();
+                    retryToken = sessionToken;
+                    resetRetry();
+                    lastCheckAt = null;
+                }
+                if (inFlight || now < retryAt) return;
+                const visibleIntervalMs = now - lastInteractionAt >= idleAfterMs ? idleIntervalMs : intervalMs;
+                const pollIntervalMs = window.document?.visibilityState === 'hidden' ? hiddenIntervalMs : visibleIntervalMs;
+                if (lastCheckAt !== null && now - lastCheckAt < pollIntervalMs) return;
+                if (isViewLoading && pendingLoginPerfSessionId) return;
+                // Ưu tiên thao tác đang mở. Vẫn kiểm tra phiên nếu thao tác chờ quá lâu.
+                const prioritizeDashboard = window.qlbtPrioritizeDashboardRead?.();
+                if (activeAuthenticatedRpcCount > 0 || isViewLoading || loginRequestPending || prioritizeDashboard) {
+                    if (foregroundBusySince === null) foregroundBusySince = now;
+                    if (prioritizeDashboard || now - foregroundBusySince < 2 * intervalMs) return;
+                } else {
+                    foregroundBusySince = null;
+                }
                 const maNv = window.currentUserMaNV; // Sử dụng getter (tự động lấy từ sessionStorage nếu cần)
                 
                 if (maNv) {
-                    debugLog("WebAppUI: Heartbeat đang kiểm tra trạng thái phiên cho " + maNv + "...");
-                    const sessionToken = getClientSessionToken();
-                    google.script.run
+                    lastCheckAt = now;
+                    const request = {};
+                    inFlight = request;
+                    const finishHeartbeat = () => {
+                        if (inFlight !== request) return false;
+                        clearRequest();
+                        return !suppressSessionExpiredMessageUntilNextLogin && getClientSessionToken() === sessionToken;
+                    };
+                    const deferHeartbeatRetry = error => {
+                        const message = String(error?.message || error);
+                        const transportFailure = error?.name === 'NetworkError' || /NetworkError|HTTP\s+0\b|ERR_CONNECTION_|SESSION_STATUS_TIMEOUT/i.test(message);
+                        retryDelayMs = transportFailure
+                            ? Math.min(Math.max(retryDelayMs * 2, idleIntervalMs), 120000)
+                            : Math.min(retryDelayMs * 2, 60000);
+                        retryAt = Date.now() + retryDelayMs;
+                        if (!transportFailure || !warnedTransportFailure) {
+                            console.warn('Chưa đồng bộ được trạng thái phiên. Sẽ thử lại:', message);
+                        }
+                        if (transportFailure) warnedTransportFailure = true;
+                    };
+                    const failHeartbeat = error => {
+                        if (finishHeartbeat()) deferHeartbeatRetry(error);
+                    };
+                    request.timer = setTimeout(() => failHeartbeat('SESSION_STATUS_TIMEOUT: Máy chủ chưa trả trạng thái phiên.'), responseTimeoutMs);
+                    try {
+                        google.script.run
                         .withSuccessHandler(function(status) {
+                            if (!finishHeartbeat()) return;
+                            if (typeof status?.isLoggedIn !== 'boolean') {
+                                deferHeartbeatRetry('Máy chủ trả về trạng thái phiên chưa đầy đủ.');
+                                return;
+                            }
+                            resetRetry();
                             if (!status.isLoggedIn) {
-                                if (suppressSessionExpiredMessageUntilNextLogin) return;
                                 console.warn("WebAppUI: Heartbeat phát hiện phiên đã hết hạn.");
-                                if (heartbeatInterval) {
-                                    clearInterval(heartbeatInterval);
-                                    heartbeatInterval = null;
-                                }
+                                stopSessionHeartbeat();
                                 clearClientSessionIdentity();
                                 const replaced = status.reason === 'SESSION_REPLACED';
                                 renderLogin(
@@ -1770,13 +2963,23 @@
                                 );
                             } else {
                                 debugLog("WebAppUI: Phiên vẫn còn hiệu lực.");
+                                if (typeof window.acceptDataVersionSnapshot === 'function') {
+                                    if (activeAuthenticatedRpcCount > 0) pendingHeartbeatDataChange = status;
+                                    else window.acceptDataVersionSnapshot(status.dataVersions, true, {
+                                        cursor: status.dataChangeCursor || '',
+                                        events: status.dataChangeEvents || []
+                                    });
+                                }
+                                if (status.tempMaPt && status.tempMaPt !== window.getTempAssignedMaPt()) {
+                                    window.setTempAssignedMaPt(status.tempMaPt);
+                                }
                             }
                         })
-                        .withFailureHandler(function(err) {
-                            if (suppressSessionExpiredMessageUntilNextLogin) return;
-                            console.error("WebAppUI: Lỗi Heartbeat:", err.message || err);
-                        })
-                        .checkSessionStatus(sessionToken);
+                        .withFailureHandler(failHeartbeat)
+                        .checkSessionStatus(sessionToken, clientDataChangeCursor);
+                    } catch (error) {
+                        failHeartbeat(error);
+                    }
                 } else {
                     console.error("WebAppUI: Heartbeat gặp lỗi - Không tìm thấy MaNV. Đang thử khôi phục từ storage...");
                     const recovered = sessionStorage.getItem('current_user_ma_nv');
@@ -1785,18 +2988,26 @@
                         debugLog("WebAppUI: Đã khôi phục MaNV: " + recovered);
                     } else {
                         console.error("WebAppUI: Không thể khôi phục MaNV. Heartbeat dừng.");
-                        if (heartbeatInterval) {
-                            clearInterval(heartbeatInterval);
-                            heartbeatInterval = null;
-                        }
+                        stopSessionHeartbeat();
                     }
                 }
-            }, 45 * 1000);
- // Rút ngắn xuống 45 giây để kiểm tra nhạy hơn
+            };
+            const onVisible = () => {
+                if (window.document?.visibilityState !== 'visible') return;
+                noteInteraction();
+                poll();
+            };
+            activityEvents.forEach(event => window.document?.addEventListener(event, noteInteraction, { passive: true, capture: event === 'scroll' }));
+            window.document?.addEventListener('visibilitychange', onVisible);
+            window.addEventListener?.('online', poll);
+            disposeHeartbeat = () => {
+                clearRequest();
+                activityEvents.forEach(event => window.document?.removeEventListener(event, noteInteraction, event === 'scroll'));
+                window.document?.removeEventListener('visibilitychange', onVisible);
+                window.removeEventListener?.('online', poll);
+            };
+            heartbeatInterval = setInterval(poll, intervalMs);
         }
-
-        let globalHydrationPromise = null;
-        let hasScheduledGlobalHydration = false;
 
         function cacheLevelWeight(level) {
             if (level === 'full') return 2;
@@ -1888,6 +3099,9 @@
             try {
                 const data = await window.googleScriptRunPromise('getGlobalInitData', desiredLevel, forceRefresh === true);
                 mergeProjectCache(data || {}, desiredLevel);
+                if (data && data.dataVersions && typeof window.acceptDataVersionSnapshot === 'function') {
+                    window.acceptDataVersionSnapshot(data.dataVersions, false);
+                }
                 debugLog(`WebAppUI: Nạp danh mục tĩnh THÀNH CÔNG (level=${desiredLevel}) và đã lưu vào Storage.`);
             } catch (error) {
                 debugLog("WebAppUI: LỖI khi nạp danh mục: " + error.message, 'error');
@@ -1897,39 +3111,417 @@
 
         window.refreshProjectCache = async function(level) {
             if (typeof level === 'undefined') level = 'full';
-            window.invalidateProjectCache();
-            await initGlobalData(true, level);
+            if (typeof window.setMasterDataSyncState === 'function') window.setMasterDataSyncState(true, 'Đang đồng bộ dữ liệu danh mục...');
+            try {
+                window.invalidateProjectCache();
+                await initGlobalData(true, level);
+            } finally {
+                if (typeof window.setMasterDataSyncState === 'function') window.setMasterDataSyncState(false);
+            }
         };
 
-        function hydrateGlobalDataInBackground() {
-            if (globalHydrationPromise) return globalHydrationPromise;
-            if (cacheLevelWeight(String(window.PROJECT_CACHE.cacheLevel || 'none').toLowerCase()) >= cacheLevelWeight('full')) {
-                return Promise.resolve();
+        const masterDataViewConfig = {
+            ManageEquipment: { messageId: 'manageEquipmentMessage', markerId: 'equipmentList', sheets: ['DM_PT', 'DM_NHOM_PT'], cacheLevel: 'lite' },
+            ManageStaff: { messageId: 'manageStaffMessage', markerId: 'staffList', sheets: ['DM_NV'], cacheLevel: 'full' },
+            ManageDamageTypes: { messageId: 'manageDamageTypeMessage', markerId: 'damageTypeList', sheets: ['DM_HU_HONG', 'DM_NHOM_PT'], cacheLevel: 'full' },
+            ManageAssignment: { messageId: 'manageAssignmentMessage', markerId: 'assignmentList', sheets: ['PHAN_CONG_PT', 'MAINTENANCE_PLAN_EQUIPMENT', 'DM_NHOM_PT', 'DM_NV'], cacheLevel: 'full' }
+        };
+        const dataVersionViewRules = {
+            EquipmentPriority: { mode: 'report', sheets: ['DM_PT', 'DM_NHOM_PT', 'NK_SC', 'TON_DONG_PT', 'KH_BD_PT', 'NK_BD', 'LS_PHIEN_BD', 'LS_GIO_HD', 'LS_GIO_DC', 'LS_DAI_TU_DC', 'DM_DAC_TINH_PT'] },
+            EquipmentProfile: { mode: 'report', sheets: ['DM_PT', 'NK_SC', 'LS_CV_SC', 'LS_GH', 'LS_GIO_HD', 'LS_GIO_DC', 'DM_DAC_TINH_PT', 'NK_BD', 'LS_PHIEN_BD', 'LS_DAI_TU_DC', 'TON_DONG_PT', 'CONFIG_CHECKLIST'] },
+            DataQualityReport: { mode: 'report', sheets: ['DM_PT', 'DM_NV', 'DM_HU_HONG', 'PHAN_CONG_PT', 'DM_DAC_TINH_PT', 'CONFIG_CHECKLIST', 'NK_SC', 'NK_BD', 'LS_GIO_HD', 'LS_GIO_DC'] },
+            ManageEquipment: { mode: 'master', sheets: ['DM_PT', 'DM_NHOM_PT'] },
+            ManageStaff: { mode: 'master', sheets: ['DM_NV'] },
+            ManageDamageTypes: { mode: 'master', sheets: ['DM_HU_HONG', 'DM_NHOM_PT'] },
+            ManageAssignment: { mode: 'master', sheets: ['PHAN_CONG_PT', 'MAINTENANCE_PLAN_EQUIPMENT', 'DM_NHOM_PT', 'DM_NV'] },
+            Dashboard: { mode: 'reload', sheets: ['DM_PT', 'DM_NHOM_PT', 'DM_NV', 'PHAN_CONG_PT', 'NK_SC', 'LS_GIO_HD', 'TON_DONG_PT', 'LK_TD_NK_SC', 'KH_BD_PT', 'NK_BD', 'LS_PHIEN_BD', 'LS_GIO_DC'] },
+            StartRepair: { mode: 'reload', sheets: ['DM_PT', 'DM_NHOM_PT', 'DM_HU_HONG', 'PHAN_CONG_PT', 'NK_SC'] },
+            EndRepair: { mode: 'reload', sheets: ['DM_PT', 'DM_NHOM_PT', 'DM_HU_HONG', 'PHAN_CONG_PT', 'NK_SC'] },
+            OperatorStatus: { mode: 'reload', sheets: ['DM_PT', 'DM_NHOM_PT', 'PHAN_CONG_PT', 'NK_SC', 'KH_BD_PT', 'NK_BD', 'LS_PHIEN_BD'] },
+            ExtendPlannedRepair: { mode: 'reload', sheets: ['NK_SC', 'LS_GH'] },
+            DailyRepairLog: { mode: 'reload', sheets: ['NK_SC', 'LS_CV_SC'] },
+            ConvertRepair: { mode: 'reload', sheets: ['NK_SC', 'CONFIG_CONVERSION_THRESHOLD'] },
+            EmployeeRecords: { mode: 'report', sheets: ['NDK_HO_SO','Chi_tiet_HS','DM_NV','EQUIPMENT_CATALOG','DM_NHOM_PT'] },
+            EquipmentBacklog: { mode: 'report', sheets: ['TON_DONG_PT', 'LK_TD_NK_SC', 'NK_SC', 'DM_PT', 'DM_NHOM_PT'] },
+            LogEquipmentHours: { mode: 'reload', sheets: ['LS_GIO_HD', 'EQUIPMENT_CATALOG', 'DM_NHOM_PT'] },
+            MaintenancePlan: { mode: 'report', notify: false, sheets: ['MAINTENANCE_PLAN_EQUIPMENT', 'DM_NHOM_PT', 'DM_DAC_TINH_PT', 'DM_CAP_BD', 'KH_BD_PT', 'NK_BD', 'LS_PHIEN_BD', 'LS_GIO_HD', 'LS_GIO_DC', 'LS_DAI_TU_DC'] },
+            MaintenanceConfig: { mode: 'reload', sheets: ['MAINTENANCE_PLAN_EQUIPMENT', 'DM_NHOM_PT', 'DM_DAC_TINH_PT', 'DM_CAP_BD', 'KH_BD_PT', 'LS_GIO_DC', 'LS_DAI_TU_DC'] },
+            ChecklistImportManager: { mode: 'reload', sheets: ['LS_GIO_HD', 'CONFIG_CHECKLIST'] },
+            ImportData: { mode: 'reload', sheets: ['DM_PT', 'DM_NHOM_PT', 'DM_NV', 'DM_HU_HONG', 'PHAN_CONG_PT', 'LS_GIO_HD'] },
+            SettingsChecklist: { mode: 'reload', sheets: ['CONFIG_CHECKLIST'] },
+            ConfigAgeFactors: { mode: 'reload', sheets: ['CONFIG_AGE_FACTORS'] },
+            ConfigRepairAlerts: { mode: 'reload', sheets: ['CONFIG_CONVERSION_THRESHOLD'] },
+            EmailConfig: { mode: 'reload', sheets: ['CONFIG_EMAIL'] },
+            ArchivingSettings: { mode: 'reload', sheets: ['CONFIG_ARCHIVE', 'NK_SC', 'LS_GH', 'LS_CV_SC', 'LS_GIO_HD', 'LS_GIO_DC', 'LS_AUDIT_LOG', 'NK_BD', 'LS_PHIEN_BD', 'TON_DONG_PT', 'LK_TD_NK_SC'] },
+            ClearCache: { mode: 'reload', sheets: ['CONFIG_SESSION'] },
+            BreakdownReport: { mode: 'report', sheets: ['DM_PT', 'DM_NHOM_PT', 'DM_HU_HONG', 'NK_SC', 'LS_GH', 'LS_CV_SC'] },
+            VesselRepairReport: { mode: 'report', sheets: ['DM_PT', 'DM_NHOM_PT', 'NK_SC'] },
+            DamageGroupReport: { mode: 'report', sheets: ['DM_PT', 'DM_NHOM_PT', 'DM_HU_HONG', 'NK_SC'] },
+            PlannedRepairStatus: { mode: 'report', sheets: ['DM_PT', 'DM_NHOM_PT', 'NK_SC', 'LS_GH'] },
+            EquipmentHoursReport: { mode: 'report', sheets: ['MAINTENANCE_PLAN_EQUIPMENT', 'DM_NHOM_PT', 'LS_GIO_HD'] },
+            EquipmentStatusReport: { mode: 'report', sheets: ['DM_PT', 'DM_NHOM_PT', 'DM_NV', 'NK_SC'] },
+            GeneralStatistics: { mode: 'report', sheets: ['DM_PT', 'DM_NHOM_PT', 'DM_HU_HONG', 'NK_SC'] },
+            RecurrentFailureAnalysis: { mode: 'report', sheets: ['DM_PT', 'DM_NHOM_PT', 'DM_HU_HONG', 'NK_SC'] },
+            PerformanceSummary: { mode: 'report', sheets: ['DM_PT', 'DM_NHOM_PT', 'NK_SC', 'LS_GIO_HD', 'CONFIG_AGE_FACTORS'] },
+            MaintenanceEfficiency: { mode: 'report', sheets: ['DM_PT', 'DM_NHOM_PT', 'NK_SC', 'LS_GH'] },
+            MaintenanceReport: { mode: 'report', sheets: ['MAINTENANCE_PLAN_EQUIPMENT', 'DM_NHOM_PT', 'DM_DAC_TINH_PT', 'DM_CAP_BD', 'KH_BD_PT', 'NK_BD', 'LS_PHIEN_BD', 'LS_GIO_HD', 'LS_GIO_DC', 'LS_DAI_TU_DC'] },
+            MaintenancePerformanceReport: { mode: 'report', sheets: ['DM_PT', 'DM_NHOM_PT', 'NK_SC', 'LS_GIO_HD', 'NK_BD', 'LS_PHIEN_BD', 'CONFIG_AGE_FACTORS'] },
+            ChecklistAbnormalReport: { mode: 'report', sheets: ['LS_GIO_HD', 'CONFIG_CHECKLIST'] },
+            AuditLogReport: { mode: 'report', sheets: ['LS_AUDIT_LOG'] },
+            InactiveStaffReport: { mode: 'report', sheets: ['DM_NV'] },
+            LiquidatedEquipmentReport: { mode: 'report', sheets: ['MAINTENANCE_PLAN_EQUIPMENT', 'DM_NHOM_PT'] },
+            OperatorBreakdownReport: { mode: 'report', sheets: ['DM_PT', 'DM_NHOM_PT', 'NK_SC'] }
+        };
+        const dataSyncReportRefreshSelectors = {
+            EquipmentProfile: ['#profileLoad'],
+            DataQualityReport: ['#dataQualityRun'],
+            EquipmentPriority: ['#priorityLoad'],
+            EmployeeRecords: [],
+            EquipmentBacklog: ['#tdGenerate'],
+            BreakdownReport: ['#generateReportBtn'],
+            VesselRepairReport: ['#vrGenerate'],
+            DamageGroupReport: ['#dgGenerateBtn'],
+            PlannedRepairStatus: ['#genPRReportBtn'],
+            EquipmentHoursReport: ['#generateReportBtnEH'],
+            EquipmentStatusReport: ['#generateStatusReportBtn'],
+            GeneralStatistics: ['#genGSReportBtn'],
+            RecurrentFailureAnalysis: ['#genRFAReportBtn'],
+            PerformanceSummary: ['#genPSReportBtn'],
+            MaintenanceEfficiency: ['#genMEBtn', '#genTrendBtn'],
+            MaintenanceReport: ['#bdRptView'],
+            MaintenancePerformanceReport: ['#bdPerfView'],
+            ChecklistAbnormalReport: ['#refreshDailyBtn'],
+            AuditLogReport: ['#generateAuditReportBtn'],
+            OperatorBreakdownReport: ['#generateOperatorReportBtn']
+        };
+        const dataSyncDirectDomains = {
+            EquipmentProfile: ['MASTER_EQUIPMENT', 'REPAIR', 'HOURS', 'MAINTENANCE', 'BACKLOG', 'CONFIG_CHECKLIST', 'ARCHIVE'],
+            DataQualityReport: ['MASTER_EQUIPMENT', 'MASTER_STAFF', 'MASTER_DAMAGE', 'MASTER_ASSIGNMENT', 'REPAIR', 'HOURS', 'MAINTENANCE', 'BACKLOG', 'CONFIG_CHECKLIST', 'ARCHIVE'],
+            EquipmentPriority: ['MASTER_EQUIPMENT', 'REPAIR', 'HOURS', 'MAINTENANCE', 'BACKLOG', 'ARCHIVE'],
+            ManageEquipment: ['MASTER_EQUIPMENT'],
+            ManageStaff: ['MASTER_STAFF'],
+            ManageDamageTypes: ['MASTER_DAMAGE'],
+            ManageAssignment: ['MASTER_ASSIGNMENT', 'MASTER_EQUIPMENT', 'MASTER_STAFF'],
+            Dashboard: ['REPAIR', 'BACKLOG', 'HOURS', 'MAINTENANCE', 'MASTER_EQUIPMENT', 'MASTER_STAFF', 'MASTER_ASSIGNMENT'],
+            StartRepair: ['REPAIR', 'MASTER_EQUIPMENT', 'MASTER_DAMAGE', 'MASTER_ASSIGNMENT'],
+            EndRepair: ['REPAIR', 'MASTER_EQUIPMENT', 'MASTER_DAMAGE', 'MASTER_ASSIGNMENT'],
+            OperatorStatus: ['REPAIR', 'MAINTENANCE', 'MASTER_EQUIPMENT', 'MASTER_ASSIGNMENT'],
+            ExtendPlannedRepair: ['REPAIR'],
+            DailyRepairLog: ['REPAIR'],
+            ConvertRepair: ['REPAIR', 'CONFIG_REPAIR'],
+            EmployeeRecords: ['EMPLOYEE_RECORDS','MASTER_STAFF','MASTER_EQUIPMENT'],
+            EquipmentBacklog: ['BACKLOG'],
+            LogEquipmentHours: ['HOURS', 'MASTER_EQUIPMENT'],
+            MaintenancePlan: ['MAINTENANCE', 'HOURS', 'MASTER_EQUIPMENT'],
+            MaintenanceConfig: ['MAINTENANCE'],
+            ChecklistImportManager: ['HOURS', 'CONFIG_CHECKLIST'],
+            ImportData: ['MASTER_EQUIPMENT', 'MASTER_STAFF', 'MASTER_DAMAGE', 'MASTER_ASSIGNMENT', 'HOURS'],
+            SettingsChecklist: ['CONFIG_CHECKLIST'],
+            ConfigAgeFactors: ['CONFIG_AGE'],
+            ConfigRepairAlerts: ['CONFIG_REPAIR'],
+            EmailConfig: ['CONFIG_EMAIL'],
+            ArchivingSettings: ['ARCHIVE'],
+            ClearCache: ['CONFIG_SESSION'],
+            BreakdownReport: ['REPAIR'],
+            VesselRepairReport: ['REPAIR'],
+            DamageGroupReport: ['REPAIR'],
+            PlannedRepairStatus: ['REPAIR'],
+            EquipmentHoursReport: ['HOURS'],
+            EquipmentStatusReport: ['REPAIR'],
+            GeneralStatistics: ['REPAIR'],
+            RecurrentFailureAnalysis: ['REPAIR'],
+            PerformanceSummary: ['REPAIR', 'HOURS', 'CONFIG_AGE'],
+            MaintenanceEfficiency: ['REPAIR'],
+            MaintenanceReport: ['MAINTENANCE', 'HOURS'],
+            MaintenancePerformanceReport: ['REPAIR', 'MAINTENANCE', 'HOURS', 'CONFIG_AGE', 'MASTER_EQUIPMENT'],
+            ChecklistAbnormalReport: ['HOURS', 'CONFIG_CHECKLIST'],
+            AuditLogReport: ['SYSTEM'],
+            InactiveStaffReport: ['MASTER_STAFF'],
+            LiquidatedEquipmentReport: ['MASTER_EQUIPMENT'],
+            OperatorBreakdownReport: ['REPAIR']
+        };
+        const dataSyncRefreshHandlers = {};
+        window.registerDataSyncRefreshHandler = function(viewName, handler) {
+            if (!viewName || typeof handler !== 'function') return;
+            dataSyncRefreshHandlers[String(viewName)] = handler;
+        };
+        function isUsableDataSyncAction(button) {
+            if (!button || button.disabled) return false;
+            if (button.classList.contains('hidden') || button.classList.contains('d-none')) return false;
+            const hiddenAncestor = button.closest('.hidden,.d-none');
+            return !hiddenAncestor && window.getComputedStyle(button).display !== 'none';
+        }
+        async function refreshCurrentDataView(viewName, options) {
+            const master = masterDataViewConfig[viewName];
+            if (master) {
+                const navigationId = latestNavigationRequestId;
+                await window.refreshProjectCache(master.cacheLevel);
+                if (navigationId !== latestNavigationRequestId || getActiveMasterDataView() !== viewName) return false;
+                navigateTo(viewName);
+                const refreshedNavigationId = latestNavigationRequestId;
+                if (deferredDataSyncRefresh?.navigationId === navigationId && deferredDataSyncRefresh.viewName === viewName) {
+                    deferredDataSyncRefresh.navigationId = latestNavigationRequestId;
+                }
+                await waitForDataSyncRefreshCompletion(activeAuthenticatedRpcCount, true);
+                if (options?.notify && refreshedNavigationId === latestNavigationRequestId && getActiveMasterDataView() === viewName) {
+                    showDataSyncStatus('Dữ liệu đã được cập nhật.', 'success', 3000);
+                }
+                return true;
             }
-            globalHydrationPromise = initGlobalData(false, 'full')
-                .then(() => {
-                    debugLog('WebAppUI: Background hydration completed (full).');
-                })
-                .catch((e) => {
-                    console.warn('WebAppUI: Background hydration failed:', e && e.message ? e.message : e);
-                })
-                .finally(() => {
-                    globalHydrationPromise = null;
-                });
-            return globalHydrationPromise;
+            const isReport = dataVersionViewRules[viewName]?.mode === 'report';
+            const customHandler = dataSyncRefreshHandlers[viewName];
+            if (typeof customHandler === 'function') {
+                const handled = await customHandler(options || {});
+                if (handled === null || (isReport && handled === false)) return false;
+                if (handled !== false) return true;
+            }
+            const selectors = dataSyncReportRefreshSelectors[viewName] || [];
+            const action = selectors.map(function(selector) {
+                return document.querySelector(selector);
+            }).find(isUsableDataSyncAction);
+            if (action) {
+                const rpcCountBeforeRefresh = activeAuthenticatedRpcCount;
+                action.click();
+                await waitForDataSyncRefreshCompletion(rpcCountBeforeRefresh, false);
+                return true;
+            }
+            if (isReport) return false;
+            navigateTo(viewName);
+            await waitForDataSyncRefreshCompletion(activeAuthenticatedRpcCount, true);
+            return true;
+        }
+        window.refreshCurrentDataView = refreshCurrentDataView;
+        function getActiveMasterDataView() {
+            return Object.keys(masterDataViewConfig).find(function(viewName) {
+                const config = masterDataViewConfig[viewName];
+                return Boolean(document.getElementById(config.messageId) || document.getElementById(config.markerId));
+            }) || '';
+        }
+        window.getActiveMasterDataView = getActiveMasterDataView;
+
+        function getActiveDataVersionView() {
+            return getActiveMasterDataView() || String(window.renderedViewName || window.currentActiveView || '');
+        }
+        let dataSyncNoticeTimer = null;
+        let dataSyncRefreshInProgress = false;
+        let deferredDataSyncRefresh = null;
+        let deferredDataSyncTimer = null;
+        function removeDataSyncNotice() {
+            const notice = document.getElementById('qlbtDataSyncNotice');
+            if (notice) notice.remove();
+        }
+        function clearDataSyncNotice() {
+            if (dataSyncNoticeTimer) {
+                clearTimeout(dataSyncNoticeTimer);
+                dataSyncNoticeTimer = null;
+            }
+            removeDataSyncNotice();
+        }
+        window.clearDataSyncNotice = clearDataSyncNotice;
+        function waitForDataSyncRefreshCompletion(rpcCountBeforeRefresh, waitForNavigation) {
+            const startedAt = Date.now();
+            let observedRpc = activeAuthenticatedRpcCount > rpcCountBeforeRefresh;
+            return new Promise(function(resolve) {
+                function inspect() {
+                    observedRpc = observedRpc || activeAuthenticatedRpcCount > rpcCountBeforeRefresh;
+                    const navigationDone = !waitForNavigation || !isViewLoading;
+                    const rpcDone = observedRpc
+                        ? activeAuthenticatedRpcCount <= rpcCountBeforeRefresh
+                        : Date.now() - startedAt >= 800;
+                    if ((navigationDone && rpcDone) || Date.now() - startedAt >= 60000) {
+                        resolve();
+                        return;
+                    }
+                    setTimeout(inspect, 50);
+                }
+                inspect();
+            });
+        }
+        function setDataSyncRefreshBusy(isBusy, message) {
+            const contentArea = document.getElementById('content-area');
+            if (!contentArea) return;
+            contentArea.classList.toggle('qlbt-data-sync-refresh-busy', Boolean(isBusy));
+            contentArea.setAttribute('aria-busy', String(Boolean(isBusy)));
+            if (isBusy) contentArea.setAttribute('data-master-sync-message', message || 'Dữ liệu vừa thay đổi. Đang cập nhật màn hình...');
+            else if (!contentArea.classList.contains('qlbt-master-sync-busy')) contentArea.removeAttribute('data-master-sync-message');
+        }
+        function showDataSyncStatus(message, type, durationMs) {
+            clearDataSyncNotice();
+            const notice = document.createElement('div');
+            notice.id = 'qlbtDataSyncNotice';
+            notice.className = 'qlbt-data-sync-notice ' + (type || 'info');
+            notice.setAttribute('role', 'status');
+            notice.textContent = String(message || 'Dữ liệu đã được cập nhật.');
+            document.body.appendChild(notice);
+            dataSyncNoticeTimer = setTimeout(removeDataSyncNotice, Math.max(1500, Number(durationMs) || 3000));
+        }
+        async function runDataSyncRefresh(viewName, options) {
+            if (dataSyncRefreshInProgress || isViewLoading || getActiveDataVersionView() !== viewName) return;
+            const settings = options || {};
+            const navigationId = latestNavigationRequestId;
+            const isCurrent = () => !isViewLoading && latestNavigationRequestId === navigationId && getActiveDataVersionView() === viewName;
+            const showOverlay = !settings.silent && dataVersionViewRules[viewName]?.mode === 'reload';
+            dataSyncRefreshInProgress = true;
+            clearDataSyncNotice();
+            window.__qlbtSilentDataSyncRefresh = Boolean(settings.silent);
+            if (showOverlay) setDataSyncRefreshBusy(true, 'Đang cập nhật dữ liệu...');
+            try {
+                const refreshed = await refreshCurrentDataView(viewName, settings);
+                if (refreshed && settings.notify && !masterDataViewConfig[viewName] && isCurrent()) showDataSyncStatus('Dữ liệu đã được cập nhật.', 'success', 3000);
+            } catch (error) {
+                console.error('Không thể cập nhật dữ liệu hiện tại:', error);
+                if (settings.notify && isCurrent()) showDataSyncStatus('Chưa cập nhật được dữ liệu. Anh có thể tải lại khi cần.', 'info', 4500);
+            } finally {
+                if (showOverlay && latestNavigationRequestId === navigationId) setDataSyncRefreshBusy(false);
+                window.__qlbtSilentDataSyncRefresh = false;
+                dataSyncRefreshInProgress = false;
+            }
+        }
+        function hasPendingDataEntryChanges(options) {
+            const contentArea = document.getElementById('content-area');
+            if (!contentArea) return false;
+            const settings = options || {};
+            return Array.from(contentArea.querySelectorAll('[data-qlbt-sync-edited="1"]')).some(function(control) {
+                if (settings.modalOnly && !control.closest('.modal:not(.hidden),[role="dialog"]:not(.hidden),.modal-mask:not(.hidden)')) return false;
+                return !control.disabled && window.getComputedStyle(control).display !== 'none' && !control.closest('.hidden');
+            });
+        }
+        function scheduleDeferredDataSyncRefresh(viewName, notify, options) {
+            const settings = options || {};
+            const samePending = deferredDataSyncRefresh?.viewName === viewName &&
+                deferredDataSyncRefresh.navigationId === latestNavigationRequestId;
+            deferredDataSyncRefresh = {
+                viewName: viewName,
+                navigationId: latestNavigationRequestId,
+                notify: Boolean(notify || (samePending && deferredDataSyncRefresh.notify)),
+                modalOnly: Boolean(settings.modalOnly)
+            };
+            if (notify && settings.editing && !samePending) showDataSyncStatus('Dữ liệu liên quan vừa thay đổi. Màn hình sẽ cập nhật sau khi hoàn tất nhập.', 'info', 3000);
+            if (deferredDataSyncTimer) return;
+            deferredDataSyncTimer = setInterval(function() {
+                if (deferredDataSyncRefresh.navigationId !== latestNavigationRequestId ||
+                    (!isViewLoading && getActiveDataVersionView() !== deferredDataSyncRefresh.viewName)) {
+                    deferredDataSyncRefresh = null;
+                    clearInterval(deferredDataSyncTimer);
+                    deferredDataSyncTimer = null;
+                    return;
+                }
+                if (isViewLoading || dataSyncRefreshInProgress || hasPendingDataEntryChanges({ modalOnly: deferredDataSyncRefresh.modalOnly })) return;
+                const pending = deferredDataSyncRefresh;
+                deferredDataSyncRefresh = null;
+                clearInterval(deferredDataSyncTimer);
+                deferredDataSyncTimer = null;
+                runDataSyncRefresh(pending.viewName, { silent: !pending.notify, notify: pending.notify });
+            }, 500);
+        }
+        if (!window.__qlbtDataSyncDirtyBound) {
+            window.__qlbtDataSyncDirtyBound = true;
+            ['input', 'change'].forEach(function(eventName) {
+                document.addEventListener(eventName, function(event) {
+                    const target = event.target;
+                    const contentArea = document.getElementById('content-area');
+                    if (!contentArea || !target || !contentArea.contains(target) || !target.matches('input,select,textarea')) return;
+                    if (target.matches('input[type="search"],input[type="hidden"]') || target.readOnly || target.disabled) return;
+                    target.dataset.qlbtSyncEdited = '1';
+                }, true);
+            });
         }
 
-        function scheduleGlobalHydrationAfterFirstView() {
-            if (hasScheduledGlobalHydration) return;
-            hasScheduledGlobalHydration = true;
-            scheduleIdleWork(function() {
-                hydrateGlobalDataInBackground();
-            }, 250);
+        let masterDataSyncDepth = 0;
+        window.setMasterDataSyncState = function(isBusy, message) {
+            const activeView = getActiveMasterDataView();
+            if (isBusy && !activeView) return;
+            masterDataSyncDepth = isBusy ? masterDataSyncDepth + 1 : Math.max(0, masterDataSyncDepth - 1);
+            const locked = masterDataSyncDepth > 0;
+            const contentArea = document.getElementById('content-area');
+            if (!contentArea) return;
+            contentArea.classList.toggle('qlbt-master-sync-busy', locked);
+            contentArea.setAttribute('aria-busy', String(locked));
+            if (locked) contentArea.setAttribute('data-master-sync-message', message || 'Đang đồng bộ dữ liệu danh mục...');
+            else contentArea.removeAttribute('data-master-sync-message');
+            contentArea.querySelectorAll('button,input,select,textarea').forEach(function(control) {
+                if (locked) {
+                    if (!Object.prototype.hasOwnProperty.call(control.dataset, 'qlbtSyncDisabled')) {
+                        control.dataset.qlbtSyncDisabled = control.disabled ? '1' : '0';
+                    }
+                    control.disabled = true;
+                } else if (Object.prototype.hasOwnProperty.call(control.dataset, 'qlbtSyncDisabled')) {
+                    if (control.dataset.qlbtSyncDisabled === '0') control.disabled = false;
+                    delete control.dataset.qlbtSyncDisabled;
+                }
+            });
+            const messageId = activeView && masterDataViewConfig[activeView] ? masterDataViewConfig[activeView].messageId : '';
+            if (locked && messageId && typeof window.showMessage === 'function') {
+                window.showMessage(messageId, message || 'Đang đồng bộ dữ liệu danh mục...', 'info');
+            }
+        };
+
+        if (!window.__qlbtDataVersionSyncBound) {
+            window.__qlbtDataVersionSyncBound = true;
+            window.addEventListener('qlbt:data-versions-changed', async function(event) {
+                const changed = event && event.detail && Array.isArray(event.detail.changedSheets) ? event.detail.changedSheets : [];
+                const events = event && event.detail && Array.isArray(event.detail.events) ? event.detail.events : [];
+                const activeView = (isViewLoading && window.currentActiveView) || getActiveDataVersionView();
+                const rule = dataVersionViewRules[activeView];
+                const affected = rule ? rule.sheets : [];
+                if (!changed.some(function(name) { return affected.indexOf(name) >= 0; })) return;
+                const matchingEvents = events.filter(function(changeEvent) {
+                    const sheets = Array.isArray(changeEvent && changeEvent.changedSheets) ? changeEvent.changedSheets : [];
+                    return sheets.length === 0 || sheets.some(function(name) { return changed.indexOf(name) >= 0 && affected.indexOf(name) >= 0; });
+                });
+                const directDomains = dataSyncDirectDomains[activeView] || [];
+                const directChange = matchingEvents.length === 0 || matchingEvents.some(function(changeEvent) {
+                    return directDomains.indexOf(String(changeEvent && changeEvent.domain || '')) >= 0;
+                });
+                const notify = rule.notify !== false && directChange;
+                // Bộ lọc báo cáo là điều kiện để chạy lại báo cáo, không phải dữ liệu
+                // chờ lưu. Chỉ hoãn báo cáo khi người dùng đang sửa trong modal.
+                const editing = hasPendingDataEntryChanges({ modalOnly: rule.mode === 'report' });
+                if (isViewLoading || dataSyncRefreshInProgress || deferredDataSyncRefresh || editing) {
+                    scheduleDeferredDataSyncRefresh(activeView, notify, { modalOnly: rule.mode === 'report', editing });
+                    return;
+                }
+                await runDataSyncRefresh(activeView, { silent: !notify, notify });
+            });
         }
+
+        // API dùng cho view cần danh mục theo nhu cầu. Không view nào phải
+        // kích hoạt nạp toàn bộ danh mục ngay khi đăng nhập.
+        window.ensureProjectCacheLevel = function(level) {
+            return initGlobalData(false, level || 'lite');
+        };
+
+        // Dashboard đã hiển thị đủ dữ liệu. Các màn hình tải danh mục theo nhu cầu.
+        window.notifyDashboardFullReady = function() {
+            if (dashboardLoginPerfSessionId) {
+                perfMark(dashboardLoginPerfSessionId, 'dashboard_full_ready', arguments[0] && arguments[0].performanceDiagnostics ? arguments[0].performanceDiagnostics : {});
+                perfFlush(dashboardLoginPerfSessionId, 'complete');
+                dashboardLoginPerfSessionId = null;
+            }
+            flushDeferredLoginAudit();
+            if(window.qlbtAppIssues)window.qlbtAppIssues.onViewReady();
+        };
+
+        window.notifyDashboardReadFailure = function(code, willRetry) {
+            if (dashboardLoginPerfSessionId) {
+                perfMark(dashboardLoginPerfSessionId, willRetry ? 'dashboard_read_retry' : 'dashboard_read_failed', { code });
+                if (willRetry) {
+                    perfPersist(dashboardLoginPerfSessionId, 'dashboard_loading');
+                } else {
+                    perfFlush(dashboardLoginPerfSessionId, 'dashboard_failed');
+                    dashboardLoginPerfSessionId = null;
+                }
+            }
+            if (!willRetry) {
+                flushDeferredLoginAudit();
+                if (window.qlbtAppIssues) window.qlbtAppIssues.onViewReady();
+            }
+        };
 
 
         document.addEventListener('DOMContentLoaded', function() {
             debugLog("WebAppUI: DOMContentLoaded fired. Attempting to get current user session.");
+            window.registerSessionActivityTracking();
             const localSessionMaNv = sessionStorage.getItem('current_user_ma_nv');
             const localSessionToken = getClientSessionToken();
             if (!localSessionMaNv || !localSessionToken) {
@@ -1975,10 +3567,19 @@
         }
 
         function renderLogin(initialMessage, messageType) {
+            if (window.qlbtDrafts) window.qlbtDrafts.leave();
+            document.querySelector('[data-app-support-host]')?.qlbtDismiss?.(true);
+            cancelPendingLogin_();
+            latestNavigationRequestId++;
+            dashboardInitialRead = null;
+            isViewLoading = false;
+            if (navDebounceTimer) {
+                clearTimeout(navDebounceTimer);
+                navDebounceTimer = null;
+            }
             if (typeof initialMessage === 'undefined') initialMessage = '';
             if (typeof messageType === 'undefined') messageType = 'info';
             debugLog("WebAppUI: Rendering login screen.");
-            hasScheduledGlobalHydration = false;
             document.body.classList.add('login-screen');
             document.body.classList.remove('mobile-operator-mode');
             document.body.classList.remove('operator-no-sidebar');
@@ -2022,86 +3623,6 @@
             }
         }
 
-        function prefetchViewsInBackground() {
-            if (!ENABLE_BACKGROUND_VIEW_PREFETCH) return;
-            const role = String(window.currentUserRole || '').trim();
-            if (role !== 'Quản lý' && role !== 'Điều khiển') return;
-            const operatorMobileMode = isOperatorMobileMode();
-            const targetViews = role === 'Điều khiển'
-                ? (operatorMobileMode
-                    ? [
-                        'StartRepair',
-                        'EndRepair',
-                        'OperatorBreakdownReport'
-                    ]
-                    : [
-                        'OperatorStatus',
-                        'StartRepair',
-                        'EndRepair',
-                        'OperatorBreakdownReport'
-                    ])
-                : [
-                    'StartRepair',
-                    'EndRepair',
-                    'LogEquipmentHours',
-                    'BreakdownReport',
-                    'EquipmentHoursReport'
-                ];
-            let idx = 0;
-            const workerCount = 1;
-            function next() {
-                if (idx >= targetViews.length) return;
-                if (document.hidden || isViewLoading || globalHydrationPromise) {
-                    setTimeout(next, operatorMobileMode ? 320 : 220);
-                    return;
-                }
-                const viewName = targetViews[idx++];
-                if (getCachedViewHtml(viewName)) {
-                    setTimeout(next, operatorMobileMode ? 120 : 80);
-                    return;
-                }
-                window.googleScriptRunPromise('loadView', viewName)
-                    .then(function(html) {
-                        if (html) setCachedViewHtml(viewName, html);
-                        setTimeout(next, operatorMobileMode ? 180 : 120);
-                    })
-                    .catch(function() {
-                        setTimeout(next, operatorMobileMode ? 260 : 180);
-                    });
-            }
-            for (let i = 0; i < workerCount; i++) {
-                setTimeout(next, operatorMobileMode ? 140 : 80);
-            }
-        }
-
-        function prewarmManageRepairDataInBackground() {
-            if (!ENABLE_BACKGROUND_DATA_PREWARM) return;
-            const role = String(window.currentUserRole || '').trim();
-            if (role !== 'Quản lý' && role !== 'Điều khiển') return;
-            const operatorMobileMode = isOperatorMobileMode();
-            const tasks = role === 'Điều khiển'
-                ? [
-                    { name: 'getInitialStartRepairData', args: [] },
-                    { name: 'getActiveRepairData', args: [] }
-                ]
-                : [
-                    { name: 'getPlannedActiveRepairsForDailyLog', args: [] },
-                    { name: 'getPlannedRepairsForExtension', args: [] },
-                    { name: 'getConversionThreshold', args: [] },
-                    { name: 'getConvertibleRepairs', args: [] },
-                    { name: 'getActiveRepairData', args: [] }
-                ];
-            let idx = 0;
-            function nextWarm() {
-                if (idx >= tasks.length) return;
-                const task = tasks[idx++];
-                window.googleScriptRunPromise.apply(null, [task.name].concat(task.args))
-                    .then(function() { setTimeout(nextWarm, operatorMobileMode ? 180 : 15); })
-                    .catch(function() { setTimeout(nextWarm, operatorMobileMode ? 260 : 25); });
-            }
-            setTimeout(nextWarm, operatorMobileMode ? 900 : 300);
-        }
-
         function renderApp() {
             if (pendingLoginPerfSessionId) {
                 perfMark(pendingLoginPerfSessionId, 'render_app_start');
@@ -2133,18 +3654,15 @@
             document.body.classList.toggle('mobile-operator-mode', isOperatorMobileMode());
             document.body.classList.toggle('operator-no-sidebar', currentUserRole === 'Điều khiển');
             renderSidebar();
+            if (window.qlbtAppIssues) window.qlbtAppIssues.beginLogin();
             hasMarkedFirstViewForLogin = false;
            
-            const targetView = '<?!= targetView ?>'; 
-            
-            if (targetView && targetView !== 'null') {
-                navigateTo(targetView);
-            } else if (currentUserRole === 'Điều khiển') {
+            if (currentUserRole === 'Điều khiển') {
                 navigateTo('OperatorStatus'); 
             } else {
                 navigateTo('Dashboard');
             }
-            schedulePostLoginWarmup();
+            if (window.qlbtDrafts) window.qlbtDrafts.afterLogin();
         }
 
         function renderSidebar() {
@@ -2165,6 +3683,19 @@
             if (currentUserRole === 'Quản lý') {
                 menuHtml += `
                     <li class="nav-item">
+                        <a class="nav-link menu-header d-flex justify-content-between align-items-center" href="#" data-toggle-menu="manageMenu">
+                            <i class="fas fa-folder-open me-2"></i> Quản lý Danh mục <i class="fas fa-chevron-down ms-auto arrow"></i>
+                        </a>
+                        <ul id="manageMenu" class="hidden nav flex-column ps-3">
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="ManageEquipment">Phương tiện</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="ManageStaff">Nhân viên</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="ManageDamageTypes">Danh mục mã hư hỏng</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="ManageAssignment">Phân công phương tiện</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="InactiveStaffReport">Nhân viên nghỉ/chuyển công tác</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="LiquidatedEquipmentReport">Phương tiện thanh lý/chuyển đơn vị</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link menu-header d-flex justify-content-between align-items-center" href="#" data-toggle-menu="manageRepairMenu">
                             <i class="fas fa-tools me-2"></i> Quản lý Sửa chữa <i class="fas fa-chevron-down ms-auto arrow"></i>
                         </a>
@@ -2178,14 +3709,24 @@
                         </ul>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link menu-header d-flex justify-content-between align-items-center" href="#" data-toggle-menu="manageMenu">
-                            <i class="fas fa-folder-open me-2"></i> Quản lý Danh mục <i class="fas fa-chevron-down ms-auto arrow"></i>
+                        <a class="nav-link menu-header d-flex justify-content-between align-items-center" href="#" data-toggle-menu="equipmentBacklogMenu" style="border-left:3px solid #8b5e34">
+                            <i class="fas fa-clipboard-list me-2" style="color:#d8b999"></i> Quản lý hồ sơ và tồn đọng <i class="fas fa-chevron-down ms-auto arrow"></i>
                         </a>
-                        <ul id="manageMenu" class="hidden nav flex-column ps-3">
-                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="ManageEquipment">Phương tiện</a></li>
-                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="ManageStaff">Nhân viên</a></li>
-                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="ManageDamageTypes">Danh mục mã hư hỏng</a></li>
-                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="ManageAssignment">Phân công phương tiện</a></li>
+                        <ul id="equipmentBacklogMenu" class="hidden nav flex-column ps-3">
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="EmployeeRecords">Hồ sơ nhân viên</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="EquipmentBacklog">Tồn đọng PT</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link menu-header d-flex justify-content-between align-items-center" href="#" data-toggle-menu="maintenanceMenu">
+                            <i class="fas fa-oil-can me-2"></i> Quản lý Bảo dưỡng <i class="fas fa-chevron-down ms-auto arrow"></i>
+                        </a>
+                        <ul id="maintenanceMenu" class="hidden nav flex-column ps-3">
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="MaintenancePlan">Theo dõi kỳ bảo dưỡng kế tiếp</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="MaintenanceReport">Báo cáo bảo dưỡng</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="MaintenancePerformanceReport">Hiệu quả vận hành &amp; BD</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="MaintenanceConfig">Thiết lập bảo dưỡng</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="EngineOverhaul">Quản lý đại tu động cơ</a></li>
                         </ul>
                     </li>
                     <li class="nav-item">
@@ -2193,12 +3734,12 @@
                             <i class="fas fa-file-alt me-2"></i> Báo cáo <i class="fas fa-chevron-down ms-auto arrow"></i>
                         </a>
                         <ul id="reportMenu" class="hidden nav flex-column ps-3">
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="EquipmentProfile">Hồ sơ tổng hợp PT</a></li>
                             <li class="nav-item"><a class="nav-link" href="#" data-view-name="BreakdownReport">Thời gian sửa chữa các PT</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="VesselRepairReport">Sửa chữa theo tàu</a></li>
                             <li class="nav-item"><a class="nav-link" href="#" data-view-name="DamageGroupReport">Nhóm mã hư hỏng</a></li>
                             <li class="nav-item"><a class="nav-link" href="#" data-view-name="PlannedRepairStatus">Sửa chữa có kế hoạch</a></li>
                             <li class="nav-item"><a class="nav-link" href="#" data-view-name="EquipmentHoursReport">Giờ hoạt động phương tiện</a></li>
-                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="InactiveStaffReport">Nhân viên nghỉ/chuyển công tác</a></li>
-                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="LiquidatedEquipmentReport">Phương tiện thanh lý/chuyển đơn vị</a></li>
                         </ul>
                     </li>
                     <li class="nav-item">
@@ -2206,10 +3747,11 @@
                             <i class="fas fa-chart-line me-2"></i> Thống kê & Phân tích <i class="fas fa-chevron-down ms-auto arrow"></i>
                         </a>
                         <ul id="statsMenu" class="hidden nav flex-column ps-3">
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="EquipmentPriority">PT cần ưu tiên xử lý</a></li>
                             <li class="nav-item"><a class="nav-link" href="#" data-view-name="GeneralStatistics">Tổng quan & Phân tích hư hỏng</a></li>
                             <li class="nav-item"><a class="nav-link" href="#" data-view-name="RecurrentFailureAnalysis">Phân tích lỗi lặp lại</a></li>
                             <li class="nav-item"><a class="nav-link" href="#" data-view-name="PerformanceSummary">Báo cáo hiệu suất tổng hợp</a></li>
-                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="MaintenanceEfficiency">Phân tích Bảo trì</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="MaintenanceEfficiency">Phân tích hiệu quả sửa chữa</a></li>
                         </ul>
                     </li>
                     <li class="nav-item">
@@ -2227,8 +3769,10 @@
                             <i class="fas fa-cogs me-2"></i> Hệ thống <i class="fas fa-chevron-down ms-auto arrow"></i>
                         </a>
                         <ul id="systemMenu" class="hidden nav flex-column ps-3">
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="DataQualityReport">Kiểm tra dữ liệu</a></li>
                             <li class="nav-item"><a class="nav-link" href="#" data-view-name="ArchivingSettings">Lưu trữ & Bảo trì</a></li>
                             <li class="nav-item"><a class="nav-link" href="#" data-view-name="AuditLogReport">Nhật ký hoạt động (Audit)</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="AppSupport">Chẩn đoán &amp; Góp ý</a></li>
                             <li class="nav-item"><a class="nav-link" href="#" data-view-name="ClearCache">Xóa Cache dữ liệu &amp; Cấu hình phiên</a></li>
                         </ul>
                     </li>
@@ -2239,13 +3783,15 @@
                         <ul id="configMenu" class="hidden nav flex-column ps-3">
                             <li class="nav-item"><a class="nav-link" href="#" data-view-name="ConfigAgeFactors">Hệ số điều chỉnh MTTR/MTBF</a></li>
                             <li class="nav-item"><a class="nav-link" href="#" data-view-name="ConfigRepairAlerts">Ngưỡng chuyển đổi sửa chữa</a></li>
-                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="EmailConfig">Cấu hình Email tự động</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="EmailConfig">Cấu hình Email báo cáo</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#" data-view-name="UserGuide"><i class="fas fa-book-open me-1"></i>Hướng dẫn sử dụng</a></li>
                             
                         </ul>
                     </li>
                 `;
             } else if (currentUserRole === 'Điều khiển') {
                 menuHtml += `<li class="nav-item"><a class="nav-link" href="#" data-view-name="OperatorStatus"><i class="fas fa-info-circle me-2"></i> Trạng thái PT của tôi</a></li>`;
+                menuHtml += `<li class="nav-item"><a class="nav-link" href="#" data-view-name="MaintenancePlan"><i class="fas fa-oil-can me-2"></i> Theo dõi kỳ bảo dưỡng kế tiếp</a></li>`;
                 menuHtml += `<li class="nav-item"><a class="nav-link" href="#" data-view-name="OperatorBreakdownReport"><i class="fas fa-file-alt me-2"></i> Báo cáo hư hỏng của tôi</a></li>`;
             }
             menuHtml += `</ul>`;
@@ -2265,6 +3811,12 @@
                     const toggleMenuId = this.getAttribute('data-toggle-menu'); // Lấy ID của menu con cần toggle
 
                     if (viewName) {
+                        if (viewName === 'AppSupport') {
+                            const previousView = typeof getActiveDataVersionView === 'function' ? getActiveDataVersionView() : '';
+                            if (previousView && previousView !== 'AppSupport' && window.__qlbtIssueContext?.view !== previousView) window.__qlbtIssueContext={functionName:previousView,view:previousView};
+                            void window.openAppSupportDialog();
+                            return;
+                        }
                         requestNavigate(viewName);
                     } else if (toggleMenuId) {
                         toggleSubMenu(toggleMenuId); // Gọi hàm toggleSubMenu hiện có của bạn
@@ -2272,15 +3824,6 @@
                         console.warn(`WebAppUI: Link "${this.textContent}" không có thuộc tính data-view-name hoặc data-toggle-menu.`);
                     }
                 });
-                const hoverViewName = link.getAttribute('data-view-name');
-                if (hoverViewName) {
-                    link.addEventListener('pointerenter', function() {
-                        prefetchSingleViewIfNeeded(hoverViewName);
-                    }, { passive: true });
-                    link.addEventListener('touchstart', function() {
-                        prefetchSingleViewIfNeeded(hoverViewName);
-                    }, { passive: true });
-                }
             });
             debugLog("WebAppUI: Sidebar event listeners đã được thêm bằng JavaScript.");
         }
@@ -2311,6 +3854,126 @@
           debugLog("WebAppUI: Sidebar mobile toggled.");
         }
 
+        window.openAppSupportDialog = async function() {
+            if (String(window.currentUserRole || '') !== 'Quản lý') return;
+            const existing=document.querySelector('[data-app-support-host]');
+            if(existing){existing.querySelector('button')?.focus();return;}
+            const focused=document.activeElement,oldOverflow=document.body.style.overflow;
+            const host=document.createElement('section');host.className='qlbt-app-support-host';host.setAttribute('data-app-support-host','');host.setAttribute('role','dialog');host.setAttribute('aria-modal','true');host.setAttribute('aria-label','Chẩn đoán và góp ý');
+            const close=document.createElement('button');close.type='button';close.className='btn btn-outline-secondary qlbt-app-support-close';close.textContent='Đóng';
+            const mount=document.createElement('div');mount.style.cssText='display:flex;flex-direction:column;flex:1;min-height:0';mount.textContent='Đang tải Chẩn đoán & Góp ý…';host.append(close,mount);document.body.append(host);document.body.style.overflow='hidden';close.focus();
+            const dismiss=function(force=false){if(!force&&(host.querySelector('#asSubmit')?.disabled||host.querySelector('#asUpdate')?.disabled))return;if(typeof window.disposeAppSupportPage==='function')window.disposeAppSupportPage();host.remove();document.body.style.overflow=oldOverflow;if(!force&&focused?.isConnected)focused.focus();};
+            host.qlbtDismiss=dismiss;
+            close.onclick=()=>dismiss();
+            host.addEventListener('keydown',function(event){
+                if(event.defaultPrevented)return;
+                if(event.key==='Escape'){event.preventDefault();dismiss();}
+                if(event.key==='Tab'){
+                    const controls=Array.from(host.querySelectorAll('button,input,select,textarea,a[href]')).filter(el=>!el.disabled&&el.getClientRects().length);
+                    const first=controls[0],last=controls[controls.length-1];
+                    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}
+                    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}
+                }
+            });
+            const mountSupportView = async (viewName, container, ...initArgs) => {
+                const cached = getCachedViewHtml(viewName);
+                const html = cached || await window.googleScriptRunPromise('loadView', viewName);
+                if (!host.isConnected) return false;
+                if (typeof html !== 'string' || !html.trim()) throw new Error('Máy chủ chưa trả nội dung chức năng.');
+                const fragment = document.createElement('div');
+                fragment.innerHTML = html;
+                const scripts = Array.from(fragment.querySelectorAll('script'));
+                let init;
+                new Function('registerViewInit', scripts.map(node => node.textContent).join('\n'))((name, callback) => {
+                    if (name === viewName) init = callback;
+                });
+                if (typeof init !== 'function') throw new Error('Chưa khởi tạo được chức năng.');
+                scripts.forEach(node => node.remove());
+                container.replaceChildren(...fragment.childNodes);
+                init(...initArgs);
+                if (!cached) setCachedViewHtml(viewName, html);
+                return true;
+            };
+            try {
+                await mountSupportView('AppSupport', mount, panel => mountSupportView('LoginPerformanceDiagnostics', panel));
+            } catch(error) { if(host.isConnected)mount.textContent='Chưa mở được Chẩn đoán & Góp ý: '+String(error.message||error); }
+        };
+
+        const QLBT_GUIDE_VIEW_LABELS = Object.freeze({
+            AppSupport:'Chẩn đoán & Góp ý',
+            EquipmentProfile:'Hồ sơ tổng hợp PT',DataQualityReport:'Kiểm tra dữ liệu',EquipmentPriority:'PT cần ưu tiên xử lý',
+            Dashboard:'Dashboard',StartRepair:'Bắt đầu sửa chữa',EndRepair:'Kết thúc sửa chữa',EmployeeRecords:'Hồ sơ nhân viên',EquipmentBacklog:'Tồn đọng PT',VesselRepairReport:'Báo cáo sửa chữa theo tàu',
+            MaintenancePlan:'Theo dõi kỳ bảo dưỡng kế tiếp',MaintenanceForecast:'Dự báo bảo dưỡng',MaintenanceConfig:'Thiết lập bảo dưỡng',EngineOverhaul:'Quản lý đại tu động cơ',MaintenanceReport:'Báo cáo bảo dưỡng',
+            MaintenancePerformanceReport:'Hiệu quả vận hành & bảo dưỡng',ChecklistImportManager:'Auto Checklist & thiếu giờ HĐ',
+            SettingsChecklist:'Quản lý File Checklist',ChecklistAbnormalReport:'Báo cáo Checklist hằng ngày',ConfigAgeFactors:'Hệ số điều chỉnh MTTR/MTBF',
+            ConfigRepairAlerts:'Ngưỡng chuyển đổi sửa chữa',EmailConfig:'Cấu hình Email báo cáo',UserGuide:'Hướng dẫn sử dụng',
+            ManageEquipment:'Danh sách Phương tiện',ManageStaff:'Danh sách Nhân viên',ManageDamageTypes:'Danh mục mã hư hỏng',ManageAssignment:'Phân công PT',ImportData:'Nhập dữ liệu',
+            OperatorStatus:'Tình trạng PT',DailyRepairLog:'Công việc sửa chữa hằng ngày',ExtendPlannedRepair:'Gia hạn sửa chữa kế hoạch',ConvertRepair:'Chuyển sửa chữa sang kế hoạch',OperatorBreakdownReport:'Báo cáo sửa chữa của PT',
+            BreakdownReport:'Thời gian sửa chữa các PT',DamageGroupReport:'Báo cáo theo nhóm mã hư hỏng',PlannedRepairStatus:'Báo cáo sửa chữa có kế hoạch',EquipmentStatusReport:'Tình trạng Phương tiện',GeneralStatistics:'Tổng quan & Phân tích hư hỏng',RecurrentFailureAnalysis:'Lỗi lặp lại',MaintenanceEfficiency:'Hiệu quả sửa chữa',PerformanceSummary:'Hiệu suất tổng hợp',
+            InactiveStaffReport:'Nhân viên nghỉ/chuyển công tác',LiquidatedEquipmentReport:'PT thanh lý/chuyển đơn vị',LogEquipmentHours:'Nhập giờ hoạt động',EquipmentHoursReport:'Giờ hoạt động PT',ArchivingSettings:'Lưu trữ & Bảo trì',AuditLogReport:'Nhật ký hoạt động',LoginPerformanceDiagnostics:'Đo tốc độ đăng nhập',ClearCache:'Xóa Cache'
+        });
+        window.qlbtAppFunctionCatalog=Object.keys(QLBT_GUIDE_VIEW_LABELS).map(id=>({id,label:QLBT_GUIDE_VIEW_LABELS[id]}));
+        function normalizeGuideToken(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim()}
+        function ensureGuideModal(){
+            let modal=document.getElementById('qlbtGuideModal');if(modal)return modal;
+            modal=document.createElement('div');modal.id='qlbtGuideModal';modal.className='qlbt-guide-modal hidden';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-labelledby','qlbtGuideModalTitle');
+            modal.innerHTML=`<div class="qlbt-guide-dialog"><header class="qlbt-guide-modal-header"><h3 id="qlbtGuideModalTitle" class="qlbt-guide-modal-title"><i class="fas fa-compass me-2"></i>Hướng dẫn</h3><p class="qlbt-guide-modal-message">Hướng dẫn theo đúng chức năng đang sử dụng.</p><div class="qlbt-guide-modal-actions"><button type="button" data-guide-full title="Mở toàn bộ hướng dẫn"><i class="fas fa-book-open me-1"></i><span class="qlbt-guide-full-label">Toàn bộ hướng dẫn</span></button><button type="button" class="qlbt-guide-close" data-guide-close title="Đóng" aria-label="Đóng">&times;</button></div></header><div id="qlbtGuideModalBody" class="qlbt-guide-modal-body"></div></div>`;
+            document.body.appendChild(modal);const close=()=>{modal.classList.add('hidden');document.body.style.overflow=''};modal.querySelector('[data-guide-close]').onclick=close;modal.querySelector('[data-guide-full]').onclick=()=>{close();requestNavigate('UserGuide')};modal.onclick=event=>{if(event.target===modal)close()};document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!modal.classList.contains('hidden'))close()});return modal;
+        }
+        function guideScopeIncludes(scope,viewName){return String(scope||'').split(/\s+/).includes(viewName)}
+        function selectContextGuideSection(section,viewName){
+            const copy=section.cloneNode(true),content=copy.querySelector('.guide-body');if(!content)return null;
+            let keep=true;
+            Array.from(content.children).forEach(node=>{if(node.hasAttribute('data-guide-topic'))keep=guideScopeIncludes(node.getAttribute('data-guide-topic'),viewName);if(!keep)node.remove()});
+            copy.querySelectorAll('[data-guide-only]').forEach(node=>{if(!guideScopeIncludes(node.getAttribute('data-guide-only'),viewName))node.remove()});
+            copy.querySelectorAll('table').forEach(table=>{if(!table.querySelector('tbody tr')){const wrapper=table.closest('.guide-table-wrap');(wrapper||table).remove()}});
+            copy.querySelectorAll('ul,ol').forEach(list=>{if(!list.querySelector('li'))list.remove()});
+            // Avoid a heading with no applicable content after topic-specific rows were removed.
+            copy.querySelectorAll('[data-guide-topic]').forEach(heading=>{const next=heading.nextElementSibling;if(!next||next.hasAttribute('data-guide-topic'))heading.remove()});
+            return content.textContent.trim()?copy:null;
+        }
+        async function openContextGuide(viewName){
+            const modal=ensureGuideModal(),body=modal.querySelector('#qlbtGuideModalBody'),title=QLBT_GUIDE_VIEW_LABELS[viewName]||'Chức năng hiện tại';modal.querySelector('#qlbtGuideModalTitle').innerHTML=`<i class="fas fa-compass me-2"></i>Hướng dẫn · ${title}`;body.innerHTML='<p class="text-center p-4"><i class="fas fa-spinner fa-spin me-2"></i>Đang tải hướng dẫn...</p>';modal.classList.remove('hidden');document.body.style.overflow='hidden';
+            try{
+                let html=getCachedViewHtml('UserGuide');if(!html){html=await window.googleScriptRunPromise('loadView','UserGuide');setCachedViewHtml('UserGuide',html)}
+                const parsed=new DOMParser().parseFromString(String(html||''),'text/html'),sections=Array.from(parsed.querySelectorAll('[data-guide-section][data-guide-views]')).filter(section=>guideScopeIncludes(section.getAttribute('data-guide-views'),viewName)).map(section=>selectContextGuideSection(section,viewName)).filter(Boolean);
+                const shared=new Set(['guideSync','guideSettings']);sections.sort((a,b)=>Number(shared.has(a.id))-Number(shared.has(b.id)));
+                const guideStyle=parsed.querySelector('.qlbt-user-guide style');
+                body.innerHTML=`${guideStyle?guideStyle.outerHTML:''}<div class="qlbt-user-guide qlbt-guide-context">${sections.map((section,index)=>{section.toggleAttribute('open',index===0);if(index===0)section.querySelector('summary').textContent=title;return section.outerHTML}).join('')}</div>`;body.scrollTop=0;
+                if(!sections.length)body.innerHTML='<div class="alert alert-info">Nội dung hướng dẫn cho chức năng này đang được hoàn thiện. Hãy mở Toàn bộ hướng dẫn để tra cứu.</div>';
+            }catch(error){body.innerHTML=`<div class="alert alert-danger">Không tải được hướng dẫn: ${escapeQlbtShellText(error&&error.message||error)}</div>`}
+        }
+        window.openContextGuide=openContextGuide;
+        function installContextGuideButton(viewName,contentArea){
+            if(!contentArea||viewName==='UserGuide')return;const existing=Array.from(contentArea.querySelectorAll('button,a')).find(element=>{const text=normalizeGuideToken(element.textContent);return text.includes('cach doc bao cao')||text.includes('cach su dung')});
+            if(existing){existing.classList.add('qlbt-context-guide-button');existing.innerHTML='<i class="fas fa-compass" aria-hidden="true"></i>';existing.title='Hướng dẫn chức năng';existing.setAttribute('aria-label','Hướng dẫn chức năng');return}
+            const heading=contentArea.querySelector('.td-page-title,.qlbt-sticky-page-header h2,h2,h1');if(!heading||heading.querySelector('.qlbt-context-guide-button'))return;const button=document.createElement('button');button.type='button';button.className='qlbt-context-guide-button';button.title='Hướng dẫn chức năng';button.setAttribute('aria-label','Hướng dẫn chức năng');button.innerHTML='<i class="fas fa-compass" aria-hidden="true"></i>';button.onclick=event=>{event.preventDefault();event.stopPropagation();openContextGuide(viewName)};heading.appendChild(button)
+        }
+
+        let equipmentProfileDialogOpening = false;
+        window.openEquipmentProfileDialog = async function(settings) {
+            if (equipmentProfileDialogOpening || document.getElementById('equipmentProfilePage')) return;
+            const config=settings||{},owner=config.owner||document.getElementById('content-area');
+            if (!owner || !owner.isConnected || !String(config.maPt||'').trim()) return;
+            equipmentProfileDialogOpening=true;
+            const focus=document.activeElement,priorInert=owner.inert;
+            let mount=null,closed=false;
+            const close=()=>{if(closed)return;closed=true;if(mount)mount.remove();owner.inert=priorInert;if(focus&&focus.isConnected)focus.focus({preventScroll:true});};
+            try {
+                let html=getCachedViewHtml('EquipmentProfile');
+                if(!html){html=await window.googleScriptRunPromise('loadView','EquipmentProfile');setCachedViewHtml('EquipmentProfile',html);}
+                if(!owner.isConnected)return;
+                mount=document.createElement('div');mount.setAttribute('data-profile-dialog-host','');
+                mount.innerHTML=html;
+                const scripts=[...mount.querySelectorAll('script')];scripts.forEach(s=>s.remove());
+                document.getElementById('content-area').appendChild(mount);owner.inert=true;
+                // Run the same trusted view source with registration disabled so
+                // the owning report and its refresh identity remain unchanged.
+                const init=new Function('registerViewInit',scripts.map(s=>s.textContent).join('\n')+'\nreturn initEquipmentProfilePage;')(()=>{});
+                await init({embedded:true,maPt:String(config.maPt).trim(),range:config.range,onClose:close});
+            } catch(error){close();throw error;} finally {equipmentProfileDialogOpening=false;}
+        };
+
         function applyLoadedViewHtml(viewName, htmlContent, contentArea) {
             const tempDiv = document.createElement('div');
             tempDiv.innerHTML = htmlContent;
@@ -2328,6 +3991,19 @@
                 contentArea.appendChild(newScript);
                 debugLog(`WebAppUI: Script from ${viewName} appended and executed.`);
             });
+
+            // registerViewInit intentionally clears currentActiveView after the
+            // one-time initializer. Keep a separate stable view identifier for
+            // the cross-account data-version heartbeat.
+            window.renderedViewName = viewName;
+            contentArea.classList.remove('qlbt-master-sync-busy');
+            contentArea.classList.remove('qlbt-data-sync-refresh-busy');
+            contentArea.setAttribute('aria-busy', 'false');
+            contentArea.removeAttribute('data-master-sync-message');
+            if (typeof window.clearDataSyncNotice === 'function') window.clearDataSyncNotice();
+            installContextGuideButton(viewName, contentArea);
+            if (window.qlbtDrafts) window.qlbtDrafts.onViewReady(viewName);
+            if(window.qlbtAppIssues&&viewName!=='Dashboard')window.qlbtAppIssues.onViewReady();
 
             if (isMobileViewport()) {
                 const sidebar = document.getElementById('sidebar');
@@ -2354,6 +4030,14 @@
                 return;
             }
             const requestId = ++latestNavigationRequestId;
+            dashboardInitialRead = null;
+            const sessionToken = getClientSessionToken();
+            const loginViewPerfId = pendingLoginPerfSessionId;
+            const isCurrentNavigation = () => requestId === latestNavigationRequestId &&
+                !suppressSessionExpiredMessageUntilNextLogin && getClientSessionToken() === sessionToken;
+            if (window.qlbtDrafts) window.qlbtDrafts.leave('navigate');
+            clearDataSyncNotice();
+            if (contentArea.classList.contains('qlbt-data-sync-refresh-busy')) setDataSyncRefreshBusy(false);
             isViewLoading = true;
             // An sidebar ngay lap tuc tren mobile khi click menu (khong cho doi view tai xong)
             if (isMobileViewport()) {
@@ -2378,16 +4062,10 @@
                     debugLog(`WebAppUI: Dùng cache cho view ${viewName}.`);
                     try {
                         applyLoadedViewHtml(viewName, cachedHtml, contentArea);
-                        if (pendingLoginPerfSessionId && !hasMarkedFirstViewForLogin) {
-                            perfMark(pendingLoginPerfSessionId, 'first_view_ready', { viewName: viewName, source: 'cache' });
-                            perfFlush(pendingLoginPerfSessionId);
-                            hasMarkedFirstViewForLogin = true;
-                            pendingLoginPerfSessionId = null;
-                        }
-                        scheduleGlobalHydrationAfterFirstView();
+                        finishFirstViewLoginMeasurement(viewName, 'cache');
                     } catch (e) {
                         console.error(`WebAppUI: Lỗi khi render cache view ${viewName}:`, e);
-                        contentArea.innerHTML = `<div class="alert alert-danger" role="alert">Lỗi hiển thị chức năng: ${e.message}</div>`;
+                        contentArea.innerHTML = `<div class="alert alert-danger" role="alert">Lỗi hiển thị chức năng: ${escapeQlbtShellText(e.message)}</div>`;
                     } finally {
                         isViewLoading = false;
                     }
@@ -2399,47 +4077,123 @@
                 window.googleScriptRunPromise('setTempViewParams', params).catch(showGlobalError);
             }
             debugLog(`WebAppUI: Đang cố gắng gọi google.script.run.loadView('${viewName}')`);
-            google.script.run
+            let viewResponseTimer = null;
+            let viewResponseSettled = false;
+            const settleViewRequest = () => {
+                if (viewResponseSettled) return false;
+                viewResponseSettled = true;
+                if (viewResponseTimer !== null) clearTimeout(viewResponseTimer);
+                return isCurrentNavigation();
+            };
+            let viewReadRetried = false;
+            const failViewLoad=function(error,diagnostic,knownServerFailure){
+                if (!viewReadRetried && !viewResponseSettled && isCurrentNavigation() &&
+                    /\bDEADLINE_EXCEEDED\b/i.test(String(error?.message || error))) {
+                    viewReadRetried = true;
+                    setTimeout(() => {
+                        if (viewResponseSettled || !isCurrentNavigation()) return;
+                        try { requestView(); } catch (e) { failViewLoad(e, null, false); }
+                    }, 1500);
+                    return;
+                }
+                if (!settleViewRequest()) return;
+                dashboardInitialRead = null;
+                console.error(`WebAppUI: Lỗi khi tải view ${viewName} từ backend:`,error);
+                if (!handleSessionServerError(error)) {
+                    if (loginViewPerfId) {
+                        perfMark(loginViewPerfId, 'login_first_view_error', { viewName, code: error.code || '' });
+                        perfPersist(loginViewPerfId, 'first_view_failed');
+                        contentArea.innerHTML = '<div class="alert alert-danger" role="alert">Đã đăng nhập. Chưa tải được màn hình chính. <button type="button" id="retryLoginViewBtn" class="btn btn-outline-primary btn-sm">Tải lại màn hình</button></div>';
+                        document.getElementById('retryLoginViewBtn').onclick = () => navigateTo(viewName, params);
+                    } else {
+                        contentArea.innerHTML = `<div class="alert alert-danger" role="alert">Không thể tải chức năng: ${escapeQlbtShellText(error.message)}</div>`;
+                    }
+                }
+                isViewLoading=false;
+                if(window.qlbtAppIssues){if(diagnostic)window.qlbtAppIssues.captureServer(diagnostic);else if(!knownServerFailure)window.qlbtAppIssues.capture(error,{functionName:'loadView',action:'loadView',references:'view:'+viewName});window.qlbtAppIssues.onViewReady();}
+            };
+            if (loginViewPerfId) {
+                viewResponseTimer = setTimeout(() => {
+                    const error = new Error('Máy chủ chưa trả màn hình chính.');
+                    error.code = 'LOGIN_VIEW_TIMEOUT';
+                    failViewLoad(error, null, false);
+                }, LOGIN_FIRST_VIEW_RESPONSE_TIMEOUT_MS);
+            }
+            const requestView = () => google.script.run
                 .withSuccessHandler(function(htmlContent) {
-                    if (requestId !== latestNavigationRequestId) {
-                        debugLog(`WebAppUI: Bỏ qua response cũ của view "${viewName}" (requestId=${requestId}).`);
+                    if(htmlContent&&htmlContent.qlbtRpcFailure===true){const error=new Error(htmlContent.error&&htmlContent.error.message||'Chưa tải được chức năng.');failViewLoad(error,htmlContent.appIssue,true);return;}
+                    if (typeof htmlContent !== 'string' || !htmlContent.trim()) {
+                        failViewLoad(new Error('Máy chủ chưa trả nội dung chức năng.'), null, false);
                         return;
                     }
+                    if (!settleViewRequest()) return;
                     debugLog(`WebAppUI: loadView('${viewName}') success. htmlContent length: ${htmlContent ? htmlContent.length : 'null'}`);
 
                     try {
-                        if (canUseCache) setCachedViewHtml(viewName, htmlContent);
                         applyLoadedViewHtml(viewName, htmlContent, contentArea);
-                        if (pendingLoginPerfSessionId && !hasMarkedFirstViewForLogin) {
-                            perfMark(pendingLoginPerfSessionId, 'first_view_ready', { viewName: viewName });
-                            perfFlush(pendingLoginPerfSessionId);
-                            hasMarkedFirstViewForLogin = true;
-                            pendingLoginPerfSessionId = null;
-                        }
-                        scheduleGlobalHydrationAfterFirstView();
-
+                        if (canUseCache) setCachedViewHtml(viewName, htmlContent);
+                        finishFirstViewLoginMeasurement(viewName, 'server');
                     } catch (e) {
                         console.error(`WebAppUI: Lỗi khi gán innerHTML hoặc thực thi script cho content-area:`, e);
-                        contentArea.innerHTML = `<div class="alert alert-danger" role="alert">Lỗi hiển thị chức năng: ${e.message}</div>`;
+                        contentArea.innerHTML = `<div class="alert alert-danger" role="alert">Lỗi hiển thị chức năng: ${escapeQlbtShellText(e.message)}</div>`;
                     } finally {
                         isViewLoading = false;
                     }
                 })
                 .withFailureHandler(function(error) {
-                    if (requestId !== latestNavigationRequestId) {
-                        debugLog(`WebAppUI: Bỏ qua lỗi cũ của view "${viewName}" (requestId=${requestId}).`);
-                        return;
-                    }
-                    console.error(`WebAppUI: Lỗi khi tải view ${viewName} từ backend:`, error);
-                    if (!handleSessionServerError(error)) {
-                        contentArea.innerHTML = `<div class="alert alert-danger" role="alert">Không thể tải chức năng: ${error.message}</div>`;
-                    }
-                    isViewLoading = false;
+                    failViewLoad(error,null,false);
                 })
-                .authenticatedApiCall(getClientSessionToken(), 'loadView', [viewName]);
+                .authenticatedApiCall(sessionToken, 'loadView', [viewName],false,{deferAppIssues:true});
+            try {
+                requestView();
+            } catch (error) {
+                failViewLoad(error, null, false);
+                return;
+            }
+
+            if (viewName === 'Dashboard' && loginViewPerfId && canUseCache && currentUserRole === 'Quản lý' &&
+                !viewResponseSettled && isCurrentNavigation() && typeof window.getQlbtDashboardDateRange === 'function') {
+                try {
+                    const { startDate, endDate } = window.getQlbtDashboardDateRange();
+                    const promise = window.googleScriptRunPromise('getDashboardData', startDate, endDate, false, 'FULL');
+                    // Dashboard handles the response when its HTML arrives, including an early rejection.
+                    promise.catch(() => {});
+                    dashboardInitialRead = { requestId, sessionToken, startDate, endDate, promise };
+                    perfMark(loginViewPerfId, 'dashboard_data_request_start', { parallel: true });
+                } catch (error) {
+                    // The mounted Dashboard can load its data without the optional early read.
+                    debugLog(`WebAppUI: Bỏ qua lượt đọc sớm Dashboard: ${error.message}`);
+                }
+            }
         }
 
+        window.takeQlbtDashboardInitialRead = function(startDate, endDate) {
+            const read = dashboardInitialRead;
+            dashboardInitialRead = null;
+            if (read && read.requestId === latestNavigationRequestId && read.sessionToken === getClientSessionToken() &&
+                !suppressSessionExpiredMessageUntilNextLogin && read.startDate === startDate && read.endDate === endDate) {
+                return read.promise;
+            }
+            return null;
+        };
+
+        let loginRequestPending = false;
+        let loginRequestSequence = 0;
+        let loginRetryTimer = null;
+        let loginResponseTimer = null;
+        const LOGIN_RESPONSE_TIMEOUT_MS = 45000;
+        const LOGIN_FIRST_VIEW_RESPONSE_TIMEOUT_MS = 30000;
+        function cancelPendingLogin_() {
+            loginRequestSequence++;
+            if(loginRetryTimer){clearTimeout(loginRetryTimer);loginRetryTimer=null;}
+            if (loginResponseTimer !== null) {
+                clearTimeout(loginResponseTimer);
+                loginResponseTimer = null;
+            }
+            loginRequestPending=false;
+        }
         function setLoginPending(isPending, statusText) {
+            loginRequestPending=Boolean(isPending);
             const input = document.getElementById('ma_nv');
             const button = document.getElementById('loginSubmitBtn');
             if (input) input.disabled = Boolean(isPending);
@@ -2453,6 +4207,7 @@
 
         function handleLogin() {
             suppressSessionExpiredMessageUntilNextLogin = false;
+            if(loginRequestPending)return;
             const maNvInput = document.getElementById('ma_nv');
             const ma_nv = maNvInput ? maNvInput.value.trim() : '';
             const loginMessageDiv = document.getElementById('loginMessage');
@@ -2461,50 +4216,98 @@
                 setLoginPending(true, 'Đang đăng nhập...');
                 loginMessageDiv.className = 'message mt-3';
                 loginMessageDiv.replaceChildren();
-                google.script.run
-                  .withSuccessHandler(function(response) { 
-                        if (response.success) {
-                            if (!response.sessionToken) {
-                                perfFlush(perfId);
-                                setLoginPending(false);
-                                loginMessageDiv.className = 'message error';
-                                loginMessageDiv.textContent = 'Máy chủ không trả mã phiên đăng nhập. Hãy triển khai đồng bộ Auth_Session và WebAppUI.';
-                                return;
-                            }
-                            perfMark(perfId, 'login_api_success');
+                const requestSequence=++loginRequestSequence;
+                const isCurrentLogin = () => requestSequence === loginRequestSequence && loginMessageDiv.isConnected;
+                const failLogin = (mark, message, meta) => {
+                    if (!isCurrentLogin()) return;
+                    cancelPendingLogin_();
+                    perfMark(perfId, mark, meta);
+                    perfFlush(perfId, 'failed');
+                    setLoginPending(false);
+                    loginMessageDiv.className = 'message error';
+                    loginMessageDiv.textContent = message;
+                };
+                const failTransport = error => {
+                    const message = error && error.message ? error.message : String(error);
+                    failLogin('login_api_error', 'Không thể đăng nhập: ' + message, { message });
+                };
+                loginResponseTimer = setTimeout(() => {
+                    failLogin('login_api_timeout', 'Máy chủ chưa phản hồi đăng nhập. Vui lòng thử lại.');
+                }, LOGIN_RESPONSE_TIMEOUT_MS);
+
+                const sendLoginAttempt = attempt => {
+                    const receiveLogin = response => {
+                        if (!isCurrentLogin()) return;
+                        const loginDiagnostics = response && response.performanceDiagnostics || {};
+                        const loginAttempt = {
+                            attempt: attempt + 1,
+                            reason: response && response.reason || '',
+                            lockWaitMs: loginDiagnostics.lockWaitMs,
+                            totalMs: loginDiagnostics.totalMs
+                        };
+                        if(response&&response.success===false&&response.reason==='LOGIN_BUSY'&&response.retryable===true&&attempt<1){
+                            perfMark(perfId,'login_lock_retry',loginAttempt);
+                            setLoginPending(true,'Đang chờ hệ thống...');
+                            loginRetryTimer=setTimeout(()=>{loginRetryTimer=null;if(requestSequence===loginRequestSequence)sendLoginAttempt(attempt+1);},1200);
+                            return;
+                        }
+                        if (!response || response.success !== true) {
+                            failLogin('login_api_failed', response?.message || 'Máy chủ chưa trả kết quả đăng nhập hợp lệ. Vui lòng thử lại.', loginAttempt);
+                            return;
+                        }
+                        if (!response.sessionToken) {
+                            failLogin('login_api_failed', 'Máy chủ chưa trả mã phiên đăng nhập. Vui lòng thử lại.', loginAttempt);
+                            return;
+                        }
+                        clearTimeout(loginResponseTimer);
+                        loginResponseTimer = null;
+                        try {
+                            perfMark(perfId, 'login_api_success', loginDiagnostics);
+                            if (perfSessions[perfId]) perfSessions[perfId].role = response.role || '';
                             currentUserMaNV = response.maNv; 
                             currentUserRole = response.role;
                             currentUserTenNV = response.tenNV;
                             sessionStorage.setItem('current_user_ma_nv', currentUserMaNV); 
                             sessionStorage.setItem(CLIENT_SESSION_TOKEN_KEY, response.sessionToken);
-                            if (response.preloadedViewName && response.preloadedViewHtml) {
-                                setCachedViewHtml(response.preloadedViewName, response.preloadedViewHtml);
-                            }
+                            if (response.dataVersions) window.acceptDataVersionSnapshot(response.dataVersions, false, {cursor: response.dataChangeCursor});
 
-                            // Ghi audit LOGIN theo request nền, không chặn UX đăng nhập.
-                            window.googleScriptRunPromise('recordLoginAuditEvent')
-                                .catch(function(err) {
-                                    console.warn('WebAppUI: recordLoginAuditEvent failed:', err && err.message ? err.message : err);
-                                });
+                            // Chờ màn hình chính tải xong rồi mới ghi audit LOGIN,
+                            // tránh cạnh tranh với request Dashboard đầu tiên.
+                            scheduleDeferredLoginAudit();
                             perfMark(perfId, 'init_global_data_deferred');
                             pendingLoginPerfSessionId = perfId;
-                            setTimeout(renderApp, 0);
-                        } else {
-                            perfMark(perfId, 'login_api_failed');
-                            perfFlush(perfId);
-                            setLoginPending(false);
-                            loginMessageDiv.className = 'message error'; 
-                            loginMessageDiv.textContent = response.message;
+                        } catch (error) {
+                            console.error('Lỗi khi xử lý phản hồi đăng nhập:', error);
+                            failLogin('login_client_error', 'Không thể mở phiên trên trình duyệt. Vui lòng tải lại trang.');
+                            return;
                         }
-                   })
-                   .withFailureHandler(function(error) {
-                        perfMark(perfId, 'login_api_error', { message: error && error.message ? error.message : String(error) });
-                        perfFlush(perfId);
-                        setLoginPending(false);
-                        loginMessageDiv.className = 'message error';
-                        loginMessageDiv.textContent = 'Không thể đăng nhập: ' + (error && error.message ? error.message : String(error));
-                   })
-                   .loginWithWarmView(ma_nv);
+                        setTimeout(() => {
+                            if (!isCurrentLogin()) return;
+                            try {
+                                renderApp();
+                                setLoginPending(false);
+                            } catch (error) {
+                                console.error('Lỗi khi mở màn hình sau đăng nhập:', error);
+                                perfMark(perfId, 'login_first_view_error');
+                                perfFlush(perfId, 'failed');
+                                pendingLoginPerfSessionId = null;
+                                stopSessionHeartbeat();
+                                clearClientSessionIdentity();
+                                renderLogin('Không thể mở màn hình sau đăng nhập. Vui lòng thử lại.', 'error');
+                                document.getElementById('ma_nv').value = ma_nv;
+                            }
+                        }, 0);
+                    };
+                    try {
+                        google.script.run
+                            .withSuccessHandler(receiveLogin)
+                            .withFailureHandler(failTransport)
+                            .login(ma_nv);
+                    } catch (error) {
+                        failTransport(error);
+                    }
+                };
+                sendLoginAttempt(0);
             
             } else {
                 loginMessageDiv.className = 'message error'; // Sử dụng class message gốc
@@ -2514,11 +4317,14 @@
         
         function handleLogout() {
             suppressSessionExpiredMessageUntilNextLogin = true;
-            // Dung heartbeat ngay lap tuc truoc khi xoa session
-            if (heartbeatInterval) {
-                clearInterval(heartbeatInterval);
-                heartbeatInterval = null;
+            if (window.qlbtDrafts) window.qlbtDrafts.flush();
+            pendingLoginAudit = false;
+            if (loginAuditFallbackTimer) {
+                clearTimeout(loginAuditFallbackTimer);
+                loginAuditFallbackTimer = null;
             }
+            // Dung heartbeat ngay lap tuc truoc khi xoa session
+            stopSessionHeartbeat();
             const sessionToken = getClientSessionToken();
             google.script.run
              .withSuccessHandler(function(response) {
@@ -2530,7 +4336,7 @@
                 // cache cũ (assignedPhuongTien, cacheLevel, lastUpdated) →
                 // initGlobalData() bỏ qua fetch dữ liệu mới → sai phân quyền.
                 sessionStorage.removeItem('PROJECT_CACHE');
-                clearViewHtmlCache();
+                clearViewHtmlCache({ keepDashboardInTab: true });
                 window.PROJECT_CACHE = {
                     equipment: [],
                     assignedPhuongTien: [],

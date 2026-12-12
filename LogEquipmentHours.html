@@ -59,7 +59,10 @@
 </div>
 
 <script>
+function reportDataEscape_(value) { return String(value==null?'':value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
     function initLogEquipmentHoursPage() {
+        const draftOwner = String(window.currentUserMaNV || '').trim();
         const filterLevelSelect = document.getElementById('filterLevel');
         const groupFilterDiv = document.getElementById('groupFilterDiv');
         const ptFilterDiv = document.getElementById('ptFilterDiv');
@@ -130,6 +133,7 @@
                 populateDropdown(nhomPtSelect, nhomPtOptions, 'value', 'text');
                 
                 toggleFilterVisibility();
+                if (window.qlbtDrafts && messageDiv.isConnected) await window.qlbtDrafts.bind('LogEquipmentHours',saveHoursDraft,restoreHoursDraft,draftOwner);
             } catch (e) {
                 debugLog('LogEquipmentHours.html: Lỗi tải dữ liệu ban đầu: ' + e.message, 'error');
                 showMessage(messageDiv.id, 'Lỗi tải dữ liệu ban đầu: ' + e.message, 'error');
@@ -222,16 +226,16 @@
                 // THAY ĐỔI CỐT LÕI 2: SỬ DỤNG ĐỊNH DẠNG MỚI
                 const displayValue = `${lastLog.chiSo} (${formattedDate})`
                 const minChiSoCu = lastLog.chiSo; // THAY ĐỔI CỐT LÕI: Đặt giá trị min cho Chỉ số CŨ là lastLog.chiSo (cho phép bằng)
-                    tableHtml += `<tr data-mapt="${pt.Ma_PT}">
-                        <td><strong>${pt.Ma_PT}</strong></td>
-                        <td>${pt.Ten_PT}</td>`;
+                    tableHtml += `<tr data-mapt="${reportDataEscape_(pt.Ma_PT)}">
+                        <td><strong>${reportDataEscape_(pt.Ma_PT)}</strong></td>
+                        <td>${reportDataEscape_(pt.Ten_PT)}</td>`;
                     
                     if (loaiGhiNhan === 'Cập nhật giờ HD định kỳ') {
                         const warnId = 'warn_' + pt.Ma_PT.replace(/[^a-zA-Z0-9]/g, '_');
                         tableHtml += `
-                            <td><input type="text" class="form-control-plaintext" value="${displayValue}" readonly></td>
+                            <td><input type="text" class="form-control-plaintext" value="${reportDataEscape_(displayValue)}" readonly></td>
                             <td>
-                                <input type="number" class="form-control hour-log-input" data-mapt="${pt.Ma_PT}" data-last="${lastLog.chiSo}" min="${lastLog.chiSo}" required
+                                <input type="number" class="form-control hour-log-input" data-mapt="${reportDataEscape_(pt.Ma_PT)}" data-last="${reportDataEscape_(lastLog.chiSo)}" min="${reportDataEscape_(lastLog.chiSo)}" required
                                     oninput="(function(el){
                                         var v = parseFloat(el.value) || 0;
                                         var last = parseFloat(el.dataset.last) || 0;
@@ -249,9 +253,9 @@
                             </td>`;
                     } else { 
                         tableHtml += `
-                            <td><input type="text" class="form-control-plaintext" value="${displayValue}" readonly></td>
-                            <td><input type="number" class="form-control hour-log-input" data-mapt="${pt.Ma_PT}" min="0" required></td>
-                            <td><input type="number" class="form-control hour-log-input-old" data-mapt="${pt.Ma_PT}" min="${minChiSoCu}" required></td>`;
+                            <td><input type="text" class="form-control-plaintext" value="${reportDataEscape_(displayValue)}" readonly></td>
+                            <td><input type="number" class="form-control hour-log-input" data-mapt="${reportDataEscape_(pt.Ma_PT)}" min="0" required></td>
+                            <td><input type="number" class="form-control hour-log-input-old" data-mapt="${reportDataEscape_(pt.Ma_PT)}" min="${minChiSoCu}" required></td>`;
                     }
                     tableHtml += '</tr>';
                 });
@@ -262,11 +266,13 @@
                 
                 document.getElementById('submitHourLogBtn').onclick = handleSubmitHourLog;
                 showMessage(actionMessageDiv.id, `Đã tải ${filteredPtList.length} phương tiện. Vui lòng nhập Chỉ số Đồng hồ Giờ.`, 'info');
+                return true;
             } catch (e) {
                 window.setLoadingState(loadPtBtn.id, messageDiv.id, false);
                 messageDiv.innerHTML = '';
                 messageDiv.className = 'message'; // Reset class để xóa vệt nền xanh
                 showMessage(actionMessageDiv.id, 'Lỗi khi tải danh sách PT: ' + e.message, 'error');
+                return false;
             }
         };
 
@@ -339,7 +345,7 @@
 
                 messageDiv.innerHTML = ''; 
                 showMessage(messageDiv.id, response.message, response.success ? 'success' : 'error');
-                if (response.success) {
+                if (response.success && !response.draftRetained) {
                     tableAreaDiv.innerHTML = ''; 
                     try {
                         await loadPtTable();
@@ -359,6 +365,30 @@
             }
         };
 
+        const saveHoursDraft = () => {
+            if (!messageDiv.isConnected) return;
+            if (!window.qlbtDrafts) return;
+            const rows={};
+            tableAreaDiv.querySelectorAll('tr[data-mapt]').forEach(row=>{
+                const value=row.querySelector('.hour-log-input')?.value || '',old=row.querySelector('.hour-log-input-old')?.value || '';
+                if (value!=='' || old!=='') rows[row.dataset.mapt]={value,old};
+            });
+            window.qlbtDrafts.save('LogEquipmentHours',{level:filterLevelSelect.value,group:nhomPtSelect.value,pt:ptSelect.value,date:ngayGhiNhanInput.value,type:loaiGhiNhanSelect.value,rows},ngayGhiNhanInput.value+' · '+(ptSelect.value || nhomPtSelect.value || 'Tất cả PT'),draftOwner);
+        };
+        const restoreHoursDraft = async draft => {
+            filterLevelSelect.value=draft.level;toggleFilterVisibility();
+            const checkOption=(select,value)=>{if(value&&!Array.from(select.options).some(o=>o.value===value))throw new Error('Phương tiện/nhóm trong bản nháp không còn trong danh sách được phép.');select.value=value || '';};
+            checkOption(nhomPtSelect,draft.group);checkOption(ptSelect,draft.pt);
+            ngayGhiNhanInput.value=draft.date;loaiGhiNhanSelect.value=draft.type;
+            if (!Object.keys(draft.rows || {}).length) return;
+            if (await loadPtTable() !== true) throw new Error('Chưa tải được chỉ số mới nhất từ máy chủ. Bản nháp gốc vẫn được giữ.');
+            let found=0;
+            tableAreaDiv.querySelectorAll('tr[data-mapt]').forEach(row=>{const saved=draft.rows?.[row.dataset.mapt];if(!saved)return;row.querySelector('.hour-log-input').value=saved.value;if(row.querySelector('.hour-log-input-old'))row.querySelector('.hour-log-input-old').value=saved.old;found++;});
+            if (found!==Object.keys(draft.rows || {}).length) throw new Error('Một số PT trong bản nháp không còn được phép nhập hoặc chưa tải được dữ liệu. Bản nháp vẫn được giữ.');
+            showMessage(actionMessageDiv.id,'Đã khôi phục chỉ số; kiểm tra lại mốc mới nhất trước khi ghi nhận.','info');
+        };
+        tableAreaDiv.addEventListener('input',saveHoursDraft);
+        ngayGhiNhanInput.addEventListener('change',saveHoursDraft);
         filterLevelSelect.onchange = toggleFilterVisibility;
         loadPtBtn.onclick = loadPtTable;
         loaiGhiNhanSelect.onchange = loadPtTable; 

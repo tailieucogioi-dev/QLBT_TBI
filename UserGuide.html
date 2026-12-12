@@ -1,0 +1,760 @@
+<div class="container qlbt-user-guide">
+  <style>
+    .qlbt-user-guide{max-width:1480px;margin:0 auto;color:#243447}.qlbt-user-guide *{box-sizing:border-box}
+    .guide-head{display:grid;grid-template-columns:minmax(260px,auto) minmax(0,1fr);gap:14px;align-items:center;margin-bottom:12px;border-bottom:2px solid #0b63b6;padding-bottom:8px}
+    .guide-head h2{margin:0;color:#0759ad;font-size:28px}.guide-head .message{margin:0;padding:0;border:0;background:none;color:#0c5460;font-size:12px;font-style:italic;text-align:right}
+    .guide-toolbar{display:grid;grid-template-columns:minmax(260px,1fr) auto auto;gap:8px;align-items:center;padding:10px 12px;border:1px solid #c9d9ea;border-left:5px solid #0b63b6;border-radius:9px;background:#f4f8fd;margin-bottom:12px}
+    .guide-toolbar .form-control{height:38px;font-size:13px}.guide-toolbar .btn{height:36px;padding:5px 13px;font-size:13px;white-space:nowrap}
+    .guide-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}.guide-quick a{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 11px;border:1px solid #c9d9ea;border-radius:8px;background:#fff;color:#0759ad;font-size:13px;font-weight:700;text-decoration:none}.guide-quick a:hover,.guide-quick a:focus{background:#edf6ff;border-color:#75afe0;outline:none}
+    .guide-section{margin-bottom:9px;border:1px solid #d4dfeb;border-radius:9px;background:#fff;overflow:hidden}.guide-section>summary{display:flex;align-items:center;gap:9px;padding:11px 13px;background:#f7f9fc;color:#17436f;font-size:15px;font-weight:800;cursor:pointer;list-style:none}.guide-section>summary::-webkit-details-marker{display:none}.guide-section>summary::after{content:'\f078';font-family:'Font Awesome 5 Free';font-weight:900;margin-left:auto;font-size:12px}.guide-section[open]>summary::after{content:'\f077'}.guide-section>summary i{width:20px;text-align:center;color:#0b63b6}
+    .guide-body{padding:12px 15px 15px;font-size:13px;line-height:1.5}.guide-body h3{font-size:15px;color:#17436f;margin:14px 0 6px}.guide-body h3:first-child{margin-top:0}.guide-body p{margin:5px 0}.guide-body ol,.guide-body ul{margin:6px 0 8px;padding-left:22px}.guide-body li{margin-bottom:5px}.guide-note{margin:9px 0;padding:9px 11px;border-radius:7px;border-left:4px solid #0b63b6;background:#edf6ff}.guide-note.warning{border-left-color:#d49b22;background:#fff7df}.guide-note.important{border:1px solid #d49b22;border-left:5px solid #b77900;background:#fff7df;color:#624000}.guide-role{display:inline-block;padding:2px 7px;border-radius:999px;background:#e8f2ff;color:#0759ad;font-size:11px;font-weight:800}.guide-role.operator{background:#e9f8f2;color:#157052}
+    .guide-table-wrap{overflow:auto;border:1px solid #d5e0eb;border-radius:8px;margin-top:8px}.guide-table{width:100%;border-collapse:collapse;min-width:900px;font-size:12px}.guide-table th{position:sticky;top:0;background:#17436f;color:#fff;text-align:center;padding:8px;white-space:normal}.guide-table td{border-top:1px solid #dce4ec;padding:8px;vertical-align:top}.guide-table td:first-child{font-weight:800;color:#17436f;white-space:nowrap}.guide-source{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:9px 0}.guide-source>div{padding:9px 11px;border:1px solid #d5e0eb;border-radius:7px;background:#fbfcfe}.guide-source strong{display:block;color:#17436f;margin-bottom:3px}.guide-empty{display:none;margin-top:14px;padding:18px;text-align:center;color:#6c757d;border:1px dashed #b9c7d5;border-radius:8px}
+    .guide-code-wrap{max-height:620px}.guide-code-table{min-width:600px}.guide-code-table td:first-child{white-space:normal;overflow-wrap:anywhere;width:210px}.guide-code-table td{overflow-wrap:anywhere}
+    @media(max-width:900px){.guide-quick{grid-template-columns:repeat(2,minmax(0,1fr))}.guide-source{grid-template-columns:1fr}}
+    @media(max-width:680px){.guide-head{grid-template-columns:1fr}.guide-head .message{text-align:left}.guide-toolbar{grid-template-columns:1fr 1fr}.guide-toolbar .form-control{grid-column:1/-1}.guide-quick{grid-template-columns:1fr}.guide-toolbar .btn{width:100%}.guide-body{padding:11px}.guide-section>summary{font-size:14px}}
+  </style>
+
+  <div class="guide-head qlbt-sticky-page-header">
+    <h2><i class="fas fa-book-open me-2"></i>Hướng dẫn sử dụng</h2>
+    <div id="guideMessage" class="message">Chọn một mục hoặc nhập từ khóa để tìm đúng thao tác cần thực hiện.</div>
+  </div>
+
+  <div class="guide-toolbar">
+    <input id="guideSearch" class="form-control" type="search" placeholder="Tìm: bắt đầu sửa chữa, tồn đọng, MTTR, bảo dưỡng..." aria-label="Tìm trong hướng dẫn">
+    <button id="guideExpandAll" type="button" class="btn btn-outline-primary"><i class="fas fa-expand-alt me-1"></i>Mở tất cả</button>
+    <button id="guideCollapseAll" type="button" class="btn btn-outline-secondary"><i class="fas fa-compress-alt me-1"></i>Thu gọn</button>
+  </div>
+
+  <nav class="guide-quick" aria-label="Mục lục nhanh">
+    <a href="#guideRepair"><i class="fas fa-tools"></i>Sửa chữa</a>
+    <a href="#guideBacklog"><i class="fas fa-clipboard-list"></i>Tồn đọng PT</a>
+    <a href="#guideMaintenance"><i class="fas fa-oil-can"></i>Bảo dưỡng</a>
+    <a href="#guidePerformance"><i class="fas fa-chart-line"></i>Hiệu suất &amp; nguồn chuẩn</a>
+  </nav>
+
+  <details id="guideOverview" class="guide-section" data-guide-section data-guide-default data-guide-views="Dashboard OperatorStatus" open>
+    <summary><i class="fas fa-sign-in-alt"></i>Bắt đầu sử dụng, Dashboard và phân quyền</summary>
+    <div class="guide-body">
+      <p><span class="guide-role">Quản lý</span> được sử dụng danh mục, báo cáo, cấu hình và các chức năng quản trị. <span class="guide-role operator">Điều khiển</span> chỉ thấy phương tiện được phân công và các thao tác vận hành được cấp quyền.</p>
+      <ol>
+        <li>Đăng nhập bằng đúng Mã nhân viên. Mã có số <strong>0 ở đầu</strong> vẫn được giữ nguyên.</li>
+        <li>Dùng menu bên trái để mở chức năng. Trên thiết bị nhỏ, bấm <strong>Menu</strong> để mở/đóng thanh chức năng.</li>
+        <li><strong>Quản lý Danh mục</strong> nằm ngay sau Kết thúc sửa chữa và bao gồm danh mục PT, nhân viên, mã hư hỏng, phân công, báo cáo Nhân viên nghỉ/chuyển công tác và Phương tiện thanh lý/chuyển đơn vị.</li>
+        <li>Nếu phiên đăng nhập mới được mở bằng cùng Mã nhân viên ở thiết bị khác, phiên cũ sẽ hết hiệu lực.</li>
+        <li>Phiên chỉ tự hết hạn khi không có thao tác trong thời gian đã cấu hình. Nhấn, nhập liệu, cuộn hoặc chạm trên app được ghi nhận là hoạt động; chỉ để trang mở mà không thao tác không làm gia hạn phiên.</li>
+      </ol>
+      <div class="guide-note">Khi có thay đổi liên quan, báo cáo cập nhật trong nền và người dùng vẫn có thể chuyển trang. Với báo cáo theo nhóm mã hư hỏng và thời gian sửa chữa các PT, hãy bấm tạo lại báo cáo sau khi đổi bộ lọc. Khi app đang lưu dữ liệu, chờ thao tác hoàn tất trước khi tải lại hoặc bấm lưu lần nữa.</div>
+      <div class="guide-note warning">Nếu giao dịch dữ liệu đang giữ khóa, đăng nhập chờ tối đa 15 giây và tự thử lại một lần sau 1,2 giây; nút hiện Đang chờ hệ thống. Nếu vẫn bận, app mở lại nút và giữ Mã NV để anh thử sau. Mã NV sai, lỗi khởi tạo phiên hoặc lỗi kết nối không được tự thử lại. Thông báo bận không có nghĩa là một người khác đang đăng nhập.</div>
+      <h3 data-guide-topic="Dashboard">Dashboard dùng để làm gì?</h3>
+      <p><strong>Đang hoạt động, Đang sửa chữa</strong> đếm PT tại thời điểm cập nhật. Thẻ BD đếm PT theo từng trạng thái sắp đến hạn, quá hạn và đang BD. <strong>Cảnh báo</strong> đếm phiếu ĐX/CĐ đạt ngưỡng và phiếu KH quá hạn. PT sửa nhiều nhất được xếp theo số phiếu ĐX/CĐ trong 30 ngày. Một PT có thể có nhiều phiếu.</p>
+      <p>Dashboard là màn hình theo dõi nhanh tình trạng đội PT, PT đang sửa chữa, thiếu giờ hoạt động và các cảnh báo cần xử lý. Thẻ và biểu đồ là điểm vào để xem chi tiết; số liệu Dashboard không thay thế báo cáo theo kỳ.</p>
+      <h3 data-guide-topic="Dashboard OperatorStatus">Di chuyển và phóng to cửa sổ</h3>
+      <p>Trên máy tính, giữ chuột ở phần tiêu đề để kéo cửa sổ sang vị trí khác. Các cửa sổ báo cáo, biểu đồ và biểu mẫu dài có nút <strong>Phóng to</strong> cạnh nút Đóng; nhấn lần nữa để <strong>Thu về kích thước trước</strong>. Có thể Tab đến nút này rồi giữ Alt và nhấn phím mũi tên để di chuyển. Cửa sổ đang phóng to cần thu về trước khi kéo. Trên màn hình nhỏ hoặc thiết bị cảm ứng, dùng bố cục vừa màn hình và cuộn nội dung.</p>
+      <p>Di chuyển hoặc đổi kích thước giữ nội dung đang nhập, thẻ đang chọn và số liệu đã tải. Thao tác này không tải lại báo cáo hay tự lưu dữ liệu. Muốn số liệu mới, dùng nút Xem/Cập nhật của chức năng như trước. Các hộp xác nhận xóa/hủy giữ nguyên vị trí.</p>
+      <h3 data-guide-topic="Dashboard OperatorStatus">Cách đọc mã và cột liên kết</h3>
+      <p>Mã là khóa nhận diện bản ghi. Cột có hậu tố <strong>_Ref</strong> lưu mã của bản ghi liên quan, không tạo một mã mới: Ma_PT_Ref → DM_PT/Ma_PT; Ma_NV_Ref, Nguoi_BC_Ref, Nguoi_Ghi_Nhan_Ref → DM_NV/Ma_NV; Ma_HH_Ref → DM_HU_HONG/Ma_HH; Ma_NK_Ref hoặc Ma_NK_SC_Ref → NK_SC/Ma_NK; Ma_NK_Goc_Ref → phiếu SC gốc khi chuyển loại. Với BD: Ma_KH_BD_Ref → KH_BD_PT/Ma_KH_BD; Ma_NK_BD_Ref → NK_BD/Ma_NK_BD; Ma_Dai_Tu_Ref → LS_DAI_TU_DC/Ma_Dai_Tu. Ma_NV_BD/Ma_NV_KT trong LS_PHIEN_BD cũng lưu Mã NV của người bắt đầu/kết thúc phiên dù tên cột không có _Ref.</p>
+      <p>Trong mã theo ngày, <strong>yyMMdd</strong> là năm hai chữ số, tháng, ngày; <strong>261006</strong> là 06/10/2026 theo múi giờ app. <strong>NN/NNN</strong> là số thứ tự với tối thiểu hai/ba chữ số. Thứ tự tăng theo tiền tố/ngày trong nguồn dữ liệu tạo mã, không phải số lần SC/BD của riêng PT. Mã BD, đại tu, tồn đọng và giờ động cơ giới hạn 99 mã mỗi ngày theo từng loại; mỗi kỳ BD tối đa 9 phiên.</p>
+      <p>Ngày dùng để tạo mã được giải thích tại từng chức năng bên dưới. Khi sửa một bản ghi đã có, mã thường được giữ nguyên; đối chiếu cột ngày thực tế, không dùng ngày trong mã thay cho ngày nghiệp vụ. Mã nhập từ dữ liệu cũ có thể khác mẫu mới. STT là số thứ tự dòng hiển thị, không thay thế khóa mã; không sửa mã liên kết trực tiếp trên sheet.</p>
+      <p>Tìm nhanh trong hướng dẫn bằng tên cột hoặc tiền tố: <strong>Ma_Dai_Tu, DT261006, DTPT, KHBD, BD261006, GDC, Ma_TD, Ma_HH</strong>. Các ví dụ dưới đây minh họa cách đọc, không phải bản ghi có sẵn trong dữ liệu.</p>
+    </div>
+  </details>
+
+
+
+  <details id="guideRepair" class="guide-section" data-guide-section data-guide-views="StartRepair EndRepair DailyRepairLog ExtendPlannedRepair ConvertRepair OperatorBreakdownReport">
+    <summary><i class="fas fa-wrench"></i>Bắt đầu, bổ sung và kết thúc sửa chữa</summary>
+    <div class="guide-body">
+      <h3 data-guide-topic="StartRepair">Bắt đầu sửa chữa</h3>
+      <ol>
+        <li>Chọn Loại sửa chữa và Mã phương tiện.</li>
+        <li>Chọn Nhóm hư hỏng. Để trống/Chọn tất cả để xem toàn bộ mã phù hợp với nhóm PT.</li>
+        <li>Chọn một hoặc nhiều Mã hư hỏng, nhập mô tả riêng cho từng mã và kiểm tra Ngày bắt đầu thực tế.</li>
+        <li>Bấm <strong>Ghi nhận bắt đầu</strong>. Mỗi mã hư hỏng tạo một phiếu NK_SC nhưng thuộc cùng lần khai báo.</li>
+      </ol>
+      <h3 data-guide-topic="StartRepair">Ghi nhận bắt đầu và kết thúc trong một lần</h3>
+      <p><strong>Giới hạn ngày giờ SC:</strong> dùng ô ngày giờ hiện hành, có thể nhập bằng bàn phím. Lịch giới hạn ngày đến hôm nay. Trình duyệt vẫn có thể cho chọn giờ tương lai trong hôm nay; app kiểm tra và báo lỗi khi xác nhận/lưu. Áp dụng cho Bắt đầu, Kết thúc một/nhiều phiếu và chỉnh sửa thời gian NK_SC. Máy chủ kiểm tra lại thời điểm và thứ tự bắt đầu/kết thúc khi lưu.</p>
+      <p>Bật option <strong>Ghi nhận kết thúc</strong> khi nhập phiếu sau khi công việc đã hoàn thành. App sẽ hiện Ngày giờ hoàn thành, Kết quả sửa chữa và danh sách mã hoàn thành.</p>
+      <ul>
+        <li>Mặc định chọn hoàn thành tất cả mã; bỏ chọn mã còn tiếp tục sửa. Nếu chỉ có một mã, app giữ chọn và khóa mã đó. Với nhiều mã, app khóa mã cuối cùng đang chọn; chọn thêm mã khác để đổi lựa chọn, luôn còn ít nhất một mã hoàn thành.</li>
+        <li>Thời gian sửa chữa nằm cùng hàng với Mã hư hỏng hoàn thành trong lần này, cập nhật khi đổi giờ bắt đầu/hoàn thành. Nhãn màu xanh dương, giá trị thời gian màu xanh lá. Đây là khoảng từ bắt đầu đến hoàn thành; quy tắc phân bổ thời gian khi lưu nhiều mã giữ nguyên.</li>
+        <li>Nếu thay đổi danh sách Mã HH, mô tả và lựa chọn hoàn thành của các mã còn lại được giữ; mã bị bỏ không được gửi khi lưu.</li>
+        <li>Khi nhiều mã hoàn thành cùng một giờ, app phân bổ tổng khoảng thời gian theo quy tắc kết thúc nhiều phiếu hiện hành để thời gian dừng của PT không bị cộng trùng.</li>
+      </ul>
+      <h3 data-guide-topic="StartRepair">Bổ sung hư hỏng khi PT đang sửa chữa</h3>
+      <p>Thông báo cạnh tiêu đề Bắt đầu sửa chữa phân biệt PT đang bảo dưỡng, đang sửa chữa hoặc đồng thời SC và BD. Chỉ mở modal bổ sung khi có phiếu NK_SC đang mở thực tế; phiếu đã hoàn thành không được dùng làm nguồn. PT chỉ đang BD có thể tạo phiếu SC mới nếu phát sinh hư hỏng, giữ nguyên đợt BD.</p>
+      <p>Nếu phiếu nguồn bị đóng lúc đang nhập bổ sung, nội dung và mã HH vẫn được giữ trong modal, thông báo ghi rõ chưa lưu. Chọn <strong>Cập nhật trạng thái và chuyển sang SC mới</strong>: app kiểm tra lại, chuyển nội dung sang form mới nếu không có đợt SC đang mở; không tự lưu. Kiểm tra loại SC, giờ bắt đầu và các thông tin trước khi ghi nhận. Nếu PT đã có một đợt SC khác hoặc trạng thái chưa khớp, app giữ nội dung để người dùng kiểm tra. Trạng thái PT chỉ được khôi phục khi cả SC và BD đang thực hiện đều kết thúc.</p>
+      <p>Chọn PT đang sửa chữa để mở modal Bổ sung hư hỏng. Có thể tìm và chọn nhiều mã, nhập mô tả cho từng mã. Loại SC luôn lấy từ phiếu đang mở; người dùng không chọn lại loại SC trong modal.</p>
+      <ul>
+        <li><strong>Đột xuất / Chủ động:</strong> mỗi mã bổ sung tạo một dòng NK_SC, giữ đúng loại SC và Ngày bắt đầu của phiếu nguồn.</li>
+        <li><strong>KH gốc, KH từ Đột xuất, KH từ Chủ động:</strong> chỉ quản lý được bổ sung. App nối từng mã dạng [Mã HH] cùng mô tả vào cuối Mô tả HH hiện có, giữ nguyên mã HH chính và một phiếu KH; không thêm dòng NK_SC. Gia hạn và kết thúc vẫn thực hiện trên phiếu đó.</li>
+        <li>Khi bắt đầu SC có kế hoạch, quản lý chọn một mã HH chính. Các công việc khác ghi trong mô tả hoặc bổ sung sau. Báo cáo theo mã HH vẫn thống kê theo mã chính; các mã bổ sung nằm trong mô tả.</li>
+      </ul>
+      <h3 data-guide-topic="EndRepair">Kết thúc sửa chữa</h3>
+      <p>Thời gian sửa chữa nằm cùng hàng với Ngày giờ hoàn thành thực tế; cập nhật khi chọn phiếu hoặc đổi giờ hoàn thành. Nhãn và giá trị dùng màu khác nhau. Trên màn hình hẹp, các mục xuống dòng để dễ đọc.</p>
+      <p>Modal hoàn thành nhiều phiếu không đóng khi click nền. Trong lúc lưu, dấu X và các ô/nút được khóa; lỗi giữ nội dung để sửa và thử lại.</p>
+      <p>Chọn phiếu đang sửa, nhập Ngày giờ hoàn thành và Kết quả sửa chữa rồi lưu. Nếu còn phiếu khác của cùng PT chưa hoàn thành, PT tiếp tục ở trạng thái Đang sửa chữa; chỉ khi không còn phiếu mở app mới khôi phục trạng thái phù hợp.</p>
+      <div class="guide-note warning">Không xóa trực tiếp dòng NK_SC để sửa nghiệp vụ. Hãy dùng chức năng của app; chỉnh trực tiếp Sheet có thể tạo chênh lệch trạng thái cho đến khi cache được đối chiếu lại.</div>
+      <h3 data-guide-topic="StartRepair EndRepair DailyRepairLog ExtendPlannedRepair ConvertRepair OperatorBreakdownReport">Mã phiếu và lịch sử sửa chữa</h3>
+      <p><strong>Ma_NK</strong> có dạng <strong>&lt;loại&gt;yyMMdd-NNN</strong>, ví dụ DX261006-001. Ngày trong mã là ngày app tạo phiếu, có thể khác Ngay_Gio_BD do người dùng nhập. Mỗi mã HH được ghi nhận có một Ma_NK riêng.</p>
+      <div class="guide-table-wrap guide-code-wrap"><table class="guide-table guide-code-table"><thead><tr><th>Tiền tố / Mã</th><th>Ý nghĩa và nơi lưu</th></tr></thead><tbody>
+        <tr><td>DX</td><td>Đột xuất (Đang hoạt động), phiếu trong NK_SC.</td></tr>
+        <tr><td>CD</td><td>Chủ động (Không hoạt động), phiếu trong NK_SC.</td></tr>
+        <tr><td>KH</td><td>Sửa chữa có kế hoạch, phiếu trong NK_SC.</td></tr>
+        <tr><td>KC / KX</td><td>Phiếu kế hoạch chuyển từ Chủ động / Đột xuất; Ma_NK_Goc_Ref liên kết phiếu nguồn.</td></tr>
+        <tr><td>GHyyMMdd-NN</td><td>Ma_LSGH trong LS_GH: một lượt gia hạn phiếu kế hoạch. Ví dụ GH261006-01; ngày tạo lượt gia hạn, Ma_NK_Ref chỉ phiếu được gia hạn.</td></tr>
+        <tr><td>CVyyMMdd-NN</td><td>Ma_LS_CV trong LS_CV_SC: một lượt ghi công việc sửa chữa hằng ngày. Ví dụ CV261006-01; ngày app tạo bản ghi, Ma_NK_Ref chỉ phiếu SC liên quan.</td></tr>
+</tbody></table></div>
+    </div>
+  </details>
+
+  <details id="guideEmployeeRecords" class="guide-section" data-guide-section data-guide-views="EmployeeRecords">
+    <summary><i class="fas fa-user-shield"></i>Hồ sơ nhân viên</summary>
+    <div class="guide-body">
+      <p>Trong <strong>Quản lý hồ sơ và tồn đọng</strong>, chọn <strong>Hồ sơ nhân viên</strong>. Ba tab gồm Tổng hợp, Nhắc nhở phòng ngừa và Lỗi &amp; xử lý. Tổng hợp có Hướng dẫn; hai tab riêng có nút Ghi nhận tương ứng.</p>
+      <ol><li>Chọn từ ngày, đến ngày, nhóm PT và người điều khiển rồi bấm <strong>Tìm kiếm</strong>. Các thẻ và bảng cùng phạm vi; thay điều kiện cần tìm lại.</li><li>Ghi nội dung riêng cho mỗi lần nhắc, trực tiếp hoặc gián tiếp qua tổ trưởng. Không cần phản hồi xác nhận từ nhân viên. Bỏ chọn Đã nhắc nếu chưa truyền đạt lời nhắc; lúc đó chưa tính lần nhắc. Nội dung độc lập tạo hồ sơ mới; nhắc tiếp cùng nội dung thì mở hồ sơ cũ.</li><li>Chọn người rồi mở phần lịch sử khi cần. Lịch sử theo người trên tất cả PT; mở chi tiết rồi đóng sẽ trở về phần đang nhập.</li><li>Với lỗi, nhập khi sự việc xảy ra rồi bổ sung kết quả, hoặc nhập đầy đủ sự việc, nguyên nhân, kết luận và kết quả xử lý ngay trong một lần khi đã xử lý xong. Giữ đúng ngày xảy ra sự việc. Chứng từ chính thức tra cứu qua tệp và nguồn do bộ phận cảng lưu.</li></ol>
+      <p>Nhận xét khắc phục do người quản lý ghi sau một thời gian theo dõi có/không tái diễn. App không tự kết luận khi hết hạn hoặc khi không có thêm dữ liệu. Nhận xét không tăng số lần nhắc; khi nhắc lại, hồ sơ tiếp tục theo dõi và giữ nhận xét cũ trong lịch sử.</p>
+      <p><strong>Chờ xử lý</strong>: chưa kết luận ai có lỗi. <strong>Đã hoàn tất</strong>: đã có biên bản xác định rõ người có lỗi. Cập nhật kết quả xử lý hoặc tệp quyết định không tự đổi trạng thái kết luận.</p>
+      <p><strong>NDK_HO_SO</strong> có 15 cột, lưu thông tin hiện tại của hồ sơ; nguyên nhân, kết luận và kết quả xử lý dùng chung cột Ket_Luan_Xu_Ly. <strong>Chi_tiet_HS</strong> có 8 cột, không có cột phản hồi. Thời điểm/nội dung/người ghi nhận ban đầu lấy từ dòng :CT:01. Loại ghi nhận do app tự ghi: NHAC_NHO cho lần đã nhắc, GHI_NHAN cho thông tin/kết quả. Chỉ NHAC_NHO tăng số lần nhắc.</p>
+      <p><strong>Ma_HS</strong>: LOẠI-YYMMDD-STT, ví dụ CB-261022-01 hoặc BB-261022-01. Ngày là ngày hệ thống tạo hồ sơ tại Việt Nam; thứ tự bắt đầu 01 riêng theo loại/ngày, sau 99 là 100. <strong>Ma_CT_HS</strong>: Ma_HS:CT:STT, ví dụ CB-261022-01:CT:01; tăng riêng trong hồ sơ cho mọi loại chi tiết. Sang ngày khác vẫn giữ mã hồ sơ và tăng tiếp. Sửa ngày sự việc không đổi mã.</p>
+      <p><strong>Xuất Excel</strong> đọc lại Sheet, lấy đầy đủ nội dung của các hồ sơ đang chọn và mọi chi tiết liên quan. Tệp đính kèm được lưu Drive; mỗi tệp tối đa 10 MB, tổng mỗi lượt 20 MB và tối đa 10 tệp. Nếu mất phản hồi khi lưu, giữ biểu mẫu và thử kiểm tra lại; app đối chiếu biên nhận trước khi gửi thêm.</p>
+    </div>
+  </details>
+
+  <details id="guideBacklog" class="guide-section" data-guide-section data-guide-views="EquipmentBacklog">
+    <summary><i class="fas fa-clipboard-list"></i>Tồn đọng PT</summary>
+    <div class="guide-body">
+      <ol>
+        <li>Tạo tồn đọng với Mã PT, Nhóm tồn đọng, Nội dung, Ghi chú và Ngày bắt đầu.</li>
+        <li>Dùng <strong>Liên kết sửa chữa</strong> để xem phiếu SC đã liên kết, tìm thêm NK_SC theo ngày hoặc tạo phiếu sửa chữa mới.</li>
+        <li>Khi kết thúc bằng <strong>Đã có phiếu SC</strong>, chọn đúng phiếu liên quan. Khi chọn <strong>Đã khắc phục</strong>, app vẫn hiển thị thông tin phiếu đã liên kết để đối chiếu.</li>
+        <li>Khi kết thúc tồn đọng lần đầu bằng phiếu SC, ngày kết thúc là ngày hoàn thành muộn nhất của các phiếu dùng để chốt.</li>
+      </ol>
+      <p>Chọn thời gian và phạm vi PT, rồi nhấn <strong>Xem báo cáo</strong>. Trong cửa sổ báo cáo, nhấn mã tồn đọng để xem các thao tác hoặc nhấn <strong>Xuất file</strong> để tải các dòng thuộc thẻ đang chọn.</p>
+      <h3>Bổ sung phiếu SC sau khi đã khắc phục</h3>
+      <ol>
+        <li>Nhấn <strong>Mã tồn đọng → Sửa tồn đọng</strong>. Trong phần <strong>Thêm/gỡ NK_SC</strong>, chọn ngày tìm, nhấn <strong>Tìm phiếu SC</strong>, chọn phiếu đã hoàn thành của đúng phương tiện rồi lưu liên kết. Thêm hoặc gỡ liên kết giữ nguyên ngày khắc phục và kết quả đã ghi. Hồ sơ bắt đầu từ năm trước, đã lưu năm và khắc phục trong năm nay cũng sửa được theo cách này.</li>
+        <li>Nếu cần đổi ngày khắc phục, Quản lý chọn <strong>Ngày kết thúc</strong> rồi nhấn <strong>Lưu nội dung</strong>. Khi có phiếu liên kết, được chọn mọi ngày giữa ngày đang lưu và ngày hoàn thành SC muộn nhất, kể cả hai đầu. Nếu hai ngày trùng nhau thì chỉ có một ngày hợp lệ. Khi chưa liên kết phiếu SC, có thể chọn ngày từ ngày bắt đầu tồn đọng đến hôm nay.</li>
+      </ol>
+      <p><strong>Ví dụ.</strong> Đang lưu 11/11, phiếu SC muộn nhất hoàn thành 14/11. Có thể chọn 11, 12, 13 hoặc 14/11. Sau khi lưu 12/11, lần sau chỉ còn 12, 13 hoặc 14/11. Nếu ngày SC muộn nhất là 09/11 và ngày đang lưu là 11/11, có thể chọn 09, 10 hoặc 11/11.</p>
+      <h3>Màu tuổi tồn đọng</h3>
+      <p><strong>Tất cả</strong> đếm mọi hồ sơ trong phạm vi đã lọc, kể cả hồ sơ đã hủy. Bốn thẻ tuổi chia các tồn đọng chưa khắc phục theo số ngày tồn. <strong>Đã khắc phục</strong> đếm hồ sơ có ngày kết thúc và còn hiệu lực. Mỗi số là số hồ sơ, một PT có thể có nhiều hồ sơ.</p>
+      <ul>
+        <li><strong>1–30 ngày:</strong> vàng nhạt – mới phát sinh.</li>
+        <li><strong>31–90 ngày:</strong> cam – cần theo dõi.</li>
+        <li><strong>91–365 ngày:</strong> đỏ – tồn đọng kéo dài.</li>
+        <li><strong>Trên 1 năm (&gt;365 ngày):</strong> đỏ sẫm/tím đỏ – mức cảnh báo cao nhất.</li>
+        <li><strong>Đã khắc phục:</strong> xanh lá, không phân cấp theo tuổi.</li>
+      </ul>
+      <p>Badge chỉ ghi trạng thái; cấp tuổi được đọc ở cột Số ngày tồn. Trên màn hình và file Excel, màu cảnh báo chỉ đặt tại hai cột Số ngày tồn và Trạng thái để bảng dễ đọc; chữ và số vẫn được giữ để có thể in đen trắng.</p>
+      <h3>Mã tồn đọng và liên kết phiếu SC</h3>
+      <p><strong>Ma_TD</strong> trong TON_DONG_PT có dạng <strong>TDyyMMdd-NN</strong>, ví dụ <strong>TD261006-01</strong>: TD = tồn đọng; 261006 = Ngay_Bat_Dau 06/10/2026; 01 = thứ tự trong ngày, dùng chung các PT. Sửa ngày bắt đầu giữ nguyên mã đã tạo.</p>
+      <p><strong>LK_TD_NK_SC</strong> không tạo mã nghiệp vụ riêng: mỗi dòng liên kết <strong>Ma_TD_Ref</strong> (mã tồn đọng) với <strong>Ma_NK_SC_Ref</strong> (mã phiếu NK_SC). Một tồn đọng có thể liên kết nhiều phiếu; STT chỉ là thứ tự dòng.</p>
+    </div>
+  </details>
+
+  <details id="guideMaintenance" class="guide-section" data-guide-section data-guide-views="MaintenancePlan MaintenanceConfig EngineOverhaul MaintenanceReport MaintenancePerformanceReport">
+    <summary><i class="fas fa-oil-can"></i>Kế hoạch, thực hiện và báo cáo bảo dưỡng</summary>
+    <div class="guide-body">
+      <h3 data-guide-topic="MaintenancePlan">Theo dõi kỳ bảo dưỡng kế tiếp</h3>
+      <p><strong>Quá hạn</strong> đếm kế hoạch đã vượt mốc giờ/ngày. <strong>Sắp đến hạn</strong> đếm kế hoạch đã vào ngưỡng cảnh báo. <strong>Cần tiếp tục/xử lý</strong> đếm kế hoạch tạm dừng hoặc cần kiểm tra trạng thái, mốc, đồng hồ. Riêng <strong>Đang bảo dưỡng</strong> đếm PT có phiên đang mở, mỗi PT một lần dù có nhiều phân hệ.</p>
+      <p>Ngày dự kiến BD của kỳ theo giờ lấy ngày ghi chỉ số mới nhất cộng số giờ còn lại chia cho Giờ BQ/ngày từ kỳ trước. Mức bình quân dùng chỉ số lúc hoàn thành kỳ trước và chỉ số mới nhất của cùng kế hoạch. Ô ngày có thể trống nếu thiếu mốc, chỉ số đã cũ hoặc có thay đồng hồ cần đối chiếu. Kỳ theo lịch dùng ngày đến hạn hiện hành.</p>
+      <p>Nhấn biểu tượng la bàn cạnh tiêu đề để mở hướng dẫn cảnh báo và dự báo. Mỗi dòng là một kế hoạch theo bộ phận BD; một PT có thể có nhiều kế hoạch. Tiêu đề bảng ghi riêng số kế hoạch và số PT trong bộ lọc đang chọn. Nhấn thẻ để lọc, nhấn lại để bỏ lọc; chọn Nhóm PT sẽ cập nhật bảng và số trên thẻ.</p>
+      <table class="guide-table"><thead><tr><th>Cảnh báo</th><th>Ý nghĩa và cách xử lý</th></tr></thead><tbody>
+        <tr><td>Quá hạn</td><td>Đã vượt mốc giờ hoặc ngày đến hạn. Kiểm tra cấp BD và tổ chức bảo dưỡng theo thực tế.</td></tr>
+        <tr><td>Sắp đến hạn</td><td>Còn trong ngưỡng cảnh báo trước đã khai báo. Chuẩn bị công việc, vật tư và thời gian BD.</td></tr>
+        <tr><td>Đang bảo dưỡng</td><td>Có phiên BD chưa kết thúc; thẻ đếm mỗi PT một lần. Nhấn Mã PT để ghi nhận kết thúc khi công việc đã xong.</td></tr>
+        <tr><td>Cần tiếp tục/xử lý</td><td>Kỳ BD tạm dừng hoặc có vấn đề về mốc, dữ liệu giờ, xác nhận đồng hồ, trạng thái PT hay kế hoạch tạm khóa. Đọc trạng thái từng dòng; tiếp tục BD hoặc xử lý đúng vấn đề trước khi thực hiện.</td></tr>
+        <tr><td>Chưa đến</td><td>Chưa vào ngưỡng cảnh báo; số giờ/ngày trong ngoặc là khoảng còn lại tới mốc BD.</td></tr>
+      </tbody></table>
+      <p>Thẻ Quá hạn, Sắp đến hạn và Cần tiếp tục/xử lý đếm kế hoạch; thẻ Đang bảo dưỡng đếm PT. Vì vậy số trên thẻ Đang bảo dưỡng có thể khác số dòng kế hoạch khi một PT đang làm nhiều bộ phận. Đổi bộ lọc không thay đổi mốc, trạng thái hoặc dữ liệu BD.</p>
+
+      <p><strong>Giới hạn ngày giờ BD:</strong> Bắt đầu, Tiếp tục, Tạm dừng và Kết thúc đều kiểm tra toàn bộ ngày và giờ; không cho ghi thời điểm tương lai. Ngày áp dụng quy trình trong hồ sơ đặc tính chỉ có ngày. Modal khai báo/sửa đặc tính nằm gần mép trên, co theo nội dung và cuộn phần thân khi dữ liệu dài.</p>
+      <p><strong>Cập nhật sau lưu BD:</strong> app dùng danh sách kế hoạch do máy chủ trả kèm sau khi ghi thành công; nếu thiếu dữ liệu này, app tải lại danh sách. Modal vẫn giữ mở tới khi có kết quả.</p>
+      <p>Danh sách tự cập nhật khi dữ liệu liên quan thay đổi, ví dụ khi có người ghi phiên BD, sửa mốc hoặc nhập chỉ số giờ. Khi tài khoản khác chỉ mở một phiếu SC thông thường, bảng Theo dõi BD giữ nguyên. App hoãn cập nhật trong lúc biểu mẫu BD đang mở. Bấm biểu tượng <strong>Cập nhật</strong> để đọc lại ngay khi cần.</p>
+      <p><strong>Modal Bắt đầu, Tiếp tục và Kết thúc BD:</strong> click bên ngoài không đóng modal, kể cả khi đang nhập. Dùng dấu X để đóng khi chưa lưu hoặc sau khi lưu lỗi.</p>
+      <p>Trong modal <strong>Bắt đầu BD</strong>, <strong>Tiếp tục BD</strong>, <strong>Kết thúc BD</strong> và <strong>H.thành kỳ BD tại phiên cuối</strong>, dòng dưới tiêu đề hiển thị bước, cấp và các phiên đã ghi của kỳ đang xử lý. Ví dụ <strong>Bước 7 — A03 · Phiên 1 → Phiên 2</strong>. Xanh lá là phiên đã kết thúc. Tím là phiên đang mở, cùng màu với trạng thái <strong>Đang bảo dưỡng</strong> trên bảng. Phiên mới xuất hiện sau khi lưu.</p>
+      <p>Rê chuột vào ô <strong>Cấp kế tiếp</strong> để xem chuỗi BD của đúng phân hệ. Có thể dùng phím Tab hoặc chạm vào ô cấp. Chuỗi nằm trên một hàng. Khi thiếu chỗ, chạm rồi vuốt ngang hoặc dùng phím mũi tên. Các bước đến bước BD cuối hợp lệ có màu xanh lá và dấu ✓. Bước kế tiếp có màu vàng hổ phách khi khớp cấp đã lưu. Nếu cấp bị lệch, ô cấp hiện thông tin cần đối chiếu và kỳ hoàn thành gần nhất nếu có nhật ký.</p>
+      <p><strong>Khi đang lưu BD:</strong> modal giữ mở trong suốt lượt ghi và làm mới danh sách; các ô nhập và nút Lưu tạm khóa. Click bên ngoài hoặc dấu X không đóng modal khi đang xử lý. Khi hoàn tất, modal tự đóng và hiện kết quả trên màn hình kế hoạch. Nếu lưu lỗi, modal giữ nội dung đã nhập và mở lại các ô để kiểm tra, sửa hoặc thử lại.</p>
+      <p><strong>Trạng thái PT khi SC và BD:</strong> PT đang SC rồi bắt đầu BD vẫn giữ <strong>Đang sửa chữa</strong> trong DM_PT; app không ghi đè trạng thái trước SC đã lưu. NK_SC và NK_BD ghi nhận hai hoạt động riêng. Chỉ khi cả SC và BD đã kết thúc, app mới trả PT về trạng thái trước SC/BD.</p>
+      <p><strong>Lệch trạng thái:</strong> DM_PT ghi <strong>Đang sửa chữa</strong> nhưng không tìm thấy phiếu SC còn mở trong NK_SC và không có đợt BD còn mở qua NK_BD/LS_PHIEN_BD. Đây là cảnh báo dữ liệu chưa khớp, không phải trạng thái PT mới. Người quản lý đối chiếu đúng mã PT, thời điểm kết thúc và trạng thái các phiếu. Nếu thực tế còn SC/BD, cần hoàn chỉnh hồ sơ tương ứng; nếu tất cả đã kết thúc, xác nhận trạng thái thực tế và sửa DM_PT cho đúng. Không mở lại phiếu đã kết thúc chỉ để bỏ cảnh báo. Cảnh báo này thuộc nhóm <strong>Cần tiếp tục/xử lý</strong> và chặn bắt đầu BD cho đến khi dữ liệu được kiểm tra.</p>
+      <p>Chọn PT để xem cấp sắp đến hạn, mốc giờ/ngày và trạng thái. Bắt đầu, tiếp tục, tạm dừng hoặc hoàn thành phiên theo đúng công việc thực tế. Không tự tạo Mã NK_BD hoặc Mã phiên.</p>
+      <p><strong>Một kỳ BD có thể có nhiều phiên làm việc.</strong> Nhấn <strong>Mã PT</strong> ở đúng dòng cấp và phân hệ để mở menu. Dùng các thao tác sau theo tình trạng thực tế.</p>
+      <ul>
+        <li><strong>Bắt đầu BD.</strong> Tạo kỳ và phiên 1. Kiểm tra thời gian, chỉ số lúc bắt đầu rồi lưu. Nếu nhập lại công việc đã diễn ra, có thể ghi cả bắt đầu và kết thúc trong cùng lượt.</li>
+        <li><strong>Tiếp tục BD.</strong> Mở phiên kế tiếp trong cùng kỳ khi PT thực sự quay lại làm BD. Thời gian BĐ phiên mới phải từ lúc phiên trước kết thúc trở đi.</li>
+        <li><strong>Ghi nhận lý do quá hạn.</strong> Lưu lý do cho kỳ đã bắt đầu quá hạn. Trạng thái kỳ và mốc BD vẫn theo dữ liệu thực hiện.</li>
+        <li><strong>Thêm, sửa hoặc xóa kế hoạch.</strong> Các mục dành cho Quản lý mở màn Thiết lập bảo dưỡng. Kế hoạch đã phát sinh nhật ký BD được giữ để tra cứu và có thể xử lý qua tạm khóa hoặc ngừng theo dõi theo điều kiện của app.</li>
+      </ul>
+      <h4 class="h6 mt-3">Chọn thao tác kết thúc theo trạng thái kỳ</h4>
+      <div id="guideMaintenanceEndingActions" class="guide-source">
+        <div>
+          <strong>Kết thúc BD</strong>
+          <p>Kỳ đang ở trạng thái <b>Đang bảo dưỡng</b> và còn phiên mở. Bấm <b>Mã PT → Kết thúc BD</b>, kiểm tra ngày giờ và chỉ số kết thúc của phiên đó.</p>
+          <p>Chọn <b>Hoàn thành BD</b> khi đã xong cả kỳ. App đóng phiên, hoàn thành kỳ và cập nhật mốc BD kế tiếp. Nếu còn công việc, chọn <b>Tạm dừng – đưa PT ra khai thác</b> để đóng phiên và giữ kỳ ở trạng thái <b>Tạm dừng</b>.</p>
+        </div>
+        <div>
+          <strong>H.thành kỳ BD tại phiên cuối</strong>
+          <p>Dành cho Quản lý khi kỳ đang <b>Tạm dừng</b>, phiên cuối đã có đủ ngày giờ và chỉ số kết thúc, và công việc thực tế đã xong tại phiên đó. Nếu còn phiên mở, mục này bị khóa.</p>
+          <p>Bấm <b>Mã PT → H.thành kỳ BD tại phiên cuối</b>, đối chiếu mã phiên, ngày giờ và chỉ số đã lưu rồi bấm <b>Xác nhận hoàn thành kỳ</b>. App ghi nhận thời điểm hoàn thành của phiên đó. Mốc kế tiếp của kỳ theo giờ lấy chỉ số bắt đầu ở phiên hợp lệ đầu tiên và quy đổi khi có thay đồng hồ. Với kỳ theo ngày, app dùng ngày hoàn thành thực tế.</p>
+        </div>
+      </div>
+      <p><b>Ví dụ với phiên 2.</b> Nếu phiên 2 còn mở và đã xong việc, dùng <b>Kết thúc BD → Hoàn thành BD</b>. Nếu phiên 2 đã lưu tạm dừng và sau đó xác nhận đã xong kỳ, chọn <b>H.thành kỳ BD tại phiên cuối</b> ngay trên dòng <b>Tạm dừng</b>. Có thể dùng thẻ <b>Cần tiếp tục/xử lý</b> để tìm dòng này.</p>
+      <h4 id="guideMaintenanceCancellation" class="h6 mt-3">Hủy BD</h4>
+      <p>Dành cho Quản lý khi cả kỳ mở nhầm hoặc phiên hợp lệ cuối cùng được ghi nhầm.</p>
+      <ol>
+        <li>Bấm <b>Mã PT → Hủy BD…</b> trên dòng đúng phân hệ. App tự chọn kỳ đang mở hoặc tạm dừng. Nếu các kỳ đều đã chốt hoặc đã hủy, app lấy kỳ đã chốt gần nhất còn hiệu lực. Đối chiếu cấp và mã nhật ký tại <b>Kỳ BD đã thực hiện</b> rồi chọn phạm vi hủy.</li>
+        <li>Chọn <b>Hủy phiên cuối</b>. Dưới cấp và mã kỳ, dòng <b>Trước</b> nền vàng nhạt liệt kê các phiên hợp lệ và đánh dấu đỏ phiên sẽ hủy. Dòng <b>Sau</b> nền xanh nhạt cho biết các phiên còn lại và phiên tạm dừng cuối. Nếu chỉ còn một phiên hợp lệ, muốn hủy phải chọn <b>Hủy cả kỳ</b>.</li>
+        <li>Chọn <b>Hủy cả kỳ</b> để xem cấp BD, mã kỳ, số phiên sẽ hủy và ảnh hưởng đến kế hoạch. Chuỗi phía dưới cho biết cấp và mốc BD sau hủy. Với cả hai lựa chọn, đối chiếu mục <b>Xem trước sau khi hủy</b>, nhập <b>Lý do hủy</b> rồi bấm <b>Xác nhận hủy</b>.</li>
+      </ol>
+      <p><b>Ví dụ hủy phiên 3 ghi nhầm.</b> Phiên 3 có thể đang mở, đã kết thúc tạm dừng, hoặc đã dùng để chốt kỳ. Nếu còn phiên 2 hợp lệ, kỳ trở về <b>Tạm dừng</b> tại phiên 2. Với kỳ đã chốt, app chỉ cho xác nhận khi đối chiếu được mốc để khôi phục kế hoạch trước chốt. Sau khi hủy, dùng <b>H.thành kỳ BD tại phiên cuối</b> nếu thực tế đã xong tại phiên 2.</p>
+      <p><b>Hủy cả kỳ.</b> Có thể tra cứu các hồ sơ gần đây tại <b>Kỳ đã hủy gần đây</b> trong màn Hủy BD. Với kỳ đang mở hoặc tạm dừng, app giữ cấp và mốc kế hoạch, kể cả khi cấp đang lưu lệch chuỗi. Với kỳ đã chốt đủ điều kiện, app trả bước và mốc về trước khi chốt. Lý do và người hủy được lưu trong lịch sử. Các kỳ, phiên đã hủy được loại khỏi số liệu thực hiện.</p>
+      <p class="guide-note warning"><b>Khi cần đối chiếu.</b> Phiên nằm giữa kỳ, hồ sơ đã lưu trữ, kỳ đã ảnh hưởng đến kỳ sau, thay đồng hồ, BD gộp hoặc thiếu căn cứ khôi phục cần Quản lý kiểm tra. App hiển thị lý do và khóa xác nhận.</p>
+      <ul>
+        <li>Phân hệ <strong>CHUNG</strong> hiển thị “Chỉ số giờ bắt đầu”; <strong>DONG_CO</strong> hiển thị “Chỉ số giờ động cơ bắt đầu”. Kế hoạch theo tháng hiển thêm Ngày đến hạn.</li>
+        <li>App điền sẵn mốc kế hoạch. Nếu người dùng đổi chỉ số giờ cao/thấp hơn mốc quá 50%, app yêu cầu xác nhận; lệch đúng 50% không cảnh báo.</li>
+        <li>Chu kỳ động cơ theo giờ là <strong>A03 → A06 → A03</strong>; theo lịch là <strong>T06 → T12 → T06</strong>. Hai quy trình độc lập, không dùng quy tắc mốc nào đến trước.</li>
+      </ul>
+      <h3 data-guide-topic="MaintenanceConfig">Khai báo chu kỳ động cơ trong DM_CAP_BD</h3>
+      <p>Nên tạo bằng <strong>Thiết lập bảo dưỡng → Khai báo PT / Điều chỉnh các thông số BD</strong> để app tự sinh Mã cấu hình, bội số và kế hoạch. Chỉ nhập trực tiếp sheet khi phục hồi dữ liệu hoặc được quản trị hệ thống hướng dẫn. Cặp A03/A06 hoặc T06/T12 dưới đây chỉ áp dụng cho PT có kế hoạch <strong>DONG_CO</strong> riêng.</p>
+      <div class="guide-table-wrap"><table class="guide-table"><thead><tr><th>Đối tượng mẫu</th><th>Ma_CH_BD</th><th>Phạm vi</th><th>Phân hệ</th><th>Cấp</th><th>Loại/Giá trị chu kỳ</th><th>Bội số</th></tr></thead><tbody>
+        <tr><td>LB01 theo giờ</td><td>BD-CB-A03-DC-LB01<br>BD-CB-A06-DC-LB01</td><td>LB01</td><td>DONG_CO</td><td>A03<br>A06</td><td>GIO: 250<br>GIO: 500</td><td>1<br>2</td></tr>
+        <tr><td>Xe Đầu kéo, Xe Nâng, Xe Nâng container</td><td>Cấp CHUNG hiện hành (ví dụ BD-DK-A03, BD-XN-A03, BD-NC-A03)</td><td>TAT_CA</td><td>CHUNG</td><td>Cấp CHUNG</td><td>GIO theo cấu hình CHUNG</td><td>Không tạo DONG_CO riêng khi đã xác nhận BD chung</td></tr>
+        <tr><td>GW04 theo thời gian</td><td>BD-CB-T06-DC-GW04<br>BD-CB-T12-DC-GW04</td><td>GW04</td><td>DONG_CO</td><td>T06<br>T12</td><td>THANG: 6<br>THANG: 12</td><td>1<br>2</td></tr>
+        <tr><td>RTG02, RTG03 theo thời gian</td><td>BD-RG-T06-DC-R23<br>BD-RG-T12-DC-R23</td><td>RTG02,RTG03</td><td>DONG_CO</td><td>T06<br>T12</td><td>THANG: 6<br>THANG: 12</td><td>1<br>2</td></tr>
+      </tbody></table></div>
+      <ul>
+        <li><strong>Nhom_PT</strong> phải ghi đúng tên nhóm trong DM_PT. <strong>Canh_Bao_Truoc</strong> tính bằng giờ với GIO và bằng ngày với THANG. <strong>Trang_Thai</strong> dùng DANG_DUNG.</li>
+        <li>Mã nhóm: DK = Xe Đầu kéo, XN = Xe Nâng, NC = Xe Nâng container, CB = Cần cẩu bờ di động, RG = Cần cẩu RTG. Hậu tố DC xác định phân hệ động cơ; hậu tố PT/phạm vi chỉ xuất hiện khi cấu hình không áp dụng toàn nhóm.</li>
+        <li>Xe Đầu kéo, Xe Nâng, Xe Nâng container theo thiết lập mặc định cũ có <strong>KH_BD_PT/CHUNG</strong>; hồ sơ đặc tính đã duyệt của từng PT quyết định có BD chung hay riêng. Khi làm kỳ CHUNG, công việc động cơ A03/A06 đi cùng kỳ: ở các vị trí 250 giờ lẻ là A03, vị trí 500 giờ là A06. Cấp CHUNG A10/A20 không mất hiệu lực. Các cấu hình/kế hoạch DONG_CO cũ của ba nhóm cần được người quản lý kiểm tra rồi chuyển <strong>TAM_NGUNG</strong>/<strong>NGUNG_THEO_DOI</strong>; không xóa lịch sử.</li>
+        <li>Khi thay đổi một cấu hình đã có lịch sử, app tạm ngưng cấu hình cũ và sinh phiên bản <strong>-V02, -V03…</strong>; không sửa đè hoặc tái sử dụng mã cũ.</li>
+      </ul>
+      <h3 data-guide-topic="MaintenanceConfig">Khai báo đặc tính cho từng PT</h3>
+      <p>PT mới: chọn <strong>Lưu</strong> danh mục để khai báo đặc tính sau, hoặc <strong>Lưu và khai báo đặc tính</strong> để thực hiện ngay. Không bắt buộc đặc tính cho PT đầu tiên của nhóm mới; mọi PT mới nhận lời nhắc thiết lập Checklist và đặc tính. PT đã có: chọn <strong>Khai báo PT</strong> hoặc xem/sửa hồ sơ hiện hành. Nhóm của PT mới lấy từ bản thảo và được chỉnh trước khi lưu.</p>
+      <ol>
+        <li>Khai nguồn năng lượng, BD chung/riêng, số đồng hồ, bộ phận mỗi đồng hồ đo và chỉ số hiện tại. Hai đồng hồ phải đo hai phần khác nhau. Nguồn dữ liệu giờ hiển thị chỉ đọc.</li>
+        <li>Nhập bộ cấp, giờ/tháng và cảnh báo cho A (cơ cấu/BD chung) và B (động cơ riêng). Nhấn <strong>Cấp BD</strong> để thêm cấp. Chọn bước BD lần cuối trực tiếp trên lưu đồ; nhập chỉ số/ngày tại lần BD cuối, kiểm tra mốc kế tiếp. Số đọc hiện tại khác chỉ số lần BD cuối.</li>
+        <li>Theo tháng: T06 = 6 tháng, T12 = 12 tháng trong chu kỳ. Hoàn thành T06 ngày 12/08/2026 thì T12 đến hạn 12/02/2027. Hoàn thành T12 thì cấp kế tiếp T06 của chu kỳ sau, cộng 6 tháng.</li>
+        <li><strong>Lưu đặc tính</strong> trực tiếp hoặc <strong>Xem trước kế hoạch BD</strong> rồi lưu. Trong lúc tải/kiểm tra/lưu các thao tác bị khóa. Nhấn bên ngoài modal không đóng; Quay lại/Đóng giữ bản thảo trong luồng thêm PT.</li>
+      </ol>
+      <p><strong>Phân hệ BD:</strong> Phan_He có ba giá trị: CHUNG = BD động cơ và các cơ cấu cùng nhau; Cac co cau = chỉ BD các cơ cấu; DONG_CO = chỉ BD động cơ. Hai sheet DM_CAP_BD/KH_BD_PT và phanHe trong JSON Quy_Trinh_BD/Co_So_Ke_Hoach dùng cùng ý nghĩa này. Đầu kéo, xe nâng, xe nâng container và LB02 dùng CHUNG với một đồng hồ LS_GIO_HD; LB01 BD riêng nên có Cac co cau và DONG_CO dù dùng chung một đồng hồ.</p><p><strong>Xem đặc tính PT:</strong> lọc theo Nhóm PT, Năng lượng, Cách BD động cơ hoặc tìm Mã PT. Bảng có Cơ cấu BD và Ngày áp dụng (Ngay_Hieu_Luc); rê chuột vào ngày để xem thời điểm lưu hồ sơ (Ngay_Duyet, app tự ghi). Người dùng chọn ô Ngày áp dụng quy trình (mặc định hôm nay); app dùng ngày này chọn phiên bản đang có hiệu lực. Thời điểm lưu còn dùng ghi nhận chỉ số động cơ lần đầu, không phải ngày phê duyệt quy trình ngoài app. Nhấn Mã PT để mở menu Sửa đặc tính / Lịch sử. Mục Lịch sử mở modal riêng; Đóng trở về danh sách và giữ bộ lọc. Modal xem các phiên bản hồ sơ khai báo/sửa đặc tính của PT, lấy từ DM_DAC_TINH_PT; mỗi lần lưu sửa tạo phiên bản mới và giữ bản trước. Cùng các cơ cấu nghĩa là động cơ được BD trong cùng quy trình; Riêng là có quy trình động cơ riêng. Nguon_Nang_Luong trong DM_DAC_TINH_PT lưu Động cơ, Điện hoặc Điện-Động cơ; app vẫn đọc DONG_CO, DIEN, CA_HAI cũ. Chỉ đổi giá trị ở cột năng lượng, không thay các mã cùng tên trong chế độ BD hoặc JSON đồng hồ/phạm vi cấp.</p>
+      <p>Hồ sơ lưu phiên bản và ngày áp dụng trong <strong>DM_DAC_TINH_PT</strong>, giữ 16 cột, hàng 3 tiêu đề/hàng 4 dữ liệu. Lưu hồ sơ đã duyệt đồng bộ bộ cấp và kế hoạch vào <strong>DM_CAP_BD / KH_BD_PT</strong>; nhật ký và phiên BD vẫn được giữ.</p>
+      <p>PT mới có toàn bộ quy trình giống bộ cấp đã xác định: app có thể thêm mã PT vào <strong>Pham_Vi_PT</strong>, giữ <strong>Ma_CH_BD</strong>; PT có kế hoạch riêng. Bỏ chọn dùng chung nếu muốn bộ cấp riêng. Với PT đang dùng bộ cấp chung, sửa riêng đặc tính sẽ tách PT khỏi phạm vi đó, giữ quy trình và mốc của các PT còn lại; không xóa lịch sử.</p>
+      <div class="guide-note">PT mới thiếu mã trong <strong>LS_GIO_HD</strong>: kiểm tra/tạo checklist và ghi nhận giờ. Cảnh báo không chặn lưu; app không tự ghi LS_GIO_HD. Với đồng hồ động cơ riêng, nếu chưa có lịch sử LS_GIO_DC thì app ghi chỉ số hiện tại và ngày giờ lúc lưu. Khi sửa đặc tính, ô giờ động cơ hiện chỉ số mới nhất từ LS_GIO_DC. Nếu sửa ô này, app ghi nhận <strong>ngày hôm nay</strong>: cùng ngày cập nhật dòng đó, khác ngày thêm dòng mới, giữ các ngày trước. Không lấy Ngày áp dụng làm ngày ghi giờ. Riêng trong Đặc tính PT, có thể sửa giảm dòng giờ động cơ của hôm nay sau khi xác nhận số cũ → số mới ở màn Xem trước. Số mới phải bằng hoặc lớn hơn chỉ số gần nhất trước hôm nay; thấp hơn thì app không lưu. Nếu chưa có dòng hôm nay, không được ghi chỉ số thấp hơn ngày trước. Xác nhận phải thực hiện lại nếu đổi số hoặc dữ liệu đã thay đổi. Ngày có thay đồng hồ phải xử lý ở mục Giờ động cơ để giữ chỉ số đồng hồ cũ; chức năng nhập giờ định kỳ vẫn giữ quy tắc không giảm. Chỉ sửa mô tả hoặc quy trình thì không ghi lại giờ; lỗi ghi giờ làm lượt lưu không thành công và giữ nội dung để sửa.</div>
+      <h3 data-guide-topic="MaintenanceConfig">Điều chỉnh các thông số BD: ba nút thao tác</h3><p>Form sửa có Quay lại, Xem trước kế hoạch BD và Lưu. Lưu trực tiếp vẫn kiểm tra đầy đủ và đối chiếu dữ liệu mới nhất trước khi ghi. Modal nhập mở phía trên màn hình. Tạm khóa giữ kế hoạch nhưng chặn thực hiện BD; Ngừng theo dõi giữ lịch sử và loại khỏi kế hoạch/cảnh báo đang hoạt động. Mở khóa/Theo dõi lại kiểm tra quy trình, bước/cấp và tình trạng đại tu; không tự đổi mốc. Tạm khóa không dừng thời gian tính hạn.</p><p>Phần BD hiển thị theo Phan_He: CHUNG là Động cơ và các cơ cấu; Cac co cau là Các cơ cấu; DONG_CO là Động cơ. Bộ lọc và Excel phân biệt đủ ba phân hệ; không đổi đuôi -TP/-DC của mã kế hoạch. Lọc theo nhóm, phần BD hoặc tìm mã trong báo cáo; tổng số trên thẻ là tổng hiện có. Menu mã KH có Điều chỉnh, Tạm khóa / Mở khóa, Ngừng theo dõi / Theo dõi lại và Xóa (máy chủ kiểm tra điều kiện). Thông báo hoàn thành tự ẩn sau 5 giây; lỗi vẫn giữ để sửa.</p>
+      <div class="guide-table-wrap"><table class="guide-table"><thead><tr><th>Nút / điểm chọn</th><th>Thao tác</th><th>Phạm vi cập nhật</th></tr></thead><tbody>
+        <tr><td>Xem Danh mục và kế hoạch BD</td><td>Thẻ DM-BD màu xanh và KH-BD màu tím chuyển bảng; số thẻ là số dòng tương ứng. Xuất file theo bảng đang xem.</td><td>Chỉ xem/xuất.</td></tr>
+        <tr><td>Mã KH trong KH-BD</td><td>Điều chỉnh bước đã BD và mốc kế tiếp; bộ cấp được nạp và khóa.</td><td>Chỉ đúng Ma_KH_BD trong KH_BD_PT.</td></tr>
+        <tr><td>Ma_CH_BD trong DM-BD</td><td>Mở menu Điều chỉnh / Tạm ngưng. Chọn Điều chỉnh để vào thẳng bộ quy trình chứa cấp đó, xem các PT áp dụng; sửa/thêm/bớt cấp, chu kỳ, cảnh báo hoặc tách/nhập động cơ và cơ cấu. Xác nhận bước/mốc từng PT trước lưu.</td><td>Bộ cấp được chọn và KH của đúng các PT đang áp dụng bộ đó. Tách/nhập cần hồ sơ đặc tính hiện hành; không suy đoán đồng hồ.</td></tr>
+        <tr><td>Điều chỉnh các thông số BD</td><td>Chọn nhóm/Tất cả, tìm mã rồi nhấn Ma_CH_BD.</td><td>Nhóm chỉ là bộ lọc. Không áp dụng chung cho mọi PT cùng nhóm có quy trình khác.</td></tr>
+        <tr><td>Nhập DM và KH BD từ file</td><td>Tải mẫu trống có Huong_Dan và Vi_Du, hoặc Xuất thông số hiện hành để sửa. Dữ liệu từ hàng 4; chọn file, Đọc file và kiểm tra, đối chiếu rồi lưu.</td><td>Chỉ các PT/phần BD có trong file và thuộc DM_PT đang quản lý.</td></tr>
+      </tbody></table></div>
+      <p><strong>Mẫu Excel:</strong> Cap_BD gồm Mã PT, Phần BD (CHUNG/DONG_CO), Cấp BD, Loại chu kỳ (GIO/THANG), Chu kỳ, Cảnh báo trước, Phạm vi công việc (CO_CAU/DONG_CO/CA_HAI). Ke_Hoach_BD gồm Mã PT, Phần BD, Bước BD cuối, Chỉ số BD cuối, Ngày BD cuối, Mốc giờ kế tiếp, Ngày đến hạn. Ngày nhập dd/MM/yyyy. Có thể giữ một sheet để sửa riêng bộ cấp hoặc kế hoạch; dữ liệu còn lại được nạp từ hệ thống. Đọc file chưa ghi sheet. Ví dụ sửa GW01/CHUNG không thay kế hoạch GW01/DONG_CO.</p>
+      <p>Không sửa kế hoạch bị khóa hoặc có kỳ đang làm/tạm dừng; không tự mở khóa qua file. Mốc không thấp hơn cơ sở, bước phải khớp cấp kế tiếp, giờ các cấp phải có bội số nguyên. App kiểm tra lại dữ liệu khi lưu; bản xem trước cũ phải được tạo lại.</p>
+      <h3 data-guide-topic="MaintenanceConfig EngineOverhaul">Giờ động cơ và đại tu</h3>
+      <ul>
+        <li>GW01–GW05 và RTG01–RTG04 ghi giờ động cơ tại <strong>LS_GIO_DC</strong>. LB01, LB02 và các PT chỉ có một đồng hồ dùng <strong>LS_GIO_HD</strong>.</li>
+        <li>Màn <strong>Thiết lập bảo dưỡng → Xem giờ động cơ</strong> mặc định 30 ngày gần nhất, có lọc ngày/PT/loại. Ngày mới nhất ở trên; trong cùng ngày, Mã PT theo thứ tự của màn Nhập chỉ số giờ động cơ. Nhấn Mã ghi nhận để chọn <strong>Sửa giờ động cơ</strong> hoặc <strong>Xóa</strong>. Khi sửa, chỉ điều chỉnh chỉ số của phiếu. Loại ghi nhận, mã PT, ngày và mã phiếu giữ nguyên. Khi xóa, app hiện xác nhận đúng mã/PT/ngày/chỉ số; chỉ quản lý được xóa bản ghi trong sheet hiện hành. App kiểm tra lại dữ liệu dưới khóa, từ chối bản ghi đã thay đổi, chuỗi giờ không nối được hoặc sự kiện thay đồng hồ còn mốc bảo dưỡng liên quan chưa đủ căn cứ quy đổi. Bản ghi đã lưu trữ chỉ được xem. Xóa thành công thì cập nhật lại lịch sử và chỉ số gần nhất, ghi nhật ký xóa; lỗi giữ cửa sổ xác nhận để kiểm tra.</li>
+        <li><strong>Nhập giờ động cơ</strong> dùng để ghi số định kỳ hoặc ghi nhận việc thay đồng hồ. Khi thay, chọn <strong>Thay mới đồng hồ giờ động cơ</strong>, chọn ngày thực tế rồi nhập chỉ số cuối đồng hồ cũ và chỉ số đầu đồng hồ mới. Sau lưu nhập giờ hoặc sửa lịch sử, màn hình dùng số liệu máy chủ vừa trả để cập nhật ngay. Chỉ số vẫn được kiểm tra lại khi lưu; lỗi lưu giữ dữ liệu đã nhập. Nếu đã lưu nhưng không tải lại được dữ liệu, app báo riêng để tránh nhập lại cùng lượt.</li>
+        <li>Mở <strong>Quản lý bảo dưỡng → Quản lý đại tu động cơ → Nhập dữ liệu đại tu</strong>. Mã PT ban đầu để trống; danh mục PT được nạp sẵn ngay khi mở chức năng để nhấn hoặc gõ tìm không phải gọi máy chủ lần nữa. Chỉ nạp danh mục, chưa đọc lịch sử hay báo cáo và không tăng công việc đăng nhập. Thời gian BĐ đại tu ban đầu để trống. Chọn PT khi chưa nhập thời gian chưa dò SC hay đồng hồ; nhập hoặc chọn thời gian BĐ thực tế mới tra. Khi đủ PT/thời gian, app tra chỉ số giờ ghi nhận gần nhất không sau thời điểm khai báo, rồi nhập một phần mã phiếu để lọc danh sách <strong>Phiếu SC liên kết</strong>. Phiếu phải đúng PT và bao phủ thời điểm bắt đầu. Với đại tu đang diễn ra, PT không thể khai thác trong lúc đại tu cần phiếu SC đang mở. PT có thể khai thác bằng điện ngoài được phép để trống.</li>
+        <li><strong>Phiếu SC liên kết</strong> là một ô tìm và chọn. Nhấn vào ô để mở danh sách, gõ mã để lọc rồi chọn phiếu. Với phiếu đã đóng, app tự điền ngày giờ hoàn thành và lấy chỉ số đồng hồ phù hợp cùng ngày từ lịch sử nếu có. Kiểm tra số liệu tự điền, bổ sung chỉ số thực tế khi còn trống.</li>
+        <li>Khi không tìm thấy mã NK đúng PT và thời điểm, app tự mở modal <strong>Bắt đầu sửa chữa</strong> kèm thông báo. Nhập loại SC, mã hư hỏng chính và mô tả. Chọn <strong>Quay lại</strong> để trở về biểu mẫu, chưa ghi SC hay đại tu. Không có hai nút tạo SC/chưa liên kết trên màn nhập. Có thể mở lại khai báo SC từ danh sách Phiếu SC liên kết. Loại SC mặc định là Chủ động; có thể chọn Đột xuất hoặc Có kế hoạch và nhập thêm các thông tin tương ứng. Một lần lưu tạo cả phiếu SC và đợt đại tu. Nếu mới phát sinh, không chọn <strong>Nhập đợt đại tu đã hoàn thành</strong>: lưu mốc BĐ và để trống HT. Sau khi làm xong, vào thẻ <strong>Đang đại tu</strong> và bấm <strong>Hoàn thành đại tu</strong> tại đợt tương ứng. Danh sách hiện tất cả đợt đang làm trong dữ liệu hiện hành, kể cả đợt từ năm trước. Sau lưu, đợt đã hoàn thành rời danh sách. Trong Báo cáo đại tu, anh cũng có thể nhấn mã rồi chọn <strong>Ghi nhận HT đại tu</strong> trong chi tiết. Nhập thời gian và chỉ số HT thực tế, dùng lại số giờ BD đã khai. Nếu nhập bổ sung khi công việc đã xong và đang tạo SC mới, chọn ô đó để điền HT/chỉ số HT/kết quả SC, lưu cả SC đã đóng và đại tu hoàn thành một lần. Nếu có phiếu SC đã đóng, chọn mã phiếu để tự điền mốc HT khi có căn cứ. Với phiếu SC còn mở, có thể lưu BĐ rồi ghi HT đại tu từ báo cáo; việc kết thúc phiếu SC đã có được ghi tại chức năng <strong>Kết thúc sửa chữa</strong>, không tự đóng theo thao tác HT đại tu.</li>
+        <li>Khi bắt đầu một đợt đại tu đang diễn ra, app tạm khóa <strong>DONG_CO</strong> nếu PT có phân hệ động cơ riêng. Các PT một đồng hồ, gồm LB02, dùng kế hoạch <strong>CHUNG</strong>.</li>
+        <li>Khai báo <strong>Thời gian BD sau đại tu</strong> ngay khi ghi đợt đại tu; đơn vị giờ động cơ, nghĩa là khoảng từ khi HT đại tu đến kỳ BD, không phải số giờ làm bảo dưỡng. Giá trị từ 30–100 giờ, gợi ý ban đầu 50 giờ. Khi mới bắt đầu, lưu với ngày hoàn thành để trống. Khi hoàn thành, app dùng lại số giờ đã khai và tự lập kế hoạch <strong>KHBD-DT-&lt;Mã đại tu&gt;</strong> tại mốc chỉ số hoàn thành cộng thời gian chạy rà, có quy đổi nếu đã thay đồng hồ. Hoàn thành kỳ này sẽ thiết lập DONG_CO theo giờ về A03 từ chỉ số thực tế; DONG_CO theo tháng tiếp tục cấp/ngày đã có. Việc gộp vào CHUNG cần xác nhận đã thực hiện đủ công việc chung.</li>
+        <li>Nếu mốc sau đại tu trùng kỳ CHUNG và đã thực hiện <em>đầy đủ</em> phạm vi CHUNG, chọn <strong>Gộp kỳ BD CHUNG</strong> khi hoàn thành, xác nhận và nhập đồng hồ CHUNG nếu PT dùng hai đồng hồ. App ghi hai nhật ký có cùng thời gian, chuyển kỳ CHUNG đúng một lần. Không chọn gộp thì kỳ CHUNG vẫn đến hạn như cũ.</li>
+        <li>Trong phần <strong>Báo cáo đại tu</strong>, chọn khoảng ngày bắt đầu không sau ngày hiện tại, mã PT và trạng thái, rồi bấm <strong>Xem báo cáo</strong>. Ngày giờ và chỉ số BĐ/HT đại tu được tách cột, cùng số giờ BD sau đại tu, mốc BD, phiếu SC và trạng thái. Cột <strong>Tổng giờ HĐ sau đại tu</strong> tính từ HT đợt đó đến BĐ đợt kế tiếp, bỏ đợt hủy và quy đổi qua thay đồng hồ. Đợt mới nhất đã HT nhưng chưa có đợt kế tiếp hiện <strong>Tạm tính đến</strong> mốc đồng hồ mới nhất, kèm đúng ngày giờ ghi nhận ở cột <strong>Thời gian tính đến</strong>; không lấy ngày hiện tại thay ngày ghi nhận. Thiếu/mâu thuẫn mốc hoặc chưa đủ căn cứ quy đổi thì để trống (—), không suy thành 0. Ví dụ HT 7.549 giờ, mốc mới nhất 7.620 giờ thì tạm tính 71 giờ.</li>
+        <li>Trong <strong>Báo cáo đại tu</strong>, nhấn <strong>Mã đại tu</strong> để xem chi tiết. Modal chi tiết mở rộng, gộp đại tu và BD sau đại tu vào một bảng. Mỗi lần có hai hàng cùng các cột Thời gian BĐ/Chỉ số BĐ/Thời gian HT/Chỉ số HT, giờ HĐ sau đại tu và mốc tính đến. App đọc toàn bộ lịch sử đúng PT, gồm kho năm và ngoài bộ lọc ngày đang xem, chỉ khi mở chi tiết. Nhấn mã trong bảng để chọn lần trước, không đọc máy chủ lại trong cùng modal; chọn <strong>Sửa thông tin</strong> để sửa thời gian, chỉ số, số giờ đến kỳ hoặc ghi chú. Nếu kỳ BD chạy rà chưa bắt đầu, app đồng bộ lại mốc đến hạn. Khi kỳ này đã bắt đầu, chỉ được sửa ghi chú; đợt đã hủy hoặc đã lưu trữ theo năm chỉ được xem.</li>
+      </ul>
+      <h3 data-guide-topic="MaintenanceReport">Báo cáo bảo dưỡng</h3>
+      <p><strong>Lần BD hoàn thành</strong> đếm kỳ theo ngày hoàn thành. <strong>Tổng giờ BD</strong> cộng thời gian làm của các phiên thuộc những kỳ đó. <strong>Giờ BD trung bình/lần</strong> bằng tổng giờ chia số kỳ. <strong>BD quá hạn</strong> là số kỳ quá hạn trong số kỳ hoàn thành. Kỳ đang tạm dừng được theo dõi riêng.</p>
+      <p>Màn hình mở ở tầng Nhóm PT. Nhấn nhóm để xem PT; nhấn Mã PT để xem chu kỳ hiện tại, các kỳ hoàn thành và từng phiên. Thẻ <strong>Kỳ BD đang tạm dừng</strong> đếm các kỳ còn tạm dừng ở thời điểm lập báo cáo, kể cả kỳ ngoài khoảng ngày đã chọn. Nhấn thẻ để mở danh sách, chọn <strong>Xem / sửa</strong> để mở đúng kỳ. Đóng chi tiết để quay lại danh sách.</p>
+      <ul>
+        <li>Ở cả hai bảng, chú giải nằm dưới tiêu đề <strong>Nhóm PT</strong> hoặc <strong>Mã PT</strong>. Đọc theo thứ tự <strong>Cơ cấu</strong> (chấm tròn xanh dương), <strong>Động cơ</strong> (tam giác cam), <strong>Chung</strong> (ô vuông rỗng xám đậm) khi có phát sinh bảo dưỡng chung. Lần, phiên, tổng giờ, TB/lần, trung vị, tỷ lệ đúng hạn và số kỳ quá hạn đều tính riêng cho mỗi phân hệ. Đúng hạn gồm kỳ sớm hoặc đúng hạn, chia cho số kỳ có mốc so sánh. Dấu — là thiếu mẫu tính. Ở tầng nhóm, từng chỉ tiêu tính trực tiếp từ các kỳ của cùng phân hệ trong nhóm. Bốn thẻ về các kỳ hoàn thành tổng hợp tất cả phân hệ.</li>
+        <li>Cột <strong>Bước</strong> ghi vị trí trong chu kỳ, ví dụ 5/9. Chọn mã kỳ để xem các phiên và gạch dưới bước tương ứng. Dấu — ở cột này nghĩa là chưa xác định được vị trí.</li>
+        <li><strong>Số kỳ BD</strong> đếm số nhật ký hoàn thành trong khoảng ngày đã chọn. <strong>Số phiên</strong> cộng các phiên hợp lệ của các kỳ đó. Ví dụ, một kỳ A45 có thể có năm phiên.</li>
+        <li>Mỗi khung phân hệ gồm bảng kỳ và các phiên của kỳ đang xem. Hai cột <strong>Cấp BD</strong> và <strong>Mã kỳ BD</strong> giúp phân biệt các kỳ cùng cấp. Ban đầu mỗi khung mở kỳ gần nhất trong khoảng ngày hoặc kỳ tạm dừng hiện tại. Nếu chỉ có lịch sử ngoài khoảng ngày, khung mở kỳ gần nhất. Xem thời gian ở cột Bắt đầu và Kết thúc.</li>
+        <li>Bấm bước trên chuỗi để xem kỳ tương ứng ở vòng hiện tại hoặc lần thực hiện trước của đúng bước đó. Với các cấp lặp như A03, báo cáo đối chiếu vị trí khi chốt hoặc mốc BD của kỳ liền sau. Khi chưa xác định được bước, chọn mã kỳ trong bảng để xem phiên. Nếu cấp chỉ có một vị trí và kỳ tra được thuộc kế hoạch khác, báo cáo ghi rõ nguồn lịch sử. Các kỳ cũ cùng cấp cũng xuất hiện trong bảng. Chọn mã kỳ để xem đúng các phiên. Bước đang xem được gạch dưới. Bước đã hoàn thành có màu xanh lá và dấu ✓, bước kế tiếp màu hổ phách, các bước còn lại có nền trắng.</li>
+        <li>Đối chiếu cột <strong>Lần BD</strong> của phương tiện bằng cách cộng số lần BD hoàn thành ở đầu các khung phân hệ. Mỗi mã kỳ hoàn thành trong khoảng ngày được tính một lần, dù kỳ đó có nhiều phiên hoặc cùng cấp với kỳ khác. Nhấn <strong>Mã kỳ BD</strong> để xem từng phiên của kỳ đó. Kỳ tạm dừng và kỳ ngoài khoảng ngày được loại khỏi số đếm này.</li>
+        <li>Khi phân hệ chưa có nhật ký cho cấp đang chọn, phần phiên báo thiếu nhật ký. Danh sách các kỳ trong khoảng báo cáo vẫn hiện để tra cứu. Nếu cấp ghi trong nhật ký khác cấp của bước đã xác định, báo cáo hiển thị cả hai cấp để đối chiếu.</li>
+        <li><strong>TB/kỳ</strong> là số giờ BD trung bình của các kỳ đã hoàn thành cùng cấp, cùng phân hệ trong khoảng ngày báo cáo. <strong>Quá hạn</strong> là độ lệch lúc bắt đầu kỳ so với mốc kế hoạch. Ví dụ −25 giờ là sớm 25 giờ, +3 ngày là trễ 3 ngày, 0 là đúng hạn. Dấu gạch ngang biểu thị thiếu dữ liệu.</li>
+        <li><strong>Xuất file</strong> ở cuối cửa sổ xuất Excel cho toàn PT. File có bảng từng phân hệ, các phiên của mọi kỳ trong báo cáo, chu kỳ BD và dữ liệu đại tu nếu có. Kỳ ngoài khoảng ngày đang xem ở mỗi phân hệ được ghi riêng phạm vi trong file.</li>
+        <li><strong>Bước chu kỳ hiện tại</strong> là bước đã hoàn thành gần nhất: 0 = khởi tạo/chưa hoàn thành bước đầu tại cơ sở đang dùng; 1…N = bước đã hoàn thành. Làm xong bước 9 lưu 9, cấp kế tiếp ở bước 1; khi làm xong bước 1 của chu kỳ sau mới lưu 1. Không đổi các giá trị 1…8 chỉ vì thống nhất cách gọi.</li>
+        <li><strong>Giờ BD trung bình/lần</strong> = tổng giờ thực tế của các lần BD hoàn thành / số lần BD hoàn thành.</li>
+        <li>Trong chi tiết PT, chọn <strong>Sửa NK/phiên</strong> ở kỳ đã hoàn thành hoặc đang tạm dừng để sửa mốc kế hoạch lưu trong NK_BD, lý do quá hạn, ngày giờ, chỉ số và ghi chú phiên đã đóng. Kỳ tạm dừng chưa cộng vào số lần/giờ BD hoàn thành; mốc kế tiếp chỉ tính khi hoàn thành kỳ. Khi sửa kỳ đã hoàn thành mới nhất, app tính lại mốc kế tiếp. Kỳ và phiên đã lưu trữ theo năm chỉ được xem.</li>
+        <li>File Excel tách kỳ và phiên tạm dừng ra hai sheet riêng, ngoài ba sheet báo cáo kỳ đã hoàn thành.</li>
+      </ul>
+      <h3 data-guide-topic="MaintenancePerformanceReport">Hiệu quả vận hành &amp; bảo dưỡng</h3>
+      <p><strong>Op Avail chỉ SC</strong> lấy giờ hoạt động chia tổng giờ hoạt động và dừng SC. <strong>Op Avail SC + BD</strong> tính thêm giờ BD vào mẫu số. Hai thẻ <strong>Tỷ lệ dừng</strong> dùng cùng mẫu số có BD, tử số lần lượt là giờ dừng SC và giờ BD.</p>
+      <p><strong>Xuất báo cáo:</strong> Excel giữ đúng kỳ, thẻ tổng hợp, cột và số liệu đang xem. Tầng nhóm xuất bảng các nhóm; khi mở một nhóm, chỉ xuất PT trong nhóm đó. Trang Cách tính giải thích các chỉ tiêu. Muốn lấy dữ liệu mới, nhấn Xem báo cáo trước khi xuất.</p>
+      <p><strong>Xuất biểu đồ Giờ HĐ &amp; SC:</strong> trong cửa sổ biểu đồ, nhấn <strong>Xuất file/ảnh</strong> rồi chọn <strong>File Excel</strong> (mặc định) hoặc <strong>Ảnh PNG</strong>. Excel có bảng số liệu cùng trang Biểu đồ. Thẻ <strong>Số liệu</strong> cạnh ĐX · CĐ · KH mở bảng nhỏ; kéo thanh tiêu đề để di chuyển mà vẫn xem được biểu đồ. Escape đóng bảng nhỏ trước. Rê vào điểm tỷ lệ để xem giờ HĐ, giờ SC và phép tính. Xuất theo thẻ và nhịp thời gian đang chọn; ảnh có đầy đủ phần phải cuộn ngang, PT, kỳ, chú giải và ghi chú thiếu mốc. Ô thiếu giờ vẫn để trống.</p><p>Nhấn <strong>Mã PT → Biểu đồ giờ HĐ &amp; SC</strong> để xem đường xu hướng theo ngày/tuần/tháng: Giờ HĐ so với tổng SC (ĐX + CĐ + KH), tỷ lệ SC/(HĐ + SC), hoặc ba đường riêng ĐX/CĐ/KH. Giờ SC trên biểu đồ chỉ lấy phần nằm trong kỳ; phiếu đang SC chốt cuối kỳ hoặc hiện tại, phiếu Đã chuyển đổi chốt tại giờ chuyển đổi. Thiếu mốc HĐ thì để trống. Đóng biểu đồ giữ nguyên báo cáo và bộ lọc.</p>
+      <p>Dùng để xem ảnh hưởng thời gian dừng SC và BD lên khả năng sẵn sàng. Chỉ tiêu cao/thấp phải đọc cùng kế hoạch BD; Giờ BD bằng 0 không tự động là tốt.</p>
+      <div class="guide-note">Thiết lập bảo dưỡng là dữ liệu quản trị. Chỉ thay cấu hình sau khi đã đối chiếu cấp, chu kỳ, phạm vi PT và mốc chuyển đổi.</div>
+      <h3 data-guide-topic="MaintenancePlan MaintenanceConfig MaintenanceReport">Cấu trúc mã quy trình, kế hoạch và hồ sơ BD</h3>
+      <div class="guide-table-wrap guide-code-wrap"><table class="guide-table guide-code-table" id="guideMaintenanceCodes"><thead><tr><th>Cột mã / Nơi lưu</th><th>Cấu trúc và ví dụ</th><th>Cách đọc</th></tr></thead><tbody>
+        <tr><td>Ma_CH_BD<br>DM_CAP_BD</td><td>BD-&lt;nhóm&gt;-&lt;cấp&gt;[-DC][-phạm vi][-VNN]<br>BD-CB-A06-DC-LB01-V02</td><td>Mỗi mã nhận diện một cấu hình cấp BD. DC = động cơ riêng; không có DC có thể là CHUNG hoặc Các cơ cấu, phải đọc Phan_He. V02 = phiên bản cấu hình thứ 2, không phải phiên BD.</td></tr>
+        <tr><td>Ma_KH_BD<br>KH_BD_PT</td><td>KHBD-&lt;Mã PT&gt;-TP hoặc -DC<br>KHBD-GW01-TP; KHBD-GW01-DC</td><td>Kế hoạch của PT. TP dùng cho CHUNG/Các cơ cấu; DC dùng cho động cơ riêng. Mã không chứa ngày hoặc số lần hoàn thành.</td></tr>
+        <tr><td>Ma_KH_BD sau đại tu<br>KH_BD_PT</td><td>KHBD-DT-&lt;Ma_Dai_Tu&gt;<br>KHBD-DT-DT261006-01</td><td>Kế hoạch BD động cơ sau một đợt đại tu, cấp SDT. Hai phần DT đều được giữ: một phần là tiền tố kế hoạch, một phần thuộc mã đại tu.</td></tr>
+        <tr><td>Ma_NK_BD<br>NK_BD</td><td>BDyyMMdd-NN<br>BD261006-02</td><td>Một kỳ/lần BD, có thể gồm nhiều phiên. Ngày là bắt đầu kỳ; bản ghi khởi tạo lịch sử lấy ngày BD đã khai. NN là thứ tự mã BD trong ngày, không phải bước chu kỳ.</td></tr>
+        <tr><td>Ma_Phien_BD<br>LS_PHIEN_BD</td><td>PyyMMdd-NN-n<br>P261006-02-1; P261006-02-2</td><td>P = phiên; yyMMdd-NN lấy từ Ma_NK_BD. n = phiên thứ 1…9 trong cùng kỳ; tiếp tục BD tạo phiên kế tiếp, không đổi mã kỳ. Ngày trong mã phiên có thể khác ngày bắt đầu phiên tiếp tục.</td></tr>
+        <tr><td>Ma_Dac_Tinh<br>DM_DAC_TINH_PT</td><td>DTPT-&lt;Mã PT&gt;-VNNN<br>DTPT-GW01-V006</td><td>Hồ sơ đặc tính PT phiên bản 6. Không phải mã đại tu DT. Ngay_Hieu_Luc lấy từ Ngày áp dụng quy trình; Ngay_Duyet là thời điểm app lưu phiên bản, không lấy từ ngày trong mã.</td></tr>
+</tbody></table></div>
+
+      <p><strong>Mã nhóm BD:</strong> DK = Xe Đầu kéo; XN = Xe Nâng; NC = Xe Nâng container; CB = Cần cẩu bờ di động; RG = Cần cẩu RTG; QC = Cần cẩu QC/Gantry. Đây là mã nhóm của quy trình BD, có thể khác tiền tố phân công hoặc mã hư hỏng.</p>
+      <p><strong>Hậu tố phạm vi:</strong> một PT dùng chính Mã PT; GW = GW01…GW05; LB = LB01,LB02; R14 = RTG01,RTG04; R23 = RTG02,RTG03. Danh sách khác có thể dùng PV + 5 ký tự do app tạo. TAT_CA thường không có hậu tố. Riêng cấu hình nền BD-CB-A03-DC có thể không có hậu tố dù áp dụng cho GW01,GW02,GW03,GW05,LB01. Luôn xem <strong>Pham_Vi_PT</strong> để biết danh sách thực tế; không suy đoán phạm vi chỉ từ mã.</p>
+      <p><strong>Mã cấp và đơn vị:</strong> A03, A06, A10… là tên cấp; giá trị giờ thực tế phải đọc <strong>Gia_Tri_Chu_Ky</strong>, không tự hiểu A03 luôn là 300 giờ. T06/T12 là cấp theo tháng (6/12 tháng trong quy trình tương ứng); SDT = BD động cơ sau đại tu. GIO = chu kỳ giờ đồng hồ; THANG = chu kỳ tháng. CHUNG = BD động cơ và cơ cấu cùng nhau; Cac co cau/CAC_CO_CAU = cơ cấu; DONG_CO = động cơ riêng. TP là hậu tố mã dùng chung cho hai phân hệ đầu, không thay thế Phan_He.</p>
+      <p><strong>Ký hiệu trong đặc tính:</strong> DONG_CO = năng lượng động cơ; DIEN = điện; CA_HAI hoặc Điện-Động cơ = sử dụng cả hai. Che_Do_BD_Dong_Co: CHUNG = BD cùng cơ cấu, RIENG = BD riêng, KHONG_CO = không có động cơ. DH1/DH2 = đồng hồ vật lý thứ 1/2; nguồn LS_GIO_HD/LS_GIO_DC cho biết chỉ số được lưu ở lịch sử giờ hoạt động/giờ động cơ. Su_Dung_Nguon_Ngoai dùng CO/KHONG để xác nhận có/không vận hành bằng điện khi đại tu; không phải số lượng đồng hồ.</p>
+      <p><strong>Pham_Vi_Cong_Viec</strong> của cấp BD: CO_CAU = làm cơ cấu; DONG_CO = làm động cơ; CA_HAI = làm cả hai. Cùng chữ CA_HAI trong Nguon_Nang_Luong lại nói về nguồn năng lượng; cần đọc tên cột để phân biệt.</p>
+      <p><strong>Mã trạng thái BD:</strong> cấu hình DANG_DUNG = đang dùng, TAM_NGUNG = tạm ngưng (NGUNG_DUNG là giá trị cũ cũng được xem là ngưng). Kế hoạch DANG_THEO_DOI = đang theo dõi, TAM_KHOA = tạm khóa, NGUNG_THEO_DOI = ngừng theo dõi. Nhật ký/phiên DANG_BAO_DUONG = đang BD, TAM_DUNG = tạm dừng, HOAN_THANH = hoàn thành, HUY = hủy. TAM_DUNG_KHAI_THAC là kết thúc phiên để tạm dừng/khai thác lại; HOAN_THANH_CAP_BD là kết thúc hoàn thành cấp.</p>
+      <h3 data-guide-topic="MaintenanceConfig EngineOverhaul">Mã giờ động cơ và đại tu</h3>
+      <p><strong>Ma_LSGDC</strong> trong LS_GIO_DC: <strong>GDCyyMMdd-NN</strong>, ví dụ GDC261006-01. GDC = giờ động cơ; ngày lấy từ <strong>Ngay_Ghi_Nhan</strong>. Khởi tạo từ đặc tính dùng ngày app lưu hồ sơ; sửa số đọc qua đặc tính ghi nhận ngày hôm nay. Cùng PT/cùng ngày cập nhật bản ghi, giữ mã; khác ngày thêm mã. Ghi nhận thay đồng hồ động cơ vẫn dùng GDC, phân biệt bằng Loai_Ghi_Nhan và Chi_So_Cu, không dùng tiền tố DHM của giờ hoạt động.</p>
+      <p><strong>Ma_Dai_Tu</strong>: <strong>DTyyMMdd-NN</strong>, ví dụ <strong>DT261006-01</strong>: DT = đại tu; 261006 = ngày bắt đầu đại tu thực tế 06/10/2026; 01 = mã đại tu thứ tự trong ngày của toàn bộ PT. Không phải lần đại tu thứ nhất của riêng PT. App sinh mã, tối đa 99 mã/ngày; khi sửa thời điểm bắt đầu mã được giữ nguyên, nên đối chiếu cột ngày thực tế.</p>
+      <h3 data-guide-topic="MaintenanceConfig EngineOverhaul">Ý nghĩa 11 cột LS_DAI_TU_DC</h3>
+      <p>Mỗi dòng là một đợt đại tu động cơ của một PT. Tên sheet trong app là <strong>LS_DAI_TU_DC</strong>. Trong tên cột của sheet này, BD = <strong>bắt đầu</strong>, HT = <strong>hoàn thành</strong>, CS = <strong>chỉ số đồng hồ giờ</strong>.</p>
+      <div class="guide-table-wrap guide-code-wrap"><table class="guide-table guide-code-table" id="guideOverhaulColumns"><thead><tr><th>Cột</th><th>Ý nghĩa / Cách đọc</th></tr></thead><tbody>
+        <tr><td>Ma_Dai_Tu</td><td>Mã duy nhất do app sinh theo DTyyMMdd-NN; giữ khi chỉnh sửa đợt đại tu.</td></tr>
+        <tr><td>Ma_PT_Ref</td><td>Mã PT được đại tu, liên kết DM_PT/Ma_PT.</td></tr>
+        <tr><td>Ma_KH_BD_Ref</td><td>Mã kế hoạch BD thường kỳ gắn với đợt đại tu (DONG_CO riêng hoặc CHUNG). Không phải mã kế hoạch BD sau đại tu KHBD-DT-… mới tạo.</td></tr>
+        <tr><td>Ma_NK_SC_Ref</td><td>Mã phiếu SC liên quan trong NK_SC. Có thể trống khi nghiệp vụ cho phép đại tu không kèm phiếu SC; nếu có phải đúng PT và phù hợp trạng thái.</td></tr>
+        <tr><td>Ngay_Gio_BD_Dai_Tu</td><td>Ngày giờ bắt đầu đại tu thực tế.</td></tr>
+        <tr><td>CS_Gio_BD_Dai_Tu</td><td>Chỉ số đồng hồ giờ động cơ tại lúc bắt đầu đại tu.</td></tr>
+        <tr><td>Ngay_Gio_HT_Dai_Tu</td><td>Ngày giờ hoàn thành đại tu thực tế; trống khi chưa hoàn thành.</td></tr>
+        <tr><td>CS_Gio_HT_Dai_Tu</td><td>Chỉ số đồng hồ giờ động cơ tại lúc hoàn thành đại tu.</td></tr>
+        <tr><td>So_Gio_Chay_Ra</td><td>Số giờ động cơ chạy sau khi hoàn thành đại tu đến mốc BD sau đại tu: 30–100 giờ, mặc định 50. Không phải thời gian thực hiện đại tu.</td></tr>
+        <tr><td>Ngay_Gio_Huy</td><td>Thời điểm app ghi khi hủy đợt đại tu; trống nếu chưa hủy. Không phải thời điểm hoàn thành.</td></tr>
+        <tr><td>Ghi_Chu</td><td>Ghi chú đợt đại tu; có thể chứa nội dung bắt đầu, hoàn thành hoặc lý do hủy. Khi hoàn thành, ghi chú mới được nối với ghi chú đã có; sửa ghi chú thay bằng nội dung vừa nhập.</td></tr>
+</tbody></table></div>
+
+      <p><strong>Ví dụ mốc BD sau đại tu:</strong> CS_Gio_HT_Dai_Tu = 11.000 và So_Gio_Chay_Ra = 50 thì mốc kế hoạch đặc biệt là <strong>11.050 giờ</strong>. Ma_KH_BD_Ref trong lịch sử vẫn chỉ kế hoạch thường kỳ; kế hoạch mới KHBD-DT-DT261006-01 liên kết về đợt đại tu qua mã của nó, nhật ký BD dùng Ma_Dai_Tu_Ref.</p>
+      <h3 data-guide-topic="MaintenanceConfig EngineOverhaul">Trạng thái đại tu được xác định thế nào?</h3>
+      <p>Trong Báo cáo đại tu, <strong>Hoàn thành</strong> chỉ nghĩa là đã xong đại tu, chưa có nghĩa đã xong BD. Cột <strong>Trạng thái đại tu</strong> tách khỏi <strong>Tình trạng BD sau đại tu</strong>. Bộ lọc có Đang đại tu, Chờ BD sau đại tu, Hoàn thành đại tu và Đã hủy; bỏ lựa chọn riêng Đang BD sau chạy rà. Chờ BD gồm cả BD chưa bắt đầu hoặc đang làm/tạm dừng, còn chưa hoàn thành; đây là một phần của các đợt đã hoàn thành đại tu. Tiến độ BD thực tế vẫn thể hiện qua ngày/chỉ số BĐ, HT trong chi tiết. Hồ sơ cũ chỉ lưu lịch sử được ghi Chưa có hồ sơ BD, không tự coi là đã BD.</p><p>LS_DAI_TU_DC không có cột Trang_Thai riêng. Các mã theo dõi nội bộ dưới đây vẫn được giữ cho nghiệp vụ BD, khác với bộ lọc đại tu vừa nêu:</p>
+      <div class="guide-table-wrap guide-code-wrap"><table class="guide-table guide-code-table" id="guideOverhaulStatuses"><thead><tr><th>Mã trạng thái</th><th>Ý nghĩa và điều kiện</th></tr></thead><tbody>
+        <tr><td>DA_HUY</td><td>Đã hủy: có Ngay_Gio_Huy; ưu tiên trước các điều kiện khác.</td></tr>
+        <tr><td>DANG_DAI_TU</td><td>Đang đại tu: chưa hủy, chưa có Ngay_Gio_HT_Dai_Tu.</td></tr>
+        <tr><td>CHO_BD_CHAY_RA</td><td>Đã hoàn thành đại tu, chờ BD sau đại tu: chưa có kỳ BD liên kết, hoặc các kỳ liên kết chỉ có trạng thái hủy.</td></tr>
+        <tr><td>DANG_BD_CHAY_RA</td><td>Đã hoàn thành đại tu; có kỳ BD sau đại tu đang thực hiện hoặc tạm dừng.</td></tr>
+        <tr><td>HOAN_THANH</td><td>Mã nội bộ khi đã hoàn thành đại tu và BD sau đại tu: có kỳ BD liên kết hoàn thành, không còn kỳ liên kết đang thực hiện/tạm dừng. Ngoại lệ hồ sơ cũ So_Gio_Chay_Ra=0 là chỉ lưu lịch sử, không chứng minh đã làm BD.</td></tr>
+</tbody></table></div>
+
+      <p>Đợt đại tu mới được theo dõi tới khi kỳ bảo dưỡng sau chạy rà hoàn thành. Các hồ sơ đã ghi chỉ để lưu lịch sử bằng bản cũ vẫn được đọc theo trạng thái đã lưu. Tra cứu tại <strong>Quản lý đại tu</strong> hoặc <strong>Hồ sơ tổng hợp PT → Bảo dưỡng → Đại tu</strong>. Trong Báo cáo bảo dưỡng, chi tiết PT có phần đại tu theo ngày bắt đầu trong kỳ; danh sách tổng hợp của báo cáo lấy từ các kỳ BD đã hoàn thành.</p>
+    </div>
+  </details>
+
+  <details id="guideChecklist" class="guide-section" data-guide-section data-guide-views="ChecklistImportManager SettingsChecklist ChecklistAbnormalReport LogEquipmentHours EquipmentHoursReport ImportData">
+    <summary><i class="fas fa-clock"></i>Giờ hoạt động, Checklist và dữ liệu đầu vào</summary>
+    <div class="guide-body">
+      <ul>
+        <li data-guide-only="LogEquipmentHours"><strong>Nhập giờ hoạt động:</strong> chọn đúng PT, ngày giờ và chỉ số. Khi thay đồng hồ phải ghi nhận đúng luồng thay đồng hồ để báo cáo nối chuỗi giờ.</li>
+        <li><strong>Giới hạn tăng chỉ số:</strong> thống nhất 25 giờ/ngày cho nhập trực tiếp, nhập Excel/CSV và tự cập nhật từ Checklist; khi thay đồng hồ giờ tổng, kiểm chỉ số cuối của đồng hồ cũ theo cùng mức này. Giờ động cơ cũng dùng ngưỡng cảnh báo 25 giờ/ngày. Đây là dung sai do làm tròn; vẫn nhập số nguyên, bỏ phần lẻ. Khoảng cách hai mốc được tính theo ngày lịch; cách 2 ngày cho phép tăng tối đa 50 giờ.</li>
+        <li><strong>Sửa lịch sử:</strong> app kiểm cả mốc trước và mốc sau theo giới hạn 25 giờ/ngày; không cho sửa trùng ngày hoặc gửi cùng mã hai lần trong một lô. Sự kiện thay đồng hồ đang gắn với kế hoạch bảo dưỡng không được sửa/xóa khi chưa xác định chắc cơ sở mốc; app giữ nguyên dữ liệu và hướng dẫn kiểm tra kế hoạch.</li>
+        <li><strong>Thay đồng hồ động cơ:</strong> app quy đổi mốc bảo dưỡng của đúng đồng hồ. Ngày đã ghi thay đồng hồ được giữ nguyên sự kiện; không cho cập nhật định kỳ hoặc thay thêm lần nữa đè lên dòng đó. Giữ đúng ngày thực tế, không chọn ngày khác để tránh kiểm tra. Cấu trúc hiện hành chưa tách riêng số đầu đồng hồ mới và số đọc tiếp trong cùng ngày.</li>
+        <li data-guide-only="ImportData LogEquipmentHours"><strong>Nhập file và mất phản hồi:</strong> giữ màn hình hoặc chọn lại đúng file, thử lại cùng lượt để app đối chiếu biên nhận; không ghi trùng. Khi kết quả chưa xác định, app chặn nhập nội dung khác. Nếu không giữ được mã lượt nhập trên thiết bị, app chưa gửi dữ liệu.</li>
+        <li data-guide-only="ChecklistImportManager EquipmentHoursReport ChecklistAbnormalReport"><strong>Checklist:</strong> dữ liệu giờ báo cáo lấy từ mốc Checklist hợp lệ sớm nhất từ 06:00 của ngày vận hành. Thiếu mốc, đồng hồ giảm hoặc giờ vượt ngưỡng sẽ được đưa ra kiểm tra.</li>
+        <li data-guide-only="ChecklistImportManager"><strong>Hai ca dùng hai đồng hồ trong ngày.</strong> Khi LS_GIO_HD đã ghi nhận một lần thay đồng hồ giờ hoạt động, Auto Checklist đối chiếu từng lượt theo thứ tự với chỉ số cuối đồng hồ cũ và chỉ số đầu đồng hồ mới. Ví dụ, ca sáng đọc 1.646 giờ, chốt đồng hồ cũ ở 1.654 giờ, đồng hồ mới bắt đầu từ 0 và ca đêm đọc 6 giờ. Hai đoạn cộng lại là 14 giờ. Khi các mốc khớp, lần chạy kế tiếp tự gỡ cảnh báo của đúng PT và ngày đó. Nếu thiếu căn cứ phân biệt hai đồng hồ hoặc giờ chạy vượt giới hạn, cảnh báo còn trong mục Lỗi giờ chưa xử lý.</li>
+        <li data-guide-only="EquipmentHoursReport"><strong>Xuất biểu đồ:</strong> mở biểu đồ giờ HĐ rồi nhấn Xuất ảnh để tải PNG. Đóng biểu đồ và chọn Xuất file → Excel để lấy bảng kèm trang Biểu đồ. Nếu đổi kỳ/bộ lọc, mở lại biểu đồ tương ứng trước khi xuất. CSV chỉ chứa bảng.</li>
+        <li data-guide-only="EquipmentHoursReport"><strong>Báo cáo nhiều ngày:</strong> mỗi PT một hàng. Nhấn Mã PT để mở menu xem chi tiết Log, biểu đồ giờ HĐ hoặc sửa/xóa Log theo quyền hiện có. Ở báo cáo từng PT, nhấn Mã LSGH để chọn thao tác. Có thể dùng Tab, Enter và phím mũi tên; nhấn Esc hoặc bên ngoài để đóng menu.</li>
+        <li data-guide-only="LogEquipmentHours"><strong>Nhập dữ liệu từ file:</strong> chỉ dùng mẫu của app, xem trước và sửa các trường bị đánh dấu trước khi ghi.</li>
+      </ul>
+      <h3 data-guide-topic="ChecklistImportManager SettingsChecklist ChecklistAbnormalReport">Ba chức năng Checklist</h3>
+      <p data-guide-only="ChecklistImportManager">Khi đối chiếu theo ngày, <strong>Thiếu trong Checklist</strong> đếm PT đang hoạt động chưa có trong Checklist. <strong>Thiếu trong lịch sử giờ</strong> đối chiếu cùng danh sách PT với lịch sử giờ đã ghi. Một PT có thể thiếu ở cả hai nguồn.</p>
+      <p data-guide-only="ChecklistAbnormalReport"><strong>PT không có Checklist</strong> đếm PT thiếu lượt, <strong>PT phát sinh bất thường</strong> đếm PT có câu trả lời cần xem. Trong bảng giờ, các thẻ lọc PT thiếu chỉ số, có kỳ trên 25 giờ hoặc có mốc cần xác nhận. Một PT có thể xuất hiện ở nhiều thẻ.</p>
+      <p data-guide-only="SettingsChecklist">Trong <strong>CẬP NHẬT CẤU TRÚC FILE CHECKLIST</strong>, tiêu đề màn hình, các nút thao tác và tiêu đề cột được giữ cố định; cuộn trong danh sách file để xem các dòng bên dưới.</p>
+      <p data-guide-only="ChecklistImportManager"><strong>Kiểm tra Auto Import:</strong> mở “Trạng thái Checklist theo file (kỹ thuật)”, chọn “Cập nhật trạng thái” để xem tiến độ, bước gần nhất, cách đọc, thời gian từng file và lỗi. “Sao chép chẩn đoán” chỉ sao chép thông tin kiểm tra, không chạy nhập dữ liệu. Số liệu lượt chạy và mốc đọc hiện tại được trình bày riêng. Khi quá 7 phút chưa ghi nhận kết thúc, app báo dấu hiệu gián đoạn; cần đối chiếu Lần thực thi trong Apps Script. Dữ liệu có thể đã ghi một phần. Chẩn đoán chỉ có từ lượt chạy sau cập nhật, không khôi phục nhật ký những lần timeout cũ.</p>
+      <ul>
+        <li data-guide-only="ChecklistImportManager"><strong>Auto Checklist &amp; Thiếu giờ HĐ:</strong> chạy/kiểm tra quá trình đọc Checklist, các mốc giờ chưa đủ và bản ghi cần xác nhận.</li>
+        <li data-guide-only="SettingsChecklist"><strong>Quản lý File Checklist:</strong> khai báo đúng nguồn, tên sheet, hàng tiêu đề và ánh xạ PT. Sai cấu hình có thể làm thiếu dữ liệu nhiều báo cáo, vì vậy chỉ thay sau khi đối chiếu file nguồn.</li>
+        <li data-guide-only="ChecklistAbnormalReport"><strong>Báo cáo Checklist hằng ngày:</strong> xem PT không có Checklist, câu trả lời bất thường và giờ hoạt động theo mốc 06:00.</li>
+      </ul>
+      <div class="guide-note warning"><strong>Cảnh báo trên 25 giờ, đồng hồ giảm hoặc thiếu mốc</strong> là yêu cầu kiểm tra dữ liệu, không tự động kết luận PT vận hành bất thường.</div>
+      <h3 data-guide-topic="LogEquipmentHours EquipmentHoursReport ChecklistImportManager">Mã lịch sử giờ hoạt động</h3>
+      <p data-guide-only="EquipmentHoursReport"><strong>Tổng giờ</strong> bằng tổng số giờ hợp lệ của các nhóm PT. <strong>Cần kiểm tra</strong> đếm PT dùng mốc thay thế hoặc thiếu dữ liệu tính giờ. PT dùng mốc thay thế vẫn có thể đóng góp giờ vào tổng.</p>
+      <p><strong>Ma_LSGH</strong> trong LS_GIO_HD có dạng &lt;tiền tố&gt;yyMMdd-NNN. Ngày trong mã là ngày app tạo bản ghi, có thể khác <strong>Ngay_Ghi_Nhan</strong> của chỉ số; nhập từ file dùng ngày nhập, tự động Checklist dùng ngày xử lý. Sửa/cập nhật bản ghi có sẵn giữ mã.</p>
+      <div class="guide-table-wrap guide-code-wrap"><table class="guide-table guide-code-table"><thead><tr><th>Tiền tố / Ví dụ</th><th>Ý nghĩa</th></tr></thead><tbody>
+        <tr><td>GHD261006-001</td><td>GHD = cập nhật giờ hoạt động định kỳ / bản ghi nhập giờ hoạt động từ file.</td></tr>
+        <tr><td>DHM261006-001</td><td>DHM = thay mới đồng hồ giờ hoạt động; cần chỉ số cuối đồng hồ cũ và chỉ số đồng hồ mới.</td></tr>
+        <tr><td>AC261006-001</td><td>AC = bản ghi giờ hoạt động tự động từ Checklist.</td></tr>
+</tbody></table></div>
+
+      <p>Ma_LSGH trong LS_GIO_HD là mã giờ hoạt động; Ma_LSGH trong LS_GH là mã gia hạn SC với tiền tố GH. Cần đọc cả tên sheet và tiền tố để phân biệt. Giờ động cơ riêng dùng Ma_LSGDC/GDC trong LS_GIO_DC.</p>
+    </div>
+  </details>
+
+  <details id="guideDraftRecovery" class="guide-section" data-guide-section data-guide-views="StartRepair EndRepair LogEquipmentHours">
+    <summary><i class="fas fa-file-alt"></i>Khôi phục nội dung sau mất kết nối</summary>
+    <div class="guide-body">
+      <p>Bắt đầu sửa chữa, Kết thúc sửa chữa và Nhập giờ hoạt động chỉ giữ nội dung phục hồi khi mất kết nối hoặc mất phản hồi sau Lưu. Khi mạng bình thường, chủ động chuyển chức năng là bỏ phần đang nhập; app không tự lưu phần đó thành nháp.</p>
+      <p>Sau khi đăng nhập đúng mã nhân viên, Dashboard hiển thị <strong>Khôi phục</strong>, <strong>Bỏ qua</strong> và thời gian còn lại <strong>60 giây</strong>. Vai trò Điều khiển nhận mục này trên màn hình chính hiện hành. Hết thời gian chưa chọn thì nháp hết hiệu lực; tải lại hoặc đăng nhập lại không bắt đầu lại thời gian.</p>
+      <p>Chọn Khôi phục trong thời hạn để mở lại đúng chức năng/cửa sổ với thông tin đã nhập. Khi đã chọn, có thể nhập tiếp, sửa rồi Lưu hoặc bấm <strong>Hủy nhập</strong>; không còn giới hạn 60 giây. Hủy chỉ bỏ nội dung chưa ghi, không xóa phiếu đã lưu. Nếu khôi phục chưa đầy đủ do dữ liệu đã đổi hoặc không đọc được máy chủ, dùng Thử khôi phục lại hoặc Hủy nhập.</p>
+      <p>Bản nháp gắn với nhân viên và môi trường app, lưu trên cùng thiết bị/trình duyệt. Mở máy khác hoặc xóa dữ liệu trình duyệt sẽ không lấy lại được nháp này. Khi khôi phục, app tải lại danh mục/trạng thái; kiểm tra PT, phiếu, ngày giờ và chỉ số trước khi lưu.</p>
+      <p>Nếu mất phản hồi sau khi bấm Lưu, app giữ mã lượt gửi và kiểm tra biên nhận trước khi gửi lại. Khi máy chủ đã xác nhận thành công, dữ liệu không được ghi thêm lần nữa. Nếu chưa xác định kết quả, giữ nháp và kiểm tra dữ liệu đã ghi; app không tự gửi tiếp khi có mạng trở lại.</p>
+      <p>Trình duyệt không cho lưu trữ hoặc vùng lưu đầy sẽ có thông báo. Yêu cầu lưu mới cần giữ được mã lượt gửi trên thiết bị để có thể kiểm tra khi mất phản hồi.</p>
+    </div>
+  </details>
+
+  <details id="guideReports" class="guide-section" data-guide-section data-guide-views="BreakdownReport VesselRepairReport DamageGroupReport PlannedRepairStatus EquipmentStatusReport GeneralStatistics RecurrentFailureAnalysis MaintenanceEfficiency InactiveStaffReport LiquidatedEquipmentReport">
+    <summary><i class="fas fa-file-alt"></i>Cách dùng báo cáo và phân tích</summary>
+    <div class="guide-body">
+      <div data-guide-only="DamageGroupReport">
+        <p>Chọn bộ lọc rồi nhấn <strong>Xem báo cáo</strong>. Kết quả mở trong cửa sổ riêng. Chọn một ô có số để xem phiếu, rồi đóng danh sách phiếu để trở về kết quả. Đóng cửa sổ báo cáo để đổi bộ lọc. Khi có tab <strong>Biểu đồ</strong>, chọn tab này để xem tối đa 10 mục có nhiều lượt nhất. Nhấn một thanh để xem các phiếu tương ứng. Có thể xuất Excel từ cửa sổ báo cáo hoặc hàng nút dưới bộ lọc, và xuất PNG sau khi mở biểu đồ.</p>
+        <p><strong>Cách đọc các thẻ.</strong> Các số liệu dùng cùng khoảng ngày bắt đầu sửa chữa và cùng bộ lọc hư hỏng, phương tiện.</p>
+        <ul>
+          <li><strong>Phiếu SC BĐ trong kỳ</strong> là số phiếu sửa chữa bắt đầu trong kỳ, kể cả phiếu đang sửa. Nhấn để mở toàn bộ phiếu trong phạm vi đang xem.</li>
+          <li><strong>PT có HH</strong> là số phương tiện có hư hỏng. Một phương tiện có nhiều phiếu chỉ tính một lần. Nhấn để xem số phiếu của từng phương tiện.</li>
+          <li><strong>Nhóm HH phát sinh</strong> đếm mỗi nhóm hư hỏng có phiếu một lần. Nhấn để xem số phiếu theo nhóm. Khi chọn <strong>Từng mã hư hỏng</strong>, thẻ đổi thành <strong>Mã HH phát sinh</strong> và đếm từng mã chi tiết.</li>
+          <li><strong>Nhóm HH FTR</strong>, <strong>Nhóm HH GW.LB</strong> và <strong>Nhóm HH QC.RTG</strong> hiển thị nhóm hư hỏng có nhiều phiếu nhất trong từng họ mã. Ví dụ, “HT điện · 20 phiếu” trên thẻ QC.RTG nghĩa là nhóm Hệ thống điện đứng đầu họ QC.RTG với 20 phiếu. HT viết tắt của Hệ thống. Nhấn để xem đúng các phiếu đó. Rê chuột hoặc dùng phím Tab để xem tên đầy đủ và các mã đồng hạng, nếu có. “Chưa phát sinh” nghĩa là họ mã đó có 0 phiếu trong phạm vi đang xem.</li>
+        </ul>
+      </div>
+      <p data-guide-only="DamageGroupReport"><strong>Chi tiết hư hỏng.</strong> Nhấn vào ô có số lượt để mở danh sách phiếu của đúng phương tiện hoặc nhóm đang xem. Chọn <strong>SC_ĐX</strong> (đột xuất), <strong>SC_CĐ</strong> (chủ động) hoặc <strong>SC_KH</strong> (kế hoạch) để lọc danh sách. Mỗi phiếu có ngày bắt đầu trong kỳ được tính một lượt, kể cả phiếu đang sửa. Phiếu chuyển sang kế hoạch được tính vào SC_KH. Nhấn <strong>Xuất file</strong> bên phải các thẻ để tải Excel gồm các phiếu của thẻ đang chọn. Muốn xuất toàn bộ phiếu trong cửa sổ, chọn <strong>Tất cả</strong> trước khi xuất. Nhấn <strong>Đóng</strong> để trở về báo cáo.</p>
+      <ol data-guide-only="BreakdownReport VesselRepairReport DamageGroupReport PlannedRepairStatus EquipmentStatusReport GeneralStatistics RecurrentFailureAnalysis MaintenanceEfficiency">
+        <li>Chọn Từ ngày, Đến ngày và phạm vi Nhóm PT/PT.</li>
+        <li>Bấm <strong>Xem/Tạo báo cáo</strong>. Đổi bộ lọc sau khi có kết quả thì phải chạy lại báo cáo.</li>
+        <li>Nhấn mã bản ghi hoặc thẻ tóm tắt để đi từ tổng thể xuống chi tiết.</li>
+        <li>Nút Xuất file chỉ dùng kết quả và bộ lọc hiện tại. Kiểm tra tiêu đề kỳ báo cáo trong file.</li>
+        <li data-guide-only="DamageGroupReport GeneralStatistics RecurrentFailureAnalysis MaintenanceEfficiency"><strong>Xuất biểu đồ:</strong> mở biểu đồ của kỳ đang xem trước khi xuất. Excel thêm trang <strong>Biểu đồ</strong> chứa ảnh đầy đủ; chọn <strong>Ảnh biểu đồ (.png)</strong> để tải riêng (Nhóm mã hư hỏng dùng nút Xuất ảnh). Giữ nguyên bảng số liệu. CSV chỉ chứa bảng. Trang Biểu đồ là ảnh tĩnh, không phải biểu đồ Excel có thể sửa chuỗi dữ liệu.</li>
+      </ol>
+      <p data-guide-only="EquipmentStatusReport GeneralStatistics MaintenanceEfficiency">Thông báo <strong>mốc thay thế</strong> nghĩa là app vẫn tính được nhưng phải đọc mốc đầu/cuối trong chi tiết. <strong>Dữ liệu cần kiểm tra</strong> không được xem là kết quả xấu hoặc tốt.</p>
+      <h3 data-guide-topic="PlannedRepairStatus">Đọc các thẻ sửa chữa có kế hoạch</h3>
+      <p>Mỗi mã nhật ký tính một phiếu theo ngày bắt đầu sửa chữa và bộ lọc PT, kể cả phiếu chuyển sang KH. Phiếu chưa bắt đầu sửa chữa nằm ngoài báo cáo. Hạn dùng để xét là hạn ban đầu nếu chưa gia hạn, hoặc hạn mới nhất nếu đã gia hạn.</p>
+      <ul>
+        <li><strong>Đã hoàn thành</strong> gồm <strong>Đúng KH</strong> (xong trước hoặc trong ngày đến hạn) và <strong>Trễ KH</strong> (xong sau hạn).</li>
+        <li><strong>Chưa hoàn thành</strong> gồm <strong>KH đang TH</strong> (còn hạn hoặc đến hạn hôm nay) và <strong>Đang trễ KH</strong> (đã qua hạn). Nếu thiếu ngày hạn, app xếp phiếu đang mở vào KH đang TH và phiếu đã xong vào Trễ KH theo quy tắc hiện hành.</li>
+        <li><strong>Tổng số SC-KH = Đúng KH + Trễ KH + KH đang TH + Đang trễ KH.</strong></li>
+        <li><strong>KH có gia hạn = Đúng KH có GH + Trễ KH có GH + số phiếu có GH chưa hoàn thành.</strong> Hai thẻ có GH chỉ đếm phiếu đã xong, lần lượt thuộc Đúng KH và Trễ KH. Một phiếu gia hạn nhiều lần vẫn chỉ tính một lần.</li>
+        <li><strong>Tỷ lệ trễ KH ban đầu</strong> trên phiếu đã hoàn thành = (Trễ KH + Đúng KH có GH) / (Đúng KH + Trễ KH) × 100%. Theo quy ước, mọi phiếu gia hạn được tính trễ so với KH ban đầu. Khi chưa có phiếu hoàn thành thì chưa có tỷ lệ.</li>
+        <li>Rê chuột hoặc đưa tiêu điểm tới thẻ <strong>Trễ KH</strong> để xem tỷ lệ trễ theo hạn KH cuối cùng và tỷ lệ trễ KH ban đầu. Cả hai dùng tổng phiếu đã hoàn thành làm mẫu số.</li>
+        <li>Rê chuột hoặc dùng phím Tab đến thẻ <strong>Đúng KH</strong> để xem tỷ lệ đúng KH ban đầu và đúng KH có gia hạn trên tổng phiếu KH đã hoàn thành. Thẻ <strong>KH có GH</strong> cho xem tỷ lệ phiếu có ít nhất một lần gia hạn trên tất cả phiếu KH trong báo cáo.</li>
+        <li>File xuất ghi năm tỷ lệ cùng tử số, mẫu số và cột <strong>Quá hạn (ngày)</strong>. Cột này dùng hạn KH cuối cùng và để trống khi thiếu ngày đối chiếu.</li>
+      </ul>
+      <p>Nhấn thẻ để lọc bảng, nhấn lại để bỏ lọc. Rê chuột hoặc đưa tiêu điểm tới <strong>Trạng thái</strong> để xem số ngày so với hạn. Số dương là quá hạn, 0 là đúng ngày, số âm là sớm hoặc còn hạn. Phiếu đã xong so theo ngày hoàn thành, phiếu đang mở so theo hôm nay. Chọn <strong>Mã NK → Xem chi tiết</strong> để xem kết luận ngay trên dòng Trạng thái và đối chiếu hạn trước, sau từng lần gia hạn. File xuất lấy toàn bộ phiếu theo bộ lọc ngày và PT, gồm cả tám số tổng hợp.</p>
+      <h3 data-guide-topic="BreakdownReport VesselRepairReport DamageGroupReport PlannedRepairStatus EquipmentStatusReport GeneralStatistics RecurrentFailureAnalysis MaintenanceEfficiency InactiveStaffReport LiquidatedEquipmentReport">Cuộn danh sách và modal</h3>
+      <p data-guide-only="PlannedRepairStatus"><strong>Kết thúc theo Kế hoạch</strong> là hạn ban đầu hoặc ngày kết thúc của lần gia hạn cuối. File xuất thể hiện hạn đến phút cuối ngày (23:59). Phiếu hoàn thành trong ngày đến hạn vẫn đúng KH, sang ngày hôm sau tính trễ 1 ngày.</p>
+      <p data-guide-only="BreakdownReport"><strong>Tổng lượt SC</strong> đếm phiếu theo ngày bắt đầu. Rê chuột hoặc dùng phím Tab đến thẻ <strong>SC-ĐX, SC-CĐ, SC-KH</strong> để xem số lượt của loại đó chia cho tổng lượt SC trong phạm vi báo cáo, tính theo phần trăm. <strong>Đang sửa chữa</strong> đếm các phiếu còn mở trong tổng đó. Số giờ trên mỗi thẻ chỉ cộng phiếu đã hoàn thành có thời gian hợp lệ.</p>
+      <p data-guide-only="GeneralStatistics"><strong>Tổng số hư hỏng</strong> đếm lượt. <strong>PT có hư hỏng</strong> và <strong>Nhóm hư hỏng</strong> đếm các PT và nhóm khác nhau. <strong>Đang sửa</strong> là các lượt còn mở trong tổng.</p>
+      <p data-guide-only="RecurrentFailureAnalysis"><strong>Tổng cặp PT–HH</strong> đếm từng cặp phương tiện và mã hư hỏng. Các thẻ còn lại đếm cặp cần ưu tiên, tái diễn trong 7 ngày, có thời gian sửa chồng nhau hoặc có phiếu đang sửa. Một cặp có thể thỏa nhiều điều kiện.</p>
+      <p data-guide-only="EquipmentStatusReport"><strong>Tổng số PT</strong> còn bao gồm PT đang bảo dưỡng và PT cần đối chiếu trạng thái, nên có thể lớn hơn <strong>Đang hoạt động + Đang sửa chữa</strong>. Nhiều phiếu trên cùng PT vẫn chỉ tính một PT.</p>
+      <p data-guide-only="MaintenanceEfficiency">Ba tỷ lệ ĐX, CĐ và KH dùng tổng phiếu làm mẫu số. Thẻ <strong>Tỷ lệ KH bị trễ</strong> có hai dòng. Hạn KH cuối cùng là hạn gia hạn lần cuối hoặc hạn ban đầu nếu chưa gia hạn. Số phiếu trễ theo hạn này khớp thẻ Trễ KH của báo cáo SC-KH. KH ban đầu tính thêm phiếu Đúng KH có GH. Cả hai chia cho tổng phiếu KH đã hoàn thành. Chọn một dòng để xem phiếu và số ngày chênh so với hạn đã chọn. Cột Gia hạn đến ghi dấu — với phiếu chưa gia hạn. Hoàn thành trong ngày đến hạn tính đúng KH. <strong>Gia hạn TB/phiếu KH</strong> lấy tổng lượt gia hạn chia số phiếu KH. <strong>Tỷ lệ chuyển đổi</strong> cho biết phần phiếu ĐX/CĐ chuyển sang KH.</p>
+      <p data-guide-only="MaintenanceEfficiency"><strong>Đánh giá theo mục tiêu.</strong> Dòng đầu cho biết bao nhiêu trong sáu chỉ tiêu đạt mục tiêu. Chọn tên chỉ tiêu trong nhóm cần cải thiện, cần theo dõi hoặc chưa đủ dữ liệu để xem cách tính và phiếu liên quan.</p>
+      <p data-guide-only="MaintenanceEfficiency"><strong>Xu hướng và dự báo.</strong> Các thẻ so hai kỳ đã kết thúc khi tháng hoặc quý này còn mở. Biểu đồ vẫn có số liệu đến hôm nay. Giờ sửa trung bình, tỷ lệ đột xuất và tỷ lệ trễ KH giảm là chiều cải thiện. Số phiếu cho biết khối lượng công việc. Chênh lệch giữa hai tỷ lệ được ghi bằng điểm phần trăm.</p>
+      <p data-guide-only="MaintenanceEfficiency">Đọc ba thẻ từ kỳ trước sang kỳ này. Thẻ trễ KH dùng hạn gia hạn cuối hoặc hạn ban đầu nếu chưa gia hạn. Chọn thẻ, chọn nhóm PT, phương tiện hoặc mã hư hỏng, rồi nhấn tên trong bảng để xem từng phiếu. Tổng đóng góp của các dòng bằng mức thay đổi toàn phạm vi trước khi làm tròn.</p>
+      <p data-guide-only="MaintenanceEfficiency"><strong>Dự báo tháng tới.</strong> App đếm phiếu đột xuất theo tháng bắt đầu và phạm vi PT đang xem. App thử dùng tháng hoàn tất gần nhất và trung bình ba tháng, rồi đối chiếu với số phiếu thực tế ở các tháng cũ. Khoảng tham khảo dựa trên sai số đã quan sát. Cần ít nhất 10 tháng trọn vẹn, trong đó 3 tháng có phiếu đột xuất. Tháng đang diễn ra chỉ xuất hiện trên biểu đồ thực tế.</p>
+      <p data-guide-only="InactiveStaffReport">Mỗi nhân viên tính một lần. <strong>Tổng số = Nghỉ việc + Chuyển công tác.</strong></p>
+      <p data-guide-only="LiquidatedEquipmentReport">Mỗi PT tính một lần. <strong>Tổng số = Thanh lý + Chuyển đơn vị.</strong> Trên thẻ nhóm PT, số trước dấu / là thanh lý, số sau là chuyển đơn vị.</p>
+      <p data-guide-only="BreakdownReport PlannedRepairStatus"><strong>Thời gian sửa chữa các PT</strong> và <strong>Báo cáo các sửa chữa có kế hoạch</strong> giữ phần tiêu đề, bộ lọc, thẻ tóm tắt và tiêu đề cột; cuộn phần dữ liệu trong bảng. Báo cáo sửa chữa có kế hoạch vẫn dùng các nút chuyển trang bên dưới.</p>
+      <p data-guide-only="BreakdownReport"><strong>Xuất biểu đồ Giờ HĐ &amp; SC:</strong> trong cửa sổ biểu đồ, nhấn <strong>Xuất file/ảnh</strong> rồi chọn <strong>File Excel</strong> (mặc định) hoặc <strong>Ảnh PNG</strong>. Excel có bảng số liệu cùng trang Biểu đồ. Thẻ <strong>Số liệu</strong> cạnh ĐX · CĐ · KH mở bảng nhỏ; kéo thanh tiêu đề để di chuyển mà vẫn xem được biểu đồ. Escape đóng bảng nhỏ trước. Rê vào điểm tỷ lệ để xem giờ HĐ, giờ SC và phép tính. Xuất theo thẻ và nhịp thời gian đang chọn; ảnh có đầy đủ phần phải cuộn ngang, PT, kỳ, chú giải và ghi chú thiếu mốc. Ô thiếu giờ vẫn để trống.</p><p data-guide-only="BreakdownReport">Nhấn <strong>Mã NK → Biểu đồ giờ HĐ &amp; SC</strong> để xem đường xu hướng theo ngày/tuần/tháng: Giờ HĐ so với tổng SC (ĐX + CĐ + KH), tỷ lệ SC/(HĐ + SC), hoặc ba đường riêng ĐX/CĐ/KH. Giờ SC trên biểu đồ chỉ lấy phần nằm trong kỳ; phiếu đang SC chốt cuối kỳ hoặc hiện tại, phiếu Đã chuyển đổi chốt tại giờ chuyển đổi. Thiếu mốc HĐ thì để trống. Biểu đồ hiển thị PT của phiếu đang chọn trong toàn bộ kỳ báo cáo. Số bên cạnh mỗi điểm là giá trị thực; rê chuột vào điểm Giờ SC để xem giờ ĐX, CĐ và KH. Thông báo thiếu mốc HĐ hiện ở tiêu đề rồi tự ẩn sau 5 giây; có thể xem lại trong hướng dẫn của biểu đồ. Bảng Thời gian sửa chữa PT vẫn tính trọn phiếu như trước. Đóng biểu đồ giữ nguyên báo cáo và bộ lọc.</p>
+      <p data-guide-only="InactiveStaffReport LiquidatedEquipmentReport"><strong>Nhân viên nghỉ/chuyển công tác</strong> và <strong>PT thanh lý/chuyển đơn vị</strong> hiển thị toàn bộ kết quả tìm kiếm, không phân trang và không có mục Hiển thị. Tiêu đề cột giữ cố định khi cuộn danh sách.</p>
+      <p data-guide-only="GeneralStatistics">Modal <strong>Chi tiết hư hỏng</strong> trong Tổng quan &amp; Phân tích hư hỏng rộng hơn trên desktop; Mã NK, Bắt đầu và Hoàn thành hiển thị trên một dòng. Modal <strong>Đánh giá theo Mục tiêu</strong>, báo cáo xu hướng sửa chữa và <strong>Phân tích ảnh hưởng của tuổi PT</strong> cuộn trong phần nội dung; tiêu đề và nút đóng giữ cố định, trang phía sau không cuộn khi modal đang mở.</p>
+      <h3 data-guide-topic="VesselRepairReport">Báo cáo sửa chữa theo tàu</h3>
+      <ul>
+        <li>Chọn khoảng ngày để lấy các phiếu <strong>Đột xuất (Đang hoạt động)</strong> theo ngày giờ bắt đầu sửa chữa. Danh sách tàu được lấy từ trường <strong>Hoạt động trước SC</strong> của phiếu.</li>
+        <li>Có thể chọn một tàu, nhiều tàu hoặc tất cả. Báo cáo sắp xếp theo tên tàu, sau đó theo thời gian bắt đầu tăng dần trong từng tàu.</li>
+        <li>Với tàu chỉ có một lượt, để tùy chọn <strong>Nhiều lượt</strong> ở trạng thái tắt; có thể để trống hoặc nhập một cặp giờ cập–rời. Nếu cùng một tên tàu cập nhiều lần, chọn <strong>Nhiều lượt</strong>, nhập từng cặp giờ và app sẽ xếp phiếu theo giờ bắt đầu SC. Các lượt không được chồng lấn.</li>
+        <li>Giờ cập/rời chỉ dùng tạm trong lần xem/xuất, không lưu vào Sheet. Nếu mốc này nằm ngoài kỳ, app yêu cầu xác nhận rồi mới tự mở rộng kỳ. <strong>Giao hàng, Hạ hàng và Hạ bãi</strong> là hoạt động khai thác, không nhập giờ cập/rời.</li>
+        <li>Khi có giờ rời: phiếu hoàn thành sau giờ rời hoặc chưa hoàn thành sẽ tính thời gian báo cáo đến giờ rời và được tô cảnh báo; thời gian hoàn thành thực tế vẫn được giữ để đối chiếu.</li>
+        <li>Dòng tóm tắt và modal phân tích liệt kê theo từng <strong>Mã PT</strong>, không gộp chỉ theo Nhóm PT. Nhấn <strong>tên tàu/lượt cập</strong> để mở modal; thẻ <strong>Chi tiết SC</strong> liệt kê từng phiếu, còn thẻ <strong>Tình trạng</strong> đối chiếu từng PT hoàn thành trước/sau giờ tàu rời và hiển thị độ chênh thời gian.</li>
+        <li><strong>Tổng giờ SC cộng dồn</strong> cộng riêng thời gian của từng phiếu. <strong>Giờ SC không trùng</strong> là chỉ số chung của tàu/lượt, được tính sau khi hợp nhất khoảng sửa chữa của tất cả PT; các khoảng chồng nhau chỉ tính một lần. Bảng Chi tiết theo PT chỉ trình bày Giờ cộng dồn của từng PT để tránh so sánh nhầm hai phạm vi tính. Chú thích các khoảng sửa chữa trùng chỉ xuất hiện tại <strong>Chi tiết theo PT</strong>; dữ liệu liên quan được nhận biết bằng vạch màu mảnh và chấm màu. Khi mở <strong>Chi tiết SC</strong>, chỉ cột Bắt đầu và Hoàn thành có dấu nhận biết, còn cột Giờ sửa chữa giữ nền bình thường. Nhấn thẻ Giờ SC không trùng để xem từng khoảng với cột <strong>Từ</strong>, <strong>Đến</strong>, thời lượng và PT sửa chữa. <strong>PT đồng thời lớn nhất</strong> cho biết số PT cao nhất cùng sửa tại một thời điểm và liệt kê rõ thời gian cao điểm. Rê chuột hoặc focus để xem giải thích thẻ; nhấn thẻ để giữ giải thích cho đến khi nhấn ra ngoài. Các chỉ số này <strong>không tự động kết luận thời gian tàu bị chậm</strong>.</li>
+        <li>File Excel không có cột Thời gian dự kiến hoàn thành và gồm hai sheet: <strong>Tổng hợp theo tàu</strong> và <strong>Chi tiết sửa chữa</strong>.</li>
+        <li>Thông báo hoàn tất tạo báo cáo hoặc xuất file sẽ tự ẩn sau vài giây; thông báo lỗi/cảnh báo vẫn giữ lại để người dùng xử lý.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details id="guidePerformance" class="guide-section" data-guide-section data-guide-views="PerformanceSummary">
+    <summary><i class="fas fa-tachometer-alt"></i>Báo cáo hiệu suất: công thức, tiêu chí đánh giá và nguồn chuẩn</summary>
+    <div class="guide-body">
+      <div class="guide-note important"><strong>Nguồn của “chuẩn” trong báo cáo:</strong> đây là <strong>chuẩn so sánh nội bộ động của app</strong>, được tính từ dữ liệu thực tế của tập PT trong kỳ/phạm vi đang báo cáo rồi điều chỉnh theo tuổi PT. Chuẩn này <strong>không lấy trực tiếp từ ISO, nhà sản xuất hoặc một định mức bên ngoài</strong>. Các mức điểm 80/90/100 và trọng số 35/40/25 là chính sách đánh giá nội bộ đang được lập trình trong app.</div>
+
+      <h3>Dữ liệu nguồn</h3>
+      <div class="guide-source">
+        <div><strong>DM_PT</strong>Nhóm PT, năm sản xuất, năm sử dụng và trạng thái phương tiện.</div>
+        <div><strong>NK_SC</strong>Phiếu Đột xuất/Chủ động, thời gian bắt đầu–hoàn thành và trạng thái phiếu.</div>
+        <div><strong>LS_GIO_HD và dữ liệu giờ hợp lệ</strong>Mốc đầu/cuối để tính Giờ HĐ trong kỳ; thay đồng hồ và mốc thay thế được ghi rõ.</div>
+        <div><strong>Cài đặt → Hệ số điều chỉnh MTTR/MTBF</strong>Các dải tuổi và hệ số đang lưu trong cấu hình app. Màn Cài đặt là nguồn hiện hành; nếu chưa cấu hình, app dùng bộ mặc định.</div>
+      </div>
+      <p>Chỉ phiếu <strong>Đột xuất (Đang hoạt động)</strong> và <strong>Chủ động (Không hoạt động)</strong> tham gia MTTR, MTBF, MBI và Availability. Phiếu sửa chữa có kế hoạch vẫn xuất hiện ở phần chi tiết nhưng không được tính là lần hư hỏng trong bộ KPI này.</p>
+
+      <h3>Giờ SC trong kỳ và biểu đồ</h3><p><strong>Xuất biểu đồ Giờ HĐ &amp; SC:</strong> trong cửa sổ biểu đồ, nhấn <strong>Xuất file/ảnh</strong> rồi chọn <strong>File Excel</strong> (mặc định) hoặc <strong>Ảnh PNG</strong>. Excel có bảng số liệu cùng trang Biểu đồ. Thẻ <strong>Số liệu</strong> cạnh ĐX · CĐ · KH mở bảng nhỏ; kéo thanh tiêu đề để di chuyển mà vẫn xem được biểu đồ. Escape đóng bảng nhỏ trước. Rê vào điểm tỷ lệ để xem giờ HĐ, giờ SC và phép tính. Xuất theo thẻ và nhịp thời gian đang chọn; ảnh có đầy đủ phần phải cuộn ngang, PT, kỳ, chú giải và ghi chú thiếu mốc. Ô thiếu giờ vẫn để trống.</p><p><strong>Phân tích tuổi/hiệu suất:</strong> có nút Xuất ảnh riêng. Sau khi mở biểu đồ, xuất Excel từ báo cáo chính sẽ kèm ảnh các biểu đồ đã mở trong kỳ hiện tại. Đổi kỳ/nhóm cần tạo lại báo cáo.</p>
+      <p>Ba cột <strong>Giờ sửa ĐX, CĐ, KH</strong> cộng phần thời gian nằm trong kỳ trên từng phiếu: bắt đầu trước kỳ lấy từ đầu kỳ; hoàn thành sau kỳ chốt cuối kỳ; đang SC tính đến cuối kỳ hoặc hiện tại. Phiếu <strong>Đã chuyển đổi</strong> chốt tại giờ chuyển đổi; phần sau được ghi ở phiếu KH. Không gộp lại các khoảng giờ đã được app phân bổ cho từng phiếu.</p>
+      <p>Các cột <strong>Lần ĐX, CĐ, KH</strong> vẫn đếm phiếu bắt đầu trong kỳ và đã hoàn thành trước cuối kỳ. Vì vậy có thể có giờ SC chuyển tiếp từ kỳ trước nhưng không tăng số lần hoàn thành của kỳ. MTTR giữ cách tính trọn phiếu hoàn thành; không lấy ba cột giờ trong kỳ thay vào công thức MTTR.</p>
+      <p>Nhấn <strong>Mã PT → Biểu đồ giờ HĐ &amp; SC</strong> để xem xu hướng theo ngày, tuần hoặc tháng. Tổng giờ SC của biểu đồ gồm ĐX + CĐ + KH; thẻ thứ hai so sánh riêng ba loại. Tỷ lệ SC = SC / (HĐ + SC) × 100%; đây là tỷ trọng giờ SC, không phải tỷ lệ dừng SC hoặc điểm hiệu suất. Thiếu mốc giờ HĐ thì biểu đồ để trống, không chia đều hoặc suy đoán số giờ. Đóng biểu đồ trở về đúng báo cáo đang xem.</p>
+      <h3>Công thức và chiều hướng</h3>
+      <div class="guide-table-wrap"><table class="guide-table"><thead><tr><th>Chỉ tiêu</th><th>Công thức trong app</th><th>Cách đọc</th><th>Nguồn chuẩn so sánh</th></tr></thead><tbody>
+        <tr><td>MTTR</td><td>Tổng giờ SC ĐX/CĐ đã hoàn thành hợp lệ / số phiếu ĐX/CĐ hoàn thành.</td><td>Càng nhỏ thường càng tốt.</td><td>MTTR trung bình toàn tập PT trong kỳ × hệ số MTTR theo tuổi.</td></tr>
+        <tr><td>MTBF</td><td>Giờ HĐ hợp lệ / số lần hư hỏng ĐX/CĐ bắt đầu trong kỳ.</td><td>Càng lớn thường càng tốt.</td><td>MTBF trung bình toàn tập PT trong kỳ × hệ số MTBF theo tuổi.</td></tr>
+        <tr><td>MBI</td><td>Giờ dừng SC ĐX/CĐ giao với kỳ / Giờ HĐ.</td><td>Càng nhỏ thường càng tốt.</td><td>MBI toàn tập × (hệ số MTTR / hệ số MTBF).</td></tr>
+        <tr><td>Op Avail</td><td>Giờ HĐ / (Giờ HĐ + Giờ dừng SC) × 100%.</td><td>Càng lớn thường càng tốt.</td><td>Được suy ra từ MBI chuẩn: 1 / (1 + MBI chuẩn).</td></tr>
+        <tr><td>Tech Avail</td><td>MTBF / (MTBF + MTTR) × 100%.</td><td>Càng lớn thường càng tốt.</td><td>Được suy ra từ MTBF chuẩn và MTTR chuẩn.</td></tr>
+      </tbody></table></div>
+
+      <h3>Cách tính điểm</h3>
+      <ul>
+        <li>Điểm MTTR = Chuẩn MTTR / MTTR thực tế × 100.</li>
+        <li>Điểm MTBF = MTBF thực tế / Chuẩn MTBF × 100.</li>
+        <li>Điểm Op Avail = Op Avail thực tế / Op Avail chuẩn × 100.</li>
+        <li>Mỗi điểm thành phần được giới hạn tối đa 120. Điểm tổng hợp = MTTR 35% + MTBF 40% + Op Avail 25%. Nếu một thành phần không áp dụng, app phân bổ lại theo tổng trọng số còn lại.</li>
+      </ul>
+
+      <h3>Tiêu chí xếp loại đang áp dụng</h3>
+      <div class="guide-table-wrap"><table class="guide-table"><thead><tr><th>Xếp loại</th><th>Điều kiện</th><th>Ý nghĩa sử dụng</th></tr></thead><tbody>
+        <tr><td>Tốt</td><td>Điểm tổng hợp ≥ 100 và không có điểm thành phần dưới 80; hoặc PT có giờ hợp lệ và không phát sinh hư hỏng.</td><td>Đạt/vượt chuẩn nội bộ của tập so sánh trong kỳ.</td></tr>
+        <tr><td>Đạt</td><td>90 ≤ điểm tổng hợp &lt; 100 và không có thành phần dưới 80.</td><td>Gần chuẩn nội bộ, chưa có chỉ số yếu nghiêm trọng.</td></tr>
+        <tr><td>Theo dõi</td><td>80 ≤ điểm tổng hợp &lt; 90 và không có thành phần dưới 80.</td><td>Cần theo dõi xu hướng và mở chi tiết PT.</td></tr>
+        <tr><td>Cần cải thiện</td><td>Điểm tổng hợp &lt; 80 hoặc bất kỳ điểm thành phần nào &lt; 80.</td><td>Có ít nhất một mặt thấp hơn đáng kể so với chuẩn nội bộ.</td></tr>
+        <tr><td>Dữ liệu giờ cần kiểm tra</td><td>Chuỗi giờ hoạt động thiếu hoặc không hợp lệ.</td><td>Không phải xếp loại hiệu suất; phải sửa/hoàn thiện dữ liệu giờ trước.</td></tr>
+        <tr><td>Không phát sinh giờ hoạt động</td><td>Dữ liệu giờ hợp lệ nhưng tổng Giờ HĐ trong kỳ bằng 0.</td><td>Chưa đủ cơ sở tính hiệu suất vận hành trong kỳ.</td></tr>
+      </tbody></table></div>
+      <p>Nếu có hư hỏng nhưng chưa có phiếu hoàn thành, MTTR chưa áp dụng và app phân bổ lại trọng số cho các chỉ số còn tính được. Nếu kết quả theo các chỉ số còn lại đáng lẽ là Tốt, app hạ xuống <strong>Theo dõi</strong>; nếu điểm thấp hơn thì vẫn giữ đúng mức Đạt, Theo dõi hoặc Cần cải thiện tương ứng. Đồng thời, bất kỳ điểm thành phần dưới 80 sẽ kéo xếp loại về <strong>Cần cải thiện</strong> dù điểm tổng hợp có thể cao hơn.</p>
+
+      <h3>Hệ số tuổi và tính so sánh</h3>
+      <p>Tuổi PT được lấy từ Năm sử dụng; nếu chênh lệch Năm sử dụng–Năm sản xuất lớn hơn 3 năm, app dùng Năm sản xuất để phản ánh PT mua cũ. Thiếu năm thì dùng nhóm hệ số bảo thủ nhất và không đưa PT vào biểu đồ xu hướng tuổi.</p>
+      <p>Bộ mặc định khi chưa cấu hình: 0–7 năm (MTTR 0,90; MTBF 1,10), 8–12 năm (1,00; 1,00), trên 12 năm (1,15; 0,85). Giá trị thực tế có thể đã được Quản lý thay đổi tại màn Cài đặt, vì vậy phải xem cấu hình hiện hành trước khi giải thích kết quả.</p>
+      <div class="guide-note warning"><strong>Cách sử dụng đúng:</strong> xếp loại giúp sàng lọc và so sánh nội bộ, không thay thế định mức nhà sản xuất, yêu cầu an toàn hoặc kết luận kỹ thuật. Khi cần dùng tiêu chuẩn OEM/SLA/ISO, phải phê duyệt nguồn và cập nhật riêng cấu hình/chính sách chấm điểm.</div>
+    </div>
+  </details>
+
+  <details id="guideOperationTiming" class="guide-section" data-guide-section data-guide-views="LoginPerformanceDiagnostics">
+    <summary><i class="fas fa-stopwatch"></i>Đo thời gian thao tác SC, BD, đặc tính và tồn đọng</summary>
+    <div class="guide-body">
+      <p>Tại <strong>Hệ thống → Chẩn đoán &amp; Góp ý → Đo tốc độ</strong>, bật đo thao tác, thực hiện công việc trên Test rồi sao chép kết quả. Bộ đo mặc định tắt, tối đa 100 lượt trong bộ nhớ tab.</p>
+      <p><strong>rpcMs</strong> là thời gian chờ RPC của trình duyệt; <strong>serverTotalMs</strong> là thời gian hàm nghiệp vụ, gồm danh sách trả kèm sau lưu BD. Các số đo đọc sheet/cache/lịch sử, đọc SC mới, chờ khóa, ghi sheet, audit và dựng thay đổi đặc tính giúp xác định bước chậm.</p>
+      <p><strong>apiAuthMs</strong> đo xác thực trước hàm nghiệp vụ; <strong>apiSyncMs</strong> đo gắn thông tin đồng bộ sau hàm; <strong>apiTotalMs</strong> gồm cả hai phần và nghiệp vụ. Chênh lệch với rpcMs còn gồm truyền dữ liệu và chờ dịch vụ. Các bước có thể lồng nhau nên không cộng tất cả để suy ra tổng thời gian. Thiết lập BD và đặc tính tải cùng một RPC; sau sửa giờ động cơ, mở lại phải thấy giờ mới nhất từ LS_GIO_DC, còn JSON lịch sử giữ số tại thời điểm lập hồ sơ. Modal khai báo đặc tính và chi tiết BD co theo dữ liệu; danh sách dài cuộn trong phần nội dung. Chi tiết BD chỉ đóng bằng dấu X. Không có RPC đo riêng, không ghi số đo vào sheet, không tạo trigger. Cần đo lại trên Test để đánh giá tốc độ thực tế.</p>
+    </div>
+  </details>
+
+  <details id="guideSync" class="guide-section" data-guide-section data-guide-views="ManageEquipment ManageStaff ManageDamageTypes ManageAssignment StartRepair EndRepair EquipmentBacklog MaintenancePlan">
+    <summary><i class="fas fa-sync-alt"></i>Đồng bộ dữ liệu giữa tài khoản/thiết bị</summary>
+    <div class="guide-body">
+      <p>App kiểm tra thay đổi dữ liệu định kỳ. Màn đang xem chỉ đọc lại khi dữ liệu nguồn của màn đó thay đổi. Tùy màn và loại thay đổi, app có thể cập nhật nền hoặc hiện thông báo ngắn.</p>
+      <ul>
+        <li>Ở báo cáo Nhóm mã hư hỏng và Thời gian sửa chữa các PT, app giữ bảng đang xem khi cập nhật nền. Nếu đã đổi bộ lọc, bấm nút tạo báo cáo để xem kết quả theo bộ lọc mới.</li>
+        <li>Nếu có thêm dữ liệu liên quan trong lúc đang cập nhật, app gộp các thay đổi để đọc tiếp sau lượt hiện tại. Khi chuyển mục, app kiểm tra nguồn dữ liệu của màn vừa mở.</li>
+        <li>Ví dụ, khi tài khoản khác bắt đầu sửa chữa và chỉ đổi trạng thái PT, anh có thể tiếp tục xem Theo dõi kỳ bảo dưỡng kế tiếp hoặc Hồ sơ nhân viên. Khi danh mục đổi tên PT, danh sách PT trong Hồ sơ nhân viên sẽ được cập nhật.</li>
+        <li>Nếu đang nhập dở một modal, app ưu tiên giữ nội dung và hoãn cập nhật để tránh ghi đè.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details id="guideCatalogs" class="guide-section" data-guide-section data-guide-views="ManageEquipment ManageStaff ManageDamageTypes ManageAssignment ImportData">
+    <summary><i class="fas fa-folder-open"></i>Danh mục, phân công và nhập dữ liệu</summary>
+    <div class="guide-body">
+      <ul>
+        <li data-guide-only="ManageEquipment"><strong>Phương tiện:</strong> quản lý mã, tên, nhóm, model, số seri, năm và trạng thái. Mã PT là khóa liên kết nên không tự sửa trực tiếp trên Sheet.</li>
+        <li data-guide-only="ManageStaff"><strong>Nhân viên:</strong> quản lý mã đăng nhập, tên và vai trò. Mã có số 0 đầu phải được giữ nguyên dạng văn bản.</li>
+        <li data-guide-only="ManageDamageTypes"><strong>Danh mục mã hư hỏng:</strong> mã, nhóm và mô tả dùng khi khai báo SC; kiểm tra phạm vi nhóm PT trước khi lưu.</li>
+        <li data-guide-only="ManageAssignment"><strong>Phân công PT:</strong> quyết định PT mà người Điều khiển được nhìn thấy và thao tác.</li>
+        <li data-guide-only="ImportData"><strong>Nhập dữ liệu:</strong> tải mẫu, xem trước, xử lý toàn bộ lỗi được đánh dấu rồi mới xác nhận ghi.</li>
+      </ul>
+      <div class="guide-note">Khi thêm/sửa/xóa danh mục, chờ lớp khóa biến mất và danh sách mới tải xong. Không chỉnh trực tiếp tên cột, tên Sheet hoặc mã liên kết.</div>
+      <h3 data-guide-topic="ManageEquipment ManageStaff ManageDamageTypes ManageAssignment">Thao tác danh mục bằng click</h3>
+      <p>Nhấn Mã PT, Mã NV, Mã HH hoặc Mã PC để mở menu thao tác; có thể dùng Tab rồi Enter/Space, phím mũi tên để chọn và Escape để đóng. Menu mã chỉ còn các thao tác sửa, xóa và nghỉ/chuyển công tác hoặc thanh lý/chuyển đơn vị; điều kiện kiểm tra và xác nhận giữ nguyên. Để thêm, nhấn chữ tiêu đề <strong>Mã PT ＋</strong>, <strong>Mã NV ＋</strong>, <strong>Mã HH ＋</strong> hoặc <strong>Mã PC ＋</strong>. <span data-guide-only="ManageEquipment">Nhấn tiêu đề <strong>Nhóm PT ＋</strong> để mở Danh mục nhóm PT.</span> Có thể dùng Tab rồi Enter/Space trên từng tiêu đề. Biểu tượng mũi tên bên cạnh dùng riêng để sắp xếp; nhấn chữ tiêu đề thêm sẽ không đổi thứ tự dữ liệu. Tiêu đề vẫn có thể thao tác khi danh mục trống.</p>
+      <p>Cả bốn danh mục PT, Nhân viên, mã hư hỏng và Phân công đều không phân trang và không có mục Hiển thị. Chọn thẻ hoặc tìm kiếm rồi cuộn dọc dưới tiêu đề cột cố định. Bảng vừa chiều ngang màn hình; nội dung dài tự xuống dòng. Trên điện thoại, mỗi bản ghi hiển thị đủ các nhãn và giá trị; nhấn biểu tượng mũi tên bên cạnh các tiêu đề có dấu ＋ để sắp xếp; các tiêu đề khác giữ thao tác sắp xếp hiện hành. Không có nút Thêm riêng; Tìm kiếm ở bên phải trên desktop. STT chạy từ 1 theo kết quả lọc/tìm kiếm và thứ tự sắp xếp. Phân công PT có cột STT. Nhấn lại thẻ đang chọn vẫn giữ danh sách của thẻ đó.</p>
+      <h3 data-guide-topic="ManageEquipment">Cập nhật danh mục Phương tiện</h3>
+      <p>Đổi sang <strong>Thanh lý</strong> hoặc <strong>Chuyển đơn vị</strong> trong Cập nhật/Sửa PT và chức năng Thanh lý/chuyển đơn vị đều dùng cùng kiểm tra. Nếu PT còn SC hoặc BD chưa kết thúc, modal báo lỗi và khóa Lưu; cần kết thúc công việc trước. Máy chủ kiểm tra trước khóa ghi và kiểm tra lại khi lưu. Lịch sử SC/BD được giữ nguyên.</p>
+      <p>Modal cập nhật hiển thị trạng thái hiện tại trong DM_PT. Các lựa chọn gồm Hoạt động, Đang sửa chữa, Thanh lý và Chuyển đơn vị. Trạng thái cũ ngoài danh sách vẫn được hiển thị và giữ nguyên nếu chưa đổi; không tự chuyển dữ liệu cũ. Khi PT còn SC hoặc BD chưa kết thúc, app chặn lưu trạng thái Hoạt động. Với cảnh báo Lệch trạng thái, quản lý đối chiếu hồ sơ và trạng thái thực tế trước khi sửa.</p>
+      <p>Năm đưa vào sử dụng mặc định theo Năm SX nếu chưa có năm riêng; người dùng có thể thay đổi. Khi đã nhập năm sử dụng riêng, đổi Năm SX không ghi đè năm đó. Giá trị năm sử dụng hiện có được nạp khi mở modal.</p>
+      <p>Khi chọn Đang sửa chữa, app kiểm tra ngay SC/BD còn mở. Nếu không có, modal báo lỗi và khóa Lưu; dùng Bắt đầu SC hoặc Bắt đầu BD để ghi nhận công việc thực tế. Kiểm tra này chỉ đọc, không chờ khóa ghi. Máy chủ kiểm tra trước khi lấy khóa và kiểm tra lại trong giao dịch lưu. Khi lưu Hoạt động hợp lệ, app xóa Trang_thai_Truoc_SC. Nếu tác vụ hợp lệ gặp khóa ghi bận, nội dung nhập vẫn được giữ và app hướng dẫn thử lại.</p>
+      <h3 data-guide-topic="ManageEquipment">Danh mục nhóm PT</h3>
+      <p>Vào Danh sách PT → nhấn tiêu đề cột <strong>Nhóm PT ＋</strong>. Nhập tên, mã viết tắt nhóm (2–8 chữ/số, bắt đầu bằng chữ), chọn bộ mã HH và trạng thái. Tên/mã trùng bị từ chối. Nhóm có thể tạo trước khi có PT; bộ dữ liệu trống không tự sinh các nhóm của cảng khác.</p>
+      <p>Khi thêm PT, chọn <strong>Nhóm khác — thêm nhóm mới…</strong> để mở khai báo. Lưu thành công trở về form PT, tự chọn nhóm mới và giữ thông tin đang nhập. Nếu hủy, giữ nhóm trước đó. Nhóm đã lưu vẫn tồn tại nếu sau đó hủy thêm PT.</p>
+      <p><strong>Nhóm cũ được bảo vệ:</strong> không sửa/xóa, kể cả trạng thái. Nhấn mã nhóm mới để mở menu. Nhóm chưa có PT hoặc liên kết nghiệp vụ được sửa tên/mã/bộ HH/trạng thái và xóa sau xác nhận riêng. Nhóm đã sử dụng chỉ được đổi Đang dùng/Ngừng dùng; server kiểm tra lại liên kết trước khi lưu hoặc xóa. Nhóm ngừng dùng không chọn được cho PT mới; dữ liệu và bộ mã lịch sử vẫn giữ. Nhiều nhóm có thể dùng chung bộ mã HH.</p>
+      <p>Sau lưu PT, lời nhắc có nút <strong>Khai báo đặc tính</strong> và <strong>Thiết lập Checklist</strong>. Checklist không bắt buộc một file cho mỗi PT. Bộ mã HH hiển thị tiền tố và nhóm áp dụng; cần bổ sung mã hư hỏng thực tế trước khi dùng SC. Nhóm mới dùng mã viết tắt đã khai báo để tạo mã cấu hình BD; đặc tính từng PT quyết định đồng hồ và cơ cấu BD.</p>
+      <h3 data-guide-topic="ManageEquipment ImportData">Chuẩn bị app cho cảng mới</h3>
+      <ol><li>Tạo file dữ liệu và Apps Script riêng từ mẫu sạch, giữ tiêu đề hàng 3; không mang dữ liệu vận hành, nhóm được bảo vệ, session hoặc con trỏ import của cảng cũ.</li><li>Cấu hình môi trường TEST với đúng Spreadsheet ID và Script ID, tài khoản quản lý, quyền và múi giờ.</li><li>Khai báo bộ mã HH → nhóm → PT → nhân viên/phân công → đặc tính/quy trình BD → nguồn Checklist và mốc giờ.</li><li>Kiểm tra SC, BD, giờ, báo cáo, đồng bộ, quyền và toàn bộ ID nguồn trước khi đưa vào vận hành.</li><li>Thiết lập Production, trigger và backup riêng sau khi Test được xác nhận.</li></ol>
+      <div class="guide-note">Cảng mới cần đủ phiên bản app, không chỉ gói cập nhật nhóm PT. Code hiện có nguồn Checklist dự phòng và cặp ID Production đăng ký của cảng hiện tại: phải xử lý trên bản code riêng của cảng mới trước khi chạy import hoặc triển khai. Để trống CONFIG_CHECKLIST chưa bảo đảm ngắt nguồn cũ. Không thay cấu hình hoặc dữ liệu cảng hiện nay trong quá trình chuẩn bị cảng mới.</div>
+      <p data-guide-only="ManageStaff"><strong>Vai trò, chức danh và nhóm PT:</strong> Quản lý chọn Đội trưởng, Đội phó, Thống kê hoặc Phó Giám đốc; Điều khiển chọn Tổ trưởng, Tổ phó, Trưởng ca hoặc Điều khiển và chọn Nhóm PT từ DM_PT. Nhóm PT nằm bên trái Trạng thái; với Quản lý/Vận hành, ô nhóm được bỏ qua. Vận hành có một chức danh và lưu cố định Vận hành HT XL nước thải. DM_NV chỉ lưu Chuc_Danh đã ghép, ví dụ Trưởng ca Xe Đầu kéo; không thêm cột nhóm. Khi sửa, app tách dữ liệu cũ để chọn lại; nếu chưa khớp danh sách phải chọn lại trước khi lưu. Đổi vai trò sẽ xóa lựa chọn chức danh/nhóm trước đó. Tổ trưởng/Tổ phó/Trưởng ca vẫn thuộc vai trò Điều khiển, phân công cùng nhóm và không tự có quyền Quản lý. Nhập Excel giữ luồng riêng hiện hành; chưa tự đổi chức danh đã lưu hàng loạt.</p>
+      <h3 data-guide-topic="ManageEquipment ManageStaff ManageAssignment">Mã danh mục và phân công</h3>
+      <p><strong>Ma_PT</strong> và <strong>Ma_NV</strong> do người quản lý khai báo theo mã quản lý thực tế; app không tự áp một cấu trúc ngày/số thứ tự. KM201, GW01, RTG04 là ví dụ Mã PT, không phải mã nhật ký. Tên PT/nhóm PT và seri là thông tin riêng, không thay thế Ma_PT. Mã NV có số 0 đầu phải lưu dạng văn bản.</p>
+      <p data-guide-only="ManageAssignment"><strong>Ma_PC</strong> trong PHAN_CONG_PT: &lt;tiền tố nhóm&gt;NNN, ví dụ DK001. Không có ngày trong mã; số tăng theo tiền tố nhóm, không phải số lần phân công của riêng NV/PT. Tiền tố: <strong>XN</strong> = Xe Nâng; <strong>DK</strong> = Xe Đầu kéo; <strong>NC</strong> = Xe Nâng container; <strong>GC</strong> = Cần cẩu Gantry; <strong>MB</strong> = Cần cẩu bờ di động; <strong>RG</strong> = Cần cẩu RTG. Mỗi Ma_NV_Ref chỉ có một dòng; Ma_PT_Ref lưu danh sách mã PT cách nhau bằng dấu chấm phẩy (;). Nhóm PT được xác định từ Chuc_Danh của DM_NV, không chọn PT khác nhóm. Thêm PT cho NV đã có sẽ gộp vào dòng hiện hành; sửa cho phép thêm/bỏ nhiều PT và giữ Mã PC, Mã NV. Xóa là xóa toàn bộ phân công của NV; muốn bỏ một PT dùng Sửa. Nếu có cột Ngay_Phan_Cong thì giữ ngày riêng. Số trên thẻ là số nhân viên có phân công.</p>
+      <p data-guide-only="ManageAssignment">Nhập mã NV hoặc tên ở đúng ô tìm tương ứng. Sau khi chọn NV, dòng <strong>Nhóm PT</strong> tự hiện theo nhân viên. Trên máy tính, giữ <strong>Ctrl</strong> (Windows) hoặc <strong>Command</strong> (Mac) khi nhấn PT để chọn nhiều; trong cửa sổ Sửa, giữ phím này và nhấn để chọn thêm hoặc bỏ chọn. Dòng mã PT nằm cùng hàng với Nhóm PT và cập nhật ngay theo lựa chọn hiện tại; chỉ lưu thay đổi khi nhấn <strong>Lưu</strong>.</p>
+      <h3 data-guide-topic="ManageDamageTypes">Cấu trúc Mã hư hỏng</h3>
+      <p><strong>Ma_HH</strong> mới do app gợi sinh: &lt;họ PT&gt;-&lt;hệ thống&gt;-NNN, ví dụ <strong>FTR-EL-006</strong>: FTR = họ PT, EL = điện, 006 = số thứ tự của mã HH trong cặp họ/hệ thống. Không có ngày; không phải lần phát sinh hư hỏng. Họ PT: <strong>FTR</strong> = Xe Nâng/Xe Đầu kéo/Xe Nâng container; <strong>GW.LB</strong> = Cần cẩu bờ di động; <strong>QC.RTG</strong> = Cần cẩu Gantry/RTG. Nhóm áp dụng và mô tả chi tiết phải xem DM_HU_HONG.</p>
+      <div class="guide-table-wrap guide-code-wrap"><table class="guide-table guide-code-table"><thead><tr><th>Mã hệ thống</th><th>Ý nghĩa</th></tr></thead><tbody>
+        <tr><td>EL / EN</td><td>Hệ thống điện / Động cơ</td></tr>
+        <tr><td>DR / HY</td><td>Di chuyển (kể cả khung lớn) / Thủy lực</td></tr>
+        <tr><td>BR / ST / TR</td><td>Thắng / Lái / Hộp số</td></tr>
+        <tr><td>LI / BO</td><td>Nâng hạ (kể cả boom) / Thụt cần</td></tr>
+        <tr><td>SP / MA</td><td>Khung chụp / Khung mặt nạ càng</td></tr>
+        <tr><td>SA / CH / OT</td><td>An toàn / Khung gầm, chassi / Hệ thống phụ</td></tr>
+        <tr><td>HO / SL / SB</td><td>De/kéo / Quay cần / Chân chống</td></tr>
+        <tr><td>TL / HR</td><td>Di chuyển xe con / Móc xoay–Cable reel</td></tr>
+</tbody></table></div>
+
+      <p>Cùng ký hiệu DR hoặc LI có thể ứng với tên nhóm khác nhau theo họ PT. Không dùng bảng ký hiệu để suy đoán mô tả của một mã HH cụ thể; tra đúng dòng danh mục.</p>
+    </div>
+  </details>
+
+  <details id="guideEquipmentInsights" class="guide-section" data-guide-section data-guide-views="EquipmentProfile DataQualityReport EquipmentPriority MaintenanceForecast">
+    <summary><i class="fas fa-history"></i>Hồ sơ PT, dự báo, ưu tiên xử lý và kiểm tra dữ liệu</summary>
+    <div class="guide-body">
+      <h3 data-guide-topic="EquipmentProfile">Hồ sơ tổng hợp PT</h3>
+      <p>Quản lý vào Báo cáo → Hồ sơ tổng hợp PT. Màn hình chỉ điền sẵn khoảng ngày từ đầu tháng đến hôm nay, chưa đọc số liệu. Chọn Từ ngày/Đến ngày rồi nhấn Xem tổng hợp để tạo báo cáo. Cập nhật nền không tạo báo cáo trước lần yêu cầu đầu tiên. Dùng ba cấp <strong>Tất cả → Nhóm PT → PT</strong>: nhấn tên nhóm để xem từng PT, nhấn Mã PT để mở hồ sơ chi tiết trong cửa sổ rộng tràn màn hình; báo cáo ít dòng thu gọn theo nội dung, báo cáo dài tận dụng chiều cao còn lại và chỉ cuộn dữ liệu. Tiêu đề cửa sổ ghi Mã PT, tên, trạng thái hiện tại và khoảng ngày số liệu. Đóng hoặc nhấn Escape trở lại đúng nhóm và vị trí đang xem; khoảng ngày được giữ nguyên. Nhấn Tất cả trong đường dẫn để quay lại tổng hợp nhóm. Khi nhấn Mã PT ở Ưu tiên xử lý hoặc Kiểm tra dữ liệu, hồ sơ mở ngay trên màn hình đó; đóng hồ sơ giữ nguyên bộ lọc và vị trí đang xem. Các lệnh xem trực tiếp khác mở PT trong màn Hồ sơ tổng hợp, có đường dẫn nhóm/Tất cả. Đổi khoảng ngày sẽ bỏ kết quả cũ và yêu cầu xem lại; Cập nhật đọc lại nguồn. Chức năng chỉ đọc.</p>
+      <p><strong>Hai cấp tổng hợp:</strong> Số PT là số mã PT đang theo dõi trong danh mục, kể cả PT chưa có lịch sử trong kỳ; không đưa PT Thanh lý hoặc Chuyển đơn vị vào báo cáo này. Số PT nằm cùng đường dẫn Tất cả → Nhóm PT, Nguồn và phạm vi dữ liệu nằm bên phải. Mỗi mã hợp lệ đếm một lần: Phiếu SC theo Ma_NK; Kỳ BD theo Ma_NK_BD có phiên giao với khoảng ngày (không đếm từng phiên); Đại tu theo Ma_Dai_Tu; Tồn đọng theo Ma_TD. Các công việc kéo dài qua kỳ cũng được tính, không chỉ công việc hoàn thành trong kỳ. Nhóm của PT và trạng thái ở danh sách PT là thông tin danh mục hiện tại, không phải trạng thái lịch sử tại cuối kỳ. Không cộng chỉ số đồng hồ thành tổng giờ, không tự tính thêm KPI.</p>
+      <p><strong>Năm phần chi tiết:</strong> Sửa chữa (chỉ phiếu Sửa chữa có kế hoạch, Kế hoạch từ Chủ động hoặc Kế hoạch từ Đột xuất có công việc/gia hạn mới có mã kèm ▾ để mở; từng mục rỗng được ẩn); BD &amp; đại tu (chọn riêng Bảo dưỡng hoặc Đại tu; nhấn mã kỳ để mở các phiên BD; nguồn chưa đầy đủ vẫn có lưu ý); Giờ &amp; đặc tính (chọn Giờ hoạt động, Giờ động cơ hoặc Đặc tính; Đặc tính/quy trình BD tách rõ Đặc tính PT và Quy trình bảo dưỡng; hiển thị bộ phận, cấp, chu kỳ, ngưỡng cảnh báo và phạm vi công việc của quy trình BD được lưu trong từng phiên bản, không thay bằng quy trình hiện tại); Tồn đọng; Checklist. Số liệu đã tải hiển thị ngay trong thẻ: phiếu SC; kỳ BD và đại tu; các bản ghi giờ HĐ/giờ ĐC/phiên bản đặc tính; hồ sơ tồn đọng. Không cộng chỉ số đồng hồ hoặc dùng tổng các loại bản ghi khác nhau. Các phần chỉ hiển thị khi xem một PT; không cần chọn trong danh sách 11 mục riêng.</p>
+      <p>SC, phiên BD, đại tu và tồn đọng lấy các bản ghi có thời gian giao với khoảng đang xem, kể cả bắt đầu trước kỳ và còn mở. Đặc tính hiển thị các phiên bản có hiệu lực đến ngày kết thúc. Các nguồn có sẵn được đọc từ file chính và kho sâu; bản sao trùng nội dung chỉ tính một lần. Nếu cùng mã khác nội dung, các dòng mang mã đó bị loại và app ghi rõ vị trí để đối chiếu. Lỗi của PT khác không chặn hồ sơ PT đang xem.</p>
+      <p><strong>Số liệu chưa đầy đủ:</strong> số thông thường là số đếm hợp lệ và đầy đủ theo nguồn đã đọc; <strong>≥ n</strong> là có ít nhất n mã hợp lệ nhưng còn mã chưa đưa vào; <strong>—</strong> là chưa đủ dữ liệu để kết luận, không phải số 0. Một nhóm có PT chưa đủ dữ liệu thì số tổng hợp tương ứng của nhóm cũng được đánh dấu. Xem Nguồn và phạm vi dữ liệu hoặc Kiểm tra dữ liệu để đối chiếu. Nguồn đã cấu hình nhưng không đọc được phải báo lỗi, không thành tổng hợp rỗng thành công.</p>
+      <p>Checklist tải riêng khi chọn phần Checklist, tối đa 31 ngày mỗi lần. Thông báo đang tải và số lượt/số câu sau khi đọc nằm giữa các thẻ và Nguồn dữ liệu; thông báo kết quả tự ẩn sau 5 giây. Khi đã đọc, số lượt/số câu còn trong thẻ Checklist. Cảnh báo lỗi/thiếu nguồn không tự ẩn. Bảng gom các câu trả lời cần xem xét theo từng lượt gửi, không phải toàn bộ các lượt Checklist. Nhấn Xem câu trả lời để mở Câu hỏi – Câu trả lời; số câu không phải số hư hỏng. Câu trả lời đọc trực tiếp từ ô cùng cột với câu hỏi, từ H trở đi, trong file Checklist cấu hình; có thể mở Đối chiếu dòng để xem nguồn. Câu khác Bình thường và ô trống được giữ; Ghi chú trống được bỏ, Ghi chú có nội dung được giữ. Đây là tiêu chí hiện hành, chưa kết luận PT hư hỏng. Ngày thiếu Checklist được báo riêng. Khi một nguồn không đọc được, app báo chưa đủ nguồn; không dùng kết quả đó để kết luận PT không có bất thường.</p>
+      <p data-guide-only="EquipmentProfile"><strong>BD và đại tu:</strong> Hai phần dùng hai nguồn riêng: Bảo dưỡng từ NK_BD cùng LS_PHIEN_BD; Đại tu từ LS_DAI_TU_DC. Đại tu liên quan trong bảng BD là Ma_Dai_Tu_Ref của kỳ BD chạy rà sau đại tu, không phải số đợt đại tu. Cột này chỉ hiện khi có mã; một kỳ BD không tự tạo thêm hồ sơ đại tu. Đợt đại tu liên quan có thể nằm ngoài khoảng ngày đang xem, nên mã liên kết không bảo đảm có dòng trong phần Đại tu của kỳ báo cáo.</p>
+      <p data-guide-only="EquipmentProfile">Các thẻ chính có cùng chiều rộng và chiều cao, gom thành một cụm căn giữa; tên phần và số liệu có kiểu chữ riêng. Thẻ con có nền và viền rõ, phần đang chọn có nền xanh và chữ trắng. Báo cáo ít dòng thu gọn chiều rộng và chiều cao theo nội dung; khi mở dữ liệu chi tiết dài, modal trở lại chiều rộng gần kín màn hình. Thông báo tải chỉ xuất hiện một lần: Checklist ở hàng thẻ; tải hồ sơ/tổng hợp ở tiêu đề. Vùng dữ liệu chỉ hiển thị biểu tượng chờ, không lặp thông báo.</p>
+      <h3 data-guide-topic="MaintenanceForecast">Dự báo ngày chạm mốc BD</h3>
+      <p>Quản lý mở Theo dõi kỳ bảo dưỡng kế tiếp rồi chọn Dự báo. Chọn thẻ 30, 60, 90, 180 hoặc 365 ngày. Thẻ dùng cùng số ngày để lấy lịch sử đồng hồ và liệt kê các kỳ dự kiến sắp tới. Chọn Nhóm PT và Phân hệ để thu gọn phạm vi.</p>
+      <p>Giờ BQ/ngày = (chỉ số cuối − chỉ số đầu) ÷ số ngày thực tế giữa hai lần ghi. Cần ít nhất 2 mốc cách nhau 7 ngày. App dùng đoạn sau lần thay hoặc reset gần nhất, lấy giờ hoạt động từ LS_GIO_HD hoặc giờ động cơ từ LS_GIO_DC theo cấu hình phân hệ.</p>
+      <p>Lịch dự kiến có một dòng tổng hợp cho mỗi kế hoạch. Ngày dự kiến BD và Mốc giờ BD kế tiếp thuộc kỳ đầu tiên. Bấm mũi tên cạnh ngày để xem từng kỳ. Các cột cấp BD đếm số lượt trong phạm vi đã chọn và để trống giá trị 0. Một kỳ chỉ tính một lượt theo cấp đến hạn.</p>
+      <p>Bấm Mã PT trong Lịch dự kiến để mở thẳng hồ sơ chi tiết của PT. Bấm Đóng để trở về bảng dự báo tại kỳ và bộ lọc đang xem.</p>
+      <p>Các kỳ nối tiếp giả định kỳ trước hoàn thành đúng mốc và mức sử dụng giữ ổn định. Kỳ theo lịch dùng chu kỳ tháng đã thiết lập. Kỳ sau đại tu là mốc một lần. Kỳ đã đến hạn, thiếu căn cứ, cần cập nhật giờ hoặc cần đối chiếu chu kỳ xuất hiện ở mục Cần rà soát. Mốc BD hiện hành giữ nguyên.</p>
+      <p>Tổng hợp theo tháng cho biết số lượt mỗi cấp theo tháng. Căn cứ giờ hiển thị các mốc đã dùng để tính. Xuất Excel lấy bảng đang xem theo bộ lọc. Khi xuất Lịch dự kiến, file có thêm sheet Chi tiết từng kỳ để đối chiếu ngày và mốc giờ.</p>
+      <h3 data-guide-topic="EquipmentPriority">PT cần ưu tiên xử lý</h3>
+      <p>Quản lý vào Thống kê &amp; Phân tích → PT cần ưu tiên xử lý. Thứ tự: BD quá hạn → SC đang mở → tồn đọng chưa đóng → lỗi lặp trong kỳ. Mỗi PT chỉ có một dòng, xếp theo căn cứ ưu tiên cao nhất và vẫn hiển thị toàn bộ căn cứ. Trong cùng nhóm ưu tiên, sắp theo Mã PT; không tính điểm tổng hợp và không tự sửa trạng thái PT. Thẻ lọc theo nhóm ưu tiên cao nhất của PT.</p>
+      <p>Khoảng ngày chỉ áp dụng cho lỗi lặp. Các căn cứ BD/SC/tồn đọng lấy trạng thái hiện tại theo định nghĩa đang dùng của app. Lỗi lặp dùng quy tắc hiện hành: SC Đột xuất/Chủ động, cùng Mã HH, lần trước đã hoàn thành và lần sau bắt đầu trong 30 ngày; cả hai lần nằm trong khoảng đang xem. Chọn nhóm, thẻ hoặc tìm kiếm để lọc; nhấn Mã PT để mở hồ sơ với cùng khoảng ngày ngay trên danh sách ưu tiên. Đóng/Escape giữ nguyên màn hình ưu tiên, nhóm, thẻ, tìm kiếm và vị trí cuộn. Cập nhật (biểu tượng ↻) đọc lại căn cứ hiện tại sau khi có thao tác SC/BD/tồn đọng; Xem báo cáo cũng đọc lại nguồn. Cột Việc cần làm là gợi ý theo căn cứ ưu tiên cao nhất, không tự thực hiện thao tác. PT đã thanh lý/chuyển đơn vị không nằm trong danh sách này.</p>
+      <p data-guide-only="EquipmentPriority"><strong>Mục đích riêng:</strong> Danh sách ưu tiên chỉ gồm PT có căn cứ cần xử lý và sắp theo mức ưu tiên hiện tại. Hồ sơ tổng hợp dùng để tra lịch sử tất cả PT/nhóm trong kỳ. Hai chức năng dùng chung cửa sổ chi tiết để tránh trùng cách đọc dữ liệu, nhưng khác phạm vi và việc người quản lý cần quyết định.</p>
+      <h3 data-guide-topic="DataQualityReport">Kiểm tra dữ liệu</h3>
+      <p><strong>Bố cục:</strong> Chọn Nhóm kiểm tra dữ liệu, nhấn Kiểm tra dữ liệu; ô Tìm kiếm lọc kết quả đang xem. Bốn thẻ ngay trên bảng lọc theo mức. Với mã trùng, cột Nội dung cần đối chiếu ghi tên dễ hiểu và giá trị của từng dòng ở những cột khác nhau (ví dụ Mã PT, ngày ghi nhận, chỉ số giờ); rê chuột lên tên để xem tên cột gốc. Nếu dữ liệu trả về chỉ có tên cột, báo cáo liệt kê các cột khác nhau, không tự đoán giá trị.</p>
+      <p><strong>Đọc lời nhắc ngắn:</strong> Ví dụ NK_SC ghi Mã NV 886, DM_NV có 0886: mã 886 không tồn tại đúng như đã ghi trong danh mục. Kiểm tra đúng nhân viên; nếu đúng, sửa mã tham chiếu thành văn bản 0886 và giữ số 0 đầu. Khi có nhiều mã gần giống, phải xác định đúng người/đối tượng trước khi sửa. App chỉ gợi ý, không tự thay mã. Nguồn, thời điểm và phạm vi của lượt kiểm tra đang xem hiển thị trong hướng dẫn này.</p>
+      <p><strong>Dòng mẫu:</strong> Chi tiết giữ nguồn/sheet, dòng và mã để tìm đúng hồ sơ. Nếu có hơn 20 dòng liên quan, chỉ hiển thị 20 dòng mẫu; cần kiểm tra toàn bộ các dòng cùng mã trong nguồn. Số trên thẻ đếm nhóm vấn đề, số dòng trong chi tiết đếm lần phát hiện. Mã trùng: so sánh bản gốc và các liên kết; chỉ bỏ bản sao hoặc cấp lại mã sau khi xác định đúng hồ sơ. Thiếu mã: bổ sung từ hồ sơ gốc, không tự sinh mã lịch sử hoặc gán nhân viên hiện tại thay thế.</p>
+      <p>Quản lý vào Hệ thống → Kiểm tra dữ liệu, nhấn Kiểm tra dữ liệu. Mỗi dòng và số trên thẻ là một nhóm vấn đề cùng nguyên nhân; cột Dòng/liên kết là số lần phát hiện, không phải số lỗi độc lập. Thẻ Cần xử lý gồm cấu trúc thiếu, mã không hợp lệ hoặc trùng mã khác nội dung. Thẻ Cần đối chiếu gồm liên kết chưa tìm thấy, PT thiếu đặc tính, thiếu cấu hình Checklist và đồng hồ chờ xác nhận. Thẻ Định dạng mã gồm các mã có đúng một mã danh mục khớp sau khi bỏ khác biệt chữ hoa, khoảng trắng quanh dấu gạch hoặc số 0 đầu Mã NV. App chỉ gợi ý mã khớp, không tự thay liên kết. Danh tính AUTO_Checklist trong lịch sử giờ HĐ là tài khoản tự động của app, không cần thêm vào DM_NV.</p>
+      <p>Các thẻ lọc theo mức độ: Cần xử lý, Cần đối chiếu hoặc Định dạng mã. Nhóm kiểm tra lọc theo nội dung như Khóa dữ liệu, Liên kết dữ liệu, Đặc tính và Checklist; có thể chọn trước khi kiểm tra. Dấu — trên thẻ nghĩa là chưa có kết quả, không phải số 0. App giữ lựa chọn khi kiểm tra lại; dùng Tất cả để xem đủ phạm vi. Có thể tìm theo mã/nguồn/nội dung. Nhấn Xem để đọc đề xuất, nguồn/sheet, dòng và các cột khác nhau; khi có nhiều dòng, hiển thị tối đa 20 vị trí mẫu và ghi rõ tổng số liên quan. Đối chiếu toàn bộ các dòng cùng mã trước khi xử lý. Nhấn Mã PT trong chi tiết để mở hồ sơ ngay trên màn kiểm tra; đóng hồ sơ trở lại đúng vấn đề đang đối chiếu. Mã trùng ở phân công cần kiểm tra các cặp NV–PT, giữ các phân công hợp lệ và cấp mã riêng sau khi xác nhận; không xóa hàng loạt chỉ vì trùng mã.</p>
+      <p data-guide-only="DataQualityReport"><strong>Quy trình xử lý:</strong> Chọn mức độ/nhóm kiểm tra → nhấn Xem → đối chiếu nguồn, sheet, dòng và hồ sơ gốc → sửa bằng chức năng nghiệp vụ tương ứng sau khi xác nhận → kiểm tra lại. Cấu hình Checklist xử lý tại Thiết lập file Checklist; đồng hồ tại Auto Checklist &amp; Thiếu giờ HĐ; đặc tính tại Thiết lập bảo dưỡng. Mã trùng/liên kết lịch sử phải kiểm tra các hồ sơ phụ thuộc trước khi đổi mã; không tự xóa bản ghi hoặc gán người hiện tại thay thế. Lỗi nguồn/cấu trúc cần quản trị viên kiểm quyền, file và tiêu đề sheet với bản sao lưu. Không phải mọi cảnh báo đều là dữ liệu sai: thiếu cấu hình, thiếu nguồn và định dạng cần được phân biệt.</p>
+      <p data-guide-only="DataQualityReport"><strong>Ngăn phát sinh:</strong> App đã có kiểm tra đầu vào phía máy chủ, kiểm vai trò/phiên, kiểm cột trước ghi, kiểm mã danh mục trong luồng SC, khóa ghi và cơ chế hoàn tác ở các luồng đã tích hợp, chặn xóa danh mục khi còn lịch sử tham chiếu, xác nhận đồng hồ giảm/thay và kiểm tra cấu trúc/liên kết khi lưu trữ. Những cơ chế này không bảo đảm dữ liệu cũ, nhập ngoài app hoặc chỉnh trực tiếp Sheet không sai. Không phải mọi đường ghi đều dùng một bộ kiểm tra liên kết chung. Báo cáo kiểm tra là bước phát hiện/đối chiếu, không tự sửa dữ liệu lịch sử.</p>
+      <p>Kiểm tra Checklist ở đây là kiểm tra cấu hình nguồn, không chứng minh sự có mặt của các lượt Checklist hằng ngày. Nguồn không đọc được làm kết quả mang trạng thái chưa đầy đủ. Dữ liệu không được tự sửa/xóa; đối chiếu đúng bản ghi, quyền và nghiệp vụ trước khi xử lý bằng chức năng gốc.</p>
+    </div>
+  </details>
+
+  <details id="guideSystem" class="guide-section" data-guide-section data-guide-views="AppSupport ArchivingSettings AuditLogReport LoginPerformanceDiagnostics ClearCache ImportData">
+    <summary><i class="fas fa-tools"></i>Hệ thống: mục đích và cách sử dụng an toàn</summary>
+    <div class="guide-body">
+      <h3 data-guide-topic="AppSupport">Chẩn đoán &amp; Góp ý</h3>
+      <p>Chỉ quản lý được mở chức năng này, gửi báo lỗi/góp ý, xem và cập nhật danh sách. Ba tab có màu nhận diện riêng: Báo lỗi / Góp ý (xanh dương, báo cáo của mình), Theo dõi xử lý (xanh ngọc, toàn bộ mục còn cần giải quyết), Đo tốc độ (tím, công cụ đo hiện có). Nút Hướng dẫn luôn mở nội dung của tab hiện hành; form gửi cũng có biểu tượng hướng dẫn. Nút biểu tượng Tải lại ở mép phải thanh tìm kiếm chỉ làm mới danh sách/thử hàng chờ, không tải lại toàn app.</p>
+      <p>Chọn Chức năng bằng cách gõ tìm hoặc mở danh sách; mặc định lấy màn hình gốc trước khi mở cửa sổ hỗ trợ. Chọn Khác để nhập tên chức năng chưa có trong danh sách. App tự gắn người ghi nhận và phiên bản. Ảnh/PDF được chọn trực tiếp từ thiết bị, tối đa 10 tệp, mỗi tệp 10 MB, tổng 20 MB; có thể xem trước ảnh và bỏ từng tệp trước gửi. Tệp lưu riêng tư, quản lý tải qua chi tiết báo cáo; tham chiếu nằm trong cột Minh_Chung, không thêm sheet/cột. Link http/https vẫn dùng được như minh chứng bổ sung.</p>
+      <p>Báo cáo có tệp chỉ thành công khi đã lưu đủ cả nội dung và tệp; gửi lại cùng yêu cầu không tạo trùng. Nếu mất mạng hoặc chưa nhận phản hồi, giữ cửa sổ để thử lại. Tệp chưa được giữ qua tải lại/đóng app: cần chọn lại tệp khi vào lại; không tự gửi báo cáo thiếu minh chứng và không báo đã giữ đủ tệp trên thiết bị. Cơ chế hàng chờ cục bộ dưới đây áp dụng báo cáo không có tệp. Kho tệp được app tạo ở lần tải đầu; app không tự chia sẻ công khai, không tự xóa tệp nguồn khi xóa dòng báo cáo đã xử lý.</p>
+      <p>Lỗi kỹ thuật có thể ghi tự động khi app vận hành, không cần người điều khiển mở chức năng; người điều khiển không được xem hoặc gửi góp ý. Cùng lỗi chỉ giữ một dòng trong LOI_UNG_DUNG. App không ghi các thông báo yêu cầu nhập đúng dữ liệu thành lỗi hệ thống. Báo cáo mất mạng được giữ theo tài khoản và môi trường trên thiết bị; thông báo chờ gửi không có nghĩa đã ghi Sheet. App trả kết quả thao tác trước, chỉ gửi log bằng lượt gọi riêng sau khi màn hình đầu đã tải xong và app đang rảnh. Khóa ghi bận thì giữ hàng chờ, không chờ khóa 30 giây trong tác vụ tự động. Bản phát hành không có mục đã sửa thì không gọi dọn danh sách lúc đăng nhập.</p>
+      <p>Sheet do quản lý tạo, đủ 15 tiêu đề tại hàng 3; app không tự tạo/sửa cấu trúc. Chỉ giữ mục chưa giải quyết. Sau khi bản code nâng cấp có danh sách mã đã sửa và xác minh, app tự xóa đúng mục khớp nội dung đã duyệt; đổi phiên bản đơn thuần không xóa. Lỗi tái diễn trên bản mới được ghi nhận lại. Mã phiên bản sau tên app là bản phát hành code, độc lập số deployment Apps Script.</p>
+      <div class="guide-table-wrap"><table class="guide-table"><thead><tr><th>Chức năng</th><th>Mục đích</th><th>Khi sử dụng</th><th>Lưu ý</th></tr></thead><tbody>
+        <tr data-guide-only="ArchivingSettings"><td>Lưu trữ &amp; Bảo trì</td><td>Chuyển dữ liệu của năm đã kết thúc sang sheet lưu trữ để giảm tải sheet chính.</td><td>Khi năm dữ liệu đã đóng và đã kiểm tra backup.</td><td>Không dùng như thao tác dọn dữ liệu thông thường; báo cáo nhiều năm vẫn phải đọc được dữ liệu lưu trữ.</td></tr>
+        <tr data-guide-only="AuditLogReport"><td>Nhật ký hoạt động</td><td>Đối chiếu ai đăng nhập/thay đổi dữ liệu, thời điểm và sheet bị ảnh hưởng.</td><td>Khi kiểm tra sai lệch hoặc truy vết thao tác.</td><td>Không phải nhật ký kỹ thuật của PT.</td></tr>
+        <tr data-guide-only="LoginPerformanceDiagnostics"><td>Đo tốc độ đăng nhập</td><td>Đo đăng nhập, Checklist, Báo cáo; có bộ đo thụ động SC, BD, Đặc tính PT và Tồn đọng PT. Mặc định tắt: bấm Bật đo thao tác, dùng chức năng bình thường, trở lại bấm Xem kết quả và Sao chép kết quả. Chỉ ghi thời gian RPC (mạng + máy chủ), không phải tổng thời gian giao diện; tối đa 100 lượt trong bộ nhớ tab, tải lại app sẽ mất. Bộ đo thụ động không tự gọi máy chủ, ghi sheet hoặc tạo trigger.</td><td>Khi app có biểu hiện chậm cần số liệu chẩn đoán.</td><td>Kết quả phụ thuộc mạng, cache và khối lượng dữ liệu tại thời điểm đo.</td></tr>
+        <tr data-guide-only="ClearCache"><td>Xóa Cache</td><td>Buộc app đọc lại danh mục, trạng thái và cấu hình mới nhất.</td><td>Khi đã xác minh Sheet đúng nhưng giao diện vẫn hiển thị dữ liệu cũ.</td><td>Không xóa dữ liệu nghiệp vụ; lượt tải đầu sau khi xóa có thể chậm hơn.</td></tr>
+      </tbody></table></div>
+      <h4 data-guide-topic="ArchivingSettings">Lưu trữ theo năm và kho sâu</h4>
+      <ul>
+        <li><strong>Quy tắc hai năm:</strong> file QLBT_TBI giữ năm hiện tại và năm liền trước. Sang năm 2027, các sheet năm 2025 chuyển sang kho sâu; sang năm 2028, các sheet năm 2026 chuyển kho sâu.</li>
+        <li><strong>Sheet lưu theo năm:</strong> NK_SC, LS_CV_SC, LS_GH, LS_GIO_HD, LS_GIO_DC, LS_AUDIT_LOG, NK_BD, LS_PHIEN_BD, <strong>LS_DAI_TU_DC</strong>, TON_DONG_PT và LK_TD_NK_SC.</li>
+        <li><strong>Bảo dưỡng:</strong> chỉ lưu lần đã hoàn thành hoặc hủy và mọi phiên đã đóng. NK_BD và LS_PHIEN_BD dùng năm của phiên bắt đầu đầu tiên. LS_DAI_TU_DC chỉ lưu đợt đã hoàn thành/hủy và dùng năm bắt đầu đại tu.</li>
+        <li><strong>Tồn đọng:</strong> chỉ lưu bản ghi đã khắc phục hoặc đã hủy. TON_DONG_PT và các liên kết LK_TD_NK_SC đi cùng năm Ngay_Bat_Dau của tồn đọng.</li>
+        <li><strong>Hai tầng:</strong> dòng đủ điều kiện được chuyển từ sheet hiện hành sang <strong>TênSheet_Năm</strong> trong file chính. Khi năm đó quá thời hạn hai năm, toàn bộ nhóm sheet năm mới chuyển sang kho sâu.</li>
+        <li><strong>An toàn:</strong> hệ thống ghi và đối chiếu khóa bản ghi tại kho sâu trước khi xóa sheet năm khỏi file chính. Thiếu ID, sai quyền hoặc đối chiếu không đạt thì dữ liệu nguồn được giữ nguyên.</li>
+        <li><strong>Báo cáo:</strong> app tự đọc file chính và kho sâu; người dùng không chọn nguồn. Danh mục/cấu hình hiện hành không chuyển theo mốc hai năm.</li>
+      </ul>
+      <h4 data-guide-topic="ArchivingSettings">Tạo file kho sâu hoạt động — thực hiện một lần cho mỗi môi trường</h4>
+      <ol>
+        <li>Đăng nhập đúng tài khoản sở hữu: <strong>tailieucogioi@gmail.com</strong> cho App Test hoặc <strong>datbckt2025@gmail.com</strong> cho App Production.</li>
+        <li>Tạo một Google Spreadsheet trống. Đặt tên <strong>QLBT_TBI_DEEP_ARCHIVE_TEST</strong> cho App Test hoặc <strong>QLBT_TBI_DEEP_ARCHIVE_PROD</strong> cho App Production.</li>
+        <li>Không tự tạo các sheet <strong>NK_SC_2025</strong> hay sheet năm khác. App tự tạo đúng tên, hàng tiêu đề và cấu trúc khi lưu trữ. Sheet trống mặc định có thể giữ hoặc xóa.</li>
+        <li>Chia sẻ quyền xem file cho tài khoản dự phòng <strong>tailieukythuat.tt@gmail.com</strong>; tài khoản sở hữu app phải giữ quyền chỉnh sửa.</li>
+        <li>Sao chép ID nằm giữa <strong>/d/</strong> và <strong>/edit</strong> trong đường dẫn Google Sheet. Vào <strong>Cài đặt → Lưu trữ &amp; Bảo trì</strong>, nhập ID và chọn <strong>Lưu kết nối</strong>.</li>
+        <li>Nhập cùng ID đó vào Script Properties của Backup Controller với khóa <strong>DR_DEEP_ARCHIVE_SPREADSHEET_ID</strong>. Chỉ nhập lại khi đổi sang file kho sâu khác.</li>
+      </ol>
+      <div class="guide-table-wrap"><table class="guide-table"><thead><tr><th>Nơi cấu hình</th><th>Khóa / ID</th><th>Ý nghĩa</th></tr></thead><tbody>
+        <tr><td>App Test hoặc App Production</td><td>DEEP_ARCHIVE_SS_ID</td><td>ID file kho sâu hoạt động của chính môi trường đó.</td></tr>
+        <tr><td>Backup Controller</td><td>DR_SOURCE_SPREADSHEET_ID</td><td>ID file QLBT_TBI chính cần sao lưu.</td></tr>
+        <tr><td>Backup Controller</td><td>DR_DEEP_ARCHIVE_SPREADSHEET_ID</td><td>Cùng ID kho sâu đã nhập trong app; dùng để tạo bản dự phòng kho sâu.</td></tr>
+      </tbody></table></div>
+      <h4 data-guide-topic="ArchivingSettings">Tạo file lưu sâu dự phòng</h4>
+      <p><strong>Không tạo thủ công file dự phòng.</strong> Trong project Apps Script Backup Controller của tài khoản <strong>tailieukythuat.tt@gmail.com</strong>, mở <strong>Project Settings → Script Properties</strong>, giữ <strong>DR_SOURCE_SPREADSHEET_ID</strong> trỏ đến file QLBT_TBI và thêm <strong>DR_DEEP_ARCHIVE_SPREADSHEET_ID</strong> trỏ đến file kho sâu hoạt động. Sau khi trigger backup chạy hoặc chạy backup thủ công, controller tự tạo và thay thế hai bản đã xác minh:</p>
+      <ul>
+        <li><strong>QLBT_TBI_BACKUP_LATEST:</strong> bản dự phòng mới nhất của file chính.</li>
+        <li><strong>QLBT_TBI_DEEP_ARCHIVE_BACKUP_LATEST:</strong> bản dự phòng mới nhất của kho sâu.</li>
+      </ul>
+      <p>Một file kho sâu hoạt động chứa nhiều năm bằng các sheet <strong>TênSheet_Năm</strong>; không tạo file kho sâu mới mỗi cuối năm. File kho sâu không có trigger riêng.</p>
+      <h4 data-guide-topic="ArchivingSettings">Trigger cần kiểm tra khi chuyển môi trường</h4>
+      <div class="guide-table-wrap"><table class="guide-table"><thead><tr><th>Project</th><th>Hàm trigger</th><th>Lịch</th><th>Mục đích</th></tr></thead><tbody>
+        <tr><td>App Test / App Production</td><td>sendEmailBaoCaoTongHop</td><td>Hằng ngày khoảng 08:00</td><td>Gửi báo cáo email tổng hợp.</td></tr>
+        <tr><td>App Test / App Production</td><td>autoImportHourLogs</td><td>Hằng ngày khoảng 09:00</td><td>Tự nhập giờ hoạt động.</td></tr>
+        <tr><td>App Test / App Production</td><td>autoArchiveOldData</td><td>Chủ Nhật khoảng 01:00</td><td>Tách dữ liệu năm và chuyển năm đến hạn sang kho sâu.</td></tr>
+        <tr><td>Backup Controller</td><td>DR_runScheduledBackup</td><td>Mỗi 6 giờ</td><td>Sao lưu file chính và kho sâu thành hai bản độc lập.</td></tr>
+        <tr><td>File kho sâu</td><td>Không có</td><td>—</td><td>Chỉ chứa dữ liệu; trigger nằm ở app và Backup Controller.</td></tr>
+      </tbody></table></div>
+      <h4 data-guide-topic="ArchivingSettings">Quy ước môi trường và kiểm tra trước Production</h4>
+      <ul>
+        <li><strong>App Test:</strong> tài khoản <strong>tailieucogioi@gmail.com</strong>, dùng chạy thử và nghiệm thu phiên bản mới.</li>
+        <li><strong>App Production:</strong> tài khoản <strong>datbckt2025@gmail.com</strong>, dùng vận hành chính thức.</li>
+        <li><strong>Tài khoản dự phòng:</strong> <strong>tailieukythuat.tt@gmail.com</strong>, sở hữu Backup Controller và các bản backup; không phải App Test.</li>
+        <li>Trình tự phát hành: local → App Test → nghiệm thu → App Production → cập nhật Backup Controller khi có thay đổi liên quan.</li>
+        <li>Trước khi nghiệm thu Production: kiểm tra đúng ID file chính/kho sâu, quyền chia sẻ, ba trigger app, một trigger Backup Controller và một lượt backup đạt xác minh.</li>
+      </ul>
+      <div class="guide-note warning"><strong>Cảnh báo chủ động:</strong> từ 01/10/2026, Dashboard của Quản lý cảnh báo nếu chưa có DEEP_ARCHIVE_SS_ID để chuẩn bị cho lần chuyển dữ liệu 2025 trong năm 2027. Cảnh báo tự ẩn sau khi lưu ID.</div>
+      <div class="guide-note warning"><strong>Phân biệt lưu trữ và dự phòng:</strong> kho sâu là nơi chứa dữ liệu lịch sử, không thay thế backup. File QLBT_TBI và Spreadsheet kho sâu phải có bản dự phòng độc lập.</div>
+      <h3 data-guide-topic="AuditLogReport ArchivingSettings">Mã trong nhật ký hoạt động và tên sheet lưu trữ</h3>
+      <p data-guide-only="AuditLogReport"><strong>Tổng số phiên = Chưa ghi nhận đăng xuất + Đã kết thúc.</strong> <strong>Người dùng</strong> đếm mã nhân viên khác nhau, <strong>Thao tác dữ liệu</strong> đếm thao tác được ghi nhận. Một người có thể có nhiều phiên và mỗi phiên có thể có nhiều thao tác.</p>
+      <p data-guide-only="AuditLogReport ArchivingSettings"><strong>LS_AUDIT_LOG</strong> ghi thao tác/phiên làm việc, không sinh mã SC/BD riêng. Ma_NV_Ref nhận diện người thao tác; SYSTEM là nguồn hệ thống khi không xác định được người dùng. Các ký hiệu LOGIN/LOGOUT = đăng nhập/đăng xuất; CREATE/UPDATE/DELETE = tạo/sửa/xóa. Nội dung nhật ký cho biết sheet và mã bản ghi chịu tác động; STT chỉ là thứ tự dòng.</p>
+      <p data-guide-only="ArchivingSettings">Hậu tố năm trong tên sheet, ví dụ <strong>NK_SC_2025</strong> hoặc <strong>LS_GIO_DC_2025</strong>, chỉ nguồn lưu trữ theo năm, không phải một mã bản ghi mới. Mã gốc và các cột _Ref được giữ để báo cáo đọc liên kết qua các nguồn.</p>
+      <h4 data-guide-topic="ArchivingSettings ClearCache">Kiểm tra lưu trữ và phục hồi dữ liệu</h4>
+      <p>Khi tổng hợp báo cáo qua nguồn lịch sử, nhãn <strong>Nguồn</strong> bên tiêu đề cho biết các năm đã đọc. Rê chuột hoặc dùng Tab để xem tên sheet và vị trí file chính/kho sâu. Nhãn <strong>kết quả lưu tạm</strong> cho biết báo cáo lấy kết quả từ bộ nhớ đệm theo phiên bản dữ liệu. Nếu nguồn đã cấu hình không đọc được hoặc dữ liệu cùng mã bị xung đột, cần xử lý thông báo lỗi trước khi sử dụng kết quả.</p>
+      <p>Trong modal, dùng <strong>Tab / Shift+Tab</strong> để chuyển qua các ô và nút. Sau khi đóng, con trỏ trở về nơi mở; modal xác nhận lồng nhau trả về modal trước. Các nút đang xử lý được bỏ qua trong vòng Tab. Thao tác đóng vẫn theo quy tắc của từng chức năng.</p>
+      <p>Lỗi phân hệ BD nêu rõ <strong>mã NK_BD hoặc KH_BD_PT</strong> và cột <strong>Phan_He</strong> cần đối chiếu. App giữ lỗi để kiểm tra dữ liệu nguồn, không tự đổi phân hệ hoặc bỏ bản ghi khỏi báo cáo.</p>
+      <ul>
+        <li>App kiểm tra cấu trúc, mã và nội dung trước khi dọn nguồn lưu trữ. Hai dòng cùng mã và giống nội dung chỉ tính một lần; cùng mã nhưng khác nội dung thì dừng và nêu mã cần đối chiếu. Khi một năm còn ở cả file chính và kho sâu, báo cáo đọc cả hai nguồn theo quy tắc này.</li>
+        <li>Nếu lượt lưu trữ bị ngắt, bản phục hồi nguồn được giữ để hoàn tất ở lần chạy lại. Khi có thông báo còn bản phục hồi hoặc giao dịch chưa sẵn sàng, người quản lý phải kiểm tra giao dịch bị ngắt; không xóa bản phục hồi để bỏ qua lỗi.</li>
+        <li>Sau khi nâng cấp code, Quản lý vào <strong>Xóa Cache → Chuẩn bị trạng thái phục hồi</strong>. Thao tác này chuẩn bị cấu hình, checkpoint import và hàng chờ xử lý đồng hồ cho bản backup. Chỉ thực hiện sau khi đã đối chiếu giao dịch bị ngắt; không tự cài trigger.</li>
+        <li>Backup Controller chỉ công nhận cặp bản sao đã kiểm tra nội dung file chính và kho sâu. Nếu nguồn đang ghi hoặc thay đổi trong lúc sao lưu, bản đã xác minh trước đó được giữ. Cảnh báo liên kết chỉ rõ dòng/mã cần kiểm tra; app không tự sửa lịch sử.</li>
+        <li>Recovery dùng file chính và bản kho sâu độc lập. Khôi phục cấu hình, checkpoint và hàng chờ từ bản đã xác minh; phiên đăng nhập/cache không được mang sang. Email và automation giữ tắt trong lúc diễn tập.</li>
+        <li>Khi dùng bản sao Checklist để diễn tập, phải đối chiếu ID nguồn mới với checkpoint và hàng chờ của nguồn cũ, giữ nguyên số dòng/nội dung nguồn đã sao chép. Không đặt checkpoint về 0 tùy tiện. Các bước kỹ thuật được ghi trong runbook phục hồi bàn giao cùng code.</li>
+      </ul>
+      <h4 data-guide-topic="ImportData">Kiểm tra khi nhập danh mục hàng loạt</h4>
+      <p>Import PT/NV dùng cùng kiểm tra với thêm/sửa từng bản ghi: trường bắt buộc, vai trò/trạng thái hợp lệ, năm từ 1890 đến năm hiện tại và năm sử dụng không trước năm sản xuất. Dòng không hợp lệ được liệt kê; các dòng hợp lệ vẫn lưu theo luồng import hiện hành. Mã NV giữ số 0 đầu; chuỗi bắt đầu bằng dấu bằng được lưu như văn bản.</p>
+    </div>
+  </details>
+
+  <details id="guideSettings" class="guide-section" data-guide-section data-guide-views="ConfigAgeFactors ConfigRepairAlerts EmailConfig MaintenanceConfig SettingsChecklist UserGuide">
+    <summary><i class="fas fa-sliders-h"></i>Cài đặt: thông số ảnh hưởng đến hệ thống</summary>
+    <div class="guide-body">
+      <p>Chỉ Quản lý nên thay thông số sau khi hiểu phạm vi tác động. Ghi lại giá trị cũ và kiểm tra một trường hợp đại diện sau khi lưu.</p>
+      <div class="guide-table-wrap"><table class="guide-table"><thead><tr><th>Nhóm cài đặt</th><th>Ý nghĩa</th><th>Ảnh hưởng</th><th>Kiểm tra trước khi đổi</th></tr></thead><tbody>
+        <tr data-guide-only="ConfigAgeFactors"><td>Hệ số MTTR/MTBF theo tuổi</td><td>Điều chỉnh chuẩn nội bộ động theo tuổi PT.</td><td>Thay chuẩn so sánh và điểm/xếp loại Báo cáo hiệu suất; không sửa dữ liệu SC hoặc giờ.</td><td>Dải tuổi không chồng lấn, hệ số dương và có căn cứ quản trị được phê duyệt.</td></tr>
+        <tr data-guide-only="ConfigRepairAlerts"><td>Ngưỡng chuyển SC sang Kế hoạch</td><td>Xác định điều kiện gợi ý/chuyển phiếu Đột xuất hoặc Chủ động sang Kế hoạch.</td><td>Ảnh hưởng danh sách cảnh báo/chuyển đổi, không tự sửa phiếu nếu chưa xác nhận.</td><td>Đối chiếu loại SC, số lần/khoảng thời gian và quy trình phê duyệt.</td></tr>
+        <tr data-guide-only="MaintenanceConfig"><td>Thiết lập bảo dưỡng</td><td>Khai báo cấp BD, loại chu kỳ, giá trị chu kỳ, bội số và cảnh báo trước.</td><td>Ảnh hưởng cấp đến hạn, bước chu kỳ và kế hoạch tương lai.</td><td>Nhóm/phạm vi PT, đơn vị giờ/ngày, thứ tự cấp và phương án chuyển đổi kế hoạch hiện có.</td></tr>
+        <tr data-guide-only="SettingsChecklist"><td>File Checklist</td><td>Chỉ định nguồn Checklist và cách đọc cột.</td><td>Ảnh hưởng báo cáo Checklist, giờ hoạt động và các KPI dùng Giờ HĐ.</td><td>Quyền truy cập file, tên sheet, hàng tiêu đề, cột Mã PT/ngày giờ/chỉ số.</td></tr>
+        <tr data-guide-only="EmailConfig"><td>Email báo cáo</td><td>Người nhận, nội dung và lịch gửi báo cáo tự động.</td><td>Ảnh hưởng nơi nhận báo cáo; không thay số liệu báo cáo.</td><td>Địa chỉ nhận, loại báo cáo, múi giờ/lịch gửi và lần gửi thử.</td></tr>
+      </tbody></table></div>
+      <div class="guide-note warning" data-guide-only="ConfigAgeFactors"><strong>Nguồn chuẩn hiệu suất:</strong> các ngưỡng 80/90/100, trọng số 35/40/25 và cách điều chỉnh tuổi là chính sách nội bộ của app, không phải tiêu chuẩn ISO/OEM mặc định. Nếu thay đổi chính sách phải có phê duyệt và cập nhật đồng thời hướng dẫn.</div>
+    </div>
+  </details>
+
+  <div id="guideEmpty" class="guide-empty">Không tìm thấy nội dung phù hợp. Hãy thử từ khóa ngắn hơn.</div>
+</div>
+
+<script>
+  function initUserGuidePage() {
+    const root = document.querySelector('.qlbt-user-guide');
+    if (!root) return;
+    const search = root.querySelector('#guideSearch');
+    const sections = Array.from(root.querySelectorAll('[data-guide-section]'));
+    const empty = root.querySelector('#guideEmpty');
+    const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const applySearch = () => {
+      const term = normalize(search.value);
+      let visible = 0;
+      sections.forEach(section => {
+        const matched = !term || normalize(section.textContent).includes(term);
+        section.style.display = matched ? '' : 'none';
+        if (matched) {
+          visible++;
+          if (term) section.open = true;
+        }
+      });
+      empty.style.display = visible ? 'none' : 'block';
+      const message = root.querySelector('#guideMessage');
+      message.textContent = term ? `Tìm thấy ${visible} mục phù hợp.` : 'Chọn một mục hoặc nhập từ khóa để tìm đúng thao tác cần thực hiện.';
+    };
+    search.oninput = applySearch;
+    root.querySelector('#guideExpandAll').onclick = () => sections.filter(section => section.style.display !== 'none').forEach(section => { section.open = true; });
+    root.querySelector('#guideCollapseAll').onclick = () => sections.forEach(section => { section.open = false; });
+    root.querySelectorAll('.guide-quick a').forEach(link => {
+      link.onclick = event => {
+        const target = root.querySelector(link.getAttribute('href'));
+        if (!target) return;
+        event.preventDefault();
+        target.open = true;
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+    });
+  }
+  registerViewInit('UserGuide', initUserGuidePage);
+</script>
+
+<!-- R7: ba phân hệ CHUNG/Cac co cau/DONG_CO; Che_Do_BD_Dong_Co và dungCho của Dong_Ho là enum riêng, không đổi hàng loạt. -->

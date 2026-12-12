@@ -1,0 +1,629 @@
+<style>
+.td-page.td-busy{cursor:wait;user-select:none}.td-page.td-busy::before{content:'\23f3  ' attr(data-busy-message);position:fixed;left:50%;top:50%;z-index:1901;transform:translate(-50%,-50%);max-width:min(520px,calc(100vw - 40px));padding:14px 20px;border:1px solid #8cc7d1;border-radius:8px;background:#d9f2f6;box-shadow:0 10px 30px rgba(0,0,0,.2);color:#0c5460;font-size:15px;font-weight:600;text-align:center}.td-page.td-busy::after{content:'';position:fixed;inset:0;z-index:1900;background:rgba(255,255,255,.56)}.content-area.qlbt-data-sync-refresh-busy .td-page.td-busy::before,.content-area.qlbt-data-sync-refresh-busy .td-page.td-busy::after{display:none}
+.td-modal-header h3{margin:0;padding:0;border:0}.td-btn.hidden{display:none!important}
+.td-modal{--td-primary:#8b5e34;--td-dark:#6f472b;--td-pale:#faf4ec;--td-border:#d8b999;color:#263238}
+.td-page{--td-primary:#8b5e34;--td-dark:#6f472b;--td-pale:#faf4ec;--td-border:#d8b999;margin-top:-14px;color:#263238}.td-page *{box-sizing:border-box}.hidden{display:none!important}.td-page-header{position:sticky;top:0;z-index:25;display:grid;grid-template-columns:minmax(230px,auto) minmax(0,1fr) auto;grid-template-areas:'title message actions';align-items:center;gap:12px;padding:10px 12px;background:#fff;border-bottom:3px solid var(--td-primary)}.td-page-title{grid-area:title;margin:0;color:var(--td-dark);font-size:21px}.td-message{grid-area:message;min-width:0;margin:0;font-size:12px;font-style:italic}.td-header-actions{grid-area:actions;display:flex;gap:7px}.td-btn{display:inline-flex!important;align-items:center;justify-content:center;min-height:34px;padding:6px 12px;border:1px solid var(--td-primary);border-radius:6px;background:#fff;color:var(--td-dark);font-size:13px;font-weight:600}.td-btn:disabled{display:inline-flex!important;opacity:.58;cursor:wait}.td-btn:hover{background:var(--td-pale)}.td-btn-primary{background:var(--td-primary);color:#fff}.td-btn-primary:hover{background:var(--td-dark)}.td-btn-danger{border-color:#b4232f;color:#b4232f}.td-btn-danger:hover{background:#b4232f;color:#fff}.td-panel{margin:10px 12px;padding:10px;border:1px solid var(--td-border);border-radius:8px;background:#fff}.td-filters{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:8px;align-items:start}.td-filter-action{align-self:end;display:flex;gap:8px;padding-bottom:16px}.td-field label{display:block;margin-bottom:3px;font-size:12px;font-weight:700;color:#5e4633}.td-field input,.td-field select,.td-field textarea{width:100%;min-height:34px;padding:6px 8px;border:1px solid #b7bec5;border-radius:5px;font-size:13px}.td-field textarea{min-height:72px;resize:vertical}.td-field.invalid input,.td-field.invalid select,.td-field.invalid textarea{border-color:#c83f49;background:#fff0f0}.td-helper{min-height:16px;margin-top:2px;color:#721c24;font-size:11px}.td-cards{display:flex;flex-wrap:wrap;gap:7px;margin:9px 12px}.td-card{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;width:max-content;min-width:0;min-height:34px;padding:5px 10px;border:1px solid var(--td-border);border-radius:7px;background:var(--td-pale);color:var(--td-dark);cursor:pointer}.td-card-label{font-size:11px;white-space:nowrap}.td-card-value{min-width:20px;font-size:14px;font-weight:800;line-height:1}.td-card.active{outline:2px solid var(--td-primary)}.td-card[data-age=NEW]{background:#fff3cd;border-color:#e2bc55;color:#664d03}.td-card[data-age=WATCH]{background:#ffe0b2;border-color:#ef9f37;color:#7a3e00}.td-card[data-age=OLD]{background:#f8d7da;border-color:#dc818b;color:#842029}.td-card[data-age=CRITICAL]{background:#eadcf4;border-color:#9a63b5;color:#571d66}.td-card[data-status=DA_KHAC_PHUC]{background:#d4edda;border-color:#79b98a;color:#155724}.td-table-wrap{height:calc(100vh - 275px);min-height:360px;overflow:auto;border:1px solid var(--td-border);border-radius:7px}.td-table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}.td-table th{position:sticky;top:0;z-index:2;padding:7px 6px;background:var(--td-dark);color:#fff;text-align:center;white-space:normal}.td-table td{padding:6px;border-bottom:1px solid #e2e6e9;vertical-align:top}.td-table tr:hover td{background:#f7f8f9}.td-center{text-align:center;white-space:nowrap}.td-content{min-width:260px;max-width:440px;white-space:normal}.td-code{border:0;background:none;padding:0;color:#0759ad;font-size:13px;font-weight:700;text-decoration:underline dotted;cursor:pointer}.td-badge{display:inline-block;padding:2px 6px;border-radius:10px;font-size:11px;white-space:nowrap}.td-age-cell,.td-status-cell{font-weight:700}.td-open.td-age-new,.td-age-cell.td-age-new{background:#fff3cd;color:#664d03}.td-open.td-age-watch,.td-age-cell.td-age-watch{background:#ffd59a;color:#7a3e00}.td-open.td-age-old,.td-age-cell.td-age-old{background:#f8d7da;color:#842029}.td-open.td-age-critical,.td-age-cell.td-age-critical{background:#d9b9e7;color:#4d155b;font-weight:800}.td-status-cell.td-age-new{background:#fff3cd;color:#664d03}.td-status-cell.td-age-watch{background:#ffd59a;color:#7a3e00}.td-status-cell.td-age-old{background:#f8d7da;color:#842029}.td-status-cell.td-age-critical{background:#d9b9e7;color:#4d155b}.td-status-cell.td-closed,.td-closed{background:#d4edda;color:#155724}.td-status-cell.td-cancelled,.td-cancelled{background:#e2e3e5;color:#41464b}.td-status-cell .td-badge{background:transparent;color:inherit}.td-empty{text-align:center;color:#69747d;padding:28px!important}.td-menu{z-index:1600}.td-menu li{font-size:13px}.td-menu .disabled{color:#9aa1a8;pointer-events:none}.td-menu .danger{color:#b4232f}.td-modal{position:fixed;inset:0;z-index:1500;display:flex;align-items:flex-start;justify-content:center;padding:14px;background:rgba(24,30,34,.48)}.td-modal.hidden{display:none}.td-dialog{display:flex;flex-direction:column;width:min(1100px,calc(100vw - 28px));max-height:calc(100vh - 28px);border-radius:9px;background:#fff;box-shadow:0 14px 36px rgba(0,0,0,.22);overflow:hidden}.td-dialog.small{width:min(620px,calc(100vw - 28px))}.td-modal-header{display:grid;grid-template-columns:minmax(190px,auto) minmax(0,1fr) auto;grid-template-areas:'title message close';align-items:center;gap:12px;padding:10px 12px;border-bottom:2px solid var(--td-primary);background:var(--td-pale)}.td-modal-header h3{grid-area:title;margin:0;color:var(--td-dark);font-size:18px}.td-modal-message{grid-area:message;min-width:0;margin:0;font-size:12px;font-style:italic}.td-close{grid-area:close;justify-self:end;border:0;background:none;font-size:22px;color:#5f5147}.td-modal-body{overflow:auto;padding:12px}.td-modal-footer{display:flex!important;justify-content:flex-end!important;align-items:center;gap:8px;padding:9px 12px;border-top:1px solid #ddd;background:#fff}.td-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 12px}.td-span-2{grid-column:1/-1}.td-entry-mode{display:flex;gap:18px;align-items:center;padding:8px 10px;margin-bottom:10px;border:1px solid var(--td-border);border-radius:7px;background:var(--td-pale)}.td-batch-wrap{max-height:52vh;overflow:auto;border:1px solid var(--td-border);border-radius:7px}.td-batch-table{width:100%;min-width:880px;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:12px}.td-batch-table th{position:sticky;top:0;z-index:2;padding:7px;background:var(--td-dark);color:#fff;vertical-align:middle}.td-batch-table td{padding:6px 5px;border-bottom:1px solid #e0e3e5;vertical-align:middle}.td-batch-table input[type=text],.td-batch-table input[type=date],.td-batch-table select,.td-batch-table textarea{display:block;width:100%;height:46px;min-height:46px;margin:0;padding:6px 7px;border:1px solid #b7bec5;border-radius:4px;font:inherit;line-height:1.25}.td-batch-table textarea{resize:vertical}.td-batch-table .td-checkbox{display:inline-block;width:17px;height:17px;min-height:17px;margin:0}.td-batch-table .td-mini-actions{min-height:46px;align-items:center}.td-batch-table .td-mini-btn{min-height:34px}.td-batch-table tr.invalid td{background:#fff0f0}.td-batch-table tr:not(.selected){opacity:.65}.td-detail-grid{display:grid;grid-template-columns:140px 1fr;gap:6px 10px;font-size:13px}.td-detail-label{font-weight:700;color:#6a4b32}.td-section-title{margin:14px 0 7px;color:var(--td-dark);font-size:14px}.td-choice-row{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px;font-size:13px}.td-checkbox{width:17px;height:17px}.td-danger-note{color:#721c24}.td-readonly{background:#f4f5f6}.td-link-actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:9px}.td-row-danger{color:#b4232f;border-color:#b4232f;background:#fff}.td-row-danger:hover{background:#b4232f;color:#fff}
+#tdMessage{grid-area:message;min-width:0;margin:0;padding:0;border:0;background:none;font-size:12px;font-style:italic}
+#tdReportMessage,#tdEditorMessage,#tdDetailMessage,#tdLinkMessage,#tdCloseMessage,#tdConfirmMessage,#tdUnlinkMessage{grid-area:message;min-width:0;margin:0;padding:0!important;border:0!important;background:none!important;font-size:12px;font-style:italic}
+.td-reopen-links{margin-top:10px;padding:9px 10px;border:1px solid var(--td-border);border-radius:7px;background:#fffaf5}.td-reopen-links-title{margin:0 0 7px;color:var(--td-dark);font-size:13px}.td-reopen-options{display:grid;gap:6px}.td-reopen-list{max-height:190px;overflow:auto;margin-top:7px;padding:7px;border:1px solid #e1d2c2;border-radius:6px;background:#fff}.td-reopen-list label{display:flex;align-items:center;gap:7px;padding:4px 3px;font-size:12px}.td-reopen-list input{width:16px;height:16px}
+.td-combo-wrap{position:relative}.td-combo{display:grid;grid-template-columns:minmax(0,1fr) 36px}.td-combo input{border-radius:5px 0 0 5px!important}.td-combo button{min-height:34px;border:1px solid #b7bec5;border-left:0;border-radius:0 5px 5px 0;background:#fff;color:#5e4633;cursor:pointer}.td-combo button:hover,.td-combo button:focus{background:var(--td-pale);outline:2px solid var(--td-border)}.td-combo-menu{position:absolute;z-index:1750;top:calc(100% + 3px);left:0;right:0;max-height:240px;overflow:auto;padding:4px;border:1px solid #b7bec5;border-radius:6px;background:#fff;box-shadow:0 7px 18px rgba(0,0,0,.18)}.td-combo-option{display:block;width:100%;padding:7px 9px;border:0;border-radius:4px;background:#fff;color:#263238;text-align:left;cursor:pointer}.td-combo-option:hover,.td-combo-option:focus{background:var(--td-pale);outline:1px solid var(--td-border)}.td-combo-empty{padding:8px;color:#69747d;font-size:12px}
+.td-entry-actions{display:flex;justify-content:flex-end;margin-top:8px}.td-mini-actions{display:flex;gap:4px;justify-content:center}.td-mini-btn{min-width:30px;min-height:30px;padding:3px 7px;border:1px solid var(--td-primary);border-radius:5px;background:#fff;color:var(--td-dark);font-weight:700;cursor:pointer}.td-mini-btn:hover{background:var(--td-pale)}.td-link-choice-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px}.td-link-choice{display:flex;flex-direction:column;min-height:112px;padding:12px 14px;border:1px solid #dfc7b2;border-radius:8px;background:#fffaf5}.td-link-choice h4{margin:0 0 9px;color:var(--td-dark);font-size:16px}.td-link-search-fields{display:grid;grid-template-columns:minmax(190px,1fr) auto;align-items:end;gap:10px}.td-link-search-fields .td-field{margin:0}.td-link-search-fields input{width:100%;min-height:38px;padding:7px 9px;border:1px solid #b7bec5;border-radius:5px}.td-link-search-fields .td-btn{min-height:38px;white-space:nowrap}.td-link-choice-new{align-items:flex-start;background:#f4f9ff;border-color:#b9d6ee}.td-link-choice-new p{flex:1;margin:0 0 9px;color:#52616f}.td-link-choice-new .td-btn{min-height:38px}
+.td-search-input-row{display:grid;grid-template-columns:minmax(170px,260px) auto;gap:8px;align-items:center}.td-search-input-row .td-btn{height:34px}.td-individual-table{min-width:820px}.td-mini-text{min-height:30px;padding:3px 8px;font-size:12px;white-space:nowrap}.td-mini-cancel{border-color:#b4232f;color:#b4232f}.td-mini-cancel:hover{background:#b4232f;color:#fff}
+.td-backlog-context{display:grid;grid-template-columns:minmax(170px,.7fr) minmax(260px,1.6fr) minmax(220px,1fr);gap:8px;margin-bottom:9px;padding:8px 10px;border:1px solid var(--td-border);border-radius:7px;background:var(--td-pale);font-size:12px}.td-backlog-context strong{color:var(--td-dark)}.td-clamp{display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35}.td-auto-table{height:auto;min-height:0;max-height:360px}.td-auto-table .td-empty{padding:18px!important}.td-unlink-summary{padding:8px 10px;border:1px solid var(--td-border);border-radius:7px;background:var(--td-pale);font-size:13px}.td-unlink-fields{margin-top:10px}
+.td-filter-action{flex-wrap:wrap}.td-date-wrap{position:relative}.td-date-trigger{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:34px;padding:6px 36px 6px 9px;border:1px solid #b7bec5;border-radius:5px;background:#fff;color:#263238;font-size:13px;text-align:left;cursor:pointer}.td-date-trigger:hover,.td-date-trigger:focus{border-color:var(--td-primary);outline:1px solid var(--td-border)}.td-date-trigger i{color:#5e4633}.td-date-clear{display:none;position:absolute;right:34px;top:17px;transform:translateY(-50%);z-index:3;width:23px;height:23px;padding:0;border:0;border-radius:50%;background:#f1e7dc;color:var(--td-dark);font-size:16px;line-height:1;cursor:pointer}.td-date-wrap.has-value .td-date-clear{display:block}.td-date-clear:hover,.td-date-clear:focus{background:var(--td-border);outline:1px solid var(--td-primary)}.td-calendar{position:absolute;z-index:1800;top:calc(100% + 4px);left:0;width:292px;padding:9px;border:1px solid var(--td-border);border-radius:8px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.2)}#tdToDateCalendar{left:auto;right:0}.td-calendar-header{display:grid;grid-template-columns:34px 1fr 34px;align-items:center;margin-bottom:6px}.td-calendar-title{text-align:center;color:var(--td-dark);font-size:13px;font-weight:700}.td-calendar-nav{width:30px;height:30px;border:1px solid var(--td-border);border-radius:5px;background:#fff;color:var(--td-dark);cursor:pointer}.td-calendar-nav:disabled{opacity:.35;cursor:not-allowed}.td-calendar-week,.td-calendar-days{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.td-calendar-week span{padding:4px 0;color:#6b625b;font-size:11px;font-weight:700;text-align:center}.td-calendar-day{height:31px;border:0;border-radius:5px;background:#fff;color:#263238;font-size:12px;cursor:pointer}.td-calendar-day:hover,.td-calendar-day:focus{background:var(--td-pale);outline:1px solid var(--td-border)}.td-calendar-day.today{box-shadow:inset 0 0 0 1px var(--td-primary)}.td-calendar-day.selected{background:var(--td-primary);color:#fff;font-weight:700}.td-calendar-day:disabled{background:#f3f4f5;color:#a8adb1;cursor:not-allowed}.td-calendar-blank{height:31px}
+#tdEditorDialog:not(.small){width:min(1380px,calc(100vw - 28px))}.td-individual-table{min-width:1050px}.td-group-table{min-width:1180px}.td-batch-table th,.td-batch-table td{text-align:center}.td-batch-table select,.td-batch-table input[type=date]{text-align:center}.td-batch-table textarea{text-align:left}.td-batch-table td>strong{display:inline-block;white-space:nowrap}.td-batch-table .td-mini-actions{justify-content:center}
+.td-menu.hidden{display:none!important}.td-edit-layout{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}.td-edit-section{min-width:0;padding:10px;border:1px solid var(--td-border);border-left-width:4px;border-radius:8px;background:#fff}.td-edit-section-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 9px;color:var(--td-dark);font-size:14px}.td-edit-section-info{border-color:#d8b999;border-left-color:#8b5e34;background:#fffaf5}.td-edit-section-info .td-edit-section-title{color:#6f472b}.td-edit-section-links{border-color:#a8c7e6;border-left-color:#2f78b7;background:#f4f9ff}.td-edit-section-links .td-edit-section-title{color:#225d8f}.td-edit-section-status{border-color:#e2c56e;border-left-color:#c28a14;background:#fff9e8}.td-edit-section-status .td-edit-section-title{color:#7a5a06}.td-edit-info-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;align-items:start}.td-edit-info-grid .td-field{display:flex;min-width:0;height:100%;flex-direction:column}.td-edit-info-grid .td-field input,.td-edit-info-grid .td-field select,.td-edit-info-grid .td-field textarea{height:76px;min-height:76px;box-sizing:border-box}.td-edit-info-grid .td-field select,.td-edit-info-grid .td-field input{align-self:stretch}.td-edit-info-grid .td-field textarea{resize:none}.td-edit-info-grid .td-helper{min-height:30px}.td-edit-status{grid-column:auto}.td-edit-status-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.td-edit-status-copy{margin:0;color:#5f5147;font-size:12px}.td-edit-linked-table{height:auto;min-height:0;max-height:265px;background:#fff}.td-edit-linked-table .td-empty{padding:16px!important}.td-edit-link-tools{display:grid;grid-template-columns:minmax(340px,520px) minmax(0,1fr);gap:8px;align-items:end;margin-top:9px}.td-edit-link-tools .td-field{margin:0}.td-edit-link-tools .td-message{align-self:center;text-align:right}.td-edit-candidates{margin-top:9px}.td-edit-candidates .td-table{min-width:780px}.td-edit-candidate-actions{display:flex;justify-content:flex-end;margin-top:7px}.td-record-tools{margin-left:auto}.td-record-tools summary{color:#721c24;font-size:12px;font-weight:700;cursor:pointer}.td-record-tools-body{display:flex;align-items:center;gap:8px;margin-top:7px}.td-record-tools-body span{max-width:680px;color:#69747d;font-size:11px}.td-backlog-context{grid-template-columns:minmax(120px,.8fr) minmax(80px,.55fr) minmax(150px,1fr) minmax(230px,1.55fr) minmax(190px,1.25fr) minmax(110px,.7fr)}.td-context-item{min-width:0}.td-context-label{display:block;margin-bottom:2px;color:var(--td-dark);font-weight:700}.td-context-value{overflow-wrap:anywhere}.td-detail-repairs{height:auto;min-height:0;max-height:360px}.td-repair-summary{height:auto;min-height:0;overflow:auto}.td-repair-summary .td-table{min-width:1380px;table-layout:fixed}.td-repair-history{height:auto;min-height:0;max-height:270px}.td-unlink-summary p{margin:0}.td-unlink-impact{margin-top:5px!important;color:#5f5147}.td-readonly-field{background:#f4f5f6!important;color:#5f6870}.td-dialog.editor-mode{width:min(1780px,calc(100vw - 28px))}.td-dialog.editor-mode .td-modal-body{padding:10px 12px}#tdDetailModal .td-dialog{width:min(1650px,calc(100vw - 28px))}
+@media(max-width:980px){.td-edit-info-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.td-backlog-context{grid-template-columns:repeat(2,minmax(0,1fr))}.td-edit-link-tools{grid-template-columns:1fr auto}.td-edit-link-tools .td-message{grid-column:1/-1;text-align:left}}
+@media(max-width:620px){.td-backlog-context{grid-template-columns:1fr}.td-edit-link-tools{grid-template-columns:1fr}.td-edit-status-actions{align-items:stretch}.td-record-tools{margin-left:0}.td-record-tools-body{align-items:stretch;flex-direction:column}.td-link-choice-grid,.td-link-search-fields{grid-template-columns:1fr}.td-link-choice{min-height:0}.td-link-search-fields .td-btn,.td-link-choice-new .td-btn{width:100%}}
+@media(max-width:900px){.td-page-header{grid-template-columns:1fr auto;grid-template-areas:'title actions' 'message message'}.td-filters{grid-template-columns:repeat(2,minmax(130px,1fr))}.td-table-wrap{height:calc(100vh - 340px)}.td-grid{grid-template-columns:1fr}.td-span-2{grid-column:1}.td-dialog{width:calc(100vw - 16px);max-height:calc(100vh - 16px)}.td-detail-grid{grid-template-columns:1fr}.td-detail-label{margin-top:5px}.td-edit-info-grid{grid-template-columns:1fr}}
+.td-filter-action {grid-column:1/-1;padding-bottom:0}
+#tdResults {z-index:1490;align-items:center}
+#tdResults .td-dialog {width:min(1680px,100%);max-height:calc(100dvh - 28px)}
+#tdResults .td-modal-body {min-height:0;display:flex;flex-direction:column;gap:10px}
+#tdResults .td-cards {margin:0}
+#tdResults .td-table-wrap {height:auto;min-height:0;max-height:68vh}
+#tdResults .td-content {min-width:12em;overflow-wrap:anywhere}
+#tdResults .td-table {min-width:1080px}
+#tdDetailBody .td-detail-repairs table {min-width:720px}
+#tdDetailBody .td-detail-repairs {height:auto}
+:is(#tdResults .td-table, #tdDetailBody .td-detail-repairs table) th {white-space:nowrap}
+:is(#tdResults .td-table, #tdDetailBody .td-detail-repairs table) :is(th, td) {
+  text-align:center;
+  vertical-align:middle;
+  padding:7px 8px;
+}
+:is(#tdResults .td-table, #tdDetailBody .td-detail-repairs table) th + th {border-left:1px solid #a88564}
+:is(#tdResults .td-table, #tdDetailBody .td-detail-repairs table) td + td {border-left:1px solid #d7d1c9}
+#tdResults .td-table :is(th, td):is(:nth-child(4), :nth-child(5), :nth-child(6), :nth-child(11)),
+#tdDetailBody .td-detail-repairs :is(th, td):nth-child(4) {text-align:left;overflow-wrap:anywhere}
+#tdResults .td-table td:is(:nth-child(2), :nth-child(3), :nth-child(7), :nth-child(8)),
+#tdDetailBody .td-detail-repairs td:is(:nth-child(1), :nth-child(2), :nth-child(3), :nth-child(5)) {
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+#tdResults .td-report-tools {grid-area:close;display:flex;align-items:center;gap:8px}
+#tdActionMenu {position:fixed;max-height:calc(100dvh - 16px);max-width:calc(100vw - 16px);min-width:min(200px,calc(100vw - 16px));overflow:auto}
+@media(max-width:760px){
+  #tdResults {padding:6px}
+  #tdResults .td-modal-header {grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'title close' 'message message';gap:4px}
+  #tdResults .td-modal-body {padding:8px;overflow:auto}
+  #tdResults .td-dialog {max-height:calc(100dvh - 12px)}
+}
+</style>
+
+<section class="td-page" id="tdPage">
+  <header class="td-page-header qlbt-sticky-page-header">
+    <h2 class="td-page-title"><i class="fas fa-clipboard-list me-2"></i>Tồn đọng PT</h2>
+    <p id="tdMessage" class="td-message" aria-live="polite">Chọn điều kiện rồi nhấn Xem báo cáo.</p>
+    <div class="td-header-actions"><button id="tdAdd" class="td-btn td-btn-primary"><i class="fas fa-plus me-1"></i>Thêm tồn đọng</button><button id="tdRefresh" class="td-btn" title="Cập nhật dữ liệu" aria-label="Cập nhật"><i class="fas fa-sync-alt"></i></button></div>
+  </header>
+  <div class="td-panel td-filters">
+    <div id="tdFromDateField" class="td-field"><label for="tdFromDateButton">Từ ngày</label><div id="tdFromDateWrap" class="td-date-wrap"><input id="tdFromDate" type="hidden"><button id="tdFromDateButton" class="td-date-trigger" type="button" aria-haspopup="dialog" aria-expanded="false"><span id="tdFromDateText">Tất cả</span><i class="fas fa-calendar-alt"></i></button><button id="tdFromDateClear" class="td-date-clear" type="button" title="Đặt Từ ngày về Tất cả" aria-label="Đặt Từ ngày về Tất cả">&times;</button><div id="tdFromDateCalendar" class="td-calendar hidden" role="dialog" aria-label="Chọn Từ ngày"></div></div><div class="td-helper"></div></div>
+    <div id="tdToDateField" class="td-field"><label for="tdToDateButton">Đến ngày</label><div id="tdToDateWrap" class="td-date-wrap"><input id="tdToDate" type="hidden"><button id="tdToDateButton" class="td-date-trigger" type="button" aria-haspopup="dialog" aria-expanded="false"><span id="tdToDateText">Tất cả</span><i class="fas fa-calendar-alt"></i></button><button id="tdToDateClear" class="td-date-clear" type="button" title="Đặt Đến ngày về Tất cả" aria-label="Đặt Đến ngày về Tất cả">&times;</button><div id="tdToDateCalendar" class="td-calendar hidden" role="dialog" aria-label="Chọn Đến ngày"></div></div><div class="td-helper"></div></div>
+    <div class="td-field"><label for="tdFilterLevel">Cấp độ lọc PT</label><select id="tdFilterLevel"><option value="ALL">Tất cả phương tiện</option><option value="GROUP">Nhóm PT</option><option value="INDIVIDUAL">Từng PT</option></select><div class="td-helper"></div></div>
+    <div id="tdNhomPtField" class="td-field td-filter-field hidden"><label for="tdNhomPt">Nhóm PT</label><select id="tdNhomPt"><option value="">-- Chọn Nhóm PT --</option></select></div>
+    <div id="tdMaPtField" class="td-field td-filter-field hidden"><label for="tdMaPt">Chọn PT</label><div class="td-combo-wrap"><div class="td-combo"><input id="tdMaPt" type="text" autocomplete="off" placeholder="Gõ mã hoặc nhóm PT" role="combobox" aria-autocomplete="list" aria-controls="tdMaPtMenu" aria-expanded="false"><button id="tdMaPtOpen" type="button" title="Mở danh sách PT" aria-label="Mở danh sách PT">▾</button></div><div id="tdMaPtMenu" class="td-combo-menu hidden" role="listbox"></div></div><datalist id="tdMaPtOptions"></datalist><div class="td-helper"></div></div>
+    <div class="td-filter-action"><button id="tdGenerate" class="td-btn td-btn-primary"><i class="fas fa-search me-1"></i>Xem báo cáo</button></div>
+  </div>
+</section>
+
+<div id="tdResults" class="td-modal hidden" role="dialog" aria-modal="true" aria-labelledby="tdReportTitle">
+  <div class="td-dialog">
+    <header class="td-modal-header">
+      <h3 id="tdReportTitle">Báo cáo tồn đọng PT</h3>
+      <p id="tdReportMessage" class="td-modal-message" aria-live="polite"></p>
+      <div class="td-report-tools">
+        <button id="tdReportRefresh" class="td-btn hidden" type="button">Cập nhật</button>
+        <button id="tdExport" class="td-btn" type="button"><i class="fas fa-file-excel me-1"></i>Xuất file</button>
+        <button id="tdReportClose" class="td-close" type="button" aria-label="Đóng báo cáo">&times;</button>
+      </div>
+    </header>
+    <div class="td-modal-body">
+      <div class="td-cards">
+    <button class="td-card" data-status="ALL" title="Mọi tồn đọng trong phạm vi đã chọn, kể cả hồ sơ đã hủy"><span class="td-card-label">Tất cả</span><span id="tdAllCount" class="td-card-value">0</span></button>
+    <button class="td-card" data-status="CHUA_KHAC_PHUC" data-age="NEW" title="Chưa khắc phục từ 1 đến 30 ngày"><span class="td-card-label">1–30 ngày</span><span id="tdOpenNewCount" class="td-card-value">0</span></button>
+    <button class="td-card" data-status="CHUA_KHAC_PHUC" data-age="WATCH" title="Chưa khắc phục từ 31 đến 90 ngày"><span class="td-card-label">31–90 ngày</span><span id="tdOpenWatchCount" class="td-card-value">0</span></button>
+    <button class="td-card" data-status="CHUA_KHAC_PHUC" data-age="OLD" title="Chưa khắc phục từ 91 đến 365 ngày"><span class="td-card-label">91–365 ngày</span><span id="tdOpenOldCount" class="td-card-value">0</span></button>
+    <button class="td-card" data-status="CHUA_KHAC_PHUC" data-age="CRITICAL" title="Chưa khắc phục trên 365 ngày"><span class="td-card-label">Trên 1 năm</span><span id="tdOpenCriticalCount" class="td-card-value">0</span></button>
+    <button class="td-card" data-status="DA_KHAC_PHUC" title="Chỉ hiện các tồn đọng đã có ngày kết thúc"><span class="td-card-label">Đã khắc phục</span><span id="tdClosedCount" class="td-card-value">0</span></button>
+  </div>
+  <div class="td-table-wrap qlbt-scroll-table"><table class="td-table"><thead><tr><th>STT</th><th>Mã<br>tồn đọng</th><th>Mã PT</th><th>Nhóm<br>tồn đọng</th><th>Nội dung</th><th>Ghi chú</th><th>Ngày<br>bắt đầu</th><th>Ngày<br>kết thúc</th><th>Số ngày<br>tồn</th><th>Số lần<br>SC</th><th>Kết quả<br>khắc phục</th><th>Trạng thái</th></tr></thead><tbody id="tdBody"></tbody></table></div>
+    </div>
+  </div>
+  <ul id="tdActionMenu" class="context-menu td-menu hidden" role="menu" aria-label="Thao tác tồn đọng">
+    <li role="menuitem" tabindex="-1" data-action="view">Xem chi tiết<span id="tdReadOnlyHint" hidden> (chỉ đọc)</span></li>
+    <li role="menuitem" tabindex="-1" data-action="edit">Sửa tồn đọng...</li>
+    <li role="menuitem" tabindex="-1" data-action="link">Liên kết sửa chữa...</li>
+    <li role="menuitem" tabindex="-1" data-action="close">Kết thúc tồn đọng...</li>
+  </ul>
+</div>
+
+<div id="tdEditorModal" class="td-modal hidden" role="dialog" aria-modal="true" aria-labelledby="tdEditorTitle"><div id="tdEditorDialog" class="td-dialog"><header class="td-modal-header"><h3 id="tdEditorTitle">Thêm tồn đọng</h3><p id="tdEditorMessage" class="td-modal-message">Chọn cách nhập tồn đọng.</p><button class="td-close" data-close="tdEditorModal" aria-label="Đóng">&times;</button></header><div class="td-modal-body">
+  <div id="tdEntryModeWrap" class="td-entry-mode"><strong>Cách nhập:</strong><label><input type="radio" name="tdEntryMode" value="INDIVIDUAL" checked> Từng PT</label><label><input type="radio" name="tdEntryMode" value="GROUP"> Theo Nhóm PT</label></div>
+  <div id="tdIndividualEntry" class="td-grid">
+  <div id="tdEditPtField" class="td-field td-span-2"><label for="tdEditMaPt">Chọn PT</label><div class="td-combo-wrap"><div class="td-combo"><input id="tdEditMaPt" type="text" autocomplete="off" placeholder="Gõ Mã/Tên PT" role="combobox" aria-autocomplete="list" aria-controls="tdEditMaPtMenu" aria-expanded="false"><button id="tdEditMaPtOpen" type="button" title="Mở danh sách PT" aria-label="Mở danh sách PT">▾</button></div><div id="tdEditMaPtMenu" class="td-combo-menu hidden" role="listbox"></div></div><datalist id="tdEditMaPtOptions"></datalist><div class="td-helper"></div></div>
+  <div id="tdIndividualCreateWrap" class="td-span-2 td-batch-wrap"><table class="td-batch-table td-individual-table"><colgroup><col style="width:23%"><col style="width:25.5%"><col style="width:25.5%"><col style="width:12%"><col style="width:14%"></colgroup><thead><tr><th>Nhóm tồn đọng</th><th>Nội dung tồn đọng</th><th>Ghi chú</th><th>Ngày bắt đầu</th><th>Thao tác</th></tr></thead><tbody id="tdIndividualRowsBody"></tbody></table></div>
+  <div id="tdIndividualEditFields" class="td-edit-layout td-span-2 hidden">
+    <section class="td-edit-section td-edit-section-info"><h4 class="td-edit-section-title">1. Thông tin tồn đọng</h4><div class="td-edit-info-grid"><div class="td-field"><label for="tdEditGroup">Nhóm tồn đọng</label><select id="tdEditGroup"><option value="">-- Chọn --</option></select><div class="td-helper"></div></div><div class="td-field"><label for="tdEditContent">Nội dung tồn đọng</label><textarea id="tdEditContent" maxlength="2000"></textarea><div class="td-helper"></div></div><div class="td-field"><label for="tdEditNote">Ghi chú</label><textarea id="tdEditNote" maxlength="2000"></textarea><div class="td-helper"></div></div><div class="td-field"><label for="tdEditStart">Ngày bắt đầu</label><input id="tdEditStart" type="date"><div class="td-helper"></div></div><div id="tdEditEndWrap" class="td-field"><label for="tdEditEnd">Ngày kết thúc</label><input id="tdEditEnd" type="date" aria-describedby="tdEditEndRange"><small id="tdEditEndRange"></small><div class="td-helper"></div></div><div id="tdEditResultWrap" class="td-field"><label for="tdEditResult">Kết quả khắc phục</label><textarea id="tdEditResult" maxlength="2000"></textarea><div class="td-helper"></div></div></div></section>
+    <section id="tdEditRepairSection" class="td-edit-section td-edit-section-links"><h4 class="td-edit-section-title"><span>2. Thêm/gỡ NK_SC (<span id="tdEditLinkedCount">0</span> liên kết)</span><span class="td-message">Chọn mã NK để xem chi tiết; dùng nút Gỡ để thay đổi liên kết.</span></h4><div class="td-table-wrap td-edit-linked-table qlbt-scroll-table"><table class="td-table"><thead><tr><th>Mã NK</th><th>Ngày giờ BĐ</th><th>Mã HH</th><th>Mô tả</th><th>Ngày giờ HT</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="tdEditLinkedBody"><tr><td colspan="7" class="td-empty">Đang tải liên kết...</td></tr></tbody></table></div><div class="td-edit-link-tools"><div class="td-field"><label for="tdEditLinkDate">Ngày tìm phiếu SC</label><div class="td-search-input-row"><input id="tdEditLinkDate" type="date"><button id="tdEditLinkSearch" type="button" class="td-btn">Tìm phiếu SC</button></div><div class="td-helper"></div></div><p id="tdEditLinkHint" class="td-message"></p></div><div id="tdEditCandidates" class="td-edit-candidates hidden"><div class="td-table-wrap td-auto-table qlbt-scroll-table"><table class="td-table"><thead><tr><th>Chọn</th><th>Mã NK</th><th>Ngày giờ BĐ</th><th>Mã HH</th><th>Mô tả hư hỏng</th><th>Ngày giờ HT</th><th>Trạng thái</th></tr></thead><tbody id="tdEditLinkBody"></tbody></table></div><div class="td-edit-candidate-actions"><button id="tdEditLinkSave" type="button" class="td-btn td-btn-primary">Thêm liên kết đã chọn</button></div></div></section>
+    <section id="tdEditStatusSection" class="td-edit-section td-edit-section-status td-edit-status"><h4 class="td-edit-section-title">3. Mở lại tồn đọng và xử lý bản ghi</h4><div class="td-edit-status-actions"><p id="tdEditStatusText" class="td-edit-status-copy"></p><button id="tdEditReopen" type="button" class="td-btn hidden">Mở lại tồn đọng</button><button id="tdEditRestore" type="button" class="td-btn td-btn-primary hidden">Khôi phục ghi nhận</button><details id="tdEditCancelZone" class="td-record-tools"><summary>Bản ghi được tạo nhầm hoặc trùng</summary><div class="td-record-tools-body"><span>Dùng khi tồn đọng được nhập nhầm hoặc bị trùng. App chỉ đánh dấu hủy để giữ lịch sử; không xóa tồn đọng, dữ liệu liên kết hay phiếu NK_SC.</span><button id="tdEditCancel" type="button" class="td-btn td-btn-danger">Hủy mềm bản ghi</button></div></details></div></section>
+  </div>
+  </div>
+  <div id="tdGroupEntry" class="hidden"><div class="td-field" style="max-width:360px"><label for="tdBatchGroup">Nhóm PT</label><select id="tdBatchGroup"><option value="">-- Chọn Nhóm PT --</option></select><div class="td-helper"></div></div><p class="td-message">Đánh dấu PT cần nhập; có thể thêm nhiều dòng cho cùng PT và xóa dòng chưa lưu.</p><div id="tdBatchWrap" class="td-batch-wrap"><table class="td-batch-table td-group-table"><colgroup><col style="width:5%"><col style="width:7%"><col style="width:20%"><col style="width:25%"><col style="width:25%"><col style="width:11%"><col style="width:7%"></colgroup><thead><tr><th>Chọn</th><th>Mã PT</th><th>Nhóm tồn đọng</th><th>Nội dung tồn đọng</th><th>Ghi chú</th><th>Ngày bắt đầu</th><th>Thao tác</th></tr></thead><tbody id="tdBatchBody"><tr><td colspan="7" class="td-empty">Chọn Nhóm PT để hiện danh sách phương tiện.</td></tr></tbody></table></div></div>
+  </div><footer class="td-modal-footer"><button class="td-btn" data-close="tdEditorModal">Hủy</button><button id="tdEditorSave" class="td-btn td-btn-primary">Lưu</button></footer></div></div>
+
+<div id="tdDetailModal" class="td-modal hidden" role="dialog" aria-modal="true" aria-labelledby="tdDetailTitle"><div class="td-dialog"><header class="td-modal-header"><h3 id="tdDetailTitle">Chi tiết tồn đọng</h3><p id="tdDetailMessage" class="td-modal-message">Mã NK chỉ là liên kết; không tự kết thúc tồn đọng.</p><button class="td-close" data-detail-close aria-label="Đóng">&times;</button></header><div id="tdDetailBody" class="td-modal-body"></div><footer class="td-modal-footer"><button class="td-btn" data-detail-close>Đóng</button></footer></div></div>
+
+<div id="tdLinkModal" class="td-modal hidden" role="dialog" aria-modal="true" aria-labelledby="tdLinkTitle"><div class="td-dialog"><header class="td-modal-header"><h3 id="tdLinkTitle">Liên kết sửa chữa</h3><p id="tdLinkMessage" class="td-modal-message">Tìm đúng Mã PT trong khoảng ngày đã chọn.</p><button class="td-close" data-close="tdLinkModal" aria-label="Đóng">&times;</button></header><div class="td-modal-body"><div id="tdLinkContext" class="td-backlog-context"></div><div class="td-link-choice-grid"><section class="td-link-choice td-link-choice-existing" aria-labelledby="tdExistingRepairTitle"><h4 id="tdExistingRepairTitle">Đã có phiếu SC</h4><div class="td-link-search-fields"><div class="td-field"><label for="tdLinkDate">Ngày tìm phiếu SC</label><input id="tdLinkDate" type="date"></div><button id="tdLinkSearch" class="td-btn">Tìm mã NK_SC</button></div></section><section class="td-link-choice td-link-choice-new" aria-labelledby="tdNewRepairTitle"><h4 id="tdNewRepairTitle">Chưa có phiếu SC</h4><p>Tạo phiếu sửa chữa mới cho phương tiện của tồn đọng này.</p><button id="tdNewRepair" class="td-btn td-btn-primary">Bắt đầu sửa chữa</button></section></div><div class="td-table-wrap td-auto-table qlbt-scroll-table"><table class="td-table"><thead><tr><th>Chọn</th><th>Mã NK</th><th>Ngày giờ BĐ</th><th>Mã HH</th><th>Mô tả hư hỏng</th><th>Trạng thái</th></tr></thead><tbody id="tdLinkBody"><tr><td colspan="6" class="td-empty">Chọn ngày và bấm Tìm mã NK_SC.</td></tr></tbody></table></div></div><footer class="td-modal-footer"><button class="td-btn" data-close="tdLinkModal">Đóng</button><button id="tdLinkSave" class="td-btn td-btn-primary">Lưu liên kết</button></footer></div></div>
+
+<div id="tdCloseModal" class="td-modal hidden" role="dialog" aria-modal="true" aria-labelledby="tdCloseTitle"><div class="td-dialog"><header class="td-modal-header"><h3 id="tdCloseTitle">Kết thúc tồn đọng</h3><p id="tdCloseMessage" class="td-modal-message">Chọn cách kết thúc và kiểm tra thông tin tồn đọng.</p><button class="td-close" data-close="tdCloseModal" aria-label="Đóng">&times;</button></header><div class="td-modal-body"><div id="tdCloseContext" class="td-backlog-context"></div><div class="td-choice-row"><label><input type="radio" name="tdCloseMode" value="DIRECT" checked> Đã khắc phục</label><label><input type="radio" name="tdCloseMode" value="REPAIR"> Đã có phiếu SC</label></div><div id="tdDirectEnd" class="td-field"><label for="tdEndDate">Ngày kết thúc</label><input id="tdEndDate" type="date"><div class="td-helper"></div><div id="tdDirectLinkedWrap" class="hidden"><h4 class="td-section-title">Phiếu SC đang liên kết</h4><div class="td-table-wrap td-auto-table qlbt-scroll-table"><table class="td-table"><thead><tr><th>Mã NK</th><th>Ngày giờ BĐ</th><th>Mã HH</th><th>Mô tả hư hỏng</th><th>Ngày giờ HT</th><th>Trạng thái</th></tr></thead><tbody id="tdDirectRepairBody"><tr><td colspan="6" class="td-empty">Đang tải phiếu SC đã liên kết...</td></tr></tbody></table></div></div></div><div id="tdRepairEnd" class="hidden"><div class="td-field" style="max-width:430px"><label for="tdCloseSearchDate">Ngày đã SC</label><div class="td-search-input-row"><input id="tdCloseSearchDate" type="date"><button id="tdCloseSearch" type="button" class="td-btn">Tìm phiếu SC</button></div><div class="td-helper"></div></div><div class="td-table-wrap td-auto-table qlbt-scroll-table" style="margin-top:8px"><table class="td-table"><thead><tr><th>Chọn</th><th>Mã NK</th><th>Ngày giờ BĐ</th><th>Mã HH</th><th>Mô tả hư hỏng</th><th>Ngày giờ HT</th><th>Trạng thái</th><th>Liên kết</th></tr></thead><tbody id="tdCloseRepairBody"><tr><td colspan="8" class="td-empty">Chọn ngày đã sửa chữa và bấm Tìm phiếu SC.</td></tr></tbody></table></div><div id="tdRepairEndHint" class="td-helper"></div></div><div class="td-field" style="margin-top:9px"><label for="tdEndResult">Kết quả khắc phục</label><textarea id="tdEndResult" maxlength="2000"></textarea><div class="td-helper"></div></div></div><footer class="td-modal-footer"><button class="td-btn" data-close="tdCloseModal">Hủy</button><button id="tdCloseSave" class="td-btn td-btn-primary">Xác nhận kết thúc</button></footer></div></div>
+
+<div id="tdUnlinkModal" class="td-modal hidden" role="dialog" aria-modal="true" aria-labelledby="tdUnlinkTitle"><div class="td-dialog small"><header class="td-modal-header"><h3 id="tdUnlinkTitle">Gỡ liên kết sửa chữa</h3><p id="tdUnlinkMessage" class="td-modal-message">Kiểm tra ảnh hưởng trước khi xác nhận.</p><button class="td-close" data-close="tdUnlinkModal" aria-label="Đóng">&times;</button></header><div class="td-modal-body"><div id="tdUnlinkScope" class="td-unlink-summary"></div></div><footer class="td-modal-footer"><button class="td-btn" data-close="tdUnlinkModal">Hủy</button><button id="tdUnlinkSave" class="td-btn td-btn-danger">Xác nhận gỡ</button></footer></div></div>
+
+<div id="tdConfirmModal" class="td-modal hidden" role="dialog" aria-modal="true" aria-labelledby="tdConfirmTitle"><div class="td-dialog small"><header class="td-modal-header"><h3 id="tdConfirmTitle">Xác nhận</h3><p id="tdConfirmMessage" class="td-modal-message"></p><button class="td-close" data-close="tdConfirmModal" aria-label="Đóng">&times;</button></header><div class="td-modal-body"><div id="tdConfirmScope"></div><div id="tdReopenLinks" class="td-reopen-links hidden"><h4 class="td-reopen-links-title">Xử lý liên kết NK_SC khi mở lại</h4><div class="td-reopen-options"><label><input type="radio" name="tdReopenLinkAction" value="KEEP" checked> Giữ nguyên tất cả liên kết</label><label><input type="radio" name="tdReopenLinkAction" value="REMOVE_SELECTED"> Gỡ các liên kết được chọn</label><label><input type="radio" name="tdReopenLinkAction" value="REMOVE_ALL"> Gỡ tất cả liên kết</label></div><div id="tdReopenLinkList" class="td-reopen-list"></div><div class="td-helper" id="tdReopenLinkHelper"></div></div><div id="tdConfirmReasonField" class="td-field" style="margin-top:10px"><label for="tdConfirmReason">Lý do</label><textarea id="tdConfirmReason" maxlength="500"></textarea><div class="td-helper"></div></div></div><footer class="td-modal-footer"><button class="td-btn" data-close="tdConfirmModal">Hủy</button><button id="tdConfirmSave" class="td-btn td-btn-danger">Xác nhận</button></footer></div></div>
+
+<script>
+function initEquipmentBacklogPage(){
+  const $=id=>document.getElementById(id), esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const page=$('tdPage');
+  if(!page||page.dataset.backlogInitialized)return;
+  page.dataset.backlogInitialized='1';
+  const isActive=()=>page.isConnected&&$('tdPage')===page;
+  const reportVisible=()=>!$('tdResults').classList.contains('hidden');
+  const actionMenu=$('tdActionMenu');
+  let menuTrigger=null,menuAnchor=null;
+  const showMessage=(id,text,type)=>{
+    if(!isActive())return;
+    window.showMessage(id,text,type);
+    if(id==='tdMessage'&&reportVisible())window.showMessage('tdReportMessage',text,type);
+  };
+  const modalMessages={tdUnlinkModal:'tdUnlinkMessage',tdConfirmModal:'tdConfirmMessage',tdCloseModal:'tdCloseMessage',tdLinkModal:'tdLinkMessage',tdEditorModal:'tdEditorMessage',tdDetailModal:'tdDetailMessage'};
+  const modalIds=Object.keys(modalMessages);
+  let pendingSync=null, reportNeedsRefresh=false, linkSearchDate='';
+  const cleanError=value=>String(value&&value.message?value.message:value||'').replace(/^\s*(Error|Lỗi)\s*:\s*/i,'').trim();
+  const dateInput=value=>{if(!value)return'';const d=new Date(value),pad=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+  const backlogClock = new Intl.DateTimeFormat('en-GB', {timeZone:'Asia/Ho_Chi_Minh',
+    year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23'});
+  function backlogWallTime(value) {
+    if (!value) return null;
+    const text = String(value);
+    // The repair detail RPC also returns Vietnam local timestamps without an offset.
+    const local = /^(\d{4})-(\d\d)-(\d\d)(?:[T ](\d\d):(\d\d)(?::\d\d(?:\.\d+)?)?)?$/.exec(text);
+    if (local) return {year:local[1], month:local[2], day:local[3], hour:local[4] || '00', minute:local[5] || '00'};
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return null;
+    return Object.fromEntries(backlogClock.formatToParts(date).map(part => [part.type, part.value]));
+  }
+  function backlogInputDay(value){
+    const p=backlogWallTime(value);
+    return p ? [p.year,p.month,p.day].join('-') : '';
+  }
+  function fmtDate(value) {
+    const p = backlogWallTime(value);
+    return p ? [p.day,p.month,p.year].join('-') : '—';
+  }
+  function fmtDateTime(value) {
+    const p = backlogWallTime(value);
+    return p ? [p.day,p.month,p.year].join('-') + ' ' + p.hour + ':' + p.minute : '—';
+  }
+  let data={rows:[],equipment:[],summary:{}}, selected=null, editMode='create', confirmAction='', unlinkTarget='', busy=false, activeStatus='ALL', activeAge='ALL', reportRows=[], reportGenerated=false, individualPtCode='', calendarMonths={}, detailMode='backlog', repairDetailOrigin='backlog', currentRepairDetailMaNk='', linkRepairRows=[], closeRepairRows=[];
+  const statusLabel=row=>row.status==='CHUA_KHAC_PHUC'?'Chưa khắc phục':row.status==='DA_KHAC_PHUC'?'Đã khắc phục':'Đã hủy';
+  const backlogAge=row=>{if(row.status!=='CHUA_KHAC_PHUC')return row.status==='DA_KHAC_PHUC'?'CLOSED':'CANCELLED';const days=Math.max(0,Number(row.soNgayTon||0));return days<=30?'NEW':days<=90?'WATCH':days<=365?'OLD':'CRITICAL'};
+  const statusClass=row=>row.status==='CHUA_KHAC_PHUC'?`td-open td-age-${backlogAge(row).toLowerCase()}`:row.status==='DA_KHAC_PHUC'?'td-closed':'td-cancelled';
+  const ageCellClass=row=>row.status==='CHUA_KHAC_PHUC'?`td-age-${backlogAge(row).toLowerCase()}`:row.status==='DA_KHAC_PHUC'?'td-closed':'td-cancelled';
+  const backlogContextHtml=row=>`<div class="td-context-item"><span class="td-context-label">Mã tồn đọng</span><div class="td-context-value">${esc(row.maTd)}</div></div><div class="td-context-item"><span class="td-context-label">Mã PT</span><div class="td-context-value">${esc(row.maPt)}</div></div><div class="td-context-item"><span class="td-context-label">Nhóm tồn đọng</span><div class="td-context-value">${esc(row.nhomTonDong||'—')}</div></div><div class="td-context-item"><span class="td-context-label">Nội dung</span><div class="td-context-value td-clamp" title="${esc(row.noiDung||'')}">${esc(row.noiDung||'—')}</div></div><div class="td-context-item"><span class="td-context-label">Ghi chú</span><div class="td-context-value td-clamp" title="${esc(row.ghiChu||'')}">${esc(row.ghiChu||'—')}</div></div><div class="td-context-item"><span class="td-context-label">Ngày bắt đầu</span><div class="td-context-value">${fmtDateTime(row.ngayBatDau)}</div></div>`;
+  const editedControl='[data-qlbt-sync-edited="1"]';
+  const hasModalEdits=()=>modalIds.some(id=>!$(id).classList.contains('hidden')&&[...$(id).querySelectorAll(editedControl)].some(control=>!control.disabled&&!control.closest('.hidden')));
+  const show=id=>$(id).classList.remove('hidden');
+  function hide(id){
+    const element=$(id);
+    element.classList.add('hidden');
+    if(!modalIds.includes(id))return;
+    element.querySelectorAll(editedControl).forEach(control=>delete control.dataset.qlbtSyncEdited);
+    resumePendingSync();
+  }
+  function resumePendingSync(){
+    if(!isActive()||!pendingSync||busy||hasModalEdits())return;
+    const options=pendingSync;
+    pendingSync=null;
+    queueMicrotask(()=>refreshBacklogForDataSync(options));
+  }
+  const setBusy=(value,message,silent=Boolean(window.__qlbtSilentDataSyncRefresh))=>{
+    busy=value;
+    if(!isActive())return;
+    page.classList.toggle('td-busy',value&&!silent);
+    page.toggleAttribute('inert',reportVisible()||(value&&!silent));
+    $('tdReportRefresh').classList.toggle('hidden',!reportNeedsRefresh);
+    $('tdResults').querySelectorAll('.td-card').forEach(card=>card.disabled=value);
+    page.setAttribute('aria-busy',String(value));
+    if(value&&!silent)page.setAttribute('data-busy-message',message||'Đang cập nhật dữ liệu...');else page.removeAttribute('data-busy-message');
+    ['tdAdd','tdRefresh','tdGenerate','tdExport','tdReportRefresh','tdEditorSave','tdEditLinkSearch','tdEditLinkSave','tdEditReopen','tdEditRestore','tdEditCancel','tdLinkSearch','tdLinkSave','tdCloseSearch','tdCloseSave','tdConfirmSave','tdUnlinkSave'].forEach(id=>{
+      $(id).disabled=value||(reportNeedsRefresh&&['tdGenerate','tdExport'].includes(id));
+    });
+    if(!value)resumePendingSync();
+  };
+  const equipmentGroups=()=>[...new Set(data.equipment.map(x=>x.nhomPt).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi'));
+  const ptDisplay=pt=>pt?`${pt.maPt} - ${pt.tenPt}`:'';
+  const reportPtDisplay=pt=>[pt.maPt,pt.nhomPt].filter(Boolean).join(' - ');
+  function selectedPt(inputId){const raw=$(inputId).value.trim(),code=raw.split(' - ')[0].trim().toUpperCase();return data.equipment.find(x=>String(x.maPt).toUpperCase()===code)||null}
+  function backlogGroupOptions(nhomPt){const mapped=data.groupOptionsByEquipmentGroup&&data.groupOptionsByEquipmentGroup[nhomPt];return mapped&&mapped.length?mapped:(data.groups||[]).map(value=>({value,label:value}))}
+  function backlogGroupKey(value){return normalizeSearch(value).replace(/[-–—]+/g,' ').replace(/\s+/g,' ').trim()}
+  function resolveBacklogGroup(nhomPt,selectedValue){const key=backlogGroupKey(selectedValue),options=backlogGroupOptions(nhomPt);if(!key)return'';const exact=options.find(x=>backlogGroupKey(x.value)===key);if(exact)return exact.value;const legacy=options.find(x=>backlogGroupKey(x.value).startsWith(key+' '));return legacy?legacy.value:selectedValue}
+  function groupOptionsHtml(nhomPt,selectedValue){const resolved=resolveBacklogGroup(nhomPt,selectedValue);return '<option value="">-- Chọn --</option>'+backlogGroupOptions(nhomPt).map(x=>`<option value="${esc(x.value)}" ${x.value===resolved?'selected':''}>${esc(x.label)}</option>`).join('')}
+  function fillGroupSelect(id,nhomPt,selectedValue){$(id).innerHTML=groupOptionsHtml(nhomPt,selectedValue||'')}
+  function fillPtDatalist(id){$(id).innerHTML=data.equipment.map(x=>`<option value="${esc(id==='tdMaPtOptions'?reportPtDisplay(x):ptDisplay(x))}"></option>`).join('')}
+  function normalizeSearch(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase().trim()}
+  function closePtMenus(exceptId){[['tdMaPt','tdMaPtMenu'],['tdEditMaPt','tdEditMaPtMenu']].forEach(([inputId,menuId])=>{if(menuId===exceptId)return;hide(menuId);$(inputId).setAttribute('aria-expanded','false')})}
+  function renderPtMenu(inputId,menuId,showAll){
+    const input=$(inputId),query=showAll?'':normalizeSearch(input.value);
+    const rows=data.equipment.filter(pt=>!query||normalizeSearch(`${pt.maPt} ${pt.tenPt} ${pt.nhomPt}`).includes(query));
+    $(menuId).innerHTML=rows.length?rows.map(pt=>{
+      const code='<strong>'+esc(pt.maPt)+'</strong>';
+      const label=inputId==='tdMaPt'?[code,esc(pt.nhomPt)].filter(Boolean).join(' - '):code+' - '+esc(pt.tenPt)+' <small>('+esc(pt.nhomPt)+')</small>';
+      return `<button type="button" class="td-combo-option" role="option" data-ma-pt="${esc(pt.maPt)}">${label}</button>`;
+    }).join(''):'<div class="td-combo-empty">Không tìm thấy phương tiện phù hợp.</div>';
+    closePtMenus(menuId);show(menuId);input.setAttribute('aria-expanded','true');
+  }
+  function choosePt(inputId,menuId,maPt){const pt=data.equipment.find(x=>x.maPt===maPt);if(!pt)return;$(inputId).value=inputId==='tdMaPt'?reportPtDisplay(pt):ptDisplay(pt);if(inputId==='tdEditMaPt')$(inputId).dataset.qlbtSyncEdited='1';hide(menuId);$(inputId).setAttribute('aria-expanded','false');markInvalid(inputId,'');if(inputId==='tdMaPt')invalidateReport();else syncIndividualPt()}
+  function bindPtPicker(inputId,menuId,buttonId){const input=$(inputId),menu=$(menuId),open=event=>{event?.stopPropagation();input.focus();renderPtMenu(inputId,menuId,true)};input.onclick=open;$(buttonId).onclick=open;input.oninput=()=>{renderPtMenu(inputId,menuId,false);if(inputId==='tdMaPt')invalidateReport();else syncIndividualPt()};input.onkeydown=event=>{if(event.key==='Escape'){hide(menuId);input.setAttribute('aria-expanded','false');return}if(event.key==='ArrowDown'){event.preventDefault();if(menu.classList.contains('hidden'))renderPtMenu(inputId,menuId,true);menu.querySelector('.td-combo-option')?.focus()}else if(event.key==='Enter'&&!menu.classList.contains('hidden')){const first=menu.querySelector('.td-combo-option');if(first){event.preventDefault();choosePt(inputId,menuId,first.dataset.maPt)}}};menu.onmousedown=event=>event.preventDefault();menu.onclick=event=>{const option=event.target.closest('[data-ma-pt]');if(option){choosePt(inputId,menuId,option.dataset.maPt);input.focus()}}}
+  function fillOptions(preserveReport){const groups=equipmentGroups(),filterGroup=$('tdNhomPt').value,batchGroup=$('tdBatchGroup').value,options='<option value="">-- Chọn Nhóm PT --</option>'+groups.map(x=>`<option>${esc(x)}</option>`).join('');$('tdNhomPt').innerHTML=options;$('tdBatchGroup').innerHTML=options;if(groups.includes(filterGroup))$('tdNhomPt').value=filterGroup;if(groups.includes(batchGroup))$('tdBatchGroup').value=batchGroup;fillPtDatalist('tdMaPtOptions');fillPtDatalist('tdEditMaPtOptions');updateFilterLevel(false,Boolean(preserveReport))}
+  function isAllTime(){return !$('tdFromDate').value||!$('tdToDate').value}
+  function parseReportDate(value){const match=String(value||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return match?new Date(Number(match[1]),Number(match[2])-1,Number(match[3])):null}
+  function formatReportDate(value){const match=String(value||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return match?`${match[3]}/${match[2]}/${match[1]}`:'Tất cả'}
+  function syncDateField(id){const value=$(id).value;$(id+'Wrap').classList.toggle('has-value',Boolean(value));$(id+'Text').textContent=formatReportDate(value)}
+  function updateReportDate(id,reset){syncDateField(id);markInvalid(id,'');if(reset)invalidateReport()}
+  function closeReportCalendars(exceptId){['tdFromDate','tdToDate'].forEach(id=>{if(id===exceptId)return;hide(id+'Calendar');$(id+'Button').setAttribute('aria-expanded','false')})}
+  function renderReportCalendar(id,monthDate){const todayDate=parseReportDate(dateInput(new Date())),selectedDate=parseReportDate($(id).value),base=monthDate||selectedDate||todayDate,month=new Date(base.getFullYear(),base.getMonth(),1),nextMonth=new Date(month.getFullYear(),month.getMonth()+1,1),maxMonth=new Date(todayDate.getFullYear(),todayDate.getMonth(),1),offset=(month.getDay()+6)%7,lastDay=new Date(month.getFullYear(),month.getMonth()+1,0).getDate();calendarMonths[id]=month;let days='';for(let i=0;i<offset;i++)days+='<span class="td-calendar-blank"></span>';for(let day=1;day<=lastDay;day++){const current=new Date(month.getFullYear(),month.getMonth(),day),iso=dateInput(current),future=current.getTime()>todayDate.getTime(),selected=$(id).value===iso,isToday=iso===dateInput(todayDate);days+=`<button type="button" class="td-calendar-day${selected?' selected':''}${isToday?' today':''}" data-date="${iso}" ${future?'disabled':''}>${day}</button>`}$(id+'Calendar').innerHTML=`<div class="td-calendar-header"><button type="button" class="td-calendar-nav" data-month-shift="-1" aria-label="Tháng trước">‹</button><div class="td-calendar-title">Tháng ${month.getMonth()+1}/${month.getFullYear()}</div><button type="button" class="td-calendar-nav" data-month-shift="1" aria-label="Tháng sau" ${nextMonth>maxMonth?'disabled':''}>›</button></div><div class="td-calendar-week"><span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span></div><div class="td-calendar-days">${days}</div>`}
+  function openReportCalendar(id){const isOpen=!$(id+'Calendar').classList.contains('hidden');closeReportCalendars();if(isOpen)return;renderReportCalendar(id);show(id+'Calendar');$(id+'Button').setAttribute('aria-expanded','true')}
+  function chooseReportDate(id,value){$(id).value=value;updateReportDate(id,true);closeReportCalendars();$(id+'Button').focus()}
+  function handleReportCalendarClick(id,event){const shift=event.target.closest('[data-month-shift]'),day=event.target.closest('[data-date]');if(shift&&!shift.disabled){const month=calendarMonths[id]||new Date();renderReportCalendar(id,new Date(month.getFullYear(),month.getMonth()+Number(shift.dataset.monthShift),1))}else if(day&&!day.disabled)chooseReportDate(id,day.dataset.date)}
+  function clearReportDate(id){$(id).value='';updateReportDate(id,true);closeReportCalendars();$(id+'Button').focus()}
+  function invalidateReport(){reportGenerated=false;reportRows=[];activeStatus='ALL';activeAge='ALL';hide('tdResults');page.toggleAttribute('inert',busy);showMessage('tdMessage',isAllTime()?'Đang chọn tất cả thời gian; chọn phạm vi PT rồi nhấn Xem báo cáo.':'Chọn điều kiện rồi nhấn Xem báo cáo.','info')}
+  function updateFilterLevel(reset,preserveReport){const level=$('tdFilterLevel').value;$('tdNhomPtField').classList.toggle('hidden',level!=='GROUP');$('tdMaPtField').classList.toggle('hidden',level!=='INDIVIDUAL');if(reset){$('tdNhomPt').value='';$('tdMaPt').value=''}if(!preserveReport)invalidateReport()}
+  function markInvalid(id,message){const field=$(id).closest('.td-field');field.classList.toggle('invalid',Boolean(message));const helper=field.querySelector('.td-helper');if(helper)helper.textContent=message||''}
+  function validateReport(){const today=dateInput(new Date()),from=$('tdFromDate').value,to=$('tdToDate').value,allTime=isAllTime(),level=$('tdFilterLevel').value;let ok=true;if(allTime){markInvalid('tdFromDate','');markInvalid('tdToDate','')}else{markInvalid('tdFromDate',from>today?'Không được chọn ngày tương lai.':'');markInvalid('tdToDate',to>today?'Không được chọn ngày tương lai.':from>to?'Đến ngày không được trước Từ ngày.':'');if(from>today||to>today||from>to)ok=false}if(level==='GROUP'&&!$('tdNhomPt').value){markInvalid('tdNhomPt','Vui lòng chọn Nhóm PT.');ok=false}else markInvalid('tdNhomPt','');if(level==='INDIVIDUAL'&&!selectedPt('tdMaPt')){markInvalid('tdMaPt','Vui lòng chọn đúng một PT trong danh sách.');ok=false}else markInvalid('tdMaPt','');return ok}
+  function currentReportRows(){const level=$('tdFilterLevel').value,np=$('tdNhomPt').value,pt=selectedPt('tdMaPt'),from=$('tdFromDate').value,to=$('tdToDate').value,allTime=isAllTime();return data.rows.filter(r=>{const start=dateInput(r.ngayBatDau),matchesTime=allTime||start>=from&&start<=to,matchesPt=level==='ALL'||level==='GROUP'&&r.nhomPt===np||level==='INDIVIDUAL'&&pt&&r.maPt===pt.maPt;return matchesTime&&matchesPt})}
+  function closeReport(){
+    closeActionMenu();
+    reportGenerated=false;
+    hide('tdResults');
+    page.toggleAttribute('inert',busy);
+    (reportNeedsRefresh?$('tdRefresh'):$('tdGenerate')).focus();
+  }
+  function generateReport(){
+    if(!validateReport())return;
+    const allTime=isAllTime(),level=$('tdFilterLevel').value;
+    const scope=level==='GROUP'?$('tdNhomPt').value:level==='INDIVIDUAL'?reportPtDisplay(selectedPt('tdMaPt')):'Tất cả phương tiện';
+    const period=allTime?'Tất cả thời gian':fmtDate($('tdFromDate').value)+' – '+fmtDate($('tdToDate').value);
+    reportRows=currentReportRows();reportGenerated=true;activeStatus='ALL';activeAge='ALL';
+    $('tdReportTitle').textContent='Tồn đọng PT · '+scope+' · '+period;
+    show('tdResults');page.inert=true;render();$('tdReportClose').focus();
+    showMessage('tdMessage',allTime?`Đã lập báo cáo ${reportRows.length} tồn đọng trong tất cả thời gian.`:`Đã lập báo cáo ${reportRows.length} tồn đọng có ngày bắt đầu trong khoảng đã chọn.`,'success')}
+  function excelDate(value) {
+    const p = backlogWallTime(value);
+    return p ? Date.UTC(+p.year, +p.month-1, +p.day, +p.hour, +p.minute) / 86400000 + 25569 : '';
+  }
+  function excelStyleRow(XLSX,ws,row,colCount,style){for(let col=0;col<colCount;col++){const address=XLSX.utils.encode_cell({r:row,c:col});if(!ws[address])ws[address]={t:'s',v:''};ws[address].s=style}}
+  function visibleReportRows(){
+    return reportRows.filter(row=>(activeStatus==='ALL'||row.status===activeStatus)&&(activeAge==='ALL'||backlogAge(row)===activeAge));
+  }
+  async function exportReport(){
+    if(busy||reportNeedsRefresh)return;
+    if(!reportGenerated)return showMessage('tdMessage','Vui lòng nhấn Xem báo cáo trước khi xuất file.','error');
+    const rows=visibleReportRows();
+    if(!rows.length)return showMessage('tdMessage','Không có dữ liệu trong trạng thái đang chọn để xuất file.','error');
+    setBusy(true);showMessage('tdMessage','Đang tạo file Excel báo cáo tồn đọng...','info');
+    try{
+      const XLSX=typeof window.ensureSheetJsReady==='function'?await window.ensureSheetJsReady():window.XLSX;
+      if(!isActive())return;
+      if(!XLSX||!XLSX.utils||typeof XLSX.writeFile!=='function')throw new Error('Thư viện Excel chưa sẵn sàng. Vui lòng tải lại trang và thử lại.');
+      const headers=['STT','Mã tồn đọng','Mã PT','Nhóm tồn đọng','Nội dung tồn đọng','Ghi chú','Ngày bắt đầu','Ngày kết thúc','Số ngày tồn','Số lần SC','Mã NK_SC liên kết','Kết quả khắc phục','Trạng thái'];
+      const ageText={NEW:'1–30 ngày',WATCH:'31–90 ngày',OLD:'91–365 ngày',CRITICAL:'Trên 1 năm'}[activeAge]||'';
+      const statusText=activeStatus==='ALL'?'Tất cả trạng thái':statusLabel({status:activeStatus})+(ageText?` · ${ageText}`:'');
+      const scope=$('tdFilterLevel').value==='ALL'?'Tất cả phương tiện':$('tdFilterLevel').value==='GROUP'?`Nhóm PT: ${$('tdNhomPt').value}`:`PT: ${selectedPt('tdMaPt')?.maPt||''}`;
+      const body=rows.map((row,index)=>[index+1,row.maTd,row.maPt,row.nhomTonDong,row.noiDung,row.ghiChu||'',excelDate(row.ngayBatDau),excelDate(row.ngayKetThuc),Number(row.soNgayTon||0),Number(row.soLanSuaChua||0),(row.repairs||[]).map(item=>item.maNk).filter(Boolean).join(', '),row.ketQua||'',statusLabel(row)]);
+      const allTime=isAllTime(),periodText=allTime?'Thời gian: Tất cả':`Từ ngày ${fmtDate($('tdFromDate').value)} đến ngày ${fmtDate($('tdToDate').value)}`;
+      const sheetRows=[['BÁO CÁO TỒN ĐỌNG PHƯƠNG TIỆN'],[periodText],[scope,`Trạng thái: ${statusText}`,`Số bản ghi: ${rows.length}`],['Chú giải màu','1–30 ngày','31–90 ngày','91–365 ngày','Trên 1 năm','Đã khắc phục'],headers].concat(body);
+      const ws=XLSX.utils.aoa_to_sheet(sheetRows,{cellDates:true}),workbook=XLSX.utils.book_new(),lastCol=XLSX.utils.encode_col(headers.length-1);
+      ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:headers.length-1}},{s:{r:1,c:0},e:{r:1,c:headers.length-1}}];
+      ws['!cols']=[{wch:7},{wch:18},{wch:13},{wch:28},{wch:48},{wch:36},{wch:20},{wch:20},{wch:12},{wch:11},{wch:28},{wch:42},{wch:18}];
+      ws['!autofilter']={ref:`A5:${lastCol}${Math.max(5,5+body.length)}`};
+      const thinBorder={top:{style:'thin',color:{rgb:'D8B999'}},bottom:{style:'thin',color:{rgb:'D8B999'}},left:{style:'thin',color:{rgb:'D8B999'}},right:{style:'thin',color:{rgb:'D8B999'}}};
+      excelStyleRow(XLSX,ws,0,headers.length,{font:{bold:true,color:{rgb:'FFFFFF'},sz:15},fill:{patternType:'solid',fgColor:{rgb:'6F472B'}},alignment:{horizontal:'left',vertical:'center'}});
+      excelStyleRow(XLSX,ws,4,headers.length,{font:{bold:true,color:{rgb:'FFFFFF'}},fill:{patternType:'solid',fgColor:{rgb:'6F472B'}},border:thinBorder,alignment:{horizontal:'center',vertical:'center',wrapText:true}});
+      const legendColors=['6F472B','FFF3CD','FFD59A','F8D7DA','D9B9E7','D4EDDA'];for(let col=0;col<legendColors.length;col++){const address=XLSX.utils.encode_cell({r:3,c:col});if(ws[address])ws[address].s={font:{bold:true,color:{rgb:col===0?'FFFFFF':'263238'}},fill:{patternType:'solid',fgColor:{rgb:legendColors[col]}},border:thinBorder,alignment:{horizontal:'center',vertical:'center',wrapText:true}}}
+      const cellColors={NEW:['FFF3CD','664D03'],WATCH:['FFD59A','7A3E00'],OLD:['F8D7DA','842029'],CRITICAL:['D9B9E7','571D66'],CLOSED:['D4EDDA','155724'],CANCELLED:['E2E3E5','41464B']};
+      for(let row=5;row<5+body.length;row++){const source=rows[row-5],palette=cellColors[backlogAge(source)]||cellColors.CANCELLED;for(let col=0;col<headers.length;col++){const address=XLSX.utils.encode_cell({r:row,c:col});if(!ws[address])continue;const warningCell=col===8||col===12;ws[address].s={font:{color:{rgb:warningCell?palette[1]:'263238'},bold:warningCell},border:thinBorder,alignment:{vertical:'top',wrapText:[3,4,5,10,11].includes(col),horizontal:[0,6,7,8,9,12].includes(col)?'center':'left'}};if(warningCell)ws[address].s.fill={patternType:'solid',fgColor:{rgb:palette[0]}}}['G','H'].forEach(col=>{if(ws[`${col}${row+1}`])ws[`${col}${row+1}`].z='dd-mm-yyyy hh:mm'})}
+      ws['!rows']=[{hpt:26},{hpt:20},{hpt:20},{hpt:24},{hpt:32}];
+      XLSX.utils.book_append_sheet(workbook,ws,'Tồn đọng PT');
+      const token=value=>value.split('-').reverse().join(''),statusToken=activeStatus==='ALL'?'Tat_ca':activeStatus==='CHUA_KHAC_PHUC'?'Chua_khac_phuc':activeStatus==='DA_KHAC_PHUC'?'Da_khac_phuc':'Da_huy';
+      const timeToken=allTime?'Tat_ca_thoi_gian':`${token($('tdFromDate').value)}_den_${token($('tdToDate').value)}`,fileName=`BC_Ton_dong_PT_${timeToken}_${statusToken}.xlsx`;
+      XLSX.writeFile(workbook,fileName,{cellStyles:true,cellDates:true});
+      showMessage('tdMessage',`Đã tải file ${fileName} gồm ${rows.length} bản ghi.`,'success');
+    }catch(e){showMessage('tdMessage','Không thể xuất file: '+e.message,'error')}finally{setBusy(false)}
+  }
+  function render(){
+    closeActionMenu();
+    if(!reportGenerated)return;
+    const counts={ALL:reportRows.length,NEW:0,WATCH:0,OLD:0,CRITICAL:0,CLOSED:0,CANCELLED:0};
+    for(const row of reportRows)counts[backlogAge(row)]++;
+    $('tdAllCount').textContent=counts.ALL;
+    $('tdOpenNewCount').textContent=counts.NEW;
+    $('tdOpenWatchCount').textContent=counts.WATCH;
+    $('tdOpenOldCount').textContent=counts.OLD;
+    $('tdOpenCriticalCount').textContent=counts.CRITICAL;
+    $('tdClosedCount').textContent=counts.CLOSED;
+    $('tdResults').querySelectorAll('.td-card').forEach(card=>{
+      const active=activeStatus===card.dataset.status&&activeAge===(card.dataset.age||'ALL');
+      card.classList.toggle('active',active);
+      card.setAttribute('aria-pressed',String(active));
+    });
+    const rows=visibleReportRows();
+    $('tdBody').innerHTML=rows.length?rows.map((r,i)=>`<tr>
+      <td class="td-center">${i+1}</td>
+      <td class="td-center"><button class="td-code" data-id="${esc(r.maTd)}" aria-haspopup="menu" aria-controls="tdActionMenu" aria-expanded="false">${esc(r.maTd)}</button></td>
+      <td class="td-center">${esc(r.maPt)}</td><td>${esc(r.nhomTonDong)}</td>
+      <td class="td-content">${esc(r.noiDung)}</td><td class="td-content">${esc(r.ghiChu)||'—'}</td>
+      <td class="td-center">${fmtDateTime(r.ngayBatDau)}</td><td class="td-center">${fmtDateTime(r.ngayKetThuc)}</td>
+      <td class="td-center td-age-cell ${ageCellClass(r)}"><strong>${r.soNgayTon}</strong></td>
+      <td class="td-center">${r.soLanSuaChua}</td><td class="td-content">${esc(r.ketQua)||'—'}</td>
+      <td class="td-center td-status-cell ${ageCellClass(r)}"><span class="td-badge ${statusClass(r)}">${statusLabel(r)}</span></td>
+    </tr>`).join(''):'<tr><td colspan="12" class="td-empty">Không có tồn đọng phù hợp.</td></tr>';
+    $('tdBody').querySelectorAll('[data-id]').forEach(btn=>btn.onclick=e=>openMenu(e,rows.find(r=>r.maTd===btn.dataset.id)));
+  }
+  function closeActionMenu(returnFocus=false){
+    actionMenu.classList.add('hidden');
+    if(!menuTrigger)return;
+    menuTrigger.setAttribute('aria-expanded','false');
+    if(returnFocus)menuTrigger.focus({preventScroll:true});
+    menuTrigger=null;
+    menuAnchor=null;
+  }
+  function openMenu(event,row){
+    if(busy)return;
+    event.stopPropagation();
+    closeActionMenu();
+    window.hideContextMenu?.();
+    selected=row;
+    menuTrigger=event.currentTarget;
+    menuTrigger.setAttribute('aria-expanded','true');
+    const editable=row.sourceSheet==='TON_DONG_PT'||row.canEdit===true,open=row.status==='CHUA_KHAC_PHUC';
+    const visible={view:true,edit:editable,link:editable&&open,close:editable&&open};
+    actionMenu.querySelectorAll('[data-action]').forEach(item=>item.hidden=!visible[item.dataset.action]);
+    $('tdReadOnlyHint').hidden=editable;
+    actionMenu.classList.remove('hidden');
+    const anchor=menuTrigger.getBoundingClientRect();
+    menuAnchor=anchor;
+    const tableBottom=menuTrigger.closest('.td-table-wrap').getBoundingClientRect().bottom;
+    const {height,width}=actionMenu.getBoundingClientRect();
+    const below=anchor.bottom+2,above=anchor.top-height-2;
+    const top=below+height>Math.min(tableBottom,innerHeight-8)&&above>=8?above:below;
+    actionMenu.style.top=Math.max(8,Math.min(top,innerHeight-height-8))+'px';
+    actionMenu.style.left=Math.max(8,Math.min(anchor.left,innerWidth-width-8))+'px';
+    actionMenu.querySelector('[data-action="view"]').focus({preventScroll:true});
+  }
+  actionMenu.addEventListener('keydown',event=>{
+    const items=[...actionMenu.querySelectorAll('[data-action]:not([hidden])')];
+    const index=items.indexOf(event.target);
+    if(index<0)return;
+    switch(event.key){
+      case 'ArrowDown':items[(index+1)%items.length].focus();break;
+      case 'ArrowUp':items[(index+items.length-1)%items.length].focus();break;
+      case 'Enter':case ' ':event.target.click();break;
+      case 'Escape':closeActionMenu(true);break;
+      case 'Tab':closeActionMenu(true);return;
+      default:return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+  });
+  function applyBacklogData(fresh,preserveReport){
+    data=fresh;
+    reportNeedsRefresh=false;
+    fillOptions(preserveReport);
+    if(preserveReport){reportRows=currentReportRows();render()}
+  }
+  async function load(showProgress){
+    if(busy)return;
+    const preserveReport=reportNeedsRefresh&&reportGenerated;
+    setBusy(true);
+    if(showProgress)showMessage('tdMessage','Đang cập nhật dữ liệu tồn đọng...','info');
+    try{
+      const fresh=await window.googleScriptRunPromise('getEquipmentBacklogData',showProgress===true);
+      if(!isActive())return;
+      applyBacklogData(fresh,preserveReport);
+      if(preserveReport)showMessage('tdMessage','Báo cáo đã được cập nhật.','success');
+    }catch(e){showMessage('tdMessage','Không tải được dữ liệu: '+cleanError(e),'error')}
+    finally{setBusy(false)}
+  }
+  function toggleEntryMode(){const groupMode=editMode==='create'&&document.querySelector('[name=tdEntryMode]:checked').value==='GROUP';$('tdIndividualEntry').classList.toggle('hidden',groupMode);$('tdGroupEntry').classList.toggle('hidden',!groupMode);$('tdEditorDialog').classList.remove('small');$('tdEditorDialog').classList.toggle('editor-mode',editMode==='edit');showMessage('tdEditorMessage',editMode==='edit'?'Sửa thông tin, liên kết NK_SC hoặc trạng thái tại cùng một nơi.':groupMode?'Chọn Nhóm PT; mỗi PT có thể có nhiều dòng với nhóm, nội dung và ngày riêng.':'Chọn một PT; dùng Thêm dòng cùng PT để nhập nhiều tồn đọng trong một lần.','info')}
+  function batchRowHtml(pt,checked){const today=dateInput(new Date());return `<tr data-ma-pt="${esc(pt.maPt)}" class="${checked?'selected':''}"><td class="td-center"><input class="td-checkbox td-batch-select" type="checkbox" ${checked?'checked':''}></td><td class="td-center"><strong>${esc(pt.maPt)}</strong></td><td><select class="td-batch-type">${groupOptionsHtml(pt.nhomPt,'')}</select></td><td><textarea class="td-batch-content" maxlength="2000"></textarea></td><td><textarea class="td-batch-note" maxlength="2000"></textarea></td><td><input class="td-batch-start" type="date" value="${today}" max="${today}"></td><td><div class="td-mini-actions"><button type="button" class="td-mini-btn" data-add-line title="Thêm dòng cùng PT">+</button><button type="button" class="td-mini-btn" data-delete-line title="Xóa dòng">×</button></div></td></tr>`}
+  function renderBatchRows(){const group=$('tdBatchGroup').value,rows=data.equipment.filter(x=>x.nhomPt===group);$('tdBatchBody').innerHTML=rows.length?rows.map(x=>batchRowHtml(x,false)).join(''):'<tr><td colspan="7" class="td-empty">Chọn Nhóm PT để hiện danh sách phương tiện.</td></tr>'}
+  function individualRowHtml(pt,values){values=values||{};const today=dateInput(new Date()),options=pt?groupOptionsHtml(pt.nhomPt,values.nhomTonDong||''):'<option value="">-- Chọn PT trước --</option>';return `<tr data-ma-pt="${esc(pt?.maPt||'')}"><td><select class="td-batch-type" ${pt?'':'disabled'}>${options}</select></td><td><textarea class="td-batch-content" maxlength="2000">${esc(values.noiDung||'')}</textarea></td><td><textarea class="td-batch-note" maxlength="2000">${esc(values.ghiChu||'')}</textarea></td><td><input class="td-batch-start" type="date" value="${esc(values.ngayBatDau||today)}" max="${today}"></td><td><div class="td-mini-actions"><button type="button" class="td-mini-btn td-mini-text" data-add-individual>+ Thêm dòng</button><button type="button" class="td-mini-btn td-mini-text td-mini-cancel" data-cancel-individual>Hủy dòng</button></div></td></tr>`}
+  function renderIndividualRows(pt){$('tdIndividualRowsBody').innerHTML=individualRowHtml(pt||null)}
+  function syncIndividualPt(){const pt=selectedPt('tdEditMaPt');if(editMode==='edit'){const current=$('tdEditGroup').value;fillGroupSelect('tdEditGroup',pt?.nhomPt||'',current);return}if(pt&&individualPtCode===pt.maPt)return;const changed=Boolean(pt&&individualPtCode&&individualPtCode!==pt.maPt);renderIndividualRows(pt||null);if(changed)showMessage('tdEditorMessage',`Đã đổi sang ${pt.maPt}; các dòng chưa lưu của PT trước đã được đặt lại.`,'info');individualPtCode=pt?.maPt||''}
+  function addIndividualRow(afterRow){const pt=selectedPt('tdEditMaPt');if(!pt){markInvalid('tdEditMaPt','Vui lòng chọn đúng một PT trước khi thêm dòng.');return}afterRow.insertAdjacentHTML('afterend',individualRowHtml(pt));showMessage('tdEditorMessage',`Đã thêm một dòng trống cho ${pt.maPt}; mỗi dòng có nhóm, nội dung và ngày bắt đầu riêng.`,'info')}
+  function cancelIndividualRow(row){const body=$('tdIndividualRowsBody');if(body.children.length>1)row.remove();else renderIndividualRows(selectedPt('tdEditMaPt'));showMessage('tdEditorMessage','Đã hủy dòng nhập chưa lưu.','info')}
+  function editorRepairRowsHtml(repairs){return repairs.length?repairs.map(r=>`<tr><td class="td-center"><button type="button" class="td-code" data-edit-nk="${esc(r.maNk)}">${esc(r.maNk)}</button></td><td>${fmtDateTime(r.ngayGioBd)}</td><td>${esc(r.maHh)||'—'}</td><td>${esc(r.moTaHh)||'—'}</td><td>${fmtDateTime(r.ngayGioHt)}</td><td>${esc(r.trangThai)||'—'}</td><td class="td-center"><button type="button" class="td-btn td-row-danger td-mini-text" data-edit-unlink="${esc(r.maNk)}">Gỡ</button></td></tr>`).join(''):'<tr><td colspan="7" class="td-empty">Chưa liên kết phiếu sửa chữa.</td></tr>'}
+  function setEditorReadOnly(cancelled){['tdEditMaPt','tdEditGroup','tdEditContent','tdEditNote','tdEditStart','tdEditEnd','tdEditResult'].forEach(id=>{if($(id))$(id).disabled=cancelled});$('tdEditMaPtOpen').disabled=cancelled;$('tdEditorSave').classList.toggle('hidden',cancelled)}
+  function populateEditorFields(row){const closed=row.status==='DA_KHAC_PHUC',cancelled=row.status==='HUY',pt=data.equipment.find(x=>x.maPt===row.maPt);$('tdEditMaPt').value=ptDisplay(pt)||row.maPt||'';fillGroupSelect('tdEditGroup',pt?.nhomPt||row.nhomPt||'',row.nhomTonDong||'');$('tdEditContent').value=row.noiDung||'';$('tdEditNote').value=row.ghiChu||'';$('tdEditStart').value=backlogInputDay(row.ngayBatDau);$('tdEditEnd').value=closed?backlogInputDay(row.ngayKetThuc):'';$('tdEditResult').value=closed?row.ketQua||'':'';setEditorReadOnly(cancelled)}
+  function renderEditorRelations(){if(!selected)return;const repairs=selected.repairs||[],closed=selected.status==='DA_KHAC_PHUC',cancelled=selected.status==='HUY';$('tdEditLinkedCount').textContent=repairs.length;$('tdEditLinkedBody').innerHTML=editorRepairRowsHtml(repairs);$('tdEditRepairSection').classList.toggle('hidden',cancelled);$('tdEditStatusSection').classList.toggle('hidden',selected.sourceSheet!=='TON_DONG_PT');$('tdEditReopen').classList.toggle('hidden',!closed);$('tdEditRestore').classList.toggle('hidden',!cancelled);$('tdEditCancelZone').classList.toggle('hidden',cancelled);$('tdEditStatusText').textContent=cancelled?'Bản ghi đã hủy mềm. Khôi phục trước khi sửa nội dung hoặc liên kết.':closed?'Tồn đọng đã kết thúc; có thể sửa liên kết hoặc mở lại để tiếp tục theo dõi.':'Tồn đọng đang theo dõi; có thể bổ sung hoặc gỡ liên kết sửa chữa.';$('tdEditCandidates').classList.add('hidden');$('tdEditLinkBody').innerHTML='';$('tdEditLinkHint').textContent=closed?'Chỉ được thêm phiếu cùng PT và đã hoàn thành.':'';$('tdEditEnd').disabled=cancelled||!closed;$('tdEditResult').disabled=cancelled||!closed;$('tdEditResult').classList.toggle('td-readonly-field',!closed);setEditEndRange(closed,repairs)}
+  function setEditEndRange(closed,repairs){
+    const field=$('tdEditEnd'),saved=backlogInputDay(selected.ngayKetThuc),today=backlogInputDay(new Date());
+    const completed=repairs.map(r=>backlogInputDay(r.ngayGioHt)).sort();
+    field.min=$('tdEditStart').value;
+    field.max=today;
+    if(closed&&completed.length){
+      const last=completed[0] ? completed[completed.length-1] : saved;
+      const bounds=[saved,last].sort();
+      field.min=[field.min,bounds[0]].sort()[1];
+      field.max=[today,bounds[1]].sort()[0];
+    }
+    field.readOnly=closed&&field.min===field.max;
+    field.classList.toggle('td-readonly-field',field.disabled||field.readOnly);
+    field.placeholder=closed?'':'Chưa kết thúc';
+    const label=day=>day.split('-').reverse().join('/');
+    $('tdEditEndRange').textContent=closed&&completed.length ?
+      (field.min===field.max?'Ngày có thể chọn '+label(field.min):'Có thể chọn từ '+label(field.min)+' đến '+label(field.max)) : '';
+  }
+  async function openEditor(row){editMode=row?'edit':'create';selected=row||null;individualPtCode='';$('tdEditorTitle').textContent=row?`Sửa tồn đọng ${row.maTd} - ${row.maPt}`:'Thêm tồn đọng';$('tdEditorSave').textContent=row?'Lưu nội dung':'Lưu';$('tdEntryModeWrap').classList.toggle('hidden',Boolean(row));$('tdEditPtField').classList.toggle('hidden',Boolean(row));$('tdIndividualCreateWrap').classList.toggle('hidden',Boolean(row));$('tdIndividualEditFields').classList.toggle('hidden',!row);document.querySelector('[name=tdEntryMode][value=INDIVIDUAL]').checked=true;if(row)populateEditorFields(row);else{setEditorReadOnly(false);$('tdEditMaPt').value='';fillGroupSelect('tdEditGroup','','');$('tdEditContent').value='';$('tdEditNote').value='';$('tdEditStart').value=dateInput(new Date());$('tdEditEnd').value='';$('tdEditResult').value=''}renderIndividualRows(null);$('tdBatchGroup').value='';renderBatchRows();toggleEntryMode();show('tdEditorModal');if(!row)return;renderEditorRelations();setBusy(true);showMessage('tdEditorMessage','Đang tải các phiếu sửa chữa liên quan...','info');try{const detail=await window.googleScriptRunPromise('getEquipmentBacklogDetail',row.maTd);if(!isActive()||visibleBacklogModal()!=='tdEditorModal')return;if(!detail||detail.maTd!==row.maTd)throw new Error('Dữ liệu chi tiết không hợp lệ.');selected=Object.assign({},row,detail);populateEditorFields(selected);renderEditorRelations();showMessage('tdEditorMessage','Sửa thông tin, liên kết NK_SC hoặc trạng thái tại cùng một nơi.','info')}catch(e){showMessage('tdEditorMessage','Không tải được liên kết: '+e.message,'error')}finally{setBusy(false)}}
+  function validateEditor(){let ok=true;if(editMode!=='edit'){const pt=selectedPt('tdEditMaPt');markInvalid('tdEditMaPt',pt?'':'Vui lòng chọn đúng một PT trong danh sách.');if(!pt)ok=false}const fields=[['tdEditGroup','Vui lòng chọn nhóm tồn đọng.'],['tdEditContent','Vui lòng nhập nội dung.'],['tdEditStart','Vui lòng chọn ngày bắt đầu.']];if(selected?.status==='DA_KHAC_PHUC')fields.push(['tdEditEnd','Không được xóa ngày kết thúc; hãy dùng Mở lại.'],['tdEditResult','Vui lòng nhập kết quả khắc phục.']);fields.forEach(([id,msg])=>{const invalid=!$(id).value.trim();markInvalid(id,invalid?msg:'');if(invalid)ok=false});if(ok&&selected?.status==='DA_KHAC_PHUC'&&$('tdEditEnd').value<$('tdEditStart').value){markInvalid('tdEditEnd','Ngày kết thúc không được trước ngày bắt đầu.');ok=false}if(ok&&selected?.status==='DA_KHAC_PHUC'&&($('tdEditEnd').value<$('tdEditEnd').min||$('tdEditEnd').value>$('tdEditEnd').max)){markInvalid('tdEditEnd','Ngày kết thúc nằm ngoài khoảng cho phép.');ok=false}return ok}
+  function collectRows(rowNodes,requireAny){const rows=[...rowNodes].filter(tr=>!tr.querySelector('.td-batch-select')||tr.querySelector('.td-batch-select').checked);let ok=!requireAny||rows.length>0;rows.forEach(tr=>{const complete=tr.querySelector('.td-batch-type').value&&tr.querySelector('.td-batch-content').value.trim()&&tr.querySelector('.td-batch-start').value;tr.classList.toggle('invalid',!complete);if(!complete)ok=false});if(requireAny&&!rows.length)showMessage('tdEditorMessage','Vui lòng đánh dấu ít nhất một phương tiện.','error');else if(!ok)showMessage('tdEditorMessage','Mỗi dòng được chọn phải có đủ nhóm tồn đọng, nội dung và ngày bắt đầu.','error');return ok?rows.map(tr=>({maPt:tr.dataset.maPt,nhomTonDong:tr.querySelector('.td-batch-type').value,noiDung:tr.querySelector('.td-batch-content').value,ghiChu:tr.querySelector('.td-batch-note').value,ngayBatDau:tr.querySelector('.td-batch-start').value})):null}
+  function collectBatch(){return collectRows($('tdBatchBody').querySelectorAll('tr[data-ma-pt]'),true)}
+  function collectIndividual(){const pt=selectedPt('tdEditMaPt');markInvalid('tdEditMaPt',pt?'':'Vui lòng chọn đúng một PT trong danh sách.');if(!pt)return null;const rows=$('tdIndividualRowsBody').querySelectorAll('tr');rows.forEach(tr=>tr.dataset.maPt=pt.maPt);return collectRows(rows,true)}
+  function reportRefreshFailed(message){
+    reportNeedsRefresh=true;
+    showMessage('tdMessage',message+' Chưa tải lại được báo cáo. Bấm Cập nhật để đọc dữ liệu đã lưu.','warning');
+  }
+  async function refreshAfterMutation(message, snapshot){
+    pendingSync=null;
+    try{
+      const fresh=snapshot || await window.googleScriptRunPromise('getEquipmentBacklogData');
+      if(!isActive())return;
+      selected=null;
+      applyBacklogData(fresh,reportGenerated);
+      showMessage('tdMessage',reportGenerated?message+' Báo cáo đã được cập nhật.':message,'success');
+    }catch(e){if(isActive())reportRefreshFailed(message)}
+  }
+  async function refreshEditorAfterRelation(message, saved){
+    pendingSync=null;
+    const maTd=selected.maTd;
+    const [report,detail]=await Promise.allSettled([
+      saved.reportData || window.googleScriptRunPromise('getEquipmentBacklogData'),
+      saved.detail || window.googleScriptRunPromise('getEquipmentBacklogDetail',maTd)
+    ]);
+    if(!isActive())return;
+    const reportUpdated=report.status==='fulfilled';
+    if(reportUpdated)applyBacklogData(report.value,reportGenerated);
+    else reportRefreshFailed(message);
+    const detailUpdated=detail.status==='fulfilled'&&detail.value?.maTd===maTd;
+    if(detailUpdated){
+      const base=data.rows.find(row=>row.maTd===maTd)||selected;
+      selected=Object.assign({},base,detail.value);
+      $('tdEditEnd').value=selected.status==='DA_KHAC_PHUC'?dateInput(selected.ngayKetThuc):'';
+      $('tdEditResult').value=selected.status==='DA_KHAC_PHUC'?selected.ketQua||'':'';
+      renderEditorRelations();
+    }
+    const status=reportUpdated?(reportGenerated?' Báo cáo đã được cập nhật.':''):' Chưa tải lại được báo cáo.';
+    const relationStatus=detailUpdated?'':' Chưa tải lại được liên kết. Đóng cửa sổ rồi mở lại để xem dữ liệu đã lưu.';
+    showMessage('tdEditorMessage',message+status+relationStatus,reportUpdated&&detailUpdated?'success':'warning');
+  }
+  async function saveEditor(){if(busy)return;const groupMode=editMode==='create'&&document.querySelector('[name=tdEntryMode]:checked').value==='GROUP';let payload,method;if(editMode==='edit'){if(!validateEditor())return;payload={maTd:selected.maTd,maPt:selected.maPt,nhomTonDong:$('tdEditGroup').value,noiDung:$('tdEditContent').value,ghiChu:$('tdEditNote').value,ngayBatDau:$('tdEditStart').value,ngayKetThuc:$('tdEditEnd').value,ngayKetThucLucMo:backlogInputDay(selected.ngayKetThuc),ketQua:$('tdEditResult').value};method='updateEquipmentBacklog'}else{payload=groupMode?collectBatch():collectIndividual();if(!payload)return;method='saveEquipmentBacklogBatch'}setBusy(true);showMessage('tdEditorMessage','Đang lưu...','info');try{const res=await window.googleScriptRunPromise(method,payload,'report');if(!isActive())return;hide('tdEditorModal');await refreshAfterMutation(res.message,res.reportData)}catch(e){showMessage('tdEditorMessage',e.message,'error')}finally{setBusy(false)}}
+  function detailHtml(row){const repairs=row.repairs||[];return `<div class="td-detail-grid"><div class="td-detail-label">Mã tồn đọng</div><div>${esc(row.maTd)}</div><div class="td-detail-label">Phương tiện</div><div>${esc(row.maPt)} - ${esc(row.tenPt)}</div><div class="td-detail-label">Nhóm</div><div>${esc(row.nhomTonDong)}</div><div class="td-detail-label">Nội dung</div><div>${esc(row.noiDung)}</div><div class="td-detail-label">Ghi chú</div><div>${esc(row.ghiChu)||'—'}</div><div class="td-detail-label">Thời gian</div><div>${fmtDateTime(row.ngayBatDau)} → ${fmtDateTime(row.ngayKetThuc)}</div><div class="td-detail-label">Kết quả</div><div>${esc(row.ketQua)||'—'}</div></div><h4 class="td-section-title">Sửa chữa liên quan (${repairs.length})</h4><div class="td-table-wrap td-detail-repairs qlbt-scroll-table"><table class="td-table"><thead><tr><th>Mã NK</th><th>Ngày giờ BĐ</th><th>Mã HH</th><th>Mô tả</th><th>Ngày giờ HT</th><th>Trạng thái</th></tr></thead><tbody>${repairs.length?repairs.map(r=>`<tr><td class="td-center"><button class="td-code" data-nk="${esc(r.maNk)}">${esc(r.maNk)}</button></td><td>${fmtDateTime(r.ngayGioBd)}</td><td>${esc(r.maHh)}</td><td>${esc(r.moTaHh)}</td><td>${fmtDateTime(r.ngayGioHt)}</td><td>${esc(r.trangThai)}</td></tr>`).join(''):'<tr><td colspan="6" class="td-empty">Chưa liên kết phiếu sửa chữa.</td></tr>'}</tbody></table></div>`}
+  function bindDetailActions(){$('tdDetailBody').querySelectorAll('[data-nk]').forEach(btn=>btn.onclick=()=>{repairDetailOrigin='backlog';showRepairDetail(btn.dataset.nk)})}
+  function openUnlink(maNk){
+    unlinkTarget=maNk;
+    const remaining=(selected.repairs||[]).filter(r=>r.maNk!==maNk).length;
+    const impact=selected.status==='DA_KHAC_PHUC'?' Ngày khắc phục và kết quả đang lưu được giữ nguyên.':'';
+    $('tdUnlinkScope').innerHTML='<p><strong>'+esc(selected.maTd)+' ↔ '+esc(maNk)+'</strong></p><p>Còn '+remaining+' phiếu sau khi gỡ.'+impact+'</p>';
+    showMessage('tdUnlinkMessage','Chỉ gỡ liên kết với tồn đọng. Phiếu SC vẫn được lưu.','info');
+    show('tdUnlinkModal');
+  }
+  async function saveUnlink(){setBusy(true);try{const res=await window.googleScriptRunPromise('unlinkEquipmentBacklogRepair',selected.maTd,unlinkTarget,{},'editor');if(!isActive())return;hide('tdUnlinkModal');await refreshEditorAfterRelation(res.message,res)}catch(e){showMessage('tdUnlinkMessage',cleanError(e),'error')}finally{setBusy(false)}}
+  function showBacklogDetailFromCache(){if(!selected)return hide('tdDetailModal');detailMode='backlog';$('tdDetailTitle').textContent='Chi tiết tồn đọng';$('tdDetailBody').innerHTML=detailHtml(selected);bindDetailActions();showMessage('tdDetailMessage','Mã NK chỉ là liên kết; không tự kết thúc tồn đọng.','info')}
+  async function openDetail(){if(!selected)return;const maTd=selected.maTd;detailMode='backlog';repairDetailOrigin='backlog';$('tdDetailTitle').textContent='Chi tiết tồn đọng';$('tdDetailBody').innerHTML='<div class="td-empty">Đang tải chi tiết và các phiếu sửa chữa liên quan...</div>';showMessage('tdDetailMessage','Đang tải chi tiết '+maTd+'...','info');show('tdDetailModal');try{const detail=await window.googleScriptRunPromise('getEquipmentBacklogDetail',maTd);if(!isActive()||detailMode!=='backlog'||$('tdDetailModal').classList.contains('hidden')||selected?.maTd!==maTd)return;if(!detail||detail.maTd!==maTd)throw new Error('Dữ liệu chi tiết không hợp lệ.');selected=Object.assign(selected,detail);showBacklogDetailFromCache()}catch(e){if(!isActive()||detailMode!=='backlog'||$('tdDetailModal').classList.contains('hidden')||selected?.maTd!==maTd)return;$('tdDetailBody').innerHTML='<div class="td-empty">Không tải được chi tiết tồn đọng.</div>';showMessage('tdDetailMessage','Không tải được chi tiết: '+e.message,'error')}}
+  async function showRepairDetail(maNk){currentRepairDetailMaNk=maNk;detailMode='repair';$('tdDetailTitle').textContent='Chi tiết NK_SC '+maNk;showMessage('tdDetailMessage','Đang tải chi tiết phiếu '+maNk+'...','info');try{const d=await window.googleScriptRunPromise('getRepairDetailsForContextMenu',maNk,'backlog');if(!isActive()||detailMode!=='repair'||$('tdDetailModal').classList.contains('hidden')||currentRepairDetailMaNk!==maNk)return;const m=d.main||{},ext=d.extensions||[],work=d.workLog||[],history=ext.map(x=>`<tr><td>Gia hạn lần ${esc(x.lan)}</td><td>${fmtDateTime(x.ngayKT_Moi)}</td><td>${esc(x.lyDo)}</td><td></td></tr>`).concat(work.map(x=>`<tr><td>Công việc</td><td>${fmtDateTime(x.ngay)}</td><td>${esc(x.moTa)}</td><td>${esc(x.nguoi)}</td></tr>`)),historyHtml=history.length?`<h4 class="td-section-title">Gia hạn (${ext.length}) · Công việc (${work.length})</h4><div class="td-table-wrap td-repair-history qlbt-scroll-table"><table class="td-table"><thead><tr><th>Loại</th><th>Thời gian</th><th>Nội dung</th><th>Người ghi</th></tr></thead><tbody>${history.join('')}</tbody></table></div>`:'';$('tdDetailBody').innerHTML=`<div class="td-table-wrap td-repair-summary qlbt-scroll-table"><table class="td-table"><colgroup><col style="width:10%"><col style="width:7%"><col style="width:9%"><col style="width:10%"><col style="width:11%"><col style="width:11%"><col style="width:15%"><col style="width:16%"><col style="width:11%"></colgroup><thead><tr><th>Mã_NK</th><th>Mã PT</th><th>Loại SC</th><th>Mã HH</th><th>Ngày BĐ</th><th>Ngày kết thúc</th><th>Mô tả</th><th>Kết quả SC</th><th>Trạng thái</th></tr></thead><tbody><tr><td class="td-center"><strong>${esc(m.Ma_NK||maNk)}</strong></td><td class="td-center">${esc(m.Ma_PT_Ref)||'—'}</td><td>${esc(m.Loai_SC)||'—'}</td><td>${esc(m.Ma_HH_Ref)||'—'}</td><td>${fmtDateTime(m.Ngay_Gio_BD)}</td><td>${fmtDateTime(m.Ngay_Gio_HT)}</td><td>${esc(m.Mo_Ta_HH)||'—'}</td><td>${esc(m.Ket_Qua_SC)||'—'}</td><td>${esc(m.Trang_Thai_Trimmed||m.Trang_Thai)||'—'}</td></tr></tbody></table></div>${historyHtml}`;showMessage('tdDetailMessage','Chi tiết được đọc từ NK_SC và các sheet lịch sử.','info')}catch(e){if(isActive()&&detailMode==='repair'&&!$('tdDetailModal').classList.contains('hidden')&&currentRepairDetailMaNk===maNk)showMessage('tdDetailMessage','Không tải được phiếu: '+e.message,'error')}}
+  function closeDetailLayer(){if(detailMode==='repair'){if(repairDetailOrigin==='backlog')showBacklogDetailFromCache();else hide('tdDetailModal')}else hide('tdDetailModal')}
+  function openEditorRepairDetail(maNk){repairDetailOrigin='editor';$('tdDetailBody').innerHTML='<div class="td-empty">Đang tải chi tiết phiếu sửa chữa...</div>';show('tdDetailModal');showRepairDetail(maNk)}
+  async function searchEditLinks(){const searchDate=$('tdEditLinkDate').value;if(!searchDate)return markInvalid('tdEditLinkDate','Vui lòng chọn ngày tìm phiếu SC.');setBusy(true);showMessage('tdEditorMessage',`Đang tìm phiếu SC của ${selected.maPt}...`,'info');try{const res=await window.googleScriptRunPromise('findEquipmentBacklogRepairCandidates',selected.maTd,searchDate);if(!isActive())return;const closed=selected.status==='DA_KHAC_PHUC';$('tdEditLinkBody').innerHTML=res.rows.length?res.rows.map(r=>{const incomplete=closed&&!repairCanClose(r),blocked=r.selectable===false,disabled=incomplete||blocked;const note=r.linked?' · Đã liên kết':blocked?' · '+r.selectionMessage:incomplete?' · Chưa hoàn thành':'';return `<tr><td class="td-center"><input class="td-checkbox" type="checkbox" value="${esc(r.maNk)}" ${r.linked?'checked disabled':disabled?'disabled':''}></td><td class="td-center">${esc(r.maNk)}</td><td>${fmtDateTime(r.ngayGioBd)}</td><td>${esc(r.maHh)}</td><td>${esc(r.moTaHh)}</td><td>${fmtDateTime(r.ngayGioHt)}</td><td>${esc(r.trangThai)}${esc(note)}</td></tr>`}).join(''):'<tr><td colspan="7" class="td-empty">Không tìm thấy phiếu SC phù hợp.</td></tr>';show('tdEditCandidates');$('tdEditLinkHint').textContent=`Khoảng tìm ${fmtDate(res.from)} - ${fmtDate(res.to)}.${closed?' Chỉ phiếu đã hoàn thành được phép thêm.':''}`;showMessage('tdEditorMessage',`Tìm thấy ${res.rows.length} phiếu SC trong khoảng ±5 ngày.`,'success')}catch(e){showMessage('tdEditorMessage',cleanError(e),'error')}finally{setBusy(false)}}
+  async function saveEditLinks(){const ids=[...$('tdEditLinkBody').querySelectorAll('input[type=checkbox]:checked:not(:disabled)')].map(input=>input.value);if(!ids.length)return showMessage('tdEditorMessage','Vui lòng chọn ít nhất một phiếu SC chưa liên kết.','error');setBusy(true);showMessage('tdEditorMessage','Đang thêm liên kết sửa chữa...','info');try{const res=await window.googleScriptRunPromise('linkEquipmentBacklogRepairs',selected.maTd,ids,'editor');if(!isActive())return;await refreshEditorAfterRelation(res.message,res)}catch(e){showMessage('tdEditorMessage',e.message,'error')}finally{setBusy(false)}}
+  function renderLinkRepairs(checkedIds){const checked=new Set(checkedIds||[]),closed=selected&&selected.status==='DA_KHAC_PHUC';$('tdLinkBody').innerHTML=linkRepairRows.length?linkRepairRows.map(r=>{const disabled=r.linked||r.selectable===false||(closed&&!repairCanClose(r)),note=r.linked?' · Đã liên kết':r.selectable===false?' · '+r.selectionMessage:disabled?' · Chưa hoàn thành':'';return `<tr><td class="td-center"><input class="td-checkbox" type="checkbox" value="${esc(r.maNk)}" ${r.linked||checked.has(r.maNk)?'checked':''} ${disabled?'disabled':''}></td><td>${esc(r.maNk)}</td><td>${fmtDateTime(r.ngayGioBd)}</td><td>${esc(r.maHh)}</td><td>${esc(r.moTaHh)}</td><td>${esc(r.trangThai)}${esc(note)}</td></tr>`}).join(''):'<tr><td colspan="6" class="td-empty">Chưa có phiếu SC liên kết. Chọn ngày và bấm Tìm mã NK_SC để chọn thêm.</td></tr>'}
+  async function openLink(){if(!selected)return;$('tdLinkContext').innerHTML=backlogContextHtml(selected);$('tdLinkDate').value=dateInput(new Date());linkSearchDate='';linkRepairRows=[];$('tdLinkBody').innerHTML='<tr><td colspan="6" class="td-empty">Đang tải phiếu SC đã liên kết...</td></tr>';show('tdLinkModal');setBusy(true);showMessage('tdLinkMessage','Đang kiểm tra các phiếu SC đã liên kết...','info');try{const detail=await window.googleScriptRunPromise('getEquipmentBacklogDetail',selected.maTd);if(!isActive()||visibleBacklogModal()!=='tdLinkModal')return;if(detail&&detail.maTd===selected.maTd)selected=Object.assign({},selected,detail);linkRepairRows=(selected.repairs||[]).map(r=>Object.assign({},r,{linked:true}));renderLinkRepairs();showMessage('tdLinkMessage',linkRepairRows.length?`Đã có ${linkRepairRows.length} phiếu SC liên kết; có thể tìm và chọn thêm.`:`Chưa có phiếu SC liên kết; tìm trong khoảng ±5 ngày hoặc bắt đầu sửa chữa mới.`,'info')}catch(e){if(!isActive())return;renderLinkRepairs();showMessage('tdLinkMessage','Không tải được liên kết hiện có: '+cleanError(e),'error')}finally{setBusy(false)}}
+  async function searchLinks(){const searchDate=$('tdLinkDate').value;if(!searchDate)return showMessage('tdLinkMessage','Vui lòng chọn ngày tìm.','error');const checkedIds=[...$('tdLinkBody').querySelectorAll('input[type=checkbox]:checked:not(:disabled)')].map(x=>x.value);setBusy(true);try{const res=await window.googleScriptRunPromise('findEquipmentBacklogRepairCandidates',selected.maTd,searchDate);if(!isActive()||visibleBacklogModal()!=='tdLinkModal'||$('tdLinkDate').value!==searchDate)return;linkSearchDate=searchDate;const byId={};linkRepairRows.concat(res.rows||[]).forEach(r=>{const id=String(r.maNk||'');if(!id)return;byId[id]=Object.assign({},byId[id]||{},r,{linked:Boolean((byId[id]&&byId[id].linked)||r.linked)})});linkRepairRows=Object.values(byId).sort((a,b)=>Number(b.linked)-Number(a.linked)||String(a.ngayGioBd||'').localeCompare(String(b.ngayGioBd||'')));renderLinkRepairs(checkedIds);showMessage('tdLinkMessage',`Tìm thấy ${res.rows.length} phiếu từ ${fmtDate(res.from)} đến ${fmtDate(res.to)}; các liên kết hiện có vẫn được giữ trong danh sách.`,'info')}catch(e){showMessage('tdLinkMessage',cleanError(e),'error')}finally{setBusy(false)}}
+  async function saveLinks(){const ids=[...$('tdLinkBody').querySelectorAll('input[type=checkbox]:checked:not(:disabled)')].map(x=>x.value);if(!ids.length)return showMessage('tdLinkMessage','Vui lòng chọn ít nhất một mã chưa liên kết.','error');setBusy(true);try{const res=await window.googleScriptRunPromise('linkEquipmentBacklogRepairs',selected.maTd,ids,'report');if(!isActive())return;hide('tdLinkModal');await refreshAfterMutation(res.message,res.reportData)}catch(e){showMessage('tdLinkMessage',e.message,'error')}finally{setBusy(false)}}
+  function startRepair(){sessionStorage.setItem('equipment_backlog_start_repair_v1',JSON.stringify({maTd:selected.maTd,maPt:selected.maPt,noiDung:selected.noiDung}));hide('tdLinkModal');window.navigateTo?.('StartRepair')}
+  function repairCanClose(r){const status=String(r.trangThai||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();return r.selectable!==false&&Boolean(r.ngayGioHt&&(status.includes('hoan thanh')||status.includes('da xong')||status.includes('finished')||status.includes('da chuyen doi')))}
+  function selectedCloseRepairs(){return [...$('tdCloseRepairBody').querySelectorAll('input[name=tdCloseRepairChoice]:checked')].map(x=>({maNk:x.value,end:x.dataset.end,result:x.dataset.result||'',linked:x.dataset.linked==='true'}))}
+  function applySelectedRepairResult(){const choices=selectedCloseRepairs();if(!choices.length){$('tdEndResult').value='';$('tdRepairEndHint').textContent='';return}const latest=choices.reduce((a,b)=>new Date(a.end)>new Date(b.end)?a:b),results=choices.filter(x=>x.result).map(x=>`${x.maNk}: ${x.result}`);$('tdEndResult').value=results.join('; ');$('tdRepairEndHint').textContent=`Đã chọn ${choices.length} phiếu; ngày kết thúc dự kiến ${fmtDate(latest.end)}. ${choices.filter(x=>!x.linked).length} phiếu sẽ được tự liên kết.`}
+  function closeRepairRowHtml(r,checked){const enabled=repairCanClose(r),note=r.selectable===false?r.selectionMessage:'Chưa hoàn thành';return `<tr><td class="td-center"><input class="td-checkbox" type="checkbox" name="tdCloseRepairChoice" value="${esc(r.maNk)}" data-end="${esc(r.ngayGioHt)}" data-result="${esc(r.ketQuaSc)}" data-linked="${r.linked?'true':'false'}" ${checked&&enabled?'checked ':''}${enabled?'':'disabled'}></td><td class="td-center">${esc(r.maNk)}</td><td>${fmtDateTime(r.ngayGioBd)}</td><td>${esc(r.maHh)}</td><td>${esc(r.moTaHh)}</td><td>${fmtDateTime(r.ngayGioHt)}</td><td>${esc(r.trangThai)}${enabled?'':' · '+esc(note)}</td><td>${r.linked?'Đã liên kết':'Chưa liên kết'}</td></tr>`}
+  function directLinkedRepairRowHtml(r){const enabled=repairCanClose(r),note=r.selectable===false?r.selectionMessage:'Chưa hoàn thành';return `<tr><td class="td-center"><strong>${esc(r.maNk)}</strong></td><td>${fmtDateTime(r.ngayGioBd)}</td><td>${esc(r.maHh)}</td><td>${esc(r.moTaHh)}</td><td>${fmtDateTime(r.ngayGioHt)}</td><td>${esc(r.trangThai)}${enabled?'':' · '+esc(note)}</td></tr>`}
+  function renderDirectLinkedRepairs(linked){$('tdDirectLinkedWrap').classList.toggle('hidden',!linked.length);$('tdDirectRepairBody').innerHTML=linked.length?linked.map(directLinkedRepairRowHtml).join(''):'<tr><td colspan="6" class="td-empty">Chưa có phiếu SC liên kết.</td></tr>'}
+  function renderCloseRepairs(checkedIds){const checked=new Set(checkedIds||[]);$('tdCloseRepairBody').innerHTML=closeRepairRows.length?closeRepairRows.map(r=>closeRepairRowHtml(r,r.linked||checked.has(r.maNk))).join(''):'<tr><td colspan="8" class="td-empty">Chưa có phiếu SC liên kết; chọn ngày và bấm Tìm phiếu SC.</td></tr>';applySelectedRepairResult()}
+  function syncDirectCloseFromLinks(){const linked=closeRepairRows.filter(r=>r.linked),valid=linked.filter(repairCanClose),helper=$('tdDirectEnd').querySelector('.td-helper');renderDirectLinkedRepairs(linked);$('tdEndDate').readOnly=linked.length>0;if(!linked.length){$('tdEndDate').value=dateInput(new Date());helper.textContent='';return}$('tdEndDate').value=valid.length===linked.length?dateInput(valid.reduce((a,b)=>new Date(a.ngayGioHt)>new Date(b.ngayGioHt)?a:b).ngayGioHt):'';helper.textContent=valid.length===linked.length?`Tự tính theo ngày hoàn thành muộn nhất của ${linked.length} phiếu SC đang liên kết.`:'Có phiếu SC liên kết chưa hoàn thành; hãy hoàn thành hoặc gỡ liên kết trước khi kết thúc.';if(valid.length===linked.length){const results=valid.filter(r=>r.ketQuaSc).map(r=>`${r.maNk}: ${r.ketQuaSc}`);if(results.length)$('tdEndResult').value=results.join('; ')}}
+  function applyCloseRepairs(){
+    $('tdCloseContext').innerHTML=backlogContextHtml(selected);
+    closeRepairRows=(selected.repairs||[]).map(r=>Object.assign({},r,{linked:true}));
+    renderCloseRepairs();
+    if(document.querySelector('[name=tdCloseMode]:checked').value==='DIRECT')syncDirectCloseFromLinks();
+  }
+  async function openClose(){$('tdCloseContext').innerHTML=backlogContextHtml(selected);$('tdEndDate').value=dateInput(new Date());$('tdCloseSearchDate').value=dateInput(new Date());$('tdEndResult').value='';closeRepairRows=[];$('tdDirectLinkedWrap').classList.add('hidden');$('tdDirectRepairBody').innerHTML='<tr><td colspan="6" class="td-empty">Đang tải phiếu SC đã liên kết...</td></tr>';$('tdCloseRepairBody').innerHTML='<tr><td colspan="8" class="td-empty">Đang tải phiếu SC đã liên kết...</td></tr>';document.querySelector('[name=tdCloseMode][value=DIRECT]').checked=true;show('tdCloseModal');toggleCloseMode();setBusy(true);showMessage('tdCloseMessage','Đang kiểm tra các phiếu SC đang liên kết...','info');try{const detail=await window.googleScriptRunPromise('getEquipmentBacklogDetail',selected.maTd);if(!isActive()||visibleBacklogModal()!=='tdCloseModal')return;if(detail&&detail.maTd===selected.maTd)selected=Object.assign({},selected,detail);applyCloseRepairs();showMessage('tdCloseMessage',closeRepairRows.length?`Đã nạp ${closeRepairRows.length} phiếu SC đang liên kết. Ngày kết thúc sẽ lấy theo phiếu hoàn thành muộn nhất.`:'Chưa có phiếu SC liên kết; nhập ngày kết thúc và kết quả khắc phục.','info')}catch(e){showMessage('tdCloseMessage','Không tải được liên kết: '+cleanError(e),'error')}finally{setBusy(false)}}
+  function toggleCloseMode(){const mode=document.querySelector('[name=tdCloseMode]:checked').value;$('tdDirectEnd').classList.toggle('hidden',mode!=='DIRECT');$('tdRepairEnd').classList.toggle('hidden',mode!=='REPAIR');if(mode==='REPAIR'){renderCloseRepairs(closeRepairRows.filter(r=>r.linked).map(r=>r.maNk));showMessage('tdCloseMessage','Các phiếu đã liên kết được chọn sẵn; có thể tìm và chọn thêm phiếu đã hoàn thành.','info')}else{syncDirectCloseFromLinks();showMessage('tdCloseMessage',closeRepairRows.some(r=>r.linked)?'Ngày kết thúc tự tính theo phiếu SC hoàn thành muộn nhất đang liên kết.':'Nhập ngày kết thúc và kết quả đã khắc phục.','info')}}
+  async function searchCloseRepairs(){const searchDate=$('tdCloseSearchDate').value;if(!searchDate)return markInvalid('tdCloseSearchDate','Vui lòng chọn Ngày đã SC.');const checkedIds=selectedCloseRepairs().map(r=>r.maNk);setBusy(true);showMessage('tdCloseMessage',`Đang tìm phiếu SC của ${selected.maPt}...`,'info');try{const res=await window.googleScriptRunPromise('findEquipmentBacklogRepairCandidates',selected.maTd,searchDate);if(!isActive())return;const byId={};closeRepairRows.concat(res.rows||[]).forEach(r=>{const id=String(r.maNk||'');if(!id)return;byId[id]=Object.assign({},byId[id]||{},r,{linked:Boolean((byId[id]&&byId[id].linked)||r.linked)})});closeRepairRows=Object.values(byId).sort((a,b)=>Number(b.linked)-Number(a.linked)||String(a.ngayGioBd||'').localeCompare(String(b.ngayGioBd||'')));renderCloseRepairs(checkedIds);showMessage('tdCloseMessage',`Tìm thấy ${res.rows.length} phiếu từ ${fmtDate(res.from)} đến ${fmtDate(res.to)}; các liên kết hiện có vẫn được giữ trong danh sách.`,'info')}catch(e){showMessage('tdCloseMessage',cleanError(e),'error')}finally{setBusy(false)}}
+  async function saveClose(){const mode=document.querySelector('[name=tdCloseMode]:checked').value,maNkList=selectedCloseRepairs().map(x=>x.maNk),payload={maTd:selected.maTd,mode,ngayKetThuc:$('tdEndDate').value,ngayTim:$('tdCloseSearchDate').value,maNkList,ketQua:$('tdEndResult').value},linked=closeRepairRows.filter(r=>r.linked);if(!payload.ketQua.trim())return showMessage('tdCloseMessage','Vui lòng nhập kết quả khắc phục.','error');if(mode==='DIRECT'&&linked.some(r=>!repairCanClose(r)))return showMessage('tdCloseMessage','Có phiếu SC đang liên kết chưa hoàn thành. Hãy hoàn thành hoặc gỡ liên kết trước khi kết thúc tồn đọng.','error');if(mode==='DIRECT'&&!payload.ngayKetThuc)return showMessage('tdCloseMessage','Vui lòng chọn ngày kết thúc.','error');if(mode==='REPAIR'&&!payload.maNkList.length)return showMessage('tdCloseMessage','Vui lòng chọn ít nhất một phiếu SC đã hoàn thành làm căn cứ chốt.','error');setBusy(true);try{const res=await window.googleScriptRunPromise('closeEquipmentBacklog',payload,'report');if(!isActive())return;hide('tdCloseModal');await refreshAfterMutation(res.message,res.reportData)}catch(e){showMessage('tdCloseMessage',cleanError(e),'error')}finally{setBusy(false)}}
+  function openConfirm(action){confirmAction=action;const isCancel=action==='cancel',isRestore=action==='restore',isReopen=action==='reopen',repairs=selected.repairs||[];$('tdConfirmTitle').textContent=isCancel?'Hủy bản ghi nhập sai':isRestore?'Khôi phục ghi nhận':'Mở lại tồn đọng';$('tdConfirmMessage').textContent=isCancel?'Bản ghi chỉ bị hủy mềm và vẫn giữ lịch sử.':isRestore?'Khôi phục để tiếp tục sửa và theo dõi.':'Ngày kết thúc và kết quả khắc phục sẽ được xóa.';$('tdConfirmScope').innerHTML=`<div class="td-unlink-summary"><p><strong>${esc(selected.maTd)} · ${esc(selected.maPt)}</strong></p><p class="td-unlink-impact">${esc(selected.noiDung)}</p><p class="td-unlink-impact">${repairs.length} phiếu NK_SC đang liên kết.</p></div>`;$('tdConfirmReason').value='';$('tdConfirmReasonField').classList.toggle('hidden',isRestore);$('tdReopenLinks').classList.toggle('hidden',!isReopen);if(isReopen){document.querySelector('[name=tdReopenLinkAction][value=KEEP]').checked=true;$('tdReopenLinkList').innerHTML=repairs.length?repairs.map(r=>`<label><input type="checkbox" name="tdReopenLinkChoice" value="${esc(r.maNk)}" disabled> <strong>${esc(r.maNk)}</strong> — ${fmtDateTime(r.ngayGioHt)}</label>`).join(''):'<div class="td-helper">Không có liên kết NK_SC.</div>';$('tdReopenLinkHelper').textContent='Mặc định giữ nguyên liên kết.';syncReopenChoices()}$('tdConfirmSave').textContent=isCancel?'Hủy ghi nhận':isRestore?'Khôi phục':'Mở lại';$('tdConfirmSave').className='td-btn '+(isCancel?'td-btn-danger':'td-btn-primary');show('tdConfirmModal')}
+  function syncReopenChoices(){const action=document.querySelector('[name=tdReopenLinkAction]:checked')?.value||'KEEP',boxes=[...document.querySelectorAll('[name=tdReopenLinkChoice]')];boxes.forEach(box=>{box.disabled=action!=='REMOVE_SELECTED';if(action==='REMOVE_ALL')box.checked=true;else if(action==='KEEP')box.checked=false});$('tdReopenLinkHelper').textContent=action==='KEEP'?'Giữ nguyên các liên kết; chỉ xóa ngày kết thúc và kết quả.':action==='REMOVE_ALL'?'Gỡ tất cả liên kết, không xóa phiếu NK_SC.':'Chọn từng liên kết cần gỡ.'}
+  async function saveConfirm(){const reason=$('tdConfirmReason').value.trim();if(confirmAction!=='restore'&&!reason)return $('tdConfirmReason').closest('.td-field').querySelector('.td-helper').textContent='Vui lòng nhập lý do.';setBusy(true);try{let res;if(confirmAction==='cancel')res=await window.googleScriptRunPromise('setEquipmentBacklogCancelled',selected.maTd,true,reason,'report');else if(confirmAction==='restore')res=await window.googleScriptRunPromise('setEquipmentBacklogCancelled',selected.maTd,false,'','report');else{const action=document.querySelector('[name=tdReopenLinkAction]:checked')?.value||'KEEP',ids=[...document.querySelectorAll('[name=tdReopenLinkChoice]:checked')].map(x=>x.value);if(action==='REMOVE_SELECTED'&&!ids.length){showMessage('tdConfirmMessage','Hãy chọn ít nhất một liên kết cần gỡ.','error');return}res=await window.googleScriptRunPromise('reopenEquipmentBacklog',selected.maTd,reason,action,ids,'report')}if(!isActive())return;hide('tdConfirmModal');hide('tdEditorModal');await refreshAfterMutation(res.message,res.reportData)}catch(e){showMessage('tdConfirmMessage',cleanError(e),'error')}finally{setBusy(false)}}
+  function visibleBacklogModal(){return modalIds.find(id=>!$(id).classList.contains('hidden'))||''}
+  async function refreshBacklogForDataSync(options){
+    if(!isActive())return true;
+    const silent=Boolean(options?.silent);
+    const defer=()=>{
+      pendingSync={silent:silent&&(pendingSync?.silent??true)};
+      return true;
+    };
+    if(busy||hasModalEdits())return defer();
+    const modalId=visibleBacklogModal(),maTd=selected?.maTd,wasStale=reportNeedsRefresh;
+    const sameModal=()=>isActive()&&visibleBacklogModal()===modalId&&selected?.maTd===maTd&&!hasModalEdits();
+    let refreshLinkSearch=false;
+    setBusy(true,undefined,silent);
+    try{
+      const fresh=await window.googleScriptRunPromise('getEquipmentBacklogData');
+      if(!isActive())return true;
+      if(hasModalEdits())return defer();
+      applyBacklogData(fresh,reportGenerated);
+      if(maTd&&modalId&&sameModal()){
+        const base=fresh.rows.find(row=>row.maTd===maTd);
+        if(!base)throw new Error('Tồn đọng này không còn trong dữ liệu mới. Hãy đóng cửa sổ và chọn lại bản ghi.');
+        const detail=await window.googleScriptRunPromise('getEquipmentBacklogDetail',maTd);
+        if(!sameModal())return true;
+        if(detail?.maTd!==maTd)throw new Error('Dữ liệu chi tiết không hợp lệ.');
+        selected=Object.assign({},base,detail);
+        if(modalId==='tdLinkModal'){
+          $('tdLinkContext').innerHTML=backlogContextHtml(selected);
+          linkRepairRows=(selected.repairs||[]).map(r=>Object.assign({},r,{linked:true}));
+          renderLinkRepairs();
+          refreshLinkSearch=Boolean(linkSearchDate&&linkSearchDate===$('tdLinkDate').value);
+        }
+        if(modalId==='tdCloseModal')applyCloseRepairs();
+        if(modalId==='tdEditorModal'){populateEditorFields(selected);renderEditorRelations()}
+        if(modalId==='tdConfirmModal')openConfirm(confirmAction);
+        if(modalId==='tdUnlinkModal'){
+          hide('tdUnlinkModal');
+          populateEditorFields(selected);
+          renderEditorRelations();
+          showMessage('tdEditorMessage','Dữ liệu liên kết đã được cập nhật. Hãy chọn lại liên kết cần gỡ.','info');
+        }
+        if(modalId==='tdDetailModal'){
+          if(detailMode==='repair'&&currentRepairDetailMaNk)await showRepairDetail(currentRepairDetailMaNk);
+          else showBacklogDetailFromCache();
+        }
+      }
+    }catch(e){
+      if(sameModal()&&(!wasStale||modalId))showMessage(modalMessages[modalId]||'tdMessage','Không thể cập nhật dữ liệu hiện tại: '+cleanError(e),'error');
+      return true;
+    }finally{setBusy(false)}
+    if(refreshLinkSearch&&sameModal())await searchLinks();
+    if(wasStale||(!silent&&!modalId))showMessage('tdMessage',reportGenerated?'Dữ liệu và báo cáo hiện tại đã được cập nhật.':'Dữ liệu tồn đọng đã được cập nhật.','success');
+    return true;
+  }
+  const today=dateInput(new Date());['tdFromDate','tdToDate','tdEditStart','tdEditEnd','tdEditLinkDate','tdEndDate','tdLinkDate','tdCloseSearchDate'].forEach(id=>$(id).max=today);$('tdFromDate').value='';$('tdToDate').value='';$('tdEditLinkDate').value=today;syncDateField('tdFromDate');syncDateField('tdToDate');
+  bindPtPicker('tdMaPt','tdMaPtMenu','tdMaPtOpen');
+  bindPtPicker('tdEditMaPt','tdEditMaPtMenu','tdEditMaPtOpen');
+  const listeners=new AbortController();
+  const observer=new MutationObserver(()=>{
+    if(isActive())return;
+    listeners.abort();
+    observer.disconnect();
+  });
+  observer.observe(page.parentNode,{childList:true});
+  $('tdResults').addEventListener('scroll',event=>{
+    if(!menuTrigger||actionMenu.contains(event.target))return;
+    const bounds=menuTrigger.getBoundingClientRect();
+    if(Math.abs(bounds.top-menuAnchor.top)>1||Math.abs(bounds.left-menuAnchor.left)>1)closeActionMenu();
+  },true);
+  $('tdResults').addEventListener('qlbt:modalgeometrychange',()=>closeActionMenu());
+  window.addEventListener('resize',()=>closeActionMenu(),{signal:listeners.signal});
+  document.addEventListener('click',event=>{
+    if(!isActive())return;
+    if(menuTrigger&&!actionMenu.contains(event.target))closeActionMenu();
+    if(!event.target.closest('.td-combo-wrap'))closePtMenus();
+    if(!event.target.closest('.td-date-wrap'))closeReportCalendars();
+  },{signal:listeners.signal});
+  document.addEventListener('keydown',event=>{
+    if(!isActive()||event.key!=='Escape')return;
+    const menuOpen=!$('tdActionMenu').classList.contains('hidden');
+    window.hideContextMenu?.();
+    closeActionMenu(menuOpen);
+    if(menuOpen)return;
+    if(reportVisible()&&!visibleBacklogModal()){closeReport();return}
+    closeReportCalendars();
+    if(!$('tdDetailModal').classList.contains('hidden'))closeDetailLayer();
+  },{signal:listeners.signal});
+  for(const id of modalIds){
+    const modal=$(id);
+    for(const name of ['input','change'])modal.addEventListener(name,event=>{
+      const control=event.target;
+      if(control.matches('input:not([type="hidden"]),select,textarea')&&!control.readOnly&&!control.disabled)control.dataset.qlbtSyncEdited='1';
+    });
+    modal.querySelectorAll('[data-close]').forEach(button=>button.onclick=()=>hide(button.dataset.close));
+    modal.querySelectorAll('[data-detail-close]').forEach(button=>button.onclick=closeDetailLayer);
+  }
+  $('tdEditStart').addEventListener('change',()=>{
+    if(editMode==='edit'&&selected)setEditEndRange(selected.status==='DA_KHAC_PHUC',selected.repairs||[]);
+  });
+  $('tdReportClose').onclick=closeReport;
+  $('tdReportRefresh').onclick=()=>load(true);
+  $('tdResults').addEventListener('keydown',event=>{
+    if(event.key!=='Tab'||visibleBacklogModal())return;
+    const controls=[...$('tdResults').querySelectorAll('button:not(:disabled)')].filter(button=>button.getClientRects().length);
+    const first=controls[0],last=controls[controls.length-1];
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+  });
+  $('tdAdd').onclick=()=>openEditor();$('tdRefresh').onclick=()=>load(true);$('tdGenerate').onclick=generateReport;$('tdExport').onclick=exportReport;$('tdEditorSave').onclick=saveEditor;$('tdEditLinkSearch').onclick=searchEditLinks;$('tdEditLinkSave').onclick=saveEditLinks;$('tdEditReopen').onclick=()=>openConfirm('reopen');$('tdEditRestore').onclick=()=>openConfirm('restore');$('tdEditCancel').onclick=()=>openConfirm('cancel');$('tdLinkSearch').onclick=searchLinks;$('tdLinkSave').onclick=saveLinks;$('tdNewRepair').onclick=startRepair;$('tdCloseSearch').onclick=searchCloseRepairs;$('tdCloseSave').onclick=saveClose;$('tdConfirmSave').onclick=saveConfirm;$('tdUnlinkSave').onclick=saveUnlink;$('tdCloseRepairBody').onchange=applySelectedRepairResult;
+  document.querySelectorAll('[name=tdCloseMode]').forEach(x=>x.onchange=toggleCloseMode);document.querySelectorAll('[name=tdEntryMode]').forEach(x=>x.onchange=toggleEntryMode);document.querySelectorAll('[name=tdReopenLinkAction]').forEach(x=>x.onchange=syncReopenChoices);$('tdFilterLevel').onchange=()=>updateFilterLevel(true);$('tdNhomPt').onchange=invalidateReport;['tdFromDate','tdToDate'].forEach(id=>{$(id+'Button').onclick=event=>{event.stopPropagation();openReportCalendar(id)};$(id+'Clear').onclick=event=>{event.stopPropagation();clearReportDate(id)};$(id+'Calendar').onclick=event=>{event.stopPropagation();handleReportCalendarClick(id,event)}});$('tdBatchGroup').onchange=renderBatchRows;$('tdEditMaPt').onchange=syncIndividualPt;
+  $('tdBatchBody').onchange=e=>{if(e.target.classList.contains('td-batch-select'))e.target.closest('tr').classList.toggle('selected',e.target.checked)};$('tdBatchBody').onclick=e=>{const tr=e.target.closest('tr[data-ma-pt]');if(!tr)return;if(e.target.closest('[data-add-line]')){const pt=data.equipment.find(x=>x.maPt===tr.dataset.maPt);tr.insertAdjacentHTML('afterend',batchRowHtml(pt,true));showMessage('tdEditorMessage',`Đã thêm một dòng trống cho ${pt.maPt}.`,'info')}else if(e.target.closest('[data-delete-line]'))tr.remove()};$('tdIndividualRowsBody').onclick=e=>{const tr=e.target.closest('tr');if(!tr)return;if(e.target.closest('[data-add-individual]'))addIndividualRow(tr);else if(e.target.closest('[data-cancel-individual]'))cancelIndividualRow(tr)};$('tdEditLinkedBody').onclick=e=>{const unlink=e.target.closest('[data-edit-unlink]'),code=e.target.closest('[data-edit-nk]');if(unlink)openUnlink(unlink.dataset.editUnlink);else if(code)openEditorRepairDetail(code.dataset.editNk)};
+  $('tdResults').querySelectorAll('.td-card').forEach(c=>c.onclick=()=>{const nextAge=c.dataset.age||'ALL',same=activeStatus===c.dataset.status&&activeAge===nextAge;activeStatus=same?'ALL':c.dataset.status;activeAge=same?'ALL':nextAge;render()});$('tdActionMenu').querySelectorAll('[data-action]').forEach(x=>x.onclick=()=>{closeActionMenu();window.hideContextMenu?.();if(!busy)({view:openDetail,edit:()=>openEditor(selected),link:openLink,close:openClose}[x.dataset.action])()});document.querySelectorAll('.td-field input,.td-field select,.td-field textarea').forEach(el=>el.addEventListener('input',()=>{const f=el.closest('.td-field');f?.classList.remove('invalid');const h=f?.querySelector('.td-helper');if(h)h.textContent=''}));window.registerDataSyncRefreshHandler?.('EquipmentBacklog',refreshBacklogForDataSync);load(false);
+}
+registerViewInit('EquipmentBacklog',initEquipmentBacklogPage);
+</script>

@@ -1,6 +1,5 @@
 function getEquipmentList() {
     requireManagerSession_();
-  ensureLifecycleColumns_();
   Logger.log("Code.gs: getEquipmentList called.");
   return getCachedSheetData_(SHEET_NAMES.DM_PT); // SỬ DỤNG CACHE
 }
@@ -12,19 +11,16 @@ function getEquipmentList() {
  */
 function addEquipment(equipmentData) {
     requireManagerSession_();
-    ensureLifecycleColumns_();
-    const maPt = String(equipmentData.Ma_PT).trim();
+    assertMasterDataWriteReady_([SHEET_NAMES.DM_PT]);
+    equipmentData = Object.assign({}, equipmentData || {});
+    const maPt = masterDataText_(equipmentData.Ma_PT);
+    const validation = validateEquipmentInput_(equipmentData);
+    if (validation) return {success:false, message:'Lỗi: ' + validation};
     
     // 1. VALIDATION (Mục 1.3)
     if (!maPt || maPt.length > 10) {
         return { success: false, message: 'Lỗi: Mã PT không hợp lệ (tối đa 10 ký tự).' };
     }
-    const existingEquipment = getCachedSheetData_(SHEET_NAMES.DM_PT).find(pt => String(pt.Ma_PT).trim() === maPt);
-    if (existingEquipment) {
-        Logger.log(`Code.gs: Add equipment failed, Ma_PT '${maPt}' already exists.`);
-        return { success: false, message: 'Mã Phương tiện đã tồn tại.' };
-    }
-    
     if (equipmentData.Nam_SX) {
       equipmentData.Nam_SX = parseInt(equipmentData.Nam_SX);
     }
@@ -34,23 +30,27 @@ function addEquipment(equipmentData) {
     try {
         const rowToAdd = {
             Ma_PT: maPt,
-            Ten_PT: String(equipmentData.Ten_PT).trim(),
-            Nhom_PT: String(equipmentData.Nhom_PT).trim(),
-            Model: String(equipmentData.Model).trim(),
-            So_Seri: String(equipmentData.So_Seri).trim(),
+            Ten_PT: masterDataText_(equipmentData.Ten_PT),
+            Nhom_PT: masterDataText_(equipmentData.Nhom_PT),
+            Model: masterDataText_(equipmentData.Model),
+            So_Seri: masterDataText_(equipmentData.So_Seri),
             Nam_SX: equipmentData.Nam_SX || '',
-            Nam_Su_Dung: equipmentData.Nam_Su_Dung || '',
-            Trang_thai: String(equipmentData.Trang_thai).trim(),
+            Nam_Su_Dung: equipmentData.Nam_Su_Dung || equipmentData.Nam_SX || '',
+            Trang_thai: masterDataText_(equipmentData.Trang_thai),
             Trang_thai_Truoc_SC: ''
         };
-        appendRowToSheet_(SHEET_NAMES.DM_PT, rowToAdd);
-        clearStaticCacheForSheet_(SHEET_NAMES.DM_PT);
-        
-        // 2. AUDIT LOG (Mục 1.4)
-        logAuditActionToSheet_('CREATE', SHEET_NAMES.DM_PT, maPt, `Ten_PT: ${rowToAdd.Ten_PT}`);
-        
-        Logger.log(`Code.gs: Added equipment '${maPt}'.`);
-        return { success: true, message: 'Thêm phương tiện thành công.' };
+        return runSheetWriteTransaction_(function() {
+            const existingEquipment = getSheetDataOptimized_(SHEET_NAMES.DM_PT)
+                .find(pt => String(pt.Ma_PT || '').trim() === maPt);
+            if (existingEquipment) {
+                return { success: false, message: 'Mã Phương tiện đã tồn tại.' };
+            }
+            if (typeof assertEquipmentGroupSelectable_ === 'function') rowToAdd.Nhom_PT = assertEquipmentGroupSelectable_(rowToAdd.Nhom_PT);
+            appendRowToSheet_(SHEET_NAMES.DM_PT, rowToAdd);
+            logAuditActionToSheet_('CREATE', SHEET_NAMES.DM_PT, maPt, `Ten_PT: ${rowToAdd.Ten_PT}`);
+            Logger.log(`Code.gs: Added equipment '${maPt}'.`);
+            return { success: true, message: 'Thêm phương tiện thành công. Hãy kiểm tra thiết lập Checklist và khai báo đặc tính PT.' };
+        });
     } catch (e) {
         Logger.log(`Code.gs: Lỗi khi thêm phương tiện: ${e.message}`);
         return { success: false, message: 'Lỗi khi thêm phương tiện: ' + e.message };
@@ -63,13 +63,45 @@ function addEquipment(equipmentData) {
  * @param {object} updateData Dữ liệu cần cập nhật.
  * @returns {object} Kết quả thành công/thất bại.
  */
+function checkEquipmentRepairStatusAllowed(maPt, targetStatus) {
+    requireManagerSession_();
+    const code = String(maPt || '').trim();
+    if (!code) return { success: false, message: 'Chưa có Mã phương tiện để kiểm tra trạng thái.' };
+    [SHEET_NAMES.NK_SC, SHEET_NAMES.NK_BD, SHEET_NAMES.LS_PHIEN_BD].filter(Boolean).forEach(function(sheet) {
+        if (typeof invalidateSheetCaches_ === 'function') invalidateSheetCaches_(sheet);
+    });
+    const repairOpen = getActiveRepairRowsFreshForWrite_().some(function(row) {
+        return String(row.Ma_PT_Ref || '').trim() === code && isRepairRecordEligibleForAddition_(row);
+    });
+    const maintenanceOpen = hasOpenMaintenanceSessionForPt_(code);
+    if (['Thanh lý', 'Chuyển đơn vị'].includes(String(targetStatus || '').trim())) {
+        return repairOpen || maintenanceOpen
+            ? { success: false, code: 'OPEN_SC_BD', message: 'PT còn SC hoặc BD chưa kết thúc. Không thể ' + (targetStatus === 'Thanh lý' ? 'thanh lý' : 'chuyển đơn vị') + '; hãy kết thúc SC/BD trước.' }
+            : { success: true };
+    }
+    return repairOpen || maintenanceOpen
+        ? { success: true }
+        : { success: false, code: 'NO_OPEN_SC_BD', message: 'PT không có SC hoặc BD chưa kết thúc. Không thể chọn Đang sửa chữa; hãy ghi nhận bằng chức năng Bắt đầu SC hoặc Bắt đầu BD.' };
+}
+
 function updateEquipment(maPt, updateData) {
     requireManagerSession_();
-    ensureLifecycleColumns_();
-    const maPtTrimmed = String(maPt).trim();
+    assertMasterDataWriteReady_([SHEET_NAMES.DM_PT]);
+    updateData = Object.assign({}, updateData || {});
+    const maPtTrimmed = masterDataText_(maPt);
+    if (!maPtTrimmed) return {success:false, message:'Mã PT không hợp lệ.'};
+    const validation = validateEquipmentInput_(updateData);
+    if (validation) return {success:false, message:'Lỗi: ' + validation};
+    const targetRepairing = String(updateData.Trang_thai || '').trim().toLowerCase() === 'đang sửa chữa';
+    const targetLifecycle = ['Thanh lý', 'Chuyển đơn vị'].includes(String(updateData.Trang_thai || '').trim());
+    // Từ chối trước khi chờ khóa ghi; sau khi lấy khóa phải kiểm tra lại.
+    if (targetRepairing || targetLifecycle) {
+        const allowed = checkEquipmentRepairStatusAllowed(maPtTrimmed, updateData.Trang_thai);
+        if (!allowed.success) return allowed;
+    }
     
     // 1. VALIDATION (Mục 1.3)
-    if (!updateData.Ten_PT || String(updateData.Ten_PT).trim().length < 2) {
+    if (!updateData.Ten_PT || masterDataText_(updateData.Ten_PT).length < 2) {
         return { success: false, message: 'Lỗi: Tên PT không được để trống.' };
     }
     
@@ -80,14 +112,37 @@ function updateEquipment(maPt, updateData) {
       updateData.Nam_Su_Dung = parseInt(updateData.Nam_Su_Dung);
     }
     const trimmedUpdateData = {
-        Ten_PT: String(updateData.Ten_PT).trim(),
-        Nhom_PT: String(updateData.Nhom_PT).trim(),
-        Model: String(updateData.Model).trim(),
-        So_Seri: String(updateData.So_Seri).trim(),
+        Ten_PT: masterDataText_(updateData.Ten_PT),
+        Nhom_PT: masterDataText_(updateData.Nhom_PT),
+        Model: masterDataText_(updateData.Model),
+        So_Seri: masterDataText_(updateData.So_Seri),
         Nam_SX: updateData.Nam_SX || '',
-        Nam_Su_Dung: updateData.Nam_Su_Dung || '',
-        Trang_thai: String(updateData.Trang_thai).trim()
+        Nam_Su_Dung: updateData.Nam_Su_Dung || updateData.Nam_SX || '',
+        Trang_thai: masterDataText_(updateData.Trang_thai)
     };
+    try {
+    return runSheetWriteTransaction_(function() {
+    if (targetRepairing || targetLifecycle) {
+        const allowed = checkEquipmentRepairStatusAllowed(maPtTrimmed, updateData.Trang_thai);
+        if (!allowed.success) return allowed;
+    }
+    if (String(trimmedUpdateData.Trang_thai).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd') === 'hoat dong') {
+        [SHEET_NAMES.NK_SC, SHEET_NAMES.NK_BD, SHEET_NAMES.LS_PHIEN_BD].filter(Boolean).forEach(function(sheet) {
+            if (typeof invalidateSheetCaches_ === 'function') invalidateSheetCaches_(sheet);
+        });
+        const repairOpen = getActiveRepairRowsFreshForWrite_().some(function(row) {
+            return String(row.Ma_PT_Ref || '').trim() === maPtTrimmed && isRepairRecordEligibleForAddition_(row);
+        });
+        const maintenanceOpen = hasOpenMaintenanceSessionForPt_(maPtTrimmed);
+        if (repairOpen || maintenanceOpen) {
+            return { success: false, message: 'PT còn đợt SC hoặc BD chưa kết thúc. Không thể đổi sang Hoạt động; hãy kết thúc công việc tương ứng trước.' };
+        }
+        trimmedUpdateData.Trang_thai_Truoc_SC = '';
+    }
+    if (typeof assertEquipmentGroupSelectable_ === 'function') {
+      const original = getSheetDataOptimized_(SHEET_NAMES.DM_PT).find(r => String(r.Ma_PT || '').trim() === maPtTrimmed);
+      trimmedUpdateData.Nhom_PT = assertEquipmentGroupSelectable_(trimmedUpdateData.Nhom_PT, original && original.Nhom_PT);
+    }
     const result = updateRowInSheet_(SHEET_NAMES.DM_PT, 'Ma_PT', maPtTrimmed, trimmedUpdateData);
     if (result.success) {
         clearStaticCacheForSheet_(SHEET_NAMES.DM_PT);
@@ -100,6 +155,14 @@ function updateEquipment(maPt, updateData) {
         Logger.log(`Code.gs: Failed to update equipment '${maPtTrimmed}': ${result.message}`);
     }
     return result;
+    });
+    } catch (error) {
+        const detail = String(error && error.message || error);
+        if (/lock|khóa|khoa/i.test(detail)) {
+            return { success: false, code: 'EQUIPMENT_WRITE_BUSY', message: 'Hệ thống đang bận ghi dữ liệu; chưa hoàn tất cập nhật PT. Nội dung nhập vẫn được giữ. Chờ tác vụ hiện tại kết thúc rồi thử lưu lại.' };
+        }
+        throw error;
+    }
 }
 /**
  * Kiểm tra xem một mã phương tiện (Ma_PT) có đang được tham chiếu
@@ -107,62 +170,27 @@ function updateEquipment(maPt, updateData) {
  * @param {string} maPt Giá trị Ma_PT cần kiểm tra.
  * @returns {boolean} True nếu đang được tham chiếu, False nếu không.
  */
-function isEquipmentReferenced_(maPt) {
-  const maPtTrimmed = String(maPt).trim();
-  const nkScData = getSheetDataOptimized_(SHEET_NAMES.NK_SC);
-  for (const nk of nkScData) {
-    if (String(nk.Ma_PT_Ref).trim() === maPtTrimmed) {
-      Logger.log(`Code.gs: Ma_PT '${maPtTrimmed}' đang được tham chiếu trong NK_SC (Ma_NK: ${nk.Ma_NK}).`);
-      return true;
-    }
-  }
+function isEquipmentReferenced_(maPt) { return hasMasterDataReference_('equipment', maPt); }
 
-  const pcPtData = getSheetDataOptimized_(SHEET_NAMES.PHAN_CONG_PT);
-  for (const pc of pcPtData) {
-    if (String(pc.Ma_PT_Ref).trim() === maPtTrimmed) {
-      Logger.log(`Code.gs: Ma_PT '${maPtTrimmed}' đang được tham chiếu trong PHAN_CONG_PT (Ma_PC: ${pc.Ma_PC}).`);
-      return true;
-    }
-  }
-
-  Logger.log(`Code.gs: Ma_PT '${maPtTrimmed}' không được tham chiếu.`);
-  return false;
-}
-/**
- * Xóa một phương tiện khỏi danh mục.
- * Kiểm tra ràng buộc tham chiếu trước khi xóa.
- * @param {string} maPt Mã Phương tiện cần xóa.
- * @returns {object} Kết quả thành công/thất bại.
- */
 function deleteEquipment(maPt) {
     requireManagerSession_();
-    const maPtTrimmed = String(maPt).trim();
-    if (isEquipmentReferenced_(maPtTrimmed)) {
-        Logger.log(`Code.gs: Attempted to delete Ma_PT '${maPtTrimmed}' but it is referenced.`);
-        return { success: false, message: 'Không thể xóa phương tiện này vì nó đang được sử dụng trong Nhật ký sửa chữa hoặc Phân công phương tiện.' };
-    }
+    const code = masterDataText_(maPt);
+    if (!code) return {success:false, message:'Mã danh mục không hợp lệ.'};
     try {
-        const result = deleteRowFromSheet_(SHEET_NAMES.DM_PT, 'Ma_PT', maPtTrimmed);
+      return runSheetWriteTransaction_(function() {
+        if (isEquipmentReferenced_(code)) return {success:false, message:'Không thể xóa mã ' + code + ' vì còn liên kết trong dữ liệu nghiệp vụ hoặc lịch sử. Hãy dùng chức năng đổi trạng thái phù hợp.'};
+        const result = deleteRowFromSheet_(SHEET_NAMES.DM_PT, 'Ma_PT', code);
         if (result.success) {
-            clearStaticCacheForSheet_(SHEET_NAMES.DM_PT);
-            
-            // 2. AUDIT LOG (Mục 1.4)
-            logAuditActionToSheet_('DELETE', SHEET_NAMES.DM_PT, maPtTrimmed);
-            
-            Logger.log(`Code.gs: Deleted equipment '${maPtTrimmed}'.`);
-        } else { 
-          Logger.log(`Code.gs: Failed to delete equipment '${maPtTrimmed}': ${result.message}`);
+          clearStaticCacheForSheet_(SHEET_NAMES.DM_PT);
+          logAuditActionToSheet_('DELETE', SHEET_NAMES.DM_PT, code);
         }
         return result;
-    } catch (e) {
-        Logger.log(`Code.gs: Lỗi khi xóa phương tiện: '${maPtTrimmed}': ${e.message}`);
-        return { success: false, message: 'Lỗi khi xóa phương tiện: ' + e.message };
-    }
+      });
+    } catch (error) { return {success:false, message:'Chưa thể xóa danh mục: ' + error.message}; }
 }
 
 function getLiquidatedEquipmentReportData() {
     requireManagerSession_();
-    ensureLifecycleColumns_();
     return getCachedSheetData_(SHEET_NAMES.DM_PT).filter(function(pt) {
         return isEquipmentLiquidated_(pt) || isEquipmentTransferred_(pt);
     }).map(function(pt, index) {
@@ -221,4 +249,81 @@ function restoreEquipmentFromTransfer(maPt) {
         Logger.log(`MasterData_Equipment: Lỗi khi khôi phục PT "${maPt}": ${e.message}`);
         return { success: false, message: 'Lỗi khi khôi phục: ' + e.message };
     }
+}
+
+
+/** Bước 2 thêm PT: xem trước không ghi PT vào danh mục. */
+function prepareEquipmentCharacteristicInput_(input) {
+  const data = input && input.equipment || {};
+  const row = {};
+  ['Ma_PT','Ten_PT','Nhom_PT','Model','So_Seri','Trang_thai'].forEach(function(key) { row[key] = String(data[key] || '').trim(); });
+  row.Ma_PT = row.Ma_PT.toUpperCase();
+  if (!row.Ma_PT || row.Ma_PT.length > 10) throw new Error('Mã PT không hợp lệ (tối đa 10 ký tự).');
+  if (!row.Ten_PT || !row.Nhom_PT) throw new Error('Nhập tên và nhóm phương tiện.');
+  ['Nam_SX','Nam_Su_Dung'].forEach(function(key) {
+    const value = data[key];
+    if (value !== '' && value != null && (!Number.isInteger(Number(value)) || Number(value) < 1900 || Number(value) > 2100)) throw new Error('Năm phương tiện không hợp lệ.');
+    row[key] = value === '' || value == null ? '' : Number(value);
+  });
+  row.Trang_thai_Truoc_SC = '';
+  row.Nam_Su_Dung = row.Nam_Su_Dung || row.Nam_SX;
+  if (!isEquipmentAssignable_(row)) throw new Error('PT mới lập quy trình BD phải thuộc diện theo dõi.');
+  if (getSheetDataOptimized_(SHEET_NAMES.DM_PT).some(function(item) { return String(item.Ma_PT || '').trim().toUpperCase() === row.Ma_PT; })) throw new Error('Mã Phương tiện đã tồn tại.');
+  if (typeof assertEquipmentGroupSelectable_ === 'function') row.Nhom_PT = assertEquipmentGroupSelectable_(row.Nhom_PT);
+  const trait = Object.assign({}, input.characteristic || {}, { maPt: row.Ma_PT });
+  return { equipment: row, characteristic: trait };
+}
+
+function withNewEquipmentCharacteristic_(row, callback) {
+  const previous = MAINTENANCE_NEW_EQUIPMENT_CONTEXT_;
+  MAINTENANCE_NEW_EQUIPMENT_CONTEXT_ = row;
+  try { return callback(); } finally { MAINTENANCE_NEW_EQUIPMENT_CONTEXT_ = previous; }
+}
+
+function previewEquipmentWithCharacteristic(input) {
+  const invoke=()=>previewEquipmentWithCharacteristicMeasuredImpl_(input);
+  return typeof withOperationPerformance_==='function'?withOperationPerformance_(invoke):invoke();
+}
+
+function previewEquipmentWithCharacteristicMeasuredImpl_(input) {
+  requireManagerSession_();
+  try {
+    const prepared = prepareEquipmentCharacteristicInput_(input);
+    return withNewEquipmentCharacteristic_(prepared.equipment, function() {
+      const result = previewMaintenanceCharacteristic(prepared.characteristic);
+      if (result.success) {result.preview.basis = JSON.stringify({ equipment: prepared.equipment, characteristicBasis: result.preview.basis });result.preview.checklistReminder=maintenanceCharacteristicChecklistReminder_(prepared.equipment.Ma_PT);}
+      return result;
+    });
+  } catch (error) { return { success: false, message: error.message }; }
+}
+
+function addEquipmentWithCharacteristic(input) {
+  const invoke=()=>addEquipmentWithCharacteristicMeasuredImpl_(input);
+  return typeof withOperationPerformance_==='function'?withOperationPerformance_(invoke):invoke();
+}
+
+function addEquipmentWithCharacteristicMeasuredImpl_(input) {
+  const manager = requireManagerSession_();
+  try {
+    return runSheetWriteTransaction_(function() {
+      assertMasterDataWriteReady_([SHEET_NAMES.DM_PT]);
+      const prepared = prepareEquipmentCharacteristicInput_(input);
+      return withNewEquipmentCharacteristic_(prepared.equipment, function() {
+        const built = maintenanceBuildCharacteristicChange_(prepared.characteristic);
+        const expected = JSON.stringify({ equipment: prepared.equipment, characteristicBasis: built.basis });
+        if (!prepared.characteristic.expectedBasis || prepared.characteristic.expectedBasis !== expected ||
+          Number(prepared.characteristic.expectedVersion) !== built.currentVersion) throw new Error('Thông tin PT hoặc quy trình đã đổi; vui lòng xem trước lại.');
+        appendRowToSheet_(SHEET_NAMES.DM_PT, prepared.equipment);
+        const approvedInput=Object.assign({},prepared.characteristic,{expectedBasis:built.basis});
+        const result=typeof maintenanceApplyCharacteristicBuilt_==='function'
+          ? maintenanceApplyCharacteristicBuilt_(approvedInput,manager,built)
+          : applyMaintenanceCharacteristic(approvedInput);
+        // Hàm lồng trả lỗi phải ném ra để giao dịch ngoài hoàn tác cả DM_PT.
+        if (!result.success) throw new Error(result.message);
+        logAuditActionToSheet_('CREATE', SHEET_NAMES.DM_PT, prepared.equipment.Ma_PT, 'Thêm PT cùng hồ sơ đặc tính và quy trình BD.');
+        const reminder=maintenanceCharacteristicChecklistReminder_(prepared.equipment.Ma_PT);
+        return { success: true, message: 'Đã thêm PT ' + prepared.equipment.Ma_PT + '. ' + result.message+(reminder?' '+reminder:''), checklistReminder:reminder, maPt: prepared.equipment.Ma_PT, status: built.row.Trang_Thai };
+      });
+    });
+  } catch (error) { return { success: false, message: error.message }; }
 }

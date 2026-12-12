@@ -351,6 +351,8 @@
 </div>
 
 <script>
+function reportDataEscape_(value) { return String(value==null?'':value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
     function initOperatorBreakdownReportPage() {
         const repairTypeLabel = typeof window.formatRepairTypeLabel === 'function'
             ? window.formatRepairTypeLabel
@@ -768,7 +770,7 @@
 
                 reportData.forEach(row => {
                     let statusClass     = '';
-                    let maNkCellContent = row.maNk;
+                    let maNkCellContent = reportDataEscape_(row.maNk);
 
                     // [FIX BUG 1] safeParseDateFromReport xử lý đúng khi val là number (timestamp)
                     const bdDate         = safeParseDateFromReport(row.ngayGioBD);
@@ -819,9 +821,9 @@
 
                     if (isEditable) {
                         hasEditableRow = true;
-                        maNkCellContent = `<a href="#" onclick="event.preventDefault(); openQuickEditModal('${canonicalMaNk(row.maNk)}', '${String(row.maPt || '').trim()}')" style="color:#198754; text-decoration:underline; cursor:pointer;"><strong>${row.maNk}</strong></a>`;
+                        maNkCellContent = `<a href="#" data-quick-nk="${reportDataEscape_(canonicalMaNk(row.maNk))}" data-quick-pt="${reportDataEscape_(String(row.maPt||'').trim())}" style="color:#198754; text-decoration:underline; cursor:pointer;"><strong>${reportDataEscape_(row.maNk)}</strong></a>`;
                     } else if (nonEditableReason) {
-                        maNkCellContent = `<span title="${nonEditableReason}">${row.maNk}</span>`;
+                        maNkCellContent = `<span title="${reportDataEscape_(nonEditableReason)}">${reportDataEscape_(row.maNk)}</span>`;
                     }
 
                     if (reportLayout === 'mobile') {
@@ -866,20 +868,21 @@
                     } else {
                         tableHtml += `<tr>
                             <td>${maNkCellContent}</td>
-                            <td><strong>${row.maPt}</strong></td>
+                            <td><strong>${reportDataEscape_(row.maPt)}</strong></td>
                             <td>${repairTypeLabel(row.loaiSC)}</td>
                             <td>${row.ngayGioBD ? formatDisplayDateTime(row.ngayGioBD) : ''}</td>
                             <td>${row.ngayGioHT && row.ngayGioHT !== 'Đang sửa chữa' ? formatDisplayDateTime(row.ngayGioHT) : '<span class="badge bg-warning text-dark">Đang sửa chữa</span>'}</td>
                             <td>${row.thoiGianDKHT ? formatDisplayDateTime(row.thoiGianDKHT) : ''}</td>
-                            <td>${row.thoiGianDaSua}</td>
-                            <td>${row.moTaHh}</td>
-                            <td class="${statusClass}">${row.trangThai}</td>
+                            <td>${reportDataEscape_(row.thoiGianDaSua)}</td>
+                            <td>${reportDataEscape_(row.moTaHh)}</td>
+                            <td class="${statusClass}">${reportDataEscape_(row.trangThai)}</td>
                         </tr>`;
                     }
                 });
 
                 tableHtml += reportLayout === 'mobile' ? '</div>' : '</tbody></table></div>';
                 operatorReportResultsDiv.innerHTML = tableHtml;
+                operatorReportResultsDiv.querySelectorAll('[data-quick-nk]').forEach(link=>link.onclick=event=>{event.preventDefault();openQuickEditModal(link.dataset.quickNk,link.dataset.quickPt)});
                 lastRenderedReportLayout = reportLayout;
 
                 // Chỉ hiện thông báo khi có ít nhất 1 Mã NK thỏa điều kiện (màu xanh)
@@ -902,6 +905,10 @@
         submitQuickEditBtn.onclick       = handleSubmitQuickEdit;
         deleteQuickEditBtn.onclick       = handleDeleteQuickEdit;
         generateOperatorReportBtn.onclick= generateOperatorReport;
+        window.registerDataSyncRefreshHandler?.('OperatorBreakdownReport', async () => {
+            await generateOperatorReport();
+            return true;
+        });
         document.querySelectorAll('.operator-shortcut-btn[data-target-view]').forEach(button => {
             button.addEventListener('click', () => {
                 const targetView = button.getAttribute('data-target-view');

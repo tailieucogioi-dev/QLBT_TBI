@@ -5,165 +5,154 @@
  * @param {string} pkValue Giá trị khóa chính của bản ghi (Ma_NV cho Login/Logout).
  * @param {string} [details=''] Chi tiết bổ sung.
  */
-function logAuditActionToSheet_(action, sheetName, pkValue, details = '') {
+const AUDIT_ACTIVE_ROW_CACHE_PREFIX_ = 'audit_active_row_v1_';
+const AUDIT_ACTIVE_ROW_CACHE_TTL_SECONDS_ = 21600;
+
+function getAuditActiveRowCacheKey_(maNv) {
+  return AUDIT_ACTIVE_ROW_CACHE_PREFIX_ + String(maNv || '').trim().replace(/[^A-Za-z0-9_-]/g, '_');
+}
+
+function cacheAuditActiveRow_(maNv, rowNumber) {
+  if (!maNv || !rowNumber) return;
+  try {
+    CacheService.getScriptCache().put(getAuditActiveRowCacheKey_(maNv), String(rowNumber), AUDIT_ACTIVE_ROW_CACHE_TTL_SECONDS_);
+  } catch (e) {}
+}
+
+function removeAuditActiveRowCache_(maNv) {
+  try { CacheService.getScriptCache().remove(getAuditActiveRowCacheKey_(maNv)); } catch (e) {}
+}
+
+
+// Chỉ tồn tại trong lượt gọi API; lỗi audit ngoài giao dịch không làm người dùng lưu lại dữ liệu đã ghi.
+var AUDIT_WRITE_WARNINGS_ = [];
+
+function logAuditActionToSheet_(action, sheetName, pkValue, details = '', auditSession) {
+  const invoke = () => logAuditActionsToSheet_MeasuredImpl_([{action:action,sheetName:sheetName,pkValue:pkValue,details:details}], auditSession);
+  return typeof operationPerformanceStage_ === 'function' ? operationPerformanceStage_('auditMs', invoke) : invoke();
+}
+
+/** Gộp các hành động cùng giao dịch vào một lần ghi; giữ nguyên từng mục Chi_Tiet. */
+function logAuditActionsToSheet_(entries) {
+  const invoke = () => logAuditActionsToSheet_MeasuredImpl_(entries);
+  return typeof operationPerformanceStage_ === 'function' ? operationPerformanceStage_('auditMs', invoke) : invoke();
+}
+
+function logAuditActionToSheet_MeasuredImpl_(action, sheetName, pkValue, details = '') {
+  return logAuditActionsToSheet_MeasuredImpl_([{action:action,sheetName:sheetName,pkValue:pkValue,details:details}]);
+}
+
+function logAuditActionsToSheet_MeasuredImpl_(entries, auditSession) {
+  if (!Array.isArray(entries) || !entries.length) return {success:true};
+  const first = entries[0], action = first.action;
   const inWriteTransaction = typeof ACTIVE_SHEET_WRITE_TRANSACTION_ !== 'undefined' && ACTIVE_SHEET_WRITE_TRANSACTION_;
   const lock = inWriteTransaction ? null : LockService.getScriptLock();
-  
-  // THAY ĐỔI CỐT LÕI: Xác định người thực hiện mà không gây ra vòng lặp vô tận
-  let maNv = 'SYSTEM';
-  let role = 'N/A';
-
-  if (action === 'LOGIN' || action === 'LOGOUT') {
-      maNv = pkValue || 'SYSTEM';
-      if (action === 'LOGIN' && details.includes('Vai_Tro:')) {
-          role = details.split('Vai_Tro:')[1].trim();
-      } else if (action === 'LOGOUT') {
-          // Khi LOGOUT, thông tin vai trò có thể lấy từ UserProperties trước khi bị xóa
-          role = PropertiesService.getUserProperties().getProperty('currentUserRole') || 'N/A';
-      }
-  } else {
-      try {
-          // Đối với các hành động dữ liệu khác, mới cần check session một cách an toàn
-          const userSession = getCurrentUserSession();
-          maNv = userSession.maNv || 'SYSTEM';
-          role = userSession.role || 'N/A';
-      } catch (e) {
-          Logger.log(`AuditLog: Could not get user session for action ${action}. Error: ${e.message}`);
-          // Nếu session đã hết hạn hoặc có lỗi, cố gắng lấy từ properties
-          maNv = PropertiesService.getUserProperties().getProperty('currentUserMaNV') || 'SYSTEM';
-          role = PropertiesService.getUserProperties().getProperty('currentUserRole') || 'N/A';
-      }
-  }
-
   try {
     if (lock) lock.waitLock(30000);
-
-    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    let session = auditSession || null;
+    if (!session) { try { session = getCurrentUserSession(); } catch (ignore) {} }
+    const props = PropertiesService.getUserProperties();
+    const maNv = String(action === 'LOGIN' || action === 'LOGOUT' ? first.pkValue || 'SYSTEM' : session && session.maNv || props.getProperty('currentUserMaNV') || 'SYSTEM').trim();
+    let role = action === 'LOGIN' && String(first.details).includes('Vai_Tro:')
+      ? String(first.details).split('Vai_Tro:')[1].trim()
+      : session && session.role || props.getProperty('currentUserRole') || 'N/A';
+    const token = String(session && session.sessionToken || '');
+    const registered = token && typeof readRegisteredSession_ === 'function' ? readRegisteredSession_(maNv) : null;
+    if (action !== 'LOGIN' && registered && registered.role) role = registered.role;
+    if (token && typeof readRegisteredSession_ === 'function' && (!registered || registered.token !== token)) {
+      throw new Error('Phiên đã kết thúc hoặc được thay thế; không cập nhật nhật ký phiên khác.');
+    }
+    const boundSession = !!(registered && typeof writeRegisteredSession_ === 'function');
+    const ss = typeof getSS_ === 'function' ? getSS_() : SpreadsheetApp.openById(SPREADSHEET_ID);
     const sheet = ss.getSheetByName(SHEET_NAMES.LS_AUDIT_LOG);
-    if (!sheet) {
-      Logger.log(`CRITICAL ERROR: Sheet LS_AUDIT_LOG không tồn tại.`);
-      throw new Error(`Sheet LS_AUDIT_LOG không tồn tại.`);
-    }
-
-     
-    // 1. Đọc dải dữ liệu giới hạn (TỐI ƯU HÓA: Chỉ đọc 300 dòng cuối)
-    const lastRowAll = sheet.getLastRow();
-    const lastColAll = sheet.getLastColumn();
-    const headers = sheet.getRange(3, 1, 1, lastColAll).getValues()[0].map(h => String(h).trim());
-    
-    // HÀM TIỆN ÍCH: Tìm chỉ số cột 0-based
-    const findColIndex = (targetHeader) => {
-        const index = headers.findIndex(h => String(h).trim().toUpperCase() === targetHeader.toUpperCase());
-        return index;
-    };
-    
-    // Xác định chỉ số cột 0-based
-    const colIndex = {
-      maNv: findColIndex('Ma_NV_Ref'),
-      ngayOut: findColIndex('Ngay_Gio_OUT'), 
-      sheetAnhHuong: findColIndex('Sheet_Bi_Anh_Huong'),
-      chiTiet: findColIndex('Chi_Tiet'),
-      stt: findColIndex('STT'),
-      ngayIn: findColIndex('Ngay_Gio_IN'),
-      vaiTro: findColIndex('Vai_Tro')
-    };
-
-    let activeRowIndex = -1; // Số hàng 1-based thực tế trên Sheet
-    let allDataChunk = [];
-    let startRowChunk = 4;
-
-    if (lastRowAll >= 4) {
-        // Chỉ đọc 150 dòng cuối cùng để tìm phiên hoạt động (Tối ưu hóa hơn nữa theo yêu cầu)
-        startRowChunk = Math.max(4, lastRowAll - 150 + 1);
-        const numRowsChunk = lastRowAll - startRowChunk + 1;
-        allDataChunk = sheet.getRange(startRowChunk, 1, numRowsChunk, lastColAll).getValues();
-        
-        // 2. Tìm dòng Audit Log đang hoạt động (Ngay_Gio_OUT trống)
-        for (let i = allDataChunk.length - 1; i >= 0; i--) { 
-          const maNvInLog = String(allDataChunk[i][colIndex.maNv]).trim();
-          const ngayOutValue = allDataChunk[i][colIndex.ngayOut]; 
-          
-          if (maNvInLog === maNv && (!ngayOutValue || String(ngayOutValue).trim() === '')) {
-            activeRowIndex = startRowChunk + i; // Chuyển về tọa độ hàng 1-based của Sheet
-            break;
-          }
-        }
-    }
-
-    const lastDataRowArray = allDataChunk.length > 0 ? allDataChunk[allDataChunk.length - 1] : null;
-    const lastStt = lastDataRowArray ? lastDataRowArray[colIndex.stt] : (lastRowAll > 3 ? sheet.getRange(lastRowAll, colIndex.stt + 1).getValue() : 0);
-    // LỆNH GIÁM SÁT CỐT LÕI
-    Logger.log(`[DEBUG_AUDIT_LOGOUT] Action: ${action}, MaNV: ${maNv}, ActiveRowIndex: ${activeRowIndex}`);
-    if (action === 'LOGIN') {
-      // TẠO DÒNG MỚI (Phiên làm việc mới)
-      const nextStt = (parseInt(lastStt) || 0) + 1;
-      
-      const newRow = new Array(headers.length).fill('');
-      newRow[colIndex.stt] = nextStt;
-      newRow[colIndex.maNv] = formatAsText(maNv); 
-      newRow[colIndex.vaiTro] = role;
-      newRow[colIndex.ngayIn] = new Date();
-      newRow[colIndex.ngayOut] = ''; 
-      newRow[colIndex.sheetAnhHuong] = 'SYSTEM'; 
-      newRow[colIndex.chiTiet] = `LOGIN: ${role}`;
-      
-      const targetRow = sheet.getLastRow() + 1;
-      sheet.getRange(targetRow, 1, 1, newRow.length).setValues([newRow]);
-      recordTransactionAppend_(sheet, SHEET_NAMES.LS_AUDIT_LOG, targetRow);
-      
-    } else if (action === 'LOGOUT') {
-      // CẬP NHẬT DÒNG ĐANG HOẠT ĐỘNG
-      if (activeRowIndex !== -1) {
-        const rowRange = sheet.getRange(activeRowIndex, 1, 1, headers.length);
-        const rowValues = rowRange.getValues();
-        snapshotTransactionRow_(sheet, SHEET_NAMES.LS_AUDIT_LOG, activeRowIndex, headers.length);
-        rowValues[0][colIndex.ngayOut] = new Date();
-        rowRange.setValues(rowValues);
-        Logger.log(`[DEBUG_AUDIT_LOGOUT] LOGOUT SUCCESS: Updated Row ${activeRowIndex} (Ngay_Gio_OUT).`);
-      } else {
-        Logger.log(`[DEBUG_AUDIT_LOGOUT] LOGOUT FAIL: Không tìm thấy dòng có Ngay_Gio_OUT trống.`);
+    if (!sheet) throw new Error('Không tìm thấy sheet LS_AUDIT_LOG.');
+    const lastRow = sheet.getLastRow(), width = sheet.getLastColumn();
+    const headers = sheet.getRange(3,1,1,width).getValues()[0].map(h=>String(h).trim());
+    const index = {};
+    ['STT','Ma_NV_Ref','Vai_Tro','Ngay_Gio_IN','Ngay_Gio_OUT','Sheet_Bi_Anh_Huong','Chi_Tiet'].forEach(h=>{
+      index[h] = headers.findIndex(value=>value.toUpperCase() === h.toUpperCase());
+      if (index[h] < 0) throw new Error('LS_AUDIT_LOG thiếu cột ' + h + '.');
+    });
+    const openedMs = boundSession && Date.parse(registered.loginAt);
+    const binding = boundSession && registered.auditBinding;
+    let rowNumber = -1, values = null;
+    const isOpen = row => String(row[index.Ma_NV_Ref] || '').trim() === maNv && !row[index.Ngay_Gio_OUT];
+    const timeMs = value => value instanceof Date ? value.getTime() : Date.parse(value);
+    if (binding && binding.row >= 4 && binding.row <= lastRow) {
+      const candidate = sheet.getRange(binding.row,1,1,width).getValues()[0];
+      if (isOpen(candidate) && String(candidate[index.STT]) === String(binding.stt) && timeMs(candidate[index.Ngay_Gio_IN]) === binding.openedAt) {
+        rowNumber = binding.row; values = candidate;
       }
-      
-    } else if (activeRowIndex !== -1) {
-      // CẬP NHẬT HÀNH ĐỘNG DỮ LIỆU (CREATE/UPDATE/DELETE)
-      const rowNum = activeRowIndex;
-      const currentRow = sheet.getRange(rowNum, 1, 1, headers.length).getValues()[0];
-      
-      // 1. Tích lũy Sheet_Bi_Anh_Huong
-      let currentSheets = String(currentRow[colIndex.sheetAnhHuong]).split(',').map(s => s.trim()).filter(s => s);
-      currentSheets = currentSheets.filter(s => s !== 'SYSTEM'); 
-      
-      if (!currentSheets.includes(sheetName)) {
-        currentSheets.push(sheetName);
-      }
-      const newSheetList = currentSheets.join(', ');
-      
-      // 2. Tích lũy Chi_Tiet
-      let currentDetails = String(currentRow[colIndex.chiTiet]).trim();
-      const formattedPkValue = formatAsText(pkValue); 
-      if (currentDetails.startsWith('LOGIN:')) {
-        currentDetails = ''; 
-      }
-      const newDetailEntry = `${action} ${sheetName} PK:${formattedPkValue} (${details})`; 
-      const newChiTiet = currentDetails ? `${currentDetails} | ${newDetailEntry}` : newDetailEntry;
-      
-      // 3. Thực hiện cập nhật
-      const rowRange = sheet.getRange(rowNum, 1, 1, headers.length);
-      const rowValues = rowRange.getValues();
-      snapshotTransactionRow_(sheet, SHEET_NAMES.LS_AUDIT_LOG, rowNum, headers.length);
-      rowValues[0][colIndex.sheetAnhHuong] = newSheetList;
-      rowValues[0][colIndex.chiTiet] = newChiTiet;
-      rowRange.setValues(rowValues);
     }
-    
+    // Liên kết phiên bền vững ở Script Properties, cache chỉ hỗ trợ phiên cũ.
+    if (rowNumber < 0 && (!boundSession || !binding) && action !== 'LOGIN') {
+      let cachedRow = 0;
+      try { cachedRow = Number(CacheService.getScriptCache().get(getAuditActiveRowCacheKey_(maNv))) || 0; } catch (ignore) {}
+      if (cachedRow >= 4 && cachedRow <= lastRow) {
+        const candidate = sheet.getRange(cachedRow,1,1,width).getValues()[0];
+        if (isOpen(candidate) && (!boundSession || timeMs(candidate[index.Ngay_Gio_IN]) >= openedMs)) { rowNumber=cachedRow; values=candidate; }
+      }
+    }
+    if (rowNumber < 0 && lastRow >= 4 && (boundSession || action !== 'LOGIN')) {
+      // Phiên đã liên kết vẫn tìm được nếu dòng bị dịch chuyển khi lưu trữ.
+      const start = binding ? 4 : Math.max(4,lastRow-149);
+      const tail = sheet.getRange(start,1,lastRow-start+1,width).getValues();
+      for (let i=tail.length-1;i>=0;i--) {
+        const candidate = tail[i];
+        const matchesSession = !boundSession || (binding
+          ? String(candidate[index.STT]) === String(binding.stt) && timeMs(candidate[index.Ngay_Gio_IN]) === binding.openedAt
+          : timeMs(candidate[index.Ngay_Gio_IN]) >= openedMs);
+        if (isOpen(candidate) && matchesSession) { rowNumber=start+i; values=candidate.slice(); break; }
+      }
+    }
+    if (action === 'LOGIN' && rowNumber >= 4) {
+      if (boundSession && (!binding || binding.row !== rowNumber)) {
+        registered.auditBinding = {row:rowNumber,stt:values[index.STT],openedAt:timeMs(values[index.Ngay_Gio_IN])};
+        writeRegisteredSession_(registered);
+      }
+      return {success:true,alreadyRecorded:true};
+    }
+    let append = false;
+    if (rowNumber < 0) {
+      if (action === 'LOGOUT' && !boundSession) { removeAuditActiveRowCache_(maNv); return {success:true,alreadyClosed:true}; }
+      const lastStt = lastRow > 3 ? sheet.getRange(lastRow,index.STT+1).getValue() : 0;
+      values = new Array(width).fill('');
+      values[index.STT] = (parseInt(lastStt) || 0) + 1;
+      values[index.Ma_NV_Ref] = maNv; values[index.Vai_Tro] = role;
+      values[index.Ngay_Gio_IN] = openedMs ? new Date(openedMs) : new Date();
+      values[index.Sheet_Bi_Anh_Huong] = 'SYSTEM'; values[index.Chi_Tiet] = 'LOGIN: ' + role;
+      rowNumber = Math.max(4,lastRow+1); append = true;
+    }
+    const original = values.slice();
+    if (action === 'LOGOUT') values[index.Ngay_Gio_OUT] = new Date();
+    else if (action !== 'LOGIN') {
+      let sheets = String(values[index.Sheet_Bi_Anh_Huong]).split(',').map(s=>s.trim()).filter(s=>s && s !== 'SYSTEM');
+      let detail = String(values[index.Chi_Tiet]).trim();
+      if (detail.startsWith('LOGIN:')) detail = '';
+      entries.forEach(entry=>{
+        if (!sheets.includes(entry.sheetName)) sheets.push(entry.sheetName);
+        const text = entry.action + ' ' + entry.sheetName + ' PK:' + formatAsText(entry.pkValue) + ' (' + (entry.details || '') + ')';
+        detail = detail ? detail + ' | ' + text : text;
+      });
+      values[index.Sheet_Bi_Anh_Huong] = sheets.join(', '); values[index.Chi_Tiet] = detail;
+    }
+    if (!append) snapshotTransactionRowValues_(sheet,SHEET_NAMES.LS_AUDIT_LOG,rowNumber,width,original);
+    prepareEmployeeCodeColumnsForWrite_(sheet,headers,rowNumber,1);
+    sheet.getRange(rowNumber,1,1,width).setValues([values]);
+    if (append) recordTransactionAppend_(sheet,SHEET_NAMES.LS_AUDIT_LOG,rowNumber);
+    if (boundSession) {
+      registered.auditBinding = {row:rowNumber,stt:values[index.STT],openedAt:timeMs(values[index.Ngay_Gio_IN])};
+      writeRegisteredSession_(registered);
+    }
+    if (action === 'LOGOUT') removeAuditActiveRowCache_(maNv); else cacheAuditActiveRow_(maNv,rowNumber);
     invalidateSheetCaches_(SHEET_NAMES.LS_AUDIT_LOG);
-    Logger.log(`AUDIT: [${maNv} - ${role}] - ${action} - Sheet: ${sheetName} - PK: ${pkValue} - Details: ${details}`);
-    
-  } catch (e) {
-    Logger.log(`CRITICAL ERROR: Lỗi khi ghi Audit Log vào Sheet: ${e.message}`);
+    return {success:true};
+  } catch (error) {
+    Logger.log('CRITICAL ERROR: Lỗi khi ghi Audit Log vào Sheet: ' + error.message);
+    if (inWriteTransaction) throw new Error('Chưa lưu giao dịch vì không ghi được nhật ký: ' + error.message);
+    AUDIT_WRITE_WARNINGS_.push(error.message);
+    return {success:false,message:'Chưa ghi được nhật ký: ' + error.message};
   } finally {
-    if (lock && lock.hasLock()) {
-      lock.releaseLock();
-    }
+    if (lock && lock.hasLock()) lock.releaseLock();
   }
 }

@@ -50,7 +50,7 @@
     }
     .operator-status-page .quick-action-grid {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 12px;
         align-items: stretch;
     }
@@ -93,6 +93,7 @@
     }
     .operator-status-page .quick-action-btn.start { background: linear-gradient(180deg, #13a974 0%, #0f855b 100%); }
     .operator-status-page .quick-action-btn.end { background: linear-gradient(180deg, #ff8f00 0%, #d66f00 100%); }
+    .operator-status-page .quick-action-btn.maintenance { background: linear-gradient(180deg, #1769c2 0%, #0b4d94 100%); }
     .operator-status-page .quick-action-btn.report { background: linear-gradient(180deg, #7b1fa2 0%, #5d1480 100%); }
     .operator-status-page .status-grid {
         display: grid;
@@ -213,7 +214,7 @@
             border-radius: 16px;
         }
         .operator-status-page .quick-action-grid {
-            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 6px;
         }
         .operator-status-page .status-grid,
@@ -242,7 +243,7 @@
     }
     @media (max-width: 992px) and (orientation: landscape) {
         .operator-status-page .quick-action-grid {
-            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-template-columns: repeat(4, minmax(0, 1fr));
         }
         .operator-status-page .status-grid,
         .operator-status-page .status-detail {
@@ -270,6 +271,10 @@
                 <button type="button" class="quick-action-btn end" data-target-view="EndRepair">
                     <i class="fas fa-flag-checkered"></i>
                     <span class="label">Kết thúc sửa chữa</span>
+                </button>
+                <button type="button" class="quick-action-btn maintenance" data-target-view="MaintenancePlan">
+                    <i class="fas fa-oil-can"></i>
+                    <span class="label">Bảo dưỡng PT</span>
                 </button>
                 <button type="button" class="quick-action-btn report" data-target-view="OperatorBreakdownReport">
                     <i class="fas fa-file-alt"></i>
@@ -466,15 +471,25 @@
             }
         };
 
-        const handleConfirmOtherPt = () => {
+        const handleConfirmOtherPt = async () => {
             const selectedMaPt = otherPtSelect.value;
             if (!selectedMaPt) {
                 showMessage(otherPtMessageDiv.id, 'Vui lòng chọn một phương tiện.', 'error');
                 return;
             }
-            window.setTempAssignedMaPt(selectedMaPt);
-            otherPtSelectionGroup.classList.add('hidden');
-            loadStatusData();
+            try {
+                window.setLoadingState(confirmOtherPtBtn.id, otherPtMessageDiv.id, true, 'Đang lưu phân công tạm...');
+                const response = await window.googleScriptRunPromise('setTemporaryEquipmentAssignment', selectedMaPt);
+                if (!response || response.success !== true) throw new Error(response && response.message ? response.message : 'Không lưu được phân công tạm.');
+                window.setTempAssignedMaPt(selectedMaPt);
+                if (typeof window.acceptDataVersionSnapshot === 'function') window.acceptDataVersionSnapshot(response.dataVersions, false);
+                otherPtSelectionGroup.classList.add('hidden');
+                await loadStatusData();
+            } catch (error) {
+                showMessage(otherPtMessageDiv.id, 'Không thể lưu phân công tạm: ' + (error.message || error), 'error');
+            } finally {
+                window.setLoadingState(confirmOtherPtBtn.id, otherPtMessageDiv.id, false);
+            }
         };
 
         document.querySelectorAll('.quick-action-btn[data-target-view]').forEach(button => {

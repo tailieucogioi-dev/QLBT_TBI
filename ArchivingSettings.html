@@ -39,8 +39,8 @@
     #archiveConfirmOverlay .archive-confirm-header { display:grid; grid-template-columns:minmax(180px,auto) minmax(0,1fr) auto; align-items:center; gap:10px; padding:12px 14px; border-bottom:1px solid #e1e7ef; }
     #archiveConfirmOverlay .archive-confirm-message { font-size:12px; font-style:italic; text-align:right; }
     #archiveConfirmOverlay .archive-confirm-body { padding:14px; font-size:13px; }
-    #archiveConfirmOverlay .archive-confirm-footer { display:flex; justify-content:flex-end; gap:8px; padding:10px 14px; border-top:1px solid #e1e7ef; }
-    #archiveConfirmOverlay .archive-confirm-footer .btn { min-height:34px; font-size:13px; }
+    #archiveConfirmOverlay .archive-confirm-footer { display:flex; align-items:center; justify-content:flex-end; gap:8px; padding:10px 14px; border-top:1px solid #e1e7ef; }
+    #archiveConfirmOverlay .archive-confirm-footer .btn { width:auto; height:34px; min-height:34px; box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; padding:0 12px; margin:0; line-height:1.2; font-size:13px; white-space:nowrap; }
     @media (max-width:767px) {
         #archivingSettingsRoot .archive-header { grid-template-columns:1fr; }
         #archivingSettingsRoot .archive-header #archiveMessage { justify-self:start; text-align:left; }
@@ -62,8 +62,8 @@
                 <div class="archive-status-item sources">
                     <span class="archive-status-icon"><i class="fas fa-layer-group"></i></span>
                     <div class="archive-status-label">Dữ liệu được lưu</div>
-                    <div class="archive-status-value">5 sheet lịch sử</div>
-                    <div class="archive-status-detail">NK_SC (sửa chữa) • LS_GIO_HD (giờ hoạt động) • LS_CV_SC (công việc sửa chữa) • LS_GH (gia hạn) • LS_AUDIT_LOG (hoạt động người dùng)</div>
+                    <div class="archive-status-value">11 sheet lịch sử</div>
+                    <div class="archive-status-detail">Sửa chữa • giờ hoạt động/động cơ • bảo dưỡng • tồn đọng • nhật ký người dùng. Sheet quan hệ đi cùng bản ghi cha.</div>
                 </div>
             </div>
 
@@ -105,8 +105,9 @@
                         <div>
                             <label class="form-label small fw-bold mb-1" for="deepArchiveIdInput">ID Spreadsheet kho lưu trữ sâu</label>
                             <input type="text" class="form-control form-control-sm" id="deepArchiveIdInput" placeholder="Để trống nếu chưa sử dụng">
-                            <div class="archive-help">Là ID của <strong>một Google Spreadsheet khác</strong> dùng để chứa dữ liệu rất cũ. ID là đoạn nằm giữa <strong>/d/</strong> và <strong>/edit</strong> trong đường dẫn Google Sheet. Tài khoản chạy ứng dụng phải có quyền chỉnh sửa file này.</div>
-                            <div class="archive-help-note">Chỉ dữ liệu cách năm hiện tại trên 3 năm mới được chuyển sang kho sâu. Nếu để trống, các sheet lưu trữ theo năm vẫn nằm trong file QLBT_TBI chính.</div>
+                            <div class="archive-help">Tạo <strong>một Google Spreadsheet trống</strong> bằng đúng tài khoản sở hữu môi trường: <strong>QLBT_TBI_DEEP_ARCHIVE_TEST</strong> cho App Test hoặc <strong>QLBT_TBI_DEEP_ARCHIVE_PROD</strong> cho App Production. Không cần tự tạo các sheet năm; app sẽ tạo đúng tên và cấu trúc khi lưu trữ. Sheet trống mặc định có thể giữ lại hoặc xóa.</div>
+                            <div class="archive-help">Chia sẻ quyền xem cho tài khoản dự phòng <strong>tailieukythuat.tt@gmail.com</strong>. Sao chép ID nằm giữa <strong>/d/</strong> và <strong>/edit</strong> trong đường dẫn, nhập một lần tại đây; tài khoản chạy app phải có quyền chỉnh sửa file.</div>
+                            <div class="archive-help-note">File chính giữ năm hiện tại và năm liền trước. Sang năm 2027, các sheet năm 2025 chuyển sang kho sâu. Khi đến hạn mà thiếu ID/sai quyền, hệ thống giữ nguyên dữ liệu. File <strong>QLBT_TBI_DEEP_ARCHIVE_BACKUP_LATEST</strong> là bản dự phòng do Backup Controller tự tạo, không tạo thủ công tại đây.</div>
                             <div id="deepConnStatus" class="small text-muted mt-1">Đang kiểm tra...</div>
                         </div>
                         <button class="btn btn-outline-info btn-sm" id="saveDeepConfigBtn">Lưu kết nối</button>
@@ -133,6 +134,8 @@
 </div>
 
 <script>
+function reportDataEscape_(value) { return String(value==null?'':value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
     function initArchivingSettingsPage() {
         const el = id => document.getElementById(id);
         const archiveMessage = el('archiveMessage');
@@ -204,12 +207,15 @@
             try {
                 const preview = await window.googleScriptRunPromise('getArchivePreview', archiveYearSelect.value);
                 currentPreview = preview;
-                archivePreviewBody.innerHTML = preview.details.map(item => `<tr><td>${item.sheetName}</td><td class="text-end">${item.count}</td></tr>`).join('');
+                archivePreviewBody.innerHTML = preview.details.map(item => `<tr><td>${reportDataEscape_(item.sheetName)}</td><td class="text-end">${reportDataEscape_(item.count)}</td></tr>`).join('');
                 archivePreviewTotal.textContent = preview.totalRows;
                 archivePreviewTitle.textContent = `Dữ liệu năm ${preview.year} chờ lưu trữ`;
-                openArchiveConfirmBtn.disabled = preview.totalRows === 0;
+                openArchiveConfirmBtn.disabled = preview.totalRows === 0 || !preview.canArchive;
                 archivePreviewArea.classList.remove('hidden');
-                showMessage(archiveMessage.id, preview.totalRows > 0 ? `Đã tìm thấy ${preview.totalRows} dòng dữ liệu.` : `Không có dữ liệu năm ${preview.year} cần lưu.`, preview.totalRows > 0 ? 'info' : 'success');
+                const previewMessage = !preview.canArchive
+                    ? `Năm ${preview.year} phải chuyển kho sâu. Hãy cấu hình ID kho sâu trước.`
+                    : (preview.totalRows > 0 ? `Đã tìm thấy ${preview.totalRows} dòng; đích: ${preview.destination}.` : `Không có dữ liệu năm ${preview.year} cần lưu.`);
+                showMessage(archiveMessage.id, previewMessage, !preview.canArchive ? 'error' : (preview.totalRows > 0 ? 'info' : 'success'));
             } catch (e) {
                 showMessage(archiveMessage.id, 'Lỗi kiểm tra dữ liệu: ' + e.message, 'error');
             } finally {
@@ -225,7 +231,7 @@
 
         openArchiveConfirmBtn.onclick = () => {
             if (!currentPreview || currentPreview.totalRows <= 0) return;
-            archiveConfirmBody.innerHTML = `Bạn đang chuyển <strong>${currentPreview.totalRows} dòng</strong> của <strong>năm ${currentPreview.year}</strong> sang các sheet lưu trữ theo năm. Dữ liệu đã lưu sẽ chỉ được xem và xuất báo cáo.`;
+            archiveConfirmBody.innerHTML = `Bạn đang chuyển <strong>${currentPreview.totalRows} dòng</strong> của <strong>năm ${currentPreview.year}</strong> đến <strong>${currentPreview.destination}</strong>. Dữ liệu đích sẽ được đối chiếu trước khi xóa nguồn.`;
             archiveConfirmOverlay.classList.remove('hidden');
         };
         el('closeArchiveConfirmBtn').onclick = closeConfirm;

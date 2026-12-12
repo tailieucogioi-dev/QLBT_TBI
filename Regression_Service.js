@@ -115,14 +115,14 @@ function runKpiRegressionSuite_(iterations, startDateString, endDateString) {
     failedCount: failed.length
   };
 
-  PropertiesService.getScriptProperties().setProperty(KPI_REGRESSION_LAST_RESULT_KEY, JSON.stringify(result));
+  (typeof recoveryProperties_ === 'function' ? recoveryProperties_() : PropertiesService.getScriptProperties()).setProperty(KPI_REGRESSION_LAST_RESULT_KEY, JSON.stringify(result));
   Logger.log('runKpiRegressionSuite => ' + JSON.stringify(result));
   return result;
 }
 
 function getLastKpiRegressionSuiteResult() {
   requireManagerSession_();
-  var raw = PropertiesService.getScriptProperties().getProperty(KPI_REGRESSION_LAST_RESULT_KEY);
+  var raw = (typeof recoveryProperties_ === 'function' ? recoveryProperties_() : PropertiesService.getScriptProperties()).getProperty(KPI_REGRESSION_LAST_RESULT_KEY);
   if (!raw) return null;
   try { return JSON.parse(raw); } catch (e) { return null; }
 }
@@ -169,7 +169,7 @@ function captureKpiRegressionBaseline_(userSession, range) {
     fingerprints: snapshot.fingerprints,
     summary: snapshot.summary
   };
-  var properties = PropertiesService.getScriptProperties();
+  var properties = (typeof recoveryProperties_ === 'function' ? recoveryProperties_() : PropertiesService.getScriptProperties());
   properties.setProperty(KPI_REGRESSION_BASELINE_V2_KEY, JSON.stringify(payload));
   properties.deleteProperty(KPI_REGRESSION_LAST_COMPARE_V2_KEY);
   return {
@@ -210,13 +210,13 @@ function compareKpiRegressionBaseline_(userSession, baseline) {
     baselineSummary: baseline.summary || null,
     currentSummary: current.summary
   };
-  PropertiesService.getScriptProperties().setProperty(KPI_REGRESSION_LAST_COMPARE_V2_KEY, JSON.stringify(result));
+  (typeof recoveryProperties_ === 'function' ? recoveryProperties_() : PropertiesService.getScriptProperties()).setProperty(KPI_REGRESSION_LAST_COMPARE_V2_KEY, JSON.stringify(result));
   return result;
 }
 
 function runKpiRegressionBaselineCheck() {
   var userSession = requireManagerSession_();
-  var properties = PropertiesService.getScriptProperties();
+  var properties = (typeof recoveryProperties_ === 'function' ? recoveryProperties_() : PropertiesService.getScriptProperties());
   var raw = properties.getProperty(KPI_REGRESSION_BASELINE_V2_KEY);
   if (!raw) return captureKpiRegressionBaseline_(userSession);
   var baseline;
@@ -328,7 +328,7 @@ function captureReportSummaryBaselineMuc3_() {
     ranges: defaultReportRanges_(),
     matrix: matrix
   };
-  PropertiesService.getScriptProperties().setProperty(REPORT_SUMMARY_BASELINE_KEY, JSON.stringify(payload));
+  (typeof recoveryProperties_ === 'function' ? recoveryProperties_() : PropertiesService.getScriptProperties()).setProperty(REPORT_SUMMARY_BASELINE_KEY, JSON.stringify(payload));
   Logger.log('captureReportSummaryBaselineMuc3 => ' + JSON.stringify(payload));
   return payload;
 }
@@ -338,7 +338,7 @@ function compareReportSummaryAfterMuc3_() {
   if (!userSession.isLoggedIn || userSession.role !== ROLE_MANAGER) {
     throw new Error('Bạn cần là Quản lý để so sánh trước/sau báo cáo.');
   }
-  var raw = PropertiesService.getScriptProperties().getProperty(REPORT_SUMMARY_BASELINE_KEY);
+  var raw = (typeof recoveryProperties_ === 'function' ? recoveryProperties_() : PropertiesService.getScriptProperties()).getProperty(REPORT_SUMMARY_BASELINE_KEY);
   if (!raw) {
     throw new Error('Chưa có baseline. Hãy chạy captureReportSummaryBaselineMuc3_() trước.');
   }
@@ -424,7 +424,7 @@ function captureCalculateStatisticsBaselineMuc4_() {
     ranges: ranges,
     matrix: matrix
   };
-  PropertiesService.getScriptProperties().setProperty(CALC_STATS_BASELINE_KEY, JSON.stringify(payload));
+  (typeof recoveryProperties_ === 'function' ? recoveryProperties_() : PropertiesService.getScriptProperties()).setProperty(CALC_STATS_BASELINE_KEY, JSON.stringify(payload));
   Logger.log('captureCalculateStatisticsBaselineMuc4 => ' + JSON.stringify(payload));
   return payload;
 }
@@ -434,7 +434,7 @@ function compareCalculateStatisticsAfterMuc4_() {
   if (!userSession.isLoggedIn || userSession.role !== ROLE_MANAGER) {
     throw new Error('Bạn cần là Quản lý để so sánh kiểm thử mục 4.');
   }
-  var raw = PropertiesService.getScriptProperties().getProperty(CALC_STATS_BASELINE_KEY);
+  var raw = (typeof recoveryProperties_ === 'function' ? recoveryProperties_() : PropertiesService.getScriptProperties()).getProperty(CALC_STATS_BASELINE_KEY);
   if (!raw) {
     throw new Error('Chưa có baseline mục 4. Hãy chạy captureCalculateStatisticsBaselineMuc4_() trước.');
   }

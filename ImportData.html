@@ -191,7 +191,6 @@
     </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 function initImportDataPage() {
     var globalMsg = document.getElementById('impGlobalMsg');
@@ -332,7 +331,7 @@ function initImportDataPage() {
             serverFn: 'importAssignmentBatch',
             cols: [
                 { key:'Ma_NV_Ref', label:'Ma_NV_Ref', req:true,  hint:'Ma nhan vien (phai ton tai trong DM_NV)' },
-                { key:'Ma_PT_Ref', label:'Ma_PT_Ref', req:true,  hint:'Ma phuong tien (phai ton tai trong DM_PT)' }
+                { key:'Ma_PT_Ref', label:'Ma_PT_Ref', req:true,  hint:'Nhieu ma PT cach nhau bang dau ; hoac ,; phai cung nhom Chuc_Danh cua NV' }
             ],
             mapRow: function(r, findCol, headers) {
                 return {
@@ -466,17 +465,24 @@ function initImportDataPage() {
         fi.addEventListener('change',function(){if(this.files[0])handleFile(this.files[0]);});
     }
 
-    function handleFile(file) {
+    async function handleFile(file) {
         if (!file) return;
         var ext = file.name.split('.').pop().toLowerCase();
         if (['csv','xlsx','xls'].indexOf(ext)===-1){showMessage(globalMsg.id,'Ch\u1EC9 h\u1ED7 tr\u1EE3 file CSV, XLSX, XLS.','error');return;}
         showMessage(globalMsg.id,'<span style="font-size:12px;"><i class="fas fa-spinner fa-spin me-1"></i> \u0110ang \u0111\u1ECDc file...</span>','info');
+        var sheetJs;
+        try {
+            sheetJs = await window.ensureSheetJsReady();
+        } catch (libraryError) {
+            showMessage(globalMsg.id,'Kh\u00F4ng th\u1EC3 t\u1EA3i th\u01B0 vi\u1EC7n \u0111\u1ECDc Excel. Vui l\u00F2ng ki\u1EC3m tra m\u1EA1ng v\u00E0 th\u1EED l\u1EA1i.','error');
+            return;
+        }
         var reader = new FileReader();
         reader.onload = function(e) {
             try {
-                var wb = XLSX.read(e.target.result, {type:'array', cellDates:true});
+                var wb = sheetJs.read(e.target.result, {type:'array', cellDates:true});
                 var ws = wb.Sheets[wb.SheetNames[0]];
-                var raw = XLSX.utils.sheet_to_json(ws, {defval:'', raw:false});
+                var raw = sheetJs.utils.sheet_to_json(ws, {defval:'', raw:false});
                 if (!raw||!raw.length){showMessage(globalMsg.id,'File tr\u1ED1ng ho\u1EB7c kh\u00F4ng \u0111\u1ECDc \u0111\u01B0\u1EE3c.','error');return;}
                 var headers = Object.keys(raw[0]);
                 var cfg = TAB_CFG[currentTab];
@@ -546,6 +552,31 @@ function initImportDataPage() {
         document.getElementById('btnConfirm').onclick = doImport;
     }
 
+    function importText(value) { return String(value == null ? '' : value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char])); }
+
+    function hourImportReceiptKey() {
+        return 'QLBT_IMPORT_HOURS_V1|' + JSON.stringify(window.QLBT_DRAFT_SCOPE || {}) + '|' + String(window.currentUserMaNV || '');
+    }
+
+    async function hourImportRequest(rows) {
+        if (!window.crypto || !window.crypto.subtle || !window.crypto.randomUUID) throw new Error('Trình duyệt chưa hỗ trợ nhận diện lượt nhập an toàn. Chưa gửi dữ liệu.');
+        const bytes = await window.crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(rows)));
+        const signature = Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+        const key = hourImportReceiptKey();
+        let prior;
+        try { prior=JSON.parse(localStorage.getItem(key)||'null'); }
+        catch(error) { throw new Error('Không đọc được mã lượt nhập trên thiết bị. Chưa gửi dữ liệu; giữ màn hình này và kiểm tra quyền lưu trữ.'); }
+        if (prior && prior.signature === signature) return prior;
+        if (prior) {
+            const status=await window.googleScriptRunPromise('getDraftSaveRequestStatus',prior.id,'importHourLogBatch');
+            if (!['DONE','REJECTED','NOT_FOUND'].includes(status.state)) throw new Error('Chưa xác định kết quả lượt nhập trước. Hãy kiểm tra dữ liệu trước khi nhập file khác.');
+        }
+        const request={id:Date.now()+'-'+window.crypto.randomUUID(),signature:signature};
+        try { localStorage.setItem(key,JSON.stringify(request)); }
+        catch(error) { throw new Error('Không giữ được mã lượt nhập trên thiết bị. Chưa gửi dữ liệu; hãy cho phép lưu trữ rồi thử lại.'); }
+        return request;
+    }
+
     async function doImport() {
         var cfg = TAB_CFG[currentTab];
         var goodRows = parsedRows.filter(function(r){return !r._err;});
@@ -558,11 +589,22 @@ function initImportDataPage() {
             var cleanRows = goodRows.map(function(r){
                 var c = {}; for (var k in r){ if(k!=='_row'&&k!=='_err') c[k]=r[k]; } return c;
             });
-            var result = await window.googleScriptRunPromise(cfg.serverFn, cleanRows);
+            var result;
+            if (currentTab === 'gio') {
+                const request=await hourImportRequest(cleanRows);
+                result=await window.googleScriptRunPromise(cfg.serverFn,cleanRows,request.id);
+                if (result && result.code === 'DRAFT_REQUEST_UNCERTAIN') throw new Error(result.message);
+                if (result && result.code === 'DRAFT_REQUEST_REJECTED') {
+                    localStorage.removeItem(hourImportReceiptKey());
+                    throw new Error(result.message+' Bấm Xác nhận để gửi lại sau khi đã kiểm tra.');
+                }
+                localStorage.removeItem(hourImportReceiptKey());
+                if (result && result.success === false && (!result.errors || !result.errors.length)) throw new Error(result.message || 'Chưa nhập dữ liệu. Hãy kiểm tra và thử lại.');
+            } else result = await window.googleScriptRunPromise(cfg.serverFn, cleanRows);
             showMessage(globalMsg.id,'','');
             renderStep4(result);
         } catch(e) {
-            showMessage(globalMsg.id,'\u0110\u00E3 c\u00F3 l\u1ED7i t\u1EEB server: '+e.message,'error');
+            showMessage(globalMsg.id,'\u0110\u00E3 c\u00F3 l\u1ED7i t\u1EEB server: '+importText(e.message),'error');
             document.getElementById('btnConfirm') && (document.getElementById('btnConfirm').disabled=false);
             currentStep=2;
         }
@@ -576,9 +618,10 @@ function initImportDataPage() {
         if (result.errors && result.errors.length) {
             html += '<div class="imp-result-err"><strong><i class="fas fa-times-circle me-2"></i>'+result.errors.length+' d\u00F2ng b\u1ECF qua do l\u1ED7i:</strong>'
                  + '<table class="imp-err-table mt-2"><thead><tr><th>Dong</th><th>Ma</th><th>Ly do</th></tr></thead><tbody>';
-            result.errors.forEach(function(e){html+='<tr><td>'+e.row+'</td><td>'+e.ma+'</td><td>'+e.reason+'</td></tr>';});
+            result.errors.forEach(function(e){html+='<tr><td>'+importText(e.row)+'</td><td>'+importText(e.maPt||e.ma||'')+'</td><td>'+importText(e.reason)+'</td></tr>';});
             html += '</tbody></table></div>';
         }
+        if (result.receiptSummary) html += '<p class="imp-result-err">'+importText(result.receiptSummary)+'</p>';
         if (!result.imported && (!result.errors||!result.errors.length))
             html += '<div class="imp-result-err"><strong>Khong co dong nao duoc import.</strong></div>';
         html += '<button class="btn btn-primary mt-3" id="btnMore"><i class="fas fa-redo me-1"></i>Import th\u00EAm file</button>';

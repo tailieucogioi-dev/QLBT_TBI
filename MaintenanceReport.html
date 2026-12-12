@@ -1,0 +1,616 @@
+<style>
+.container-fluid.bdrpt{box-sizing:border-box;width:100%;min-width:0}
+#bdRptTable table{width:100%;border-collapse:collapse}
+#bdRptTable th,#bdRptTable td{padding:6px 9px;white-space:nowrap}
+#bdRptTable :is(th,td)+:is(th,td){border-left:1px solid #ccd9e6}
+#bdRptTable tbody tr+tr td{border-top:1px solid #dce4ed}
+#bdRptTable td{font-variant-numeric:tabular-nums}
+#bdRptPaused .bdrpt-paused-table :is(th,td){padding:7px 9px}
+#bdRptPaused .bdrpt-paused-table :is(th,td):is(:nth-child(1),:nth-child(2),:nth-child(5),:nth-child(6),:nth-child(7),:nth-child(8),:nth-child(9)){text-align:center;white-space:nowrap}
+#bdRptPaused .bdrpt-paused-table :is(th,td):is(:nth-child(3),:nth-child(4)){text-align:left}
+@media(max-width:760px){#bdRptTable th,#bdRptTable td{padding:5px 7px}}
+#bdRptTable th,#bdRptTable td{text-align:center;vertical-align:middle}
+#bdRptTable th small{display:block;font-size:.85em;font-weight:500;white-space:nowrap}
+#bdRptTable .bdrpt-figure{color:var(--phase-ink,inherit);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+#bdRptTable [data-phase-code="CAC_CO_CAU"],.bdrpt-phase-mechanism{
+ --phase-ink:#005bb5;--phase-bg:#e7f2ff;--phase-marker:"";--phase-radius:50%;
+}
+#bdRptTable [data-phase-code="DONG_CO"],.bdrpt-phase-engine{
+ --phase-ink:#a23c00;--phase-bg:#fff0df;--phase-marker:"";--phase-clip:polygon(50% 0,100% 100%,0 100%);
+}
+#bdRptTable [data-phase-code="CHUNG"],.bdrpt-phase-common{
+ --phase-ink:#303945;--phase-bg:#edf0f3;--phase-marker:"";--phase-fill:transparent;--phase-border:1.5px solid currentColor;
+}
+#bdRptTable .bdrpt-figure::before,#bdRptModal .bdrpt-cycle-head>strong::before,#bdRptModal .bdrpt-phase-head h4::before{
+ content:var(--phase-marker,none);display:inline-block;box-sizing:border-box;width:.68em;height:.68em;
+ margin-inline-end:.22em;vertical-align:.04em;color:var(--phase-ink);background:var(--phase-fill,currentColor);
+ border:var(--phase-border,0);border-radius:var(--phase-radius,0);clip-path:var(--phase-clip,none);
+}
+#bdRptTable th .bdrpt-legend{display:table;margin:2px auto 0;padding:0 5px;border-radius:4px;background:#f0f5f8;color:#475569}
+#bdRptPausedCard{border-left-color:#a65f00;color:#694500;cursor:pointer}
+#bdRptPausedCard:hover,#bdRptPausedCard:focus-visible{outline:2px solid #a65f00;outline-offset:1px}
+#bdRptPaused .modal-content{height:auto;max-height:86vh}
+#bdRptPaused .bdrpt-paused-table{padding:0;overflow:auto;max-height:min(66vh,610px)}
+#bdRptPaused .bdrpt-paused-table table{width:100%;min-width:820px;font-size:13px}
+#bdRptPaused .bdrpt-paused-table th{position:sticky;top:0;background:#fff0cf}
+#bdRptPaused .bdrpt-modal-head{grid-template-columns:minmax(0,auto) minmax(0,1fr) auto}
+#bdRptPausedClose{position:static;width:auto;min-width:32px;margin:0;border:0;background:transparent}
+@media(max-width:760px){#bdRptPaused .bdrpt-modal-head{grid-template-columns:minmax(0,1fr) auto}#bdRptPausedHint{grid-row:2;grid-column:1/-1;text-align:left}#bdRptPaused .qmw-actions,#bdRptPausedClose{grid-row:1;grid-column:2}}
+.bdrpt{--bdrpt-accent:#19778a;--bdrpt-dark:#0d5968;max-width:1500px;margin:auto}.bdrpt-head{display:grid;grid-template-columns:minmax(260px,auto) minmax(0,1fr);gap:16px;align-items:center}.bdrpt-head h2{margin:0;color:var(--bdrpt-dark);font-size:28px}.bdrpt-head h2 i{margin-right:8px;color:var(--bdrpt-accent)}.bdrpt-head .message,.bdrpt-modal-head .message{margin:0;padding:0;border:0;background:none;font-size:12px;font-style:italic;text-align:right}.bdrpt-head .message.info,.bdrpt-modal-head .message.info{color:#0c5460}.bdrpt-head .message.success,.bdrpt-modal-head .message.success{color:#155724}.bdrpt-head .message.error,.bdrpt-modal-head .message.error{color:#721c24}.bdrpt-head .message.warning,.bdrpt-modal-head .message.warning{color:#8a5a00}.bdrpt-filter{display:flex;flex-wrap:wrap;gap:9px;align-items:end;border:1px solid #bfd9df;border-left:5px solid var(--bdrpt-accent);border-radius:9px;background:#f3fafb;padding:10px 12px;margin:12px 0}.bdrpt-filter .bdrpt-date{width:170px}.bdrpt-filter label{display:block;font-weight:700;font-size:12px;margin-bottom:3px}.bdrpt-filter .form-control{height:36px;font-size:13px}.bdrpt-filter .btn{height:36px;width:auto;min-width:126px;padding:5px 14px;font-size:13px}.bdrpt-cards{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;overflow:visible}.bdrpt-card{display:inline-flex;align-items:center;justify-content:center;gap:7px;width:auto;border:1px solid #c7d7e8;border-left:4px solid var(--bdrpt-accent);border-radius:8px;background:#fff;padding:6px 12px;text-align:center}.bdrpt-card.warn{border-left-color:#dc3545}.bdrpt-card .t{font-weight:700;font-size:11px;white-space:nowrap}.bdrpt-card .v{font-size:14px;color:#8b0000;font-weight:800;white-space:nowrap}.bdrpt-table{max-height:590px;overflow:auto;border:1px solid #ccd9e6;border-radius:8px}.bdrpt-table table{font-size:13px;margin:0}.bdrpt-table thead{position:sticky;top:0;z-index:2;background:var(--bdrpt-dark);color:#fff}.bdrpt-code{font-weight:700;color:#0759ad;border:0;background:transparent;text-decoration:underline;text-decoration-style:dotted}.bdrpt-modal .modal-content{max-width:1320px;width:min(1320px,calc(100vw - 32px));height:min(86vh,820px);padding:0;display:flex;flex-direction:column;overflow:hidden}.bdrpt-modal-head{display:grid;grid-template-columns:minmax(280px,auto) minmax(0,1fr) 28px;column-gap:18px;align-items:center;padding:13px 18px;border-bottom:1px solid #d8e1ea;background:#f3fafb}.bdrpt-modal-head h3{margin:0;color:var(--bdrpt-dark);font-size:20px}.bdrpt-modal-head .message{padding-right:8px}.bdrpt-modal-head .close-button{justify-self:end;min-width:28px;text-align:center}.bdrpt-modal-body{overflow:auto;padding:14px 18px}.bdrpt-record{--bdrpt-period:#19778a;--bdrpt-period-tint:#edf8fa;border:1px solid #c9d8e7;border-radius:8px;background:#fff;margin-bottom:14px;overflow:hidden}.bdrpt-record:last-child{margin-bottom:0}.bdrpt-period-0{--bdrpt-period:#19778a;--bdrpt-period-tint:#edf8fa}.bdrpt-period-1{--bdrpt-period:#19704f;--bdrpt-period-tint:#eef9f4}.bdrpt-period-2{--bdrpt-period:#6f42c1;--bdrpt-period-tint:#f5f0fc}.bdrpt-period-3{--bdrpt-period:#b86f00;--bdrpt-period-tint:#fff7e8}.bdrpt-record-head{display:flex;align-items:center;flex-wrap:wrap;gap:7px 9px;border-left:5px solid var(--bdrpt-period);background:var(--bdrpt-period-tint);padding:9px 12px;font-size:12px}.bdrpt-record-title{margin-right:auto;color:var(--bdrpt-period);font-size:14px}.bdrpt-period-chip{display:inline-flex;align-items:center;min-height:27px;padding:3px 8px;border:1px solid #c7d5e1;border-radius:999px;background:#fff;color:#33424d;font-weight:700;white-space:nowrap}.bdrpt-period-status.overdue{border-color:#eba1a9;background:#fff0f1;color:#9c1725}.bdrpt-period-status.ontime{border-color:#8fd2a7;background:#eefaf2;color:#166534}.bdrpt-period-status.unknown{border-color:#b9c5d0;background:#f4f6f8;color:#52606b}.bdrpt-session-table-wrap{overflow:auto;border-top:1px solid #d8e5e8}.bdrpt-session-table{min-width:1160px;margin:0;font-size:12px}.bdrpt-session-table thead{position:sticky;top:0;z-index:2;background:var(--bdrpt-period);color:#fff}.bdrpt-session-table th{white-space:normal;text-align:center;vertical-align:middle}.bdrpt-session-table td{vertical-align:middle}.bdrpt-session-table td:nth-child(1),.bdrpt-session-table td:nth-child(4),.bdrpt-session-table td:nth-child(6),.bdrpt-session-table td:nth-child(7){text-align:center;white-space:nowrap}.bdrpt-summary{border-left:4px solid var(--bdrpt-accent);background:#f3fafb;border-radius:6px;padding:8px 10px;margin-bottom:10px;font-size:13px}@media(max-width:760px){.bdrpt-head{grid-template-columns:1fr}.bdrpt-head .message{text-align:left}.bdrpt-filter .bdrpt-date{width:100%}.bdrpt-filter .btn{flex:1}.bdrpt-card{min-width:calc(50% - 4px)}.bdrpt-modal-head{grid-template-columns:minmax(0,1fr) 28px}.bdrpt-modal-head .message{grid-column:1/-1;grid-row:2;text-align:left;padding-right:0}.bdrpt-modal-head .close-button{grid-column:2;grid-row:1}.bdrpt-record-title{width:100%}.bdrpt-period-chip{white-space:normal}}
+.bdrpt-session-table{min-width:1120px}.bdrpt-session-table td:nth-child(1),.bdrpt-session-table td:nth-child(4),.bdrpt-session-table td:nth-child(5),.bdrpt-session-table td:nth-child(7),.bdrpt-session-table td:nth-child(8){text-align:center;white-space:nowrap}
+.bdrpt-filter .bdrpt-group{width:240px}.bdrpt-filter .form-select{height:36px;font-size:13px}@media(max-width:760px){.bdrpt-filter .bdrpt-group{width:100%}}
+.bdrpt-session-table th.bdrpt-planned-cell,.bdrpt-session-table td.bdrpt-planned-cell{background:#e6f3ff!important;color:#0759ad;font-weight:700}.bdrpt-session-table th.bdrpt-start-cell,.bdrpt-session-table td.bdrpt-start-cell{background:#fff2cc!important;color:#7a4d00;font-weight:700}
+.bdrpt-nav{display:flex;align-items:center;gap:10px;margin-bottom:9px;border-left:4px solid var(--bdrpt-accent);padding:5px 9px;background:#f3fafb;border-radius:6px}.bdrpt-nav .btn{height:32px;font-size:12px}.bdrpt-crumb{font-size:13px;color:var(--bdrpt-dark);font-weight:700}.bdrpt-layer-note{margin-left:auto;color:#52606b;font-size:12px;font-style:italic}.bdrpt-table th{text-align:center;vertical-align:middle}.bdrpt-table td:not(:nth-child(2)){text-align:center}.bdrpt-level{font-weight:800;color:#6f42c1;border:0;background:transparent;text-decoration:underline;text-decoration-style:dotted}.bdrpt-rate-ok{color:#166534;font-weight:700}.bdrpt-rate-warn{color:#9c1725;font-weight:700}@media(max-width:760px){.bdrpt-nav{align-items:flex-start;flex-wrap:wrap}.bdrpt-layer-note{width:100%;margin-left:0}}
+.bdrpt-head{grid-template-columns:minmax(260px,auto) minmax(0,1fr) auto}.bdrpt-help{height:34px;padding:4px 12px;font-size:13px}.bdrpt-guide-list{margin:0;padding-left:20px}.bdrpt-guide-list li{margin-bottom:9px}.bdrpt-guide-formula{display:block;margin-top:3px;color:var(--bdrpt-dark);font-weight:700}@media(max-width:760px){.bdrpt-head{grid-template-columns:minmax(0,1fr) auto}.bdrpt-head .message{grid-column:1/-1;grid-row:2}.bdrpt-help{grid-column:2;grid-row:1}}
+.bdrpt-back{width:34px;min-width:34px;padding:0!important}.bdrpt-cycle{border:1px solid #c9d8e7;border-left:5px solid var(--bdrpt-accent);border-radius:8px;background:#f8fbfc;padding:10px 12px;margin-bottom:12px}.bdrpt-cycle-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.bdrpt-cycle-head strong{color:var(--bdrpt-dark)}.bdrpt-cycle-note{margin-left:auto;color:#52606b;font-size:12px}.bdrpt-cycle-steps{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:2px 1px 6px}.bdrpt-cycle-step{display:inline-flex;align-items:center;justify-content:center;min-width:58px;min-height:32px;border:1px solid #d1dbe4;border-radius:999px;background:#fff;color:#526070;font-size:12px;font-weight:400;white-space:nowrap}.bdrpt-cycle-step.done{border-color:#9fd2ae;background:#e3f5e9;color:#176b37}.bdrpt-cycle-step.next{border-color:#d59b42;background:#fff2d9;color:#794e06;font-weight:700}.bdrpt-level-summary{margin-bottom:12px;border:1px solid #d5e1eb;border-radius:8px;overflow:auto}.bdrpt-level-summary table{margin:0;font-size:12px}.bdrpt-level-summary thead{background:#eaf5f7;color:var(--bdrpt-dark)}
+.bdrpt-record-head .bdrpt-record-edit{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:27px;min-height:27px;margin:0;padding:0 9px;font-size:12px;line-height:1;white-space:nowrap}.bdrpt-edit-modal .modal-content{max-width:650px;width:min(650px,calc(100vw - 28px));height:auto;max-height:90vh}.bdrpt-edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:16px;overflow:auto}.bdrpt-edit-grid label{font-size:12px;font-weight:700}.bdrpt-edit-grid .form-control,.bdrpt-edit-grid .form-select{height:35px;font-size:13px}.bdrpt-edit-grid .wide{grid-column:1/-1}.bdrpt-edit-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:10px 16px;border-top:1px solid #d8e1ea}.bdrpt-edit-actions .btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:34px;min-height:34px;min-width:76px;margin:0;padding:0 12px;font-size:13px;line-height:1}.bdrpt-edit-hint{font-size:12px;color:#52606b}@media(max-width:600px){.bdrpt-edit-grid{grid-template-columns:1fr}.bdrpt-edit-grid .wide{grid-column:auto}}
+.bdrpt-record-head .bdrpt-period-chip{box-sizing:border-box;min-height:27px}.bdrpt-paused{margin:10px 0 12px;border:1px solid #e3c484;border-left:4px solid #b86f00;border-radius:8px;background:#fffaf0;overflow:hidden}.bdrpt-paused-head{display:flex;align-items:center;gap:8px;padding:8px 11px;color:#795000;font-size:13px}.bdrpt-paused-head span{margin-left:auto;font-size:12px}.bdrpt-paused-table{max-height:380px;overflow:auto}.bdrpt-paused-table table{margin:0;font-size:12px}.bdrpt-paused-table thead{position:sticky;top:0;z-index:2;background:#fff0cf;color:#674800}.bdrpt-paused-table td,.bdrpt-paused-table th{vertical-align:middle}.bdrpt-paused-code{border:0;background:transparent;color:#0759ad;font-weight:700;text-decoration:underline dotted;cursor:pointer}.bdrpt-paused-title{margin:14px 0 8px;color:#795000;font-size:15px}.bdrpt-record.paused{--bdrpt-period:#b86f00;--bdrpt-period-tint:#fff7e8}
+#bdRptModal>.modal-content{height:auto;max-height:min(86vh,820px)}#bdRptModal .bdrpt-modal-head{flex-shrink:0}#bdRptModal .bdrpt-modal-body{flex:0 1 auto;min-height:0}
+#bdRptModal .bdrpt-cycle{border-left-color:var(--phase-ink,#19778a)}
+#bdRptModal .bdrpt-cycle-note{color:var(--phase-ink);background:var(--phase-bg);border-radius:5px;padding:3px 7px;font-weight:600}
+#bdRptModal .bdrpt-cycle-step{flex:0 0 auto;margin:0;padding:3px 7px}
+#bdRptModal button.bdrpt-cycle-step{cursor:pointer;text-decoration:none}
+#bdRptModal button.bdrpt-cycle-step[aria-pressed=true]{text-decoration:underline solid 2px;text-underline-offset:3px}
+#bdRptModal .bdrpt-period-list [aria-pressed=true]{font-weight:800;text-decoration:underline solid 2px}
+#bdRptModal .bdrpt-period-list .is-selected{background:var(--phase-bg)}
+#bdRptModal .bdrpt-phase-report{border:1px solid #bdcddd;border-radius:8px;overflow:hidden;background:#fff;margin:12px 0 16px}
+#bdRptModal .bdrpt-phase-report .bdrpt-period-list,#bdRptModal .bdrpt-phase-report .bdrpt-record{border:0;border-radius:0;margin:0}
+#bdRptModal .bdrpt-phase-report .bdrpt-record-head{border-left:0;border-top:1px solid #d8e4ed}
+#bdRptModal .bdrpt-phase-report [data-period-table]>p{margin:8px 10px}
+#bdRptModal .bdrpt-phase-report [data-sessions]:not(:empty):not(:has(.bdrpt-record)){padding:7px 10px}
+#bdRptModal .bdrpt-step-note{margin:0;padding:5px 10px;color:#764b11;font-size:.875em}
+#bdRptModal .bdrpt-phase-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px;border-left:4px solid var(--phase-ink);background:var(--phase-bg);padding:6px 9px;color:var(--phase-ink)}
+#bdRptModal .bdrpt-phase-head h4{margin:0}
+#bdRptModal .bdrpt-phase-count{font-size:13px;font-weight:600}
+#bdRptModal .bdrpt-section-title{font-size:14px;color:var(--phase-ink,#17436f);margin:10px 0 5px}
+#bdRptModal .bdrpt-level-summary{margin-bottom:8px}#bdRptModal .bdrpt-period-list{max-height:480px}
+#bdRptModal .bdrpt-period-list thead{position:sticky;top:0;background:#eaf5f7;z-index:1}
+#bdRptModal .bdrpt-level-summary th,#bdRptModal .bdrpt-level-summary td{padding:4px 8px;white-space:nowrap}
+#bdRptModal .bdrpt-outside{color:#88490d}
+#bdRptModal .bdrpt-export-footer{flex:none;display:flex;justify-content:flex-end;border-top:1px solid #d8e1ea;padding:8px 18px}
+#bdRptModal .bdrpt-export-footer button{width:auto;min-height:34px;font-size:13px;margin:0}
+#bdRptModal .bdrpt-modal-body{box-sizing:border-box;min-width:0;overflow-x:hidden}
+#bdRptModal .bdrpt-level-summary table,#bdRptModal .bdrpt-session-table{width:100%}
+#bdRptModal .bdrpt-modal-head{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr) max-content;grid-template-areas:"title message actions";gap:6px 12px;align-items:center}
+#bdRptModalTitle{grid-area:title;min-width:0;max-width:100%}
+#bdRptModalMessage{grid-area:message;position:static;min-width:0;width:auto;white-space:normal;overflow-wrap:anywhere;padding:0;text-align:right}
+#bdRptModal .bdrpt-modal-head>.qmw-actions,#bdRptModal .bdrpt-modal-head>.close-button{position:static!important;grid-area:actions;justify-self:end}
+#bdRptModal .bdrpt-record-head .btn{width:auto;min-width:0}
+@media(max-width:760px){
+ #bdRptModal .bdrpt-modal-head{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title actions" "message message"}
+ #bdRptModalMessage{text-align:left}
+ #bdRptModal .bdrpt-modal-body{padding:10px}
+ #bdRptModal .bdrpt-record-head{padding:6px 8px;gap:4px}
+}
+#bdRptModal .bdrpt-session-table-wrap{max-height:52vh}
+#bdRptModal .bdrpt-record:not(.paused){--bdrpt-period:var(--phase-ink,#19778a);--bdrpt-period-tint:var(--phase-bg,#edf8fa)}
+#bdRptModal .bdrpt-period-dates{margin:0 0 5px;font-size:12px}
+</style>
+<div class="container-fluid bdrpt">
+ <div class="bdrpt-head"><h2><i class="fas fa-chart-bar" aria-hidden="true"></i>Báo cáo bảo dưỡng</h2><div id="bdRptMessage" class="message"></div><button id="bdRptHelp" type="button" class="btn btn-outline-info bdrpt-help"><i class="fas fa-circle-info me-1" aria-hidden="true"></i>Cách đọc báo cáo</button></div>
+ <div class="bdrpt-filter">
+  <div class="bdrpt-date"><label for="bdRptFrom">Từ ngày</label><input id="bdRptFrom" type="date" class="form-control"></div>
+  <div class="bdrpt-date"><label for="bdRptTo">Đến ngày</label><input id="bdRptTo" type="date" class="form-control"></div>
+  <button id="bdRptView" class="btn btn-primary" data-tooltip="Tổng hợp các lần bảo dưỡng hoàn thành trong khoảng ngày đã chọn."><i class="fas fa-search me-1"></i>Xem báo cáo</button>
+  <button id="bdRptExport" class="btn btn-success" data-tooltip="Xuất file Excel dễ đọc gồm Tổng hợp PT, Theo cấp BD và Lịch sử BD." disabled><i class="fas fa-file-excel me-1"></i>Xuất file</button>
+ </div>
+ <div id="bdRptCards" class="bdrpt-cards hidden">
+  <div class="bdrpt-card" tabindex="0" data-tooltip="Số nhật ký bảo dưỡng NK_BD đã hoàn thành trong kỳ; không phải số PT và không phải số phiên."><div class="t">Lần BD hoàn thành</div><div id="bdRptCompleted" class="v">0</div></div>
+  <div class="bdrpt-card" tabindex="0" data-tooltip="Tổng thời gian của các phiên đã kết thúc thuộc những lần bảo dưỡng hoàn thành trong kỳ; không tính khoảng tạm dừng giữa các phiên."><div class="t">Tổng giờ bảo dưỡng</div><div id="bdRptHours" class="v">0</div></div>
+  <div class="bdrpt-card" tabindex="0" data-tooltip="Công thức: Tổng giờ thực tế của các lần BD hoàn thành / số lần BD hoàn thành. Một lần nhiều phiên được cộng thời gian phiên, không tính khoảng tạm dừng."><div class="t">Giờ BD trung bình/lần</div><div id="bdRptAverage" class="v">0</div></div>
+  <div class="bdrpt-card warn" tabindex="0" data-tooltip="Số lần bảo dưỡng có thời điểm bắt đầu thực tế sau mốc giờ/ngày đến hạn đã lưu trong NK_BD."><div class="t">BD quá hạn (lần)</div><div id="bdRptLate" class="v">0</div></div>
+  <button type="button" id="bdRptPausedCard" class="bdrpt-card bdrpt-paused-card" aria-haspopup="dialog" aria-controls="bdRptPaused" data-tooltip="Số kỳ BD hiện đang tạm dừng. Nhấn để xem danh sách."><span class="t">Kỳ BD đang tạm dừng</span><span id="bdRptPausedCount" class="v">0</span></button>
+ </div>
+ <div id="bdRptNav" class="bdrpt-nav hidden"><button id="bdRptBack" class="btn btn-outline-secondary bdrpt-back hidden" aria-label="Quay lại tầng trước" data-tooltip="Quay lại tầng trước"><i class="fas fa-arrow-left" aria-hidden="true"></i></button><div id="bdRptCrumb" class="bdrpt-crumb">Toàn bộ</div><div id="bdRptLayerNote" class="bdrpt-layer-note"></div></div>
+ <div id="bdRptTable" class="bdrpt-table hidden"><table class="table table-striped table-hover align-middle"><thead id="bdRptHead"></thead><tbody id="bdRptBody"></tbody></table></div>
+</div>
+<div id="bdRptPaused" class="modal hidden bdrpt-modal" role="dialog" aria-modal="true" aria-labelledby="bdRptPausedTitle" aria-describedby="bdRptPausedHint">
+ <div class="modal-content">
+  <div class="bdrpt-modal-head"><h3 id="bdRptPausedTitle">Kỳ BD đang tạm dừng</h3><div id="bdRptPausedHint" class="message info">Danh sách hiện tại, gồm cả kỳ tạm dừng ngoài khoảng ngày báo cáo.</div><button type="button" id="bdRptPausedClose" class="close-button" aria-label="Đóng">×</button></div>
+  <div class="bdrpt-modal-body bdrpt-paused-table"><table class="table table-striped table-hover"><thead><tr><th scope="col">Mã NK_BD</th><th scope="col">Mã PT</th><th scope="col">Nhóm PT</th><th scope="col">Phân hệ · cấp</th><th scope="col">Bắt đầu</th><th scope="col">Tạm dừng lúc</th><th scope="col">Số phiên</th><th scope="col">Giờ BD đã thực hiện</th><th scope="col">Chi tiết</th></tr></thead><tbody id="bdRptPausedBody"></tbody></table></div>
+ </div>
+</div>
+<div id="bdRptModal" class="modal hidden bdrpt-modal"><div class="modal-content"><div class="bdrpt-modal-head"><h3 id="bdRptModalTitle">Chi tiết bảo dưỡng</h3><div id="bdRptModalMessage" class="message"></div><span id="bdRptClose" tabindex="0" role="button" aria-label="Đóng" class="close-button">&times;</span></div><div id="bdRptModalBody" class="bdrpt-modal-body"></div><div class="bdrpt-export-footer"><button type="button" id="bdRptDetailExport" class="btn btn-success" disabled>Xuất file</button></div></div></div>
+<div id="bdRptEditModal" class="modal hidden bdrpt-modal bdrpt-edit-modal"><div class="modal-content"><div class="bdrpt-modal-head"><h3 id="bdRptEditTitle">Sửa lần bảo dưỡng</h3><div id="bdRptEditMessage" class="message"></div><span id="bdRptEditClose" class="close-button">&times;</span></div><div class="bdrpt-edit-grid"><div class="wide bdrpt-edit-hint">Chỉ sửa NK_BD và phiên còn ở sheet chính. Giờ bắt đầu/kết thúc của cùng phiên dùng một chỉ số đồng hồ.</div><div class="wide"><label for="bdRptEditSession">Phiên bảo dưỡng</label><select id="bdRptEditSession" class="form-select"></select></div><div><label for="bdRptEditStart">Ngày giờ bắt đầu</label><input id="bdRptEditStart" type="datetime-local" class="form-control"></div><div><label for="bdRptEditEnd">Ngày giờ kết thúc</label><input id="bdRptEditEnd" type="datetime-local" class="form-control"></div><div><label for="bdRptEditMeter">Chỉ số đồng hồ</label><input id="bdRptEditMeter" type="number" min="0" step="any" class="form-control"></div><div><label for="bdRptEditDueMeter">Mốc giờ đến hạn NK_BD</label><input id="bdRptEditDueMeter" type="number" min="0" step="any" class="form-control"></div><div><label for="bdRptEditDueDate">Ngày đến hạn NK_BD</label><input id="bdRptEditDueDate" type="date" class="form-control"></div><div><label for="bdRptEditReason">Lý do quá hạn</label><input id="bdRptEditReason" type="text" class="form-control"></div><div class="wide"><label for="bdRptEditNote">Ghi chú phiên</label><input id="bdRptEditNote" type="text" class="form-control"></div></div><div class="bdrpt-edit-actions"><button id="bdRptEditCancel" type="button" class="btn btn-outline-secondary">Đóng</button><button id="bdRptEditSave" type="button" class="btn btn-primary">Lưu</button></div></div></div>
+<div id="bdRptGuideModal" class="modal hidden bdrpt-modal"><div class="modal-content"><div class="bdrpt-modal-head"><h3>Cách đọc Báo cáo bảo dưỡng</h3><div class="message info">Mỗi tầng trả lời một câu hỏi khác nhau.</div><span id="bdRptGuideClose" class="close-button">&times;</span></div><div class="bdrpt-modal-body"><ul class="bdrpt-guide-list"><li><strong>Tầng Nhóm PT:</strong> mỗi nhóm có số liệu riêng theo phân hệ. Trung bình, trung vị và tỷ lệ đúng hạn tính từ các kỳ của từng phân hệ trong nhóm.</li><li><strong>Tầng Phương tiện:</strong> ở cả hai bảng, chú giải nằm dưới tiêu đề Nhóm PT hoặc Mã PT. Cơ cấu có chấm tròn xanh dương, Động cơ có tam giác cam, Chung có ô vuông rỗng xám đậm. Cùng một ký hiệu xuất hiện cạnh tên phân hệ và số liệu. Khi có đủ ba loại, số liệu đọc từ trái sang phải theo thứ tự đó. Dấu — là thiếu mẫu tính. Bốn thẻ hoàn thành tính gộp các phân hệ. Cột Bước ghi vị trí của kỳ trong chu kỳ phân hệ. Mỗi mã kỳ BD là một lần. Chọn bước trên chuỗi để xem kỳ BD ở vị trí đó, kể cả kỳ thuộc vòng trước. Khi thiếu căn cứ xác định bước, chọn mã kỳ để xem phiên. Chọn mã kỳ trong bảng để xem những lần khác. Bước đang xem được gạch dưới. Bước đã hoàn thành màu xanh lá có dấu ✓, cấp kế tiếp màu hổ phách. Quá hạn âm là sớm, dương là trễ. Nút Xuất file cuối cửa sổ xuất các phân hệ, gồm cả kỳ ngoài khoảng ngày đang xem.</li><li><strong>Kỳ BD đang tạm dừng</strong> cho biết số kỳ đang tạm dừng ở thời điểm lập báo cáo. Nhấn thẻ để mở danh sách, rồi chọn Xem / sửa để tra từng kỳ.</li><li><strong>Lần BD:</strong> số nhật ký BD hoàn thành trong khoảng ngày đang xem; đây là số lũy kế theo kỳ báo cáo và không quay về 0 khi hết chu kỳ.</li><li><strong>Chu kỳ hiện tại:</strong> lấy từ kế hoạch BD của PT. Khi hoàn thành cấp cuối của chu kỳ, bước kế hoạch trở về đầu chu kỳ; lịch sử và số lần BD đã hoàn thành vẫn được giữ nguyên.</li><li><strong>Giờ BD trung bình/lần</strong><span class="bdrpt-guide-formula">Tổng giờ thực tế của các lần BD hoàn thành / Số lần BD hoàn thành.</span>Một lần có nhiều phiên sẽ cộng thời gian các phiên đã kết thúc; không tính khoảng tạm dừng giữa hai phiên.</li><li><strong>Trung vị giờ BD</strong><span class="bdrpt-guide-formula">Giá trị nằm giữa khi sắp xếp thời gian các lần BD từ thấp đến cao.</span>Chỉ tiêu này ít bị ảnh hưởng bởi một vài lần bảo dưỡng quá dài.</li><li><strong>Đúng hạn / quá hạn:</strong> so sánh thời điểm bắt đầu thực tế với mốc giờ hoặc ngày đến hạn đã lưu trong NK_BD.</li><li><strong>Lưu ý:</strong> thời gian bảo dưỡng cao hoặc thấp chưa đủ để kết luận tốt hoặc xấu; cần mở chi tiết PT để đối chiếu cấp BD, số phiên và ghi chú thực hiện.</li></ul></div></div></div>
+<script>
+async function initMaintenanceReportPage(){
+ const maintenancePartLabel=v=>{const x=String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim().replace(/\s+/g,'_');return ['CAC_CO_CAU','CO_CAU'].includes(x)?'Các cơ cấu':x==='DONG_CO'?'Động cơ':['CHUNG','TP','TOAN_PT'].includes(x)?'Động cơ và các cơ cấu':v};
+ const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let data={cards:{},rows:[],groupRows:[],groupLevelRows:[],groupLevelEquipmentRows:[],pausedRows:[]},reportReady=false,activeDetailMaPt='',selectedGroup='',selectedLevel='',editRecord=null,detailModel=null;
+ const dateValue=d=>{const x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10)},fmtH=n=>Number(n||0).toLocaleString('vi-VN',{minimumFractionDigits:2,maximumFractionDigits:2});
+ function setResultsVisible(visible){$('bdRptCards').classList.toggle('hidden',!visible);$('bdRptNav').classList.toggle('hidden',!visible);$('bdRptTable').classList.toggle('hidden',!visible)}
+ function reportRows(){return (Array.isArray(data.rows)?data.rows:[]).slice().sort((a,b)=>String(a.nhomPt||'').localeCompare(String(b.nhomPt||''),'vi')||String(a.maPt||'').localeCompare(String(b.maPt||''),'vi',{numeric:true}))}
+ function reportCards(rows){const completed=rows.reduce((sum,row)=>sum+Number(row.soLanHoanThanh||0),0),totalHours=rows.reduce((sum,row)=>sum+Number(row.tongGioBaoDuong||0),0),lateCount=rows.reduce((sum,row)=>sum+Number(row.soLanQuaHan||0),0);return{completed,totalHours,averageHours:completed?totalHours/completed:null,lateCount,lateRate:completed?lateCount/completed*100:0}}
+ function canExport(){return reportReady&&(reportRows().length>0||(data.pausedRows||[]).length>0)}
+ let reportRevision=0,lastRequest=0;
+ function invalidateReport(message){pausedOriginId='';reportRevision++;reportReady=false;$('bdRptExport').disabled=true;setResultsVisible(false);$('bdRptPaused').classList.add('hidden');data={cards:{},rows:[],groupRows:[],groupLevelRows:[],groupLevelEquipmentRows:[],pausedRows:[]};if(message)showMessage('bdRptMessage',message,'info')}
+ function validateRange(){const from=$('bdRptFrom'),to=$('bdRptTo');from.classList.remove('is-invalid');to.classList.remove('is-invalid');if(!from.value||!to.value){if(!from.value)from.classList.add('is-invalid');if(!to.value)to.classList.add('is-invalid');showMessage('bdRptMessage','Vui lòng chọn đủ Từ ngày và Đến ngày.','error');return false}if(from.value>to.value){from.classList.add('is-invalid');to.classList.add('is-invalid');showMessage('bdRptMessage','Từ ngày không được sau Đến ngày.','error');return false}return true}
+ function renderCards(){const c=reportCards(reportRows());$('bdRptCompleted').textContent=c.completed||0;$('bdRptHours').textContent=fmtH(c.totalHours);$('bdRptAverage').textContent=c.averageHours==null?'—':fmtH(c.averageHours);$('bdRptLate').textContent=`${c.lateCount||0} (${Number(c.lateRate||0).toFixed(1)}%)`}
+ const phaseNames={CAC_CO_CAU:'Cơ cấu',DONG_CO:'Động cơ',CHUNG:'Chung'};
+ const percent=n=>(100*n).toLocaleString('vi-VN',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
+ const summaryMetrics=[
+  ['Số lần BD','lần','soLanHoanThanh',String],['Số phiên','lần','tongSoPhien',String],
+  ['Tổng giờ BD','giờ','tongGioBaoDuong',fmtH],['TB/lần','giờ/lần','gioBdTrungBinh',fmtH],
+  ['Trung vị','giờ/lần','gioBdTrungVi',fmtH],['Đúng hạn','%','tyLeDungHan',percent],
+  ['Quá hạn','lần','soLanQuaHan',String]
+ ];
+ function phaseText(phase,value){
+  const label=phaseNames[phase]||phase||'';
+  return `<span class="bdrpt-figure" data-phase-code="${esc(phase||'')}" title="${esc(label)}">${esc(value)}</span>`;
+ }
+ function renderSummaryTable(rows,isGroup){
+  const label=isGroup?'Nhóm PT':'Mã PT';
+  const key=isGroup?'nhomPt':'maPt',attribute=isGroup?'group':'pt';
+  const seen=new Set(rows.flatMap(r=>(r.byPhase||[]).map(p=>p.phanHe)));
+  const phases=[...new Set([...Object.keys(phaseNames),...seen])].filter(p=>seen.has(p));
+  const legend=phases.map(p=>phaseText(p,phaseNames[p]||p)).join(' / ');
+  $('bdRptHead').innerHTML=`<tr><th scope="col">STT</th><th scope="col">${label}${legend?'<small class="bdrpt-legend">'+legend+'</small>':''}</th>${summaryMetrics.map(([name,unit])=>'<th scope="col">'+name+'<small>('+unit+')</small></th>').join('')}</tr>`;
+  const body=$('bdRptBody');
+  body.innerHTML=rows.map((row,index)=>{
+   const parts=row.byPhase?.length?row.byPhase:[row];
+   const cells=summaryMetrics.map(([,,field,format])=>{
+    const values=parts.map(p=>p[field]==null?'—':format(p[field]));
+    const meaning=parts.map((p,i)=>[phaseNames[p.phanHe]||p.phanHe,values[i]].filter(Boolean).join(' ')).join(', ');
+    return `<td aria-label="${esc(meaning)}">${parts.map((p,i)=>phaseText(p.phanHe,values[i])).join(' / ')}</td>`;
+   }).join('');
+   return `<tr><td>${index+1}</td><td><button type="button" class="bdrpt-code" data-${attribute}="${esc(row[key])}">${esc(row[key])}</button></td>${cells}</tr>`;
+  }).join('')||'<tr><td colspan="9" class="text-center text-muted py-4">Không có kỳ BD hoàn thành trong phạm vi đã chọn.</td></tr>';
+  body.querySelectorAll('[data-'+attribute+']').forEach(b=>b.onclick=()=>isGroup?renderEquipment(b.dataset.group):openPt(b.dataset.pt));
+ }
+ function renderGroup(){
+  selectedGroup='';selectedLevel='';
+  $('bdRptBack').classList.add('hidden');
+  $('bdRptCrumb').textContent='Toàn bộ → Tổng hợp theo nhóm PT';
+  $('bdRptLayerNote').textContent='Nhấn Nhóm PT để xem từng phương tiện.';
+  renderSummaryTable(data.groupRows||[],true);
+  $('bdRptExport').disabled=!canExport();
+ }
+ function renderEquipment(group){
+  selectedGroup=group;selectedLevel='';
+  $('bdRptBack').classList.remove('hidden');
+  $('bdRptCrumb').textContent=`Toàn bộ → ${group} → Phương tiện`;
+  $('bdRptLayerNote').textContent='Nhấn Mã PT để xem chu kỳ, kỳ BD và các phiên.';
+  renderSummaryTable((data.rows||[]).filter(r=>r.nhomPt===group),false);
+ }
+ let pausedOriginId='';
+ function renderPaused(){
+  const rows=data.pausedRows||[];
+  $('bdRptPausedCount').textContent=rows.length;
+  $('bdRptPausedTitle').textContent=`Kỳ BD đang tạm dừng (${rows.length})`;
+  $('bdRptPausedBody').innerHTML=rows.map(r=>`<tr><td><strong>${esc(r.maNkBd)}</strong></td><td>${esc(r.maPt)}</td><td>${esc(r.nhomPt)}</td><td>${esc(maintenancePartLabel(r.phanHe))} · ${esc(capLabel(r.capBd))}</td><td>${r.batDau?formatDisplayDateTime(r.batDau):'—'}</td><td>${r.tamDungLuc?formatDisplayDateTime(r.tamDungLuc):'—'}</td><td>${Number(r.soPhien||0)}</td><td>${fmtH(r.tongGioBaoDuong)}</td><td><button type="button" class="bdrpt-paused-code" data-paused-pt="${esc(r.maPt)}" data-paused-id="${esc(r.maNkBd)}">Xem / sửa</button></td></tr>`).join('')||'<tr><td colspan="9" class="text-center text-muted py-4">Không có kỳ BD đang tạm dừng.</td></tr>';
+  $('bdRptPausedBody').querySelectorAll('[data-paused-pt]').forEach(button=>button.onclick=()=>{
+   if(!reportReady)return;
+   pausedOriginId=button.dataset.pausedId;
+   $('bdRptPaused').classList.add('hidden');
+   openPt(button.dataset.pausedPt,pausedOriginId);
+   $('bdRptClose').focus();
+  });
+ }
+ function openPaused(recordId){
+  if(!reportReady)return;
+  $('bdRptPaused').classList.remove('hidden');
+  const origin=recordId&&Array.from($('bdRptPausedBody').querySelectorAll('[data-paused-id]')).find(b=>b.dataset.pausedId===recordId);
+  (origin||$('bdRptPausedClose')).focus();
+ }
+ function closePaused(){
+  $('bdRptPaused').classList.add('hidden');
+  $('bdRptPausedCard').focus();
+ }
+
+ function render(){renderCards();renderPaused();renderGroup()}
+ async function load(){
+  if(!validateRange())return;
+  const request=++lastRequest,revision=++reportRevision;
+  reportReady=false;
+  $('bdRptExport').disabled=true;
+  setResultsVisible(false);
+  window.setLoadingState('bdRptView','bdRptMessage',true,'Đang tổng hợp báo cáo...');
+  try{
+   const response=await window.googleScriptRunPromise('getMaintenanceReportData',$('bdRptFrom').value,$('bdRptTo').value);
+   if(revision!==reportRevision)return;
+   if(!response||typeof response!=='object')throw new Error('Máy chủ chưa trả dữ liệu báo cáo.');
+   data={cards:response.cards||{}};
+   for(const key of ['rows','groupRows','groupLevelRows','groupLevelEquipmentRows','pausedRows']){
+    data[key]=Array.isArray(response[key])?response[key]:[];
+   }
+   reportReady=true;
+   render();
+   setResultsVisible(true);
+   const empty=data.pausedRows.length?'Không có kỳ hoàn thành trong khoảng ngày. Chọn thẻ Kỳ BD đang tạm dừng để xem danh sách hiện tại.':'Không có kỳ bảo dưỡng hoàn thành trong khoảng ngày đã chọn.';
+   showMessage('bdRptMessage',data.rows.length?'':empty,data.rows.length?'':'info');
+  }catch(e){
+   if(revision===reportRevision){invalidateReport();showMessage('bdRptMessage','Không tải được báo cáo: '+e.message,'error');}
+  }finally{
+   if(request===lastRequest){window.setLoadingState('bdRptView','bdRptMessage',false);$('bdRptExport').disabled=!canExport();}
+  }
+ }
+ function latenessLabel(value){const x=value||{},unit=x.unit==='NGAY'?'ngày':'giờ';if(x.type==='QUA_HAN')return`Quá hạn ${Number(x.value||0).toLocaleString('vi-VN')} ${unit}`;if(x.type==='SOM')return`Sớm ${Number(x.value||0).toLocaleString('vi-VN')} ${unit}`;if(x.type==='DUNG_HAN')return'Đúng hạn';return'Chưa xác định'}
+ function latenessStatusLabel(value){return({QUA_HAN:'Quá hạn',SOM:'Sớm',DUNG_HAN:'Đúng hạn',CHUA_XAC_DINH:'Chưa xác định'})[String(value&&value.type||'')]||'Chưa xác định'}
+ function endTypeLabel(value){return({TAM_DUNG_KHAI_THAC:'Tạm dừng',HOAN_THANH_CAP_BD:'Hoàn thành',HUY:'Hủy'})[value]||value||'Chưa kết thúc'}
+ function capLabel(value){return String(value||'')==='SDT'?'BD động cơ sau đại tu':value||'—'}
+ function latenessClass(value){const type=String(value&&value.type||'');return type==='QUA_HAN'?'overdue':(['SOM','DUNG_HAN'].includes(type)?'ontime':'unknown')}
+ function phaseClass(value){
+  const label=maintenancePartLabel(value);
+  if(label==='Động cơ')return 'bdrpt-phase-engine';
+  if(label==='Các cơ cấu')return 'bdrpt-phase-mechanism';
+  return 'bdrpt-phase-common';
+ }
+ function renderCycles(cycles){
+  if(!cycles.length)return '<p class="text-muted">Chưa có kế hoạch BD đang theo dõi cho PT này.</p>';
+  return cycles.map(c=>{
+   const due=c.mocGioDenHan!=null?Number(c.mocGioDenHan).toLocaleString('vi-VN')+' giờ':c.ngayDenHan?formatDisplayDate(c.ngayDenHan):'Chưa có mốc';
+   const special=c.loaiChuKy==='SAU_DAI_TU';
+   const title=special?'Bảo dưỡng động cơ sau đại tu':'Chu kỳ '+maintenancePartLabel(c.phanHe);
+   const next=(c.sequence||[]).find(step=>step.state==='KE_TIEP');
+   const progress=c.buocHienTai>0?`Đã BD cấp ${c.buocHienTai}/${c.soBuocChuKy} hoàn thành`:'Chưa hoàn thành bước đầu';
+   const note=special?'Kỳ BD sau đại tu':next?`${progress}, cấp kế tiếp: ${c.capKeTiep} (bước ${next.position}/${c.soBuocChuKy})`:'Chưa có chuỗi bước BD';
+   const steps=special?[{capBd:'Sau đại tu',recordId:c.recordId}]:(c.sequence||[]);
+   const chips=steps.map(step=>{
+    const label=special?step.capBd:step.position+'. '+step.capBd;
+    const state=step.state==='HOAN_THANH'?' done':step.state==='KE_TIEP'?' next':'';
+    const id=step.recordId||step.historyRecordId;
+    const attrs=id?`data-period="${esc(id)}"`:step.gradeHistoryId?`data-grade-history="${esc(step.gradeHistoryId)}"`:'';
+    return `<button type="button" class="bdrpt-cycle-step${state}" data-step-key="${esc(c.maKhBd+'|'+(step.position||'SDT'))}" data-grade="${esc(special?'SDT':step.capBd)}" aria-pressed="false" title="Xem nhật ký BD cấp ${esc(step.capBd)}" ${attrs}>${esc(label)}${step.state==='HOAN_THANH'?' ✓':''}</button>`;
+   }).join('<span aria-hidden="true">→</span>');
+   return `<section data-phase="${esc(maintenancePartLabel(c.phanHe))}" class="bdrpt-cycle ${special?'bdrpt-phase-engine':phaseClass(c.phanHe)}"><div class="bdrpt-cycle-head"><strong>${esc(title)}</strong>${next?'':`<span>Cấp kế tiếp: <b>${esc(c.capKeTiep||'—')}</b></span>`}<span>Mốc: <b>${esc(due)}</b></span><span class="bdrpt-cycle-note">${esc(note)}</span></div><div class="bdrpt-cycle-steps">${chips}</div></section>`;
+  }).join('');
+ }
+ function phasePeriods(group){
+  return group.selected?.outside?group.periods.concat(group.selected):group.periods;
+ }
+ function overdueDelta(lateness){
+  if(!lateness || !['SOM','DUNG_HAN','QUA_HAN'].includes(lateness.type))return null;
+  const value=lateness.signedValue??(lateness.type==='DUNG_HAN'?0:(lateness.type==='SOM'?-lateness.value:lateness.value));
+  return Number.isFinite(value)?value:null;
+ }
+ function renderPeriodTable(group){
+  const rows=group.periods.slice();
+  for(const row of group.outside){
+   if(row.capBd===group.browseGrade || row.maNkBd===group.selected?.maNkBd)
+    rows.push(detailModel.index.get(row.maNkBd)||row);
+  }
+  if(!rows.length)return '<p class="text-muted">Chưa có kỳ BD trong khoảng ngày báo cáo.</p>';
+  const time=value=>value?esc(formatDisplayDateTime(value)):'—';
+  const body=rows.map(r=>{
+   const delta=overdueDelta(r.lateness),unit=r.lateness?.unit==='NGAY'?'ngày':'giờ';
+   const active=r.maNkBd===group.selectedId;
+   const avg=group.averages.get(r.capBd);
+   const position=group.stepsById.get(r.maNkBd);
+   return `<tr${active?' class="is-selected"':''}><td>${esc(capLabel(r.capBd))}</td><td>${esc(position?.label || (r.capBd==='SDT'?'Sau đại tu':'—'))}</td><td><button type="button" class="bdrpt-code" data-period="${esc(r.maNkBd)}" aria-pressed="${active}">${esc(r.maNkBd)}</button>${r.outside&&group.phase!=='Động cơ'?' <small class="bdrpt-outside">Ngoài khoảng ngày báo cáo</small>':''}</td><td>${Number(r.soPhien||0)}</td><td>${time(r.batDau)}</td><td>${r.trangThai==='TAM_DUNG'?'Tạm dừng':time(r.hoanThanh)}</td><td>${fmtH(r.tongGioBaoDuong)}</td><td>${avg==null?'—':fmtH(avg)}</td><td>${delta==null?'—':(delta>0?'+':'')+delta.toLocaleString('vi-VN')+' '+unit}</td></tr>`;
+  }).join('');
+  return `<div class="bdrpt-level-summary bdrpt-period-list"><table class="table table-striped"><thead><tr><th>Cấp BD</th><th title="Vị trí của kỳ trong chu kỳ phân hệ">Bước</th><th>Mã kỳ BD</th><th>Số phiên</th><th>Bắt đầu</th><th>Kết thúc</th><th>Tổng giờ BD</th><th title="Giờ BD trung bình của các kỳ hoàn thành cùng cấp và phân hệ trong khoảng ngày">TB/kỳ</th><th title="Âm là sớm, dương là trễ, 0 là đúng hạn">Quá hạn</th></tr></thead><tbody>${body}</tbody></table></div>`;
+ }
+ function updatePeriodTable(group){
+  const table=group.element.querySelector('[data-period-table]');
+  const outsideId=group.selected?.outside && group.selected.capBd!==group.browseGrade?group.selected.maNkBd:'';
+  if(outsideId!==group.visibleOutsideId || group.browseGrade!==group.visibleGrade){
+   table.innerHTML=renderPeriodTable(group);
+   group.visibleOutsideId=outsideId;
+   group.visibleGrade=group.browseGrade;
+   return;
+  }
+  for(const button of table.querySelectorAll('[data-period]')){
+   const selected=button.dataset.period===group.selectedId;
+   button.setAttribute('aria-pressed',String(selected));
+   button.closest('tr').classList.toggle('is-selected',selected);
+  }
+ }
+ function buildPhaseGroups(cycles,periods,outside){
+  const names=new Set([...cycles,...periods,...outside].map(r=>maintenancePartLabel(r.phanHe)));
+  return Array.from(names,phase=>{
+   const matches=r=>maintenancePartLabel(r.phanHe)===phase;
+   const stepsById=new Map();
+   const phaseCycles=cycles.filter(matches);
+   for(const cycle of phaseCycles){
+    for(const step of cycle.sequence||[]){
+     const linked={key:cycle.maKhBd+'|'+step.position,label:step.position+'/'+cycle.sequence.length};
+     for(const id of [step.recordId,step.historyRecordId])if(id)stepsById.set(id,linked);
+    }
+   }
+   for(const r of [...periods,...outside].filter(matches)){
+    if(!r.reportStep || stepsById.has(r.maNkBd))continue;
+    const cycle=phaseCycles.find(c=>c.maKhBd===r.maKhBd);
+    if(cycle?.sequence[r.reportStep-1])stepsById.set(r.maNkBd,{key:cycle.maKhBd+'|'+r.reportStep,label:r.reportStep+'/'+cycle.sequence.length});
+   }
+   const records=periods.filter(matches),totals=new Map();
+   const completed=records.filter(r=>r.trangThai!=='TAM_DUNG');
+   for(const r of completed){
+    const t=totals.get(r.capBd)||{count:0,hours:0};
+    t.count++;t.hours+=Number(r.tongGioBaoDuong||0);totals.set(r.capBd,t);
+   }
+   const averages=new Map(Array.from(totals,([cap,t])=>[cap,t.hours/t.count]));
+   return {phase,periods:records,outside:outside.filter(matches),averages,stepsById,visibleOutsideId:'',
+    completedCount:completed.length,sessionCount:completed.reduce((n,r)=>n+Number(r.soPhien||0),0)};
+  });
+ }
+ function renderPhaseGroup(group){
+  return `<section class="bdrpt-phase-report ${phaseClass(group.phase)}" data-phase="${esc(group.phase)}"><div class="bdrpt-phase-head"><h4 class="bdrpt-section-title">Bảo dưỡng ${esc(group.phase.toLocaleLowerCase('vi'))}</h4><span class="bdrpt-phase-count">${group.completedCount} lần BD hoàn thành · ${group.sessionCount} phiên</span></div><div data-period-table>${renderPeriodTable(group)}</div><div data-sessions aria-live="polite"></div></section>`;
+ }
+ function renderPtDetails(rows){
+  if(!rows.length)return'<p class="text-muted">Không có dữ liệu trong kỳ.</p>';
+  return rows.map((r,recordIndex)=>{
+   const sessions=Array.isArray(r.sessions)?r.sessions:[];
+   const statusTooltip=r.lyDoQuaHan?` data-tooltip="Lý do quá hạn: ${esc(r.lyDoQuaHan)}" tabindex="0"`:'';
+   const paused=r.trangThai==='TAM_DUNG';
+   const summary=`<div class="bdrpt-record-head"><strong class="bdrpt-record-title">Các phiên BD - ${r.capBd==='SDT'?esc(capLabel(r.capBd)):`cấp ${esc(r.capBd)}`} - ${esc(r.maNkBd)}</strong>${paused?'<span class="bdrpt-period-chip">Chưa hoàn thành cấp BD</span>':''}<span class="bdrpt-period-chip bdrpt-period-status ${latenessClass(r.lateness)}"${statusTooltip}>${esc(latenessLabel(r.lateness))}</span><span class="bdrpt-period-chip">Thời gian ngưng BD giữa các phiên: ${fmtH(r.pauseHours)} giờ</span><span class="bdrpt-period-chip">Giờ HĐ PT chạy giữa các phiên: ${fmtH(r.pauseOperatingHours)} giờ</span>${r.editable?`<button type="button" class="btn btn-outline-primary bdrpt-record-edit" data-edit-nk="${esc(r.maNkBd)}">Sửa NK/phiên</button>`:'<span class="bdrpt-period-chip" title="Dữ liệu lưu trữ theo năm chỉ được xem">Chỉ xem</span>'}</div>`;
+   const plannedDue=r.mocGioDenHan!=null?Number(r.mocGioDenHan).toLocaleString('vi-VN')+' giờ':(r.ngayDenHan?formatDisplayDate(r.ngayDenHan):'—');
+   const body=sessions.length?sessions.map((p,i)=>`<tr><td>${Number(/-(\d+)$/.exec(p.maPhienBd)?.[1])||i+1}</td><td><strong>${esc(p.maPhienBd)}</strong></td><td>${p.batDau?formatDisplayDateTime(p.batDau):'—'}</td><td class="bdrpt-planned-cell">${esc(plannedDue)}</td><td class="bdrpt-start-cell">${p.chiSoBatDau??'—'}</td><td>${p.ketThuc?formatDisplayDateTime(p.ketThuc):'Chưa kết thúc'}</td><td>${p.chiSoKetThuc??'—'}</td><td>${fmtH(p.durationHours)}</td><td>${esc(endTypeLabel(p.loaiKetThuc))}</td><td>${esc(p.nguoiBatDau||'—')}</td><td>${esc(p.ghiChu||'')}</td></tr>`).join(''):'<tr><td colspan="11" class="text-center text-muted py-3">Lần bảo dưỡng này chưa có phiên.</td></tr>';
+   const cancelled=(r.cancelledSessions||[]).map(p=>`<p><strong>${esc(p.maPhienBd)}</strong> · Đã hủy${p.ghiChu?` · ${esc(p.ghiChu)}`:''}</p>`).join('');
+   return `<section class="bdrpt-record ${paused?'paused':`bdrpt-period-${recordIndex%4}`}">${summary}<div class="bdrpt-session-table-wrap"><table class="table table-striped table-hover bdrpt-session-table"><thead><tr><th>Phiên</th><th>Mã phiên</th><th>Bắt đầu</th><th class="bdrpt-planned-cell">Mốc BD KH</th><th class="bdrpt-start-cell">CS BĐ</th><th>Kết thúc</th><th>CS KT</th><th>Tổng giờ BD</th><th>Kết thúc phiên</th><th>Người BĐ</th><th>Ghi chú</th></tr></thead><tbody>${body}</tbody></table></div>${cancelled?`<details><summary>Phiên đã hủy (${r.cancelledSessions.length})</summary>${cancelled}</details>`:''}</section>`;
+  }).join('');
+ }
+ const overhaulStatusLabel=value=>({DANG_DAI_TU:'Đang đại tu',CHO_BD_CHAY_RA:'Chờ BD sau đại tu',DANG_BD_CHAY_RA:'Đang BD sau đại tu',HOAN_THANH:'Hoàn thành',DA_HUY:'Đã hủy'})[value]||value||'—';
+ function renderOverhauls(rows){if(!rows.length)return'';return`<section class="bdrpt-record"><div class="bdrpt-record-head"><strong class="bdrpt-record-title">Đại tu động cơ</strong><span class="bdrpt-period-chip">Giờ động cơ giữa hai lần đại tu</span></div><div class="bdrpt-session-table-wrap"><table class="table table-striped bdrpt-session-table"><thead><tr><th>Mã đại tu</th><th>Lần đại tu trước</th><th>Bắt đầu lần này</th><th>Hoàn thành</th><th>Chỉ số bắt đầu</th><th>Giờ động cơ từ lần trước</th><th>Trạng thái</th></tr></thead><tbody>${rows.map(row=>`<tr><td><strong>${esc(row.maDaiTu)}</strong></td><td>${row.lanDaiTuTruoc?`${esc(row.lanDaiTuTruoc)}<br><small>${formatDisplayDateTime(row.hoanThanhLanTruoc)} · ${esc(row.chiSoHoanThanhLanTruoc??'—')} giờ</small>`:'Chưa có mốc trước'}</td><td>${row.batDau?formatDisplayDateTime(row.batDau):'—'}</td><td>${row.hoanThanh?formatDisplayDateTime(row.hoanThanh):'—'}</td><td>${esc(row.chiSoBatDau??'—')}</td><td>${esc(row.gioSuDungLabel||'Chưa đủ lịch sử đại tu trước')}</td><td>${esc(overhaulStatusLabel(row.trangThai))}</td></tr>`).join('')}</tbody></table></div></section>`}
+
+ const editLocalTime=value=>{if(!value)return'';const d=new Date(value);if(Number.isNaN(d.getTime()))return'';return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
+ function closeRecordEdit(){editRecord=null;$('bdRptEditModal').classList.add('hidden');showMessage('bdRptEditMessage','','')}
+ function fillRecordSession(){const p=(editRecord&&editRecord.sessions||[]).find(row=>row.maPhienBd===$('bdRptEditSession').value);if(!p)return;$('bdRptEditStart').value=editLocalTime(p.batDau);$('bdRptEditEnd').value=editLocalTime(p.ketThuc);$('bdRptEditMeter').value=p.chiSoBatDau??'';$('bdRptEditNote').value=p.ghiChu||'';[$('bdRptEditStart'),$('bdRptEditEnd')].forEach(el=>el.classList.remove('is-invalid'))}
+ function openRecordEdit(id){editRecord=detailModel?.index.get(id);if(!editRecord?.editable)return;$('bdRptEditTitle').textContent=`Sửa ${id}`;$('bdRptEditSession').innerHTML=(editRecord.sessions||[]).map(p=>`<option value="${esc(p.maPhienBd)}">${esc(p.maPhienBd)}</option>`).join('');$('bdRptEditDueMeter').value=editRecord.mocGioDenHan??'';$('bdRptEditDueDate').value=editRecord.ngayDenHan?String(editRecord.ngayDenHan).slice(0,10):'';$('bdRptEditDueMeter').disabled=editRecord.mocGioDenHan==null;$('bdRptEditDueDate').disabled=editRecord.mocGioDenHan!=null;$('bdRptEditReason').value=editRecord.lyDoQuaHan||'';const max=editLocalTime(new Date());$('bdRptEditStart').max=max;$('bdRptEditEnd').max=max;fillRecordSession();$('bdRptEditModal').classList.remove('hidden');showMessage('bdRptEditMessage','','')}
+ async function saveRecordEdit(){if(!editRecord)return;const start=$('bdRptEditStart'),end=$('bdRptEditEnd'),now=editLocalTime(new Date());start.max=now;end.max=now;start.classList.toggle('is-invalid',!start.value||start.value>now);end.classList.toggle('is-invalid',!end.value||end.value>now||end.value<=start.value);if(start.classList.contains('is-invalid')||end.classList.contains('is-invalid')){showMessage('bdRptEditMessage','Ngày giờ phải hợp lệ, kết thúc sau bắt đầu và không ở tương lai.','error');return}const payload={maNkBd:editRecord.maNkBd,maPhienBd:$('bdRptEditSession').value,batDau:start.value,ketThuc:end.value,chiSo:$('bdRptEditMeter').value,mocGioDenHan:$('bdRptEditDueMeter').value,ngayDenHan:$('bdRptEditDueDate').value,lyDoQuaHan:$('bdRptEditReason').value,ghiChu:$('bdRptEditNote').value};window.setLoadingState('bdRptEditSave','bdRptEditMessage',true,'Đang lưu NK_BD và phiên...');try{const result=await window.googleScriptRunPromise('updateCompletedMaintenanceRecord',payload);if(!result||result.success===false)throw new Error(result&&result.message||'Không lưu được dữ liệu.');const pt=activeDetailMaPt,group=selectedGroup;closeRecordEdit();await load();if(group)renderEquipment(group);if(pt && activeDetailMaPt===pt)await openPt(pt,payload.maNkBd);if(activeDetailMaPt===pt)showMessage('bdRptModalMessage',result.message||'Đã cập nhật dữ liệu.','success')}catch(e){showMessage('bdRptEditMessage',e.message,'error')}finally{window.setLoadingState('bdRptEditSave','bdRptEditMessage',false)}}
+
+ function periodScope(record){
+  if(record.outside)return 'Ngoài khoảng ngày báo cáo';
+  return record.trangThai==='TAM_DUNG'?'Tạm dừng hiện tại':'Trong khoảng ngày báo cáo';
+ }
+
+ function updateDetailExport(model){
+  $('bdRptDetailExport').disabled=Boolean(model.exporting)||!model.groups?.some(g=>phasePeriods(g).length)||model.groups.some(g=>g.selectedId&&!g.selected);
+ }
+ function latestPeriodFirst(a,b){
+  return String(b.hoanThanh||b.batDau||'').localeCompare(String(a.hoanThanh||a.batDau||''))||String(b.maNkBd).localeCompare(String(a.maNkBd));
+ }
+ function selectCycleStep(group,step,reveal){
+  return selectReportPeriod(group,step.dataset.period||step.dataset.gradeHistory||'',reveal,step);
+ }
+ async function selectReportPeriod(group,id,reveal=false,step=null,browseGrade=step?.dataset.grade){
+  const model=detailModel,entry=model.index.get(id),panel=group.element.querySelector('[data-sessions]');
+  group.selectedId=id; group.selected=null; group.step=step; group.browseGrade=browseGrade;
+  if(reveal)showMessage('bdRptModalMessage',model.rangeMessage,'info');
+  updatePeriodTable(group);
+  for(const button of $('bdRptModalBody').querySelectorAll('.bdrpt-cycle-step')){
+   if(button.closest('[data-phase]').dataset.phase===group.phase)
+    button.setAttribute('aria-pressed',String(step?button===step:Boolean(id)&&(button.dataset.period===id || button.dataset.stepKey===group.stepsById.get(id)?.key)));
+  }
+  updateDetailExport(model);
+  const revealPanel=()=>{
+   if(!reveal)return;
+   const body=$('bdRptModalBody'),offset=panel.getBoundingClientRect().top-body.getBoundingClientRect().top;
+   if(offset<0 || offset+Math.min(panel.offsetHeight,72)>body.clientHeight)body.scrollTop+=offset-6;
+  };
+  if(!entry){
+   panel.textContent=step?`${step.textContent.replace(' ✓','')} · Chưa tìm thấy nhật ký BD xác định được cho bước này.`:'';
+   if(step && group.periods.concat(group.outside).some(r=>r.capBd===group.browseGrade))
+    panel.append(' Chọn mã kỳ trong bảng để xem các phiên.');
+   revealPanel();
+   return;
+  }
+  try{
+   let record=entry;
+   if(entry.outside && !Array.isArray(entry.sessions)){
+    panel.textContent='Đang tải các phiên của '+id+'…';
+    if(!model.pending.has(id)){
+     const request=window.googleScriptRunPromise('getMaintenanceTimeline',id).finally(()=>model.pending.delete(id));
+     model.pending.set(id,request);
+    }
+    const result=await model.pending.get(id);
+    const summary=result?.summary;
+    if(summary?.maNkBd!==id || summary.maPt!==model.maPt || maintenancePartLabel(summary.phanHe)!==group.phase || summary.trangThai!=='HOAN_THANH' || summary.hoanThanh!==entry.hoanThanh || !Array.isArray(result.sessions))
+     throw new Error('Hồ sơ đã thay đổi. Hãy mở lại báo cáo để cập nhật.');
+    record={...entry,...summary,editable:entry.editable,sessions:result.sessions,cancelledSessions:result.cancelledSessions||[],pauseHours:result.pauseHours,pauseOperatingHours:result.pauseOperatingHours};
+    model.index.set(id,record);
+   }
+   if(detailModel!==model || group.selectedId!==id || group.step!==step)return;
+   group.selected=record;
+   updatePeriodTable(group);
+
+   const linkedStep=model.cycles.filter(c=>maintenancePartLabel(c.phanHe)===group.phase)
+    .flatMap(c=>c.sequence||[]).find(s=>s.recordId===id && s.capBd!==record.capBd);
+   let notice='';
+   if(linkedStep){
+    notice=`<p class="bdrpt-step-note">Bước ${esc(linkedStep.position)} theo chu kỳ là ${esc(linkedStep.capBd)}. Nhật ký ${esc(id)} ghi cấp ${esc(record.capBd)}.</p>`;
+   }else if(step?.dataset.gradeHistory===id){
+    notice=`<p class="bdrpt-step-note">Lịch sử cấp ${esc(capLabel(record.capBd))} của kế hoạch khác.</p>`;
+   }
+   panel.innerHTML=notice+renderPtDetails([record]);
+   panel.querySelector('[data-edit-nk]')?.addEventListener('click',()=>openRecordEdit(id));
+   revealPanel();
+  }catch(error){
+   if(detailModel===model && group.selectedId===id && group.step===step){
+    panel.textContent='Không tải được các phiên của '+id+'. '+error.message+' ';
+    const retry=document.createElement('button');
+    retry.type='button'; retry.className='btn btn-outline-secondary btn-sm'; retry.textContent='Thử lại';
+    retry.onclick=()=>selectReportPeriod(group,id,false,step,browseGrade);
+    panel.appendChild(retry);
+   }
+  }finally{if(detailModel===model)updateDetailExport(model);}
+ }
+
+ async function openPt(maPt,preferredId){
+  if(!reportReady||!validateRange())return;
+  const prior=detailModel?.maPt===maPt?detailModel:null;
+  const model={maPt,from:$('bdRptFrom').value,to:$('bdRptTo').value,pending:new Map(),index:new Map()};
+  detailModel=model;
+  activeDetailMaPt=maPt;
+  $('bdRptModalTitle').textContent=`Toàn bộ bảo dưỡng của ${maPt}`;
+  $('bdRptModalBody').innerHTML='';
+  $('bdRptDetailExport').disabled=true;
+  showMessage('bdRptModalMessage','Đang tải các kỳ và phiên bảo dưỡng...','info');
+  $('bdRptModal').classList.remove('hidden');
+  try{
+   const response=await window.googleScriptRunPromise('getMaintenanceReportPtDetails',model.from,model.to,maPt);
+   if(detailModel!==model)return;
+   const rows=Array.isArray(response)?response:(Array.isArray(response&&response.periods)?response.periods:[]),pausedRows=Array.isArray(response&&response.pausedPeriods)?response.pausedPeriods:[],cycles=Array.isArray(response&&response.cycles)?response.cycles:[],overhauls=Array.isArray(response&&response.overhauls)?response.overhauls:[];
+   const periods=rows.concat(pausedRows).sort(latestPeriodFirst);
+   const outside=(response?.outsidePeriods||[]).map(r=>({...r,outside:true}));
+   const groups=buildPhaseGroups(cycles,periods,outside);
+   Object.assign(model,{cycles,overhauls,groups});
+   const sessions=groups.reduce((n,g)=>n+g.sessionCount,0);
+   model.rangeMessage=`${excelDateLabel(model.from)} – ${excelDateLabel(model.to)} · ${rows.length} lần BD hoàn thành · ${sessions} phiên. Chọn mã kỳ BD hoặc cấp trên chuỗi để xem phiên.`;
+   periods.concat(outside).forEach(record=>model.index.set(record.maNkBd,record));
+   const body=$('bdRptModalBody');
+   body.innerHTML=renderCycles(cycles)+groups.map(renderPhaseGroup).join('')+renderOverhauls(overhauls);
+   const groupFor=el=>groups.find(g=>g.phase===el.closest('[data-phase]').dataset.phase);
+   body.onclick=event=>{
+    const button=event.target.closest('[data-step-key],[data-period]');
+    if(!button)return;
+    const group=groupFor(button);
+    if(button.dataset.stepKey)return selectCycleStep(group,button,true);
+    const id=button.dataset.period;
+    const browseGrade=group.browseGrade===model.index.get(id)?.capBd?group.browseGrade:undefined;
+    selectReportPeriod(group,id,true,null,browseGrade);
+   };
+   const sections=body.querySelectorAll('.bdrpt-phase-report');
+   groups.forEach((group,i)=>{group.element=sections[i];});
+   $('bdRptDetailExport').onclick=exportDetailFile;
+   showMessage('bdRptModalMessage',model.rangeMessage,'info');
+   await Promise.all(groups.map(group=>{
+    const old=prior?.groups?.find(g=>g.phase===group.phase);
+    const chosen=group.periods.concat(group.outside);
+    if(old?.step && !chosen.some(r=>r.maNkBd===preferredId)){
+     const step=Array.from(body.querySelectorAll('[data-step-key]')).find(b=>b.dataset.stepKey===old.step.dataset.stepKey && groupFor(b)===group);
+     if(step)return selectCycleStep(group,step,false);
+    }
+    const id=[preferredId,old?.selectedId].find(key=>key&&chosen.some(r=>r.maNkBd===key));
+    return selectReportPeriod(group,id||chosen[0]?.maNkBd||'',false,null,id===old?.selectedId?old?.browseGrade:undefined);
+   }));
+  }catch(e){
+   if(detailModel!==model)return;
+   $('bdRptModalBody').innerHTML='';
+   showMessage('bdRptModalMessage','Không tải được chi tiết: '+e.message,'error');
+  }
+ }
+ function excelDate(value){if(!value)return'';const d=new Date(value);return Number.isNaN(d.getTime())?'':d}
+ function excelDateLabel(value){if(!value)return'';const parts=String(value).split('-');return parts.length===3?`${parts[2]}/${parts[1]}/${parts[0]}`:String(value)}
+ function excelDateToken(value){return String(value||'').replace(/-/g,'')}
+ function setExcelCellStyle(XLSX,ws,row,col,style){const address=XLSX.utils.encode_cell({r:row,c:col});if(!ws[address])ws[address]={t:'s',v:''};ws[address].s=style}
+ function styleExcelRow(XLSX,ws,row,colCount,style){for(let col=0;col<colCount;col++)setExcelCellStyle(XLSX,ws,row,col,style)}
+ function formatExcelColumn(XLSX,ws,startRow,endRow,col,format){for(let row=startRow;row<=endRow;row++){const address=XLSX.utils.encode_cell({r:row,c:col});if(ws[address])ws[address].z=format}}
+ function baseExcelSheet(XLSX,title,subtitle,headers,rows,widths,headerRow){
+  const dataRows=[[title],[subtitle]];while(dataRows.length<headerRow)dataRows.push([]);dataRows.push(headers);rows.forEach(row=>dataRows.push(row));
+  const ws=XLSX.utils.aoa_to_sheet(dataRows,{cellDates:true});
+  ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:headers.length-1}},{s:{r:1,c:0},e:{r:1,c:headers.length-1}}];
+  ws['!cols']=widths.map(width=>({wch:width}));
+  ws['!autofilter']={ref:`A${headerRow+1}:${XLSX.utils.encode_col(headers.length-1)}${Math.max(headerRow+1,headerRow+1+rows.length)}`};
+  ws['!rows']=[{hpt:24},{hpt:19}];
+  styleExcelRow(XLSX,ws,0,headers.length,{font:{bold:true,color:{rgb:'FFFFFF'},sz:14},fill:{fgColor:{rgb:'0D5968'}},alignment:{horizontal:'left',vertical:'center'}});
+  styleExcelRow(XLSX,ws,1,headers.length,{font:{italic:true,color:{rgb:'0D5968'}},fill:{fgColor:{rgb:'EAF5F7'}},alignment:{horizontal:'left',vertical:'center'}});
+  styleExcelRow(XLSX,ws,headerRow,headers.length,{font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'19778A'}},alignment:{horizontal:'center',vertical:'center',wrapText:true}});
+  return ws;
+ }
+ async function exportDetailFile(){
+  const model=detailModel;
+  if(!model?.groups || $('bdRptDetailExport').disabled)return;
+  model.exporting=true;
+  const reportGroups=model.groups.map(group=>({phase:group.phase,averages:group.averages,stepsById:group.stepsById,periods:phasePeriods(group)}));
+  const button=$('bdRptDetailExport');
+  button.disabled=true;
+  try{
+   const XLSX=typeof window.ensureSheetJsReady==='function'?await window.ensureSheetJsReady():window.XLSX;
+   if(!XLSX?.writeFile)throw new Error('Thư viện Excel chưa sẵn sàng.');
+   if(detailModel!==model)return;
+   const workbook=XLSX.utils.book_new();
+   const subtitle=model.maPt+' · '+excelDateLabel(model.from)+' – '+excelDateLabel(model.to);
+   const sheet=(name,headers,rows,widths,dateCols=[],note=subtitle)=>{
+    const ws=baseExcelSheet(XLSX,name.toLocaleUpperCase('vi'),note,headers,rows,widths,2);
+    dateCols.forEach(col=>formatExcelColumn(XLSX,ws,3,2+rows.length,col,'dd/mm/yyyy hh:mm'));
+    XLSX.utils.book_append_sheet(workbook,ws,name);
+   };
+   const sessionRows=[];
+   for(const group of reportGroups){
+    const periods=group.periods;
+    const phaseRows=periods.map(r=>[
+     capLabel(r.capBd),r.maNkBd,r.soPhien,excelDate(r.batDau),r.trangThai==='TAM_DUNG'?'':excelDate(r.hoanThanh),
+     r.tongGioBaoDuong,group.averages.get(r.capBd)??'',overdueDelta(r.lateness)??'',r.lateness?.unit==='NGAY'?'ngày':r.lateness?.unit==='GIO'?'giờ':'',periodScope(r),group.stepsById.get(r.maNkBd)?.label || (r.capBd==='SDT'?'Sau đại tu':'')
+    ]);
+    sheet(group.phase,['Cấp BD','Mã kỳ BD','Số phiên','Bắt đầu','Kết thúc','Tổng giờ BD','TB/kỳ','Quá hạn','Đơn vị hạn','Phạm vi','Bước chu kỳ'],phaseRows,[22,20,12,21,21,16,14,12,14,32,15],[3,4]);
+    for(const r of periods){
+     for(const p of [...(r.sessions||[]),...(r.cancelledSessions||[])]){
+      sessionRows.push([r.maNkBd,group.phase,capLabel(r.capBd),p.maPhienBd,excelDate(p.batDau),r.mocGioDenHan??'',excelDate(r.ngayDenHan),p.chiSoBatDau,excelDate(p.ketThuc),p.chiSoKetThuc,p.durationHours,endTypeLabel(p.loaiKetThuc),p.nguoiBatDau,p.ghiChu,periodScope(r)]);
+     }
+    }
+   }
+   sheet('Các phiên BD',['Mã kỳ BD','Phân hệ','Cấp BD','Mã phiên','Bắt đầu','Mốc giờ BD KH','Ngày BD KH','CS BĐ','Kết thúc','CS KT','Tổng giờ BD','Kết thúc phiên','Người BĐ','Ghi chú','Phạm vi'],sessionRows,[19,25,16,20,21,16,21,12,21,12,14,19,16,42,32],[4,6,8]);
+   const cycleRows=model.cycles.flatMap(c=>(c.sequence?.length?c.sequence:[{capBd:c.capKeTiep,recordId:c.recordId}]).map(s=>[maintenancePartLabel(c.phanHe),c.maKhBd,c.buocHienTai,c.soBuocChuKy,s.position,s.capBd,s.recordId||s.historyRecordId||'',c.capKeTiep,c.mocGioDenHan,excelDate(c.ngayDenHan)]));
+   sheet('Chu kỳ BD',['Phân hệ','Mã kế hoạch','Bước đã BD','Số bước','Bước','Cấp BD','Mã kỳ BD','Cấp kế tiếp','Mốc giờ BD','Mốc ngày BD'],cycleRows,[26,24,13,12,10,16,19,17,14,21],[9]);
+   if(model.overhauls.length)sheet('Đại tu động cơ',['Mã đại tu','Lần trước','Hoàn thành lần trước','CS HT lần trước','Bắt đầu','Hoàn thành','CS bắt đầu','Giờ ĐC từ lần trước','Trạng thái'],model.overhauls.map(r=>[r.maDaiTu,r.lanDaiTuTruoc,excelDate(r.hoanThanhLanTruoc),r.chiSoHoanThanhLanTruoc,excelDate(r.batDau),excelDate(r.hoanThanh),r.chiSoBatDau,r.gioSuDungDongCo,overhaulStatusLabel(r.trangThai)]),[20,20,22,18,21,21,15,20,20],[2,4,5]);
+   XLSX.writeFile(workbook,`Chi_tiet_BD_${model.maPt}_${excelDateToken(model.from)}_${excelDateToken(model.to)}.xlsx`,{cellStyles:true,cellDates:true});
+   showMessage('bdRptModalMessage','Đã xuất các kỳ và phiên BD của '+model.maPt+'.','success');
+  }catch(error){if(detailModel===model)showMessage('bdRptModalMessage','Không xuất được file. '+error.message,'error');}
+  finally{model.exporting=false;if(detailModel===model)updateDetailExport(model);}
+ }
+ function buildMaintenanceWorkbook(XLSX,payload){
+  const cards=payload.cards||{},summaryRows=Array.isArray(payload.summaryRows)?payload.summaryRows:[],levelRows=Array.isArray(payload.groupLevelEquipmentRows)?payload.groupLevelEquipmentRows:[],periods=Array.isArray(payload.periods)?payload.periods:[],pausedPeriods=Array.isArray(payload.pausedPeriods)?payload.pausedPeriods:[];
+  const rangeLabel=`Từ ${excelDateLabel($('bdRptFrom').value)} đến ${excelDateLabel($('bdRptTo').value)}`;
+  const summaryHeaders=['STT','Mã PT','Tên PT','Nhóm PT','Lần BD','Số phiên','Tổng giờ BD','TB/lần','Đúng hạn (lần)','Quá hạn (lần)','Phân hệ','Trung vị (giờ)','Tỷ lệ đúng hạn'];
+  const summaryData=summaryRows.flatMap((row,index)=>(row.byPhase?.length?row.byPhase:[row]).map(phase=>[
+   index+1,row.maPt,row.tenPt,row.nhomPt,phase.soLanHoanThanh,phase.tongSoPhien,phase.tongGioBaoDuong,
+   phase.gioBdTrungBinh??'',phase.soLanDungHan??0,phase.soLanQuaHan??0,maintenancePartLabel(phase.phanHe)||'',
+   phase.gioBdTrungVi??'',phase.tyLeDungHan??''
+  ]));
+  const summarySheet=baseExcelSheet(XLSX,'BÁO CÁO BẢO DƯỠNG - TỔNG HỢP PT',rangeLabel,summaryHeaders,summaryData,[7,14,27,25,12,12,15,13,15,15,26,16,18],4);
+  summarySheet['A3']={t:'s',v:'Lần BD hoàn thành'};summarySheet['B3']={t:'n',v:Number(cards.completed||0)};summarySheet['C3']={t:'s',v:'Tổng giờ BD'};summarySheet['D3']={t:'n',v:Number(cards.totalHours||0)};summarySheet['E3']={t:'s',v:'Giờ BD TB/lần'};summarySheet['F3']={t:'n',v:cards.averageHours==null?'':Number(cards.averageHours)};summarySheet['G3']={t:'s',v:'BD quá hạn'};summarySheet['H3']={t:'n',v:Number(cards.lateCount||0)};
+  for(let col=0;col<8;col++)setExcelCellStyle(XLSX,summarySheet,2,col,{font:{bold:true,color:{rgb:col%2===0?'0D5968':'8B0000'}},fill:{fgColor:{rgb:'EAF5F7'}},alignment:{horizontal:col%2===0?'left':'center',vertical:'center'}});
+  [6,7,11].forEach(col=>formatExcelColumn(XLSX,summarySheet,5,4+summaryData.length,col,'0.00'));
+  formatExcelColumn(XLSX,summarySheet,5,4+summaryData.length,12,'0.0%');
+
+  const levelHeaders=['STT','Mã PT','Nhóm PT','Cấp BD','Lần BD','Số phiên','Tổng giờ BD','TB/lần','Trung vị','Đúng hạn','Quá hạn'];
+  const levelData=levelRows.map((row,index)=>[index+1,row.maPt,row.nhomPt,row.capBd,Number(row.soLanHoanThanh||0),Number(row.tongSoPhien||0),Number(row.tongGioBaoDuong||0),row.gioBdTrungBinh,row.gioBdTrungVi,Number(row.soLanDungHan||0),Number(row.soLanQuaHan||0)]);
+  const levelSheet=baseExcelSheet(XLSX,'BÁO CÁO BẢO DƯỠNG - THEO CẤP BD',rangeLabel,levelHeaders,levelData,[7,14,25,12,12,12,15,13,13,13,13],3);
+  [6,7,8].forEach(col=>formatExcelColumn(XLSX,levelSheet,4,3+levelData.length,col,'0.00'));
+
+  const historyHeaders=['STT','Mã PT','Phân hệ','Cấp BD','Bắt đầu','Hoàn thành','Số phiên','Tổng giờ BD','Trạng thái hạn','Lý do quá hạn'];
+  const historyData=periods.map((row,index)=>[index+1,row.maPt,maintenancePartLabel(row.phanHe),row.capBd,excelDate(row.batDau),excelDate(row.hoanThanh),Number(row.soPhien||0),Number(row.tongGioBaoDuong||0),latenessStatusLabel(row.lateness||{}),row.lyDoQuaHan||'']);
+  const historySheet=baseExcelSheet(XLSX,'BÁO CÁO BẢO DƯỠNG - LỊCH SỬ',rangeLabel,historyHeaders,historyData,[7,14,14,12,19,19,12,15,18,34],3);
+  formatExcelColumn(XLSX,historySheet,4,3+historyData.length,4,'dd/mm/yyyy hh:mm');formatExcelColumn(XLSX,historySheet,4,3+historyData.length,5,'dd/mm/yyyy hh:mm');formatExcelColumn(XLSX,historySheet,4,3+historyData.length,7,'0.00');
+  periods.forEach((row,index)=>{const style=row.lateness&&row.lateness.type==='QUA_HAN'?{font:{bold:true,color:{rgb:'9C1725'}},fill:{fgColor:{rgb:'FFF0F1'}}}:{font:{bold:true,color:{rgb:'166534'}},fill:{fgColor:{rgb:'EEFAF2'}}};setExcelCellStyle(XLSX,historySheet,index+4,8,style)});
+  const workbook=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook,summarySheet,'Tổng hợp PT');
+  XLSX.utils.book_append_sheet(workbook,levelSheet,'Theo cấp BD');
+  XLSX.utils.book_append_sheet(workbook,historySheet,'Lịch sử BD');
+  const pausedHeaders=['STT','Mã NK_BD','Mã PT','Nhóm PT','Phân hệ','Cấp BD','Bắt đầu','Tạm dừng lúc','Số phiên','Giờ BD đã thực hiện','Trạng thái hạn','Lý do quá hạn'];
+  const pausedData=pausedPeriods.map((row,index)=>[index+1,row.maNkBd,row.maPt,row.nhomPt,maintenancePartLabel(row.phanHe),row.capBd,excelDate(row.batDau),excelDate(row.hoanThanh),Number(row.soPhien||0),Number(row.tongGioBaoDuong||0),latenessStatusLabel(row.lateness||{}),row.lyDoQuaHan||'']);
+  const pausedSheet=baseExcelSheet(XLSX,'BẢO DƯỠNG ĐANG TẠM DỪNG','Trạng thái hiện tại; không cộng vào số liệu hoàn thành theo khoảng ngày.',pausedHeaders,pausedData,[7,18,14,25,13,12,19,19,11,18,18,34],3);
+  [6,7].forEach(col=>formatExcelColumn(XLSX,pausedSheet,4,3+pausedData.length,col,'dd/mm/yyyy hh:mm'));formatExcelColumn(XLSX,pausedSheet,4,3+pausedData.length,9,'0.00');
+  XLSX.utils.book_append_sheet(workbook,pausedSheet,'Kỳ tạm dừng');
+  const pausedSessionHeaders=['Mã NK_BD','Mã PT','Mã phiên','Bắt đầu','Chỉ số BĐ','Kết thúc','Chỉ số KT','Giờ BD','Kết thúc phiên','Người BĐ','Ghi chú'];
+  const pausedSessionData=pausedPeriods.flatMap(row=>(row.sessions||[]).map(session=>[row.maNkBd,row.maPt,session.maPhienBd,excelDate(session.batDau),session.chiSoBatDau,excelDate(session.ketThuc),session.chiSoKetThuc,Number(session.durationHours||0),endTypeLabel(session.loaiKetThuc),session.nguoiBatDau||'',session.ghiChu||'']));
+  const pausedSessionSheet=baseExcelSheet(XLSX,'PHIÊN CỦA KỲ BẢO DƯỠNG TẠM DỪNG','Chi tiết các phiên đã đóng thuộc kỳ đang tạm dừng.',pausedSessionHeaders,pausedSessionData,[18,14,19,19,13,19,13,12,17,14,40],3);
+  [3,5].forEach(col=>formatExcelColumn(XLSX,pausedSessionSheet,4,3+pausedSessionData.length,col,'dd/mm/yyyy hh:mm'));formatExcelColumn(XLSX,pausedSessionSheet,4,3+pausedSessionData.length,7,'0.00');
+  XLSX.utils.book_append_sheet(workbook,pausedSessionSheet,'Phiên tạm dừng');
+  return workbook;
+ }
+ async function exportFile(){
+  if(!validateRange())return;
+  if(!canExport()){showMessage('bdRptMessage','Vui lòng chọn Xem báo cáo và bảo đảm báo cáo có dữ liệu trước khi xuất file.','error');return}
+  const revision=reportRevision;
+  window.setLoadingState('bdRptExport','bdRptMessage',true,'Đang tạo file Excel 5 sheet...');
+  try{
+   const payload=await window.googleScriptRunPromise('getMaintenanceReportExportData',$('bdRptFrom').value,$('bdRptTo').value);
+   if(revision!==reportRevision)return;
+   if(!payload||!Array.isArray(payload.summaryRows)||!Array.isArray(payload.periods))throw new Error('Máy chủ chưa trả đủ dữ liệu xuất file.');
+    payload.summaryRows=(payload.summaryRows||[]).sort((a,b)=>String(a.nhomPt||'').localeCompare(String(b.nhomPt||''),'vi')||String(a.maPt||'').localeCompare(String(b.maPt||''),'vi',{numeric:true}));payload.groupLevelEquipmentRows=(payload.groupLevelEquipmentRows||[]);payload.periods=(payload.periods||[]).sort((a,b)=>String(a.nhomPt||'').localeCompare(String(b.nhomPt||''),'vi')||String(a.maPt||'').localeCompare(String(b.maPt||''),'vi',{numeric:true})||String(a.hoanThanh||'').localeCompare(String(b.hoanThanh||'')));payload.cards=reportCards(payload.summaryRows);
+    const loadedCards=reportCards(reportRows()),exportCards=payload.cards||{};
+   if(Number(exportCards.completed||0)!==Number(loadedCards.completed||0)||Number(exportCards.lateCount||0)!==Number(loadedCards.lateCount||0)||Math.abs(Number(exportCards.totalHours||0)-Number(loadedCards.totalHours||0))>0.005){reportReady=false;throw new Error('Dữ liệu bảo dưỡng đã thay đổi. Vui lòng nhấn Xem báo cáo rồi xuất lại.')}
+   const XLSX=typeof window.ensureSheetJsReady==='function'?await window.ensureSheetJsReady():window.XLSX;
+   if(revision!==reportRevision)return;
+   if(!XLSX||!XLSX.utils||typeof XLSX.writeFile!=='function')throw new Error('Thư viện Excel chưa sẵn sàng. Vui lòng tải lại trang và thử lại.');
+   const name=`BC_Bao_duong_${excelDateToken($('bdRptFrom').value)}_den_${excelDateToken($('bdRptTo').value)}`;
+   XLSX.writeFile(buildMaintenanceWorkbook(XLSX,payload),`${name}.xlsx`,{cellStyles:true,cellDates:true});
+   showMessage('bdRptMessage',`Đã tải file ${name}.xlsx gồm 5 sheet.`,'success');
+  }catch(e){if(revision===reportRevision)window.showExportError('bdRptMessage',e,'getMaintenanceReportExportData')}finally{window.setLoadingState('bdRptExport','bdRptMessage',false);$('bdRptExport').disabled=!canExport()}
+ }
+ $('bdRptPausedCard').onclick=()=>openPaused('');
+ $('bdRptPausedClose').onclick=closePaused;
+ $('bdRptPaused').onkeydown=e=>{
+  if(e.key==='Escape'){e.preventDefault();closePaused();return;}
+  if(e.key!=='Tab')return;
+  const buttons=Array.from($('bdRptPaused').querySelectorAll('button')).filter(b=>!b.disabled&&b.getClientRects().length);
+  if(e.shiftKey&&e.target===buttons[0]){e.preventDefault();buttons.at(-1).focus();}
+  else if(!e.shiftKey&&e.target===buttons.at(-1)){e.preventDefault();buttons[0].focus();}
+ };
+ $('bdRptClose').onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();closeModal();}};
+ $('bdRptModal').onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();closeModal();}};
+   const closeModal=()=>{detailModel=null;activeDetailMaPt='';$('bdRptModal').classList.add('hidden');showMessage('bdRptModalMessage','','');if(pausedOriginId){const id=pausedOriginId;pausedOriginId='';openPaused(id)}},closeGuide=()=>$('bdRptGuideModal').classList.add('hidden');const now=new Date(),today=dateValue(now),previousMonthEnd=dateValue(new Date(now.getFullYear(),now.getMonth(),0));$('bdRptFrom').value=previousMonthEnd;$('bdRptTo').value=today;$('bdRptFrom').max=today;$('bdRptTo').max=today;$('bdRptView').onclick=load;$('bdRptBack').onclick=renderGroup;window.registerDataSyncRefreshHandler?.('MaintenanceReport',async()=>{const previous=detailModel;await load();if(previous && detailModel===previous)await openPt(previous.maPt);return true});$('bdRptExport').onclick=exportFile;$('bdRptClose').onclick=closeModal;$('bdRptModal').onclick=e=>{if(e.target===$('bdRptModal'))e.stopPropagation()};$('bdRptEditSession').onchange=fillRecordSession;$('bdRptEditClose').onclick=closeRecordEdit;$('bdRptEditCancel').onclick=closeRecordEdit;$('bdRptEditSave').onclick=saveRecordEdit;$('bdRptEditModal').onclick=e=>{if(e.target===$('bdRptEditModal'))closeRecordEdit()};$('bdRptHelp').onclick=()=>$('bdRptGuideModal').classList.remove('hidden');$('bdRptGuideClose').onclick=closeGuide;$('bdRptGuideModal').onclick=e=>{if(e.target===$('bdRptGuideModal'))closeGuide()};[$('bdRptFrom'),$('bdRptTo')].forEach(input=>input.oninput=()=>{input.classList.remove('is-invalid');invalidateReport('Khoảng ngày đã thay đổi. Nhấn Xem báo cáo để cập nhật số liệu.')});invalidateReport('Đã chọn từ cuối tháng trước đến hôm nay. Nhấn Xem báo cáo để tải số liệu.');
+}
+registerViewInit('MaintenanceReport',initMaintenanceReportPage);
+</script>

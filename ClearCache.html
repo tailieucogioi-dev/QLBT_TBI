@@ -74,6 +74,9 @@
                 <button class="btn btn-sm btn-outline-dark" id="runDiagnosticsBtn">
                     <i class="fas fa-stethoscope me-1"></i> Kiểm tra hệ thống
                 </button>
+                <button class="btn btn-sm btn-outline-secondary" id="prepareRecoveryStateBtn" title="Chụp cấu hình và trạng thái nghiệp vụ cho sao lưu; không đổi dữ liệu nghiệp vụ">
+                    <i class="fas fa-shield-alt me-1"></i> Chuẩn bị trạng thái phục hồi
+                </button>
             </div>
         </div>
         <div class="card-body">
@@ -88,6 +91,15 @@
 
 <script>
     function initClearCachePage() {
+        document.getElementById('prepareRecoveryStateBtn').onclick = async () => {
+            const button = document.getElementById('prepareRecoveryStateBtn');
+            button.disabled = true;
+            try {
+                const result = await window.googleScriptRunPromise('prepareDisasterRecoveryState');
+                showMessage('cacheMessage', String(result.message || '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), result.success ? 'success' : 'error');
+            } catch (error) { document.getElementById('cacheMessage').textContent = error.message; }
+            finally { button.disabled = false; }
+        };
         const clearCacheBtn = document.getElementById('clearCacheBtn');
         const saveConfigBtn = document.getElementById('saveConfigBtn');
         const runDiagnosticsBtn = document.getElementById('runDiagnosticsBtn');

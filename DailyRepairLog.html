@@ -87,6 +87,8 @@
 </div>
 
 <script>
+function reportDataEscape_(value) { return String(value==null?'':value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
     function initDailyRepairLogPage() {
         debugLog("initDailyRepairLogPage: Initializing Daily Repair Log page.");
 
@@ -140,14 +142,14 @@
                             '</tr></thead><tbody>';
                         historyData.forEach(row => {
                             const maLsCv = String(row.Ma_LS_CV).trim();
-                            tableHtml += `<tr data-mals-cv="${maLsCv}">
+                            tableHtml += `<tr data-mals-cv="${reportDataEscape_(maLsCv)}">
                                 <td>${formatDisplayDate(row.Ngay_Ghi_Nhan)}</td>
-                                <td>${row.Nguoi_Ghi_Nhan_Ref}</td>
-                                <td>${row.Mo_Ta_Cong_Viec}</td>
-                                <td>${row.Ghi_Chu || ''}</td>
+                                <td>${reportDataEscape_(row.Nguoi_Ghi_Nhan_Ref)}</td>
+                                <td>${reportDataEscape_(row.Mo_Ta_Cong_Viec)}</td>
+                                <td>${reportDataEscape_(row.Ghi_Chu || '')}</td>
                                 <td>
-                                    <button class="btn btn-sm btn-primary edit-worklog-btn" data-mals-cv="${maLsCv}">Sửa</button>
-                                    <button class="btn btn-sm btn-danger delete-worklog-btn" data-mals-cv="${maLsCv}">Xóa</button>
+                                    <button class="btn btn-sm btn-primary edit-worklog-btn" data-mals-cv="${reportDataEscape_(maLsCv)}">Sửa</button>
+                                    <button class="btn btn-sm btn-danger delete-worklog-btn" data-mals-cv="${reportDataEscape_(maLsCv)}">Xóa</button>
                                  </td>
                             </tr>`;
                          });
@@ -350,9 +352,9 @@
 
     // THAY ĐỔI CỐT LÕI 5: Hàm xử lý Xóa
     const deleteWorkLog = async (maLsCv) => {
-       // if (!confirm(`Bạn có chắc chắn muốn xóa Công việc ${maLsCv} không?`)) return;
+       // if (!confirm(`Bạn có chắc chắn muốn xóa Công việc ${reportDataEscape_(maLsCv)} không?`)) return;
         
-        showMessage(dailyLogMessageDiv.id, `<i class="fas fa-spinner fa-spin me-2"></i> Đang xóa Công việc ${maLsCv}...`, 'info');
+        showMessage(dailyLogMessageDiv.id, `<i class="fas fa-spinner fa-spin me-2"></i> Đang xóa Công việc ${reportDataEscape_(maLsCv)}...`, 'info');
         
         try {
             const response = await window.googleScriptRunPromise('deleteWorkLog', maLsCv);

@@ -1,6 +1,7 @@
 <!--- START OF FILE PlannedRepairStatus.html --->
 
 <style>
+    #plannedRepairReportRoot.container { width: 100%; max-width: none; min-width: 0; }
     /* CSS cho Context Menu */
     .context-menu {
         position: fixed;
@@ -239,8 +240,9 @@
         display: flex;
         align-items: center;
         gap: 8px;
-        flex-wrap: nowrap;
-        overflow-x: auto;
+        flex: 0 0 auto;
+        flex-wrap: wrap;
+        padding: 3px;
         margin-bottom: 14px;
     }
     .pr-summary-card {
@@ -288,6 +290,46 @@
     .pr-summary-card.inprogress .value { color: #17a2b8; }
     .pr-summary-card.extended         { border-left: 4px solid #e83e8c; color: #e83e8c; }
     .pr-summary-card.extended .value  { color: #e83e8c; }
+    .pr-summary-card.onscheduleextended { border-left: 4px solid #198754; color: #14633e; }
+    .pr-summary-card.delayedextended { border-left: 4px solid #dc3545; color: #aa2332; }
+    #plannedRepairTable [data-tooltip], .pr-detail [data-tooltip] { cursor: help; }
+    .pr-detail.modal > .modal-content { width: min(94vw, 980px); max-width: none; padding: 0; border: 0; border-radius: 12px; }
+    .pr-detail .qlbt-scroll-modal-header { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid #bad7d9; background: #eff8f8; }
+    .pr-detail h3 { margin: 0 auto 0 0; color: #075d63; font-size: 1.22rem; overflow-wrap: anywhere; }
+    .pr-detail .pr-record-code { display: inline-block; }
+    .pr-detail .close-button { position: static; float: none; border: 0; background: transparent; color: #43515a; line-height: 1; }
+    .pr-detail .qlbt-scroll-modal-body { padding: 16px 18px; }
+    .pr-detail h4 { color: #105c64; font-size: 1rem; font-weight: 700; margin: 0 0 8px; }
+    .pr-detail section + section { margin-top: 18px; }
+    .pr-detail dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px 20px; background: #f4f9fa; border: 1px solid #c9dfe1; padding: 12px; border-radius: 8px; }
+    .pr-detail dt { font-size: .82rem; color: #455963; }
+    .pr-detail dd { margin: 2px 0 0; overflow-wrap: anywhere; white-space: pre-line; }
+    .pr-detail .pr-status { grid-column: 1 / -1; display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; }
+    .pr-detail .pr-current-due {grid-column:1/-1}
+    .pr-detail .pr-status dd { font-weight:600; }
+    .pr-detail table { width: 100%; border-collapse: collapse; }
+    .pr-detail th, .pr-detail td { padding: 7px 9px; border-bottom: 1px solid #dbe4e9; text-align: left; vertical-align: top; }
+    .pr-detail th { background: #eaf3f4; color: #214c51; }
+    .pr-detail td:last-child { white-space: pre-line; overflow-wrap: anywhere; }
+    .pr-detail .pr-history { overflow-x: auto; }
+    .pr-detail .pr-history table { min-width: 420px; }
+    @media (max-width: 720px) {
+        .pr-summary-row { flex-wrap: nowrap; overflow-x: auto; }
+        .pr-detail.modal > .modal-content { width: 97vw; }
+        .pr-detail .qlbt-scroll-modal-body, .pr-detail .qlbt-scroll-modal-header { padding: 12px; }
+        .pr-detail dl { gap: 9px; }
+    }
+    @media (max-width: 520px) {
+        .pr-detail .pr-extensions table { min-width: 0; }
+        .pr-extensions thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+        .pr-detail .pr-extensions tbody { display: grid; gap: 8px; }
+        .pr-detail .pr-extensions tr { display: grid; grid-template-columns: 1fr 1fr; padding: 8px 12px; background: #f4f9fa; border-radius: 6px; }
+        .pr-detail .pr-extensions td { padding: 2px 0; border: 0; }
+        .pr-detail .pr-extensions td:first-child, .pr-detail .pr-extensions td:last-child { grid-column: 1 / -1; }
+        .pr-detail .pr-extensions td::before { content: attr(data-label); display: block; color: #455963; font-size: .8rem; }
+        .pr-detail .pr-extensions td:first-child { font-weight: 700; color: #075d63; }
+        .pr-detail .pr-extensions td:first-child::before { display: inline; font: inherit; color: inherit; }
+    }
 
     /* === Bảng kết quả: header teal đậm === */
     #plannedRepairTable {
@@ -317,9 +359,37 @@
         font-weight: 600;
         cursor: pointer;
     }
+    #editDescriptionModal.pr-edit {padding:8px 0}
+    #editDescriptionModal.pr-edit > .modal-content {box-sizing:border-box;width:min(96vw,1040px);height:auto;max-height:calc(100dvh - 16px);margin:0 auto}
+    .pr-edit .qlbt-scroll-modal-header {display:grid;grid-template-columns:auto minmax(0,1fr) auto}
+    .pr-edit .close-button {grid-column:3}
+    .pr-edit #editModalMessage {margin:0;padding:0;background:none;border:0;font-size:13px}
+    .pr-edit .pr-edit-context {grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 12px}
+    .pr-edit .pr-edit-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}
+    .pr-edit .pr-edit-pair + .pr-edit-pair,.pr-edit .pr-edit-notes {margin-top:8px}
+    .pr-edit section + section {margin-top:12px}
+    .pr-edit label {display:grid;gap:3px;min-width:0;margin:0;color:#214c51;font-size:14px;font-weight:600}
+    .pr-edit :is(input,select,textarea) {width:100%;min-width:0;box-sizing:border-box;padding:6px 9px;border:1px solid #b8cdd0;border-radius:5px;font:inherit;font-weight:400;color:#233841;background:#fff}
+    .pr-edit input:disabled {background:#edf2f4}
+    .pr-edit small:empty {display:none}
+    .pr-edit small {font-size:12px;color:#664d03}
+    .pr-edit textarea {resize:vertical;field-sizing:content;min-height:clamp(4.5em,12vh,9em)}
+    .pr-edit-footer {flex:none;display:flex;justify-content:flex-end;gap:8px;padding:8px 18px;border-top:1px solid #c9dfe1;background:#f4f9fa}
+    .pr-edit-footer .btn {min-width:86px;height:34px;padding:0 12px;margin:0;font-size:13px}
+    @media(max-width:620px){
+        .pr-edit .pr-edit-context {grid-template-columns:repeat(2,minmax(0,1fr))}
+        .pr-edit .pr-edit-pair {grid-template-columns:1fr}
+        .pr-edit #editModalPlannedFields {grid-template-columns:1fr}
+        .pr-edit textarea {min-height:4.5em}
+        .pr-edit .pr-edit-context {padding:8px;margin-bottom:8px}
+        .pr-edit .qlbt-scroll-modal-header {grid-template-columns:minmax(0,1fr) auto}
+        .pr-edit .close-button {grid-column:2;grid-row:1}
+        .pr-edit #editModalMessage:not(:empty) {grid-column:1/-1;grid-row:2}
+        .pr-edit #editModalMessage:empty {display:none}
+    }
 </style>
 
-<div class="container">
+<div class="container qlbt-fixed-report-page" id="plannedRepairReportRoot">
     <div class="page-header-wrapper qlbt-sticky-page-header">
         <h2 class="section-header mb-0">Báo cáo các sửa chữa có kế hoạch</h2>
         <div class="page-header-msg-group">
@@ -370,7 +440,7 @@
         </div>
     </div>
     
-    <div id="prResults">
+    <div id="prResults" class="qlbt-report-results">
        
     </div>
 </div>
@@ -381,82 +451,54 @@
 </ul>
 
 <!-- HTML cho Modal Xem Chi tiết (Giữ nguyên) -->
-<div id="detailModal" class="modal hidden">
+<div id="detailModal" class="modal hidden qlbt-scroll-modal pr-detail" role="dialog" aria-modal="true" aria-labelledby="prDetailTitle">
     <div class="modal-content">
-        <span class="close-button">&times;</span>
-        <h3 class="mb-3">Chi tiết Phiếu Sửa chữa: <span id="modalMaNk"></span></h3>
-        <div id="modalDetails"></div>
+        <header class="qlbt-scroll-modal-header">
+            <h3 id="prDetailTitle">Chi tiết SC KH:<wbr><span class="pr-record-code"><span id="prDetailPt"></span>-<span id="modalMaNk"></span></span></h3>
+            <button type="button" class="close-button" aria-label="Đóng chi tiết">&times;</button>
+        </header>
+        <div id="modalDetails" class="qlbt-scroll-modal-body"></div>
     </div>
 </div>
 
 <!-- HTML cho Modal Chỉnh sửa Mô tả/Kết quả (Giữ nguyên) -->
-<div id="editDescriptionModal" class="modal hidden qlbt-scroll-modal">
-    <div class="modal-content" style="max-width:800px;height:750px;">
-        <div class="qlbt-scroll-modal-header d-flex align-items-center justify-content-between"><h3 class="mb-3">Chỉnh sửa Chi tiết NK_SC: <span id="editModalMaNk"></span></h3><span class="close-button" id="closeEditModalBtn" style="position:static;">&times;</span></div>
+<div id="editDescriptionModal" class="modal hidden qlbt-scroll-modal pr-detail pr-edit" role="dialog" aria-modal="true" aria-labelledby="prEditTitle">
+    <div class="modal-content">
+        <header class="qlbt-scroll-modal-header">
+            <h3 id="prEditTitle">Chỉnh sửa chi tiết NK_SC · <span id="editModalMaNk"></span></h3>
+            <div id="editModalMessage" class="message" role="status" aria-live="polite"></div>
+            <button type="button" class="close-button" id="closeEditModalBtn" aria-label="Đóng chỉnh sửa">&times;</button>
+        </header>
         <div class="qlbt-scroll-modal-body">
-        <!-- THAY ĐỔI CỐT LÕI 1: BỐ CỤC 2 CỘT CHO THÔNG TIN GỐC -->
-        <div class="modal-details-section mb-3">
-            <div class="row">
-                <div class="col-md-6">
-                    <p class="mb-1"><strong>Phương tiện:</strong> <span id="editModalPtMaTen"></span></p>
-                    <p class="mb-1"><strong>Ngày Bắt đầu SC:</strong> <span id="editModalNgayGioBD"></span></p>
+            <dl class="pr-edit-context">
+                <div><dt>Phương tiện</dt><dd id="editModalPtMaTen"></dd></div>
+                <div><dt>Trạng thái</dt><dd id="editModalTrangThai"></dd></div>
+                <div><dt>Bắt đầu sửa chữa</dt><dd id="editModalNgayGioBD"></dd></div>
+                <div><dt>Kết thúc sửa chữa</dt><dd id="editModalNgayGioHT"></dd></div>
+                <div class="hidden" id="editModalLoaiSCGroup"><dt>Loại sửa chữa</dt><dd id="editModalLoaiSC"></dd></div>
+            </dl>
+            <section aria-label="Thời gian sửa chữa">
+                <div class="pr-edit-pair" id="editModalPlannedFields">
+                    <label>Ngày KH bắt đầu<input type="datetime-local" step="1" id="editModalNewNgayKHBD" aria-describedby="khBdWarning"><small id="khBdWarning"></small></label>
+                    <label>Ngày KH kết thúc ban đầu<input type="datetime-local" step="1" id="editModalNewNgayKHKT" aria-describedby="khKtWarning"><small id="khKtWarning"></small></label>
                 </div>
-                <div class="col-md-6">
-                    <p class="mb-1"><strong>Trạng thái:</strong> <span id="editModalTrangThai"></span></p>
-                    <p class="mb-1"><strong>Ngày Kết thúc SC:</strong> <span id="editModalNgayGioHT"></span></p>
+                <div class="pr-edit-pair">
+                    <label>Ngày bắt đầu thực tế<input type="datetime-local" id="editModalNewNgayGioBD" required></label>
+                    <label>Ngày kết thúc thực tế<input type="datetime-local" id="editModalNewNgayGioHT"></label>
                 </div>
-            </div>
-            <p class="mb-0 hidden" id="editModalLoaiSCGroup"><strong>Loại SC:</strong> <span id="editModalLoaiSC"></span></p>
+            </section>
+            <section aria-label="Nội dung sửa chữa">
+                <label>Mã hư hỏng<select id="editModalNewMaHHRef" class="form-select"></select></label>
+                <div class="pr-edit-pair pr-edit-notes">
+                    <label>Mô tả hư hỏng ban đầu<textarea id="editModalNewMoTaHH" rows="3" required></textarea></label>
+                    <label>Kết quả sửa chữa<textarea id="editModalNewKetQuaSC" rows="3"></textarea></label>
+                </div>
+            </section>
         </div>
-        <!-- KẾT THÚC THAY ĐỔI CỐT LÕI 1 -->
-        <!-- THAY ĐỔI CỐT LÕI 1: THÊM TRƯỜNG KẾ HOẠCH -->
-        <div class="mb-3 row" id="editModalPlannedFields">
-            <div class="col-md-6">
-                <label for="editModalNewNgayKHBD" class="form-label">Ngày KH Bắt đầu:</label>
-                <input type="date" id="editModalNewNgayKHBD" class="form-control">
-                <small class="form-text text-muted" id="khBdWarning"></small>
-            </div>
-            <div class="col-md-6">
-                <label for="editModalNewNgayKHKT" class="form-label">Ngày KH Kết thúc:</label>
-                <input type="date" id="editModalNewNgayKHKT" class="form-control">
-                <small class="form-text text-muted" id="khKtWarning"></small>
-            </div>
-        </div>
-        <!-- KẾT THÚC THÊM TRƯỜNG KẾ HOẠCH -->
-        <div class="mb-3 row">
-            <div class="col-md-6">
-                <label for="editModalNewNgayGioBD" class="form-label">Ngày Bắt đầu TT:</label>
-                <input type="datetime-local" id="editModalNewNgayGioBD" class="form-control" required>
-            </div>
-            <div class="col-md-6">
-                <label for="editModalNewNgayGioHT" class="form-label">Ngày Kết thúc TT:</label>
-                <input type="datetime-local" id="editModalNewNgayGioHT" class="form-control">
-            </div>
-        </div>
-        <div class="mb-3 row">
-            <div class="col-md-12"> <!-- GIẢM BỀ RỘNG INPUT -->
-                <label for="editModalNewMaHHRef" class="form-label">Mã Hư hỏng:</label>
-                <select id="editModalNewMaHHRef" class="form-select"></select>
-                <small class="form-text text-muted">Chỉ cần chọn nếu muốn chỉnh sửa Mã Hư hỏng ban đầu.</small>
-            </div>
-        </div>
-        <div class="mb-3">
-            <label for="editModalNewMoTaHH" class="form-label">Mô tả hư hỏng ban đầu MỚI:</label>
-            <textarea id="editModalNewMoTaHH" rows="2" class="form-control" required></textarea>
-        </div>
-        
-        <div class="mb-3">
-            <label for="editModalNewKetQuaSC" class="form-label">Kết quả Sửa chữa MỚI:</label>
-            <textarea id="editModalNewKetQuaSC" rows="2" class="form-control"></textarea>
-            <small class="form-text text-muted">Chỉ cần điền nếu muốn chỉnh sửa Kết quả sửa chữa đã có.</small>
-        </div>
-
-        <div class="modal-buttons d-flex justify-content-end gap-2">
-            <button class="btn btn-primary" id="submitEditModalBtn"><i class="fas fa-sync-alt me-2"></i> Cập nhật</button>
-            <button class="btn btn-secondary" id="cancelEditModalBtn"><i class="fas fa-times-circle me-2"></i> Hủy</button>
-        </div>
-        <div id="editModalMessage" class="message mt-3"></div>
-        </div>
+        <footer class="pr-edit-footer">
+            <button type="button" class="btn btn-secondary" id="cancelEditModalBtn">Hủy</button>
+            <button type="button" class="btn btn-primary" id="submitEditModalBtn">Cập nhật</button>
+        </footer>
     </div>
 </div>
 
@@ -475,8 +517,8 @@
         <div class="mb-3">
             <label for="plannedExportFormatSelect" class="form-label">Định dạng xuất:</label>
             <select id="plannedExportFormatSelect" class="form-select">
-                <option value="csv">CSV (.csv) - Nhanh</option>
-                <option value="xlsx">Excel (.xlsx) - Tùy chọn</option>
+                <option value="xlsx">Excel (.xlsx) - Mặc định</option>
+                <option value="csv">CSV (.csv)</option>
             </select>
         </div>
         <div class="modal-buttons d-flex justify-content-end gap-2">
@@ -487,7 +529,20 @@
 </div>
 
 <script>
+function reportDataEscape_(value) { return String(value==null?'':value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+function plannedRepairTimingHint(row) {
+    const days = row.daysFromDue;
+    if (!Number.isFinite(days)) return 'Thiếu ngày kết thúc kế hoạch để tính số ngày.';
+    let text;
+    if (days > 0) text = '+' + days + ' ngày quá hạn';
+    else if (days === 0) text = row.ngayHT ? '0 ngày · hoàn thành đúng ngày đến hạn' : '0 ngày · đến hạn hôm nay';
+    else text = days + ' ngày · ' + (row.ngayHT ? 'hoàn thành trước hạn' : 'còn hạn');
+    return text + ' (hạn ' + formatDisplayDate(row.ngayKTHienTai) + ')';
+}
+
      function initPlannedRepairStatusPage() {
+        if (window.configureQlbtFixedReportPage) window.configureQlbtFixedReportPage(document.getElementById('plannedRepairReportRoot'));
         const repairTypeLabel = typeof window.formatRepairTypeLabel === 'function'
             ? window.formatRepairTypeLabel
             : value => String(value || '').trim();
@@ -509,17 +564,20 @@
         const nhomPtSelect = document.getElementById('nhomPtSelectPR');
         const ptSelect = document.getElementById('ptSelectPR');
         
-        let allEquipment = []; // Lưu trữ danh sách PT từ Server
-        let equipmentGroupByMaPt = Object.create(null);
+        let filterCatalogRequest = null;
+        let reportRequest = 0;
         let allHuHong = []; 
         let phuongTienPrefixMap = {}; 
         let currentReportData = []; // Biến lưu dữ liệu báo cáo
         let originalModalData = {};  //Biến lưu trữ dữ liệu gốc của Modal
         let dataTableInstance = null; // THÊM: DataTables instance
-        let activePrSummaryFilter = null; // 'ALL' | 'onschedule' | 'delayed' | 'currentlydelayed' | 'inprogress' | 'extended' | null
+        let activePrSummaryFilter = null;
 
         // Đăng ký custom search filter (1 lần) - lọc bảng theo loại trạng thái khi click thẻ tóm tắt
-        $.fn.dataTable.ext.search.push(function (settings, searchData, dataIndex, rowData) {
+        const tableFilters = $.fn.dataTable.ext.search;
+        const oldFilter = tableFilters.indexOf(window.plannedRepairStatusRowFilter);
+        if (oldFilter >= 0) tableFilters.splice(oldFilter, 1);
+        window.plannedRepairStatusRowFilter = function (settings, searchData, dataIndex) {
             if (settings.nTable.id !== 'plannedRepairTable') return true;
             if (!activePrSummaryFilter || activePrSummaryFilter === 'ALL') return true;
             const row = settings.aoData[dataIndex].nTr;
@@ -530,8 +588,11 @@
             if (activePrSummaryFilter === 'currentlydelayed') return trangThai === 'Đang trễ kế hoạch';
             if (activePrSummaryFilter === 'inprogress') return trangThai === 'Đang thực hiện';
             if (activePrSummaryFilter === 'extended') return soLanGH > 0;
+            if (activePrSummaryFilter === 'onscheduleextended') return soLanGH > 0 && trangThai === 'Đúng kế hoạch';
+            if (activePrSummaryFilter === 'delayedextended') return soLanGH > 0 && trangThai === 'Trễ kế hoạch';
             return true;
-        });
+        };
+        tableFilters.push(window.plannedRepairStatusRowFilter);
         let exportSuccessTimer = null;
 
         
@@ -674,46 +735,32 @@
         // ====================================================================
         // THÊM: HÀM TẢI DỮ LIỆU BỘ LỌC (MỚI)
         // ====================================================================
-        const loadFilterData = async () => {
-           try {
-              const data = await window.googleScriptRunPromise('getFilterDataForAnalysis');
-              allEquipment = data.equipmentList;
-              equipmentGroupByMaPt = Object.create(null);
-              allEquipment.forEach(pt => {
-                  equipmentGroupByMaPt[String(pt.Ma_PT || '').trim()] = String(pt.Nhom_PT || '').trim();
-              });
-            
-              const nhomPtOptions = [{ value: '', text: '-- Chọn Nhóm PT --' }, ...data.nhomPtList.map(np => ({ value: np, text: np }))];
-              const ptOptions = [{ value: '', text: '-- Chọn Mã PT --' }, ...allEquipment.map(pt => ({ value: pt.Ma_PT, text: `${pt.Ma_PT} - ${pt.Ten_PT}` }))];
-            
-              populateDropdown(nhomPtSelect, nhomPtOptions, 'value', 'text');
-              populateDropdown(ptSelect, ptOptions, 'value', 'text');
-            
-              toggleFilterVisibility();
-              
-              try {
-                  var _sv = JSON.parse(sessionStorage.getItem(FILTER_KEY_PR));
-                  if (_sv) {
-                      if (_sv.fl && filterLevelSelect) {
-                          filterLevelSelect.value = _sv.fl;
-                          toggleFilterVisibility();
-                      }
-                      setTimeout(function() {
-                          if (_sv.np && nhomPtSelect) nhomPtSelect.value = _sv.np;
-                          if (_sv.pt && ptSelect)     ptSelect.value     = _sv.pt;
-                      }, 50);
-                  }
-              } catch(err) {}
-            } catch (e) {
-              debugLog('PlannedRepairStatus.html: Lỗi tải dữ liệu bộ lọc: ' + e.message, 'error');
+        const loadFilterData = () => {
+            if (!filterCatalogRequest) {
+                filterCatalogRequest = window.googleScriptRunPromise('getFilterDataForAnalysis').then(data => {
+                    const groups = data.nhomPtList.map(value => ({value, text: value}));
+                    const vehicles = data.equipmentList.map(pt => ({value: pt.Ma_PT, text: pt.Ma_PT + ' - ' + pt.Ten_PT}));
+                    populateDropdown(nhomPtSelect, [{value: '', text: '-- Chọn Nhóm PT --'}, ...groups], 'value', 'text');
+                    populateDropdown(ptSelect, [{value: '', text: '-- Chọn Mã PT --'}, ...vehicles], 'value', 'text');
+                    if (_saved_pr?.np) nhomPtSelect.value = _saved_pr.np;
+                    if (_saved_pr?.pt) ptSelect.value = _saved_pr.pt;
+                }).catch(error => {
+                    filterCatalogRequest = null;
+                    showMessage(msg.id, 'Lỗi khi tải danh mục phương tiện: ' + reportDataEscape_(error.message), 'error');
+                });
             }
-         };
-    
+            return filterCatalogRequest;
+        };
+
         // ====================================================================
         // THÊM: HÀM ẨN/HIỆN BỘ LỌC (MỚI)
         // ====================================================================
         const toggleFilterVisibility = () => {
+          ++reportRequest;
+          window.setLoadingState(btn.id, msg.id, false);
+          showMessage(msg.id, '', '');
           const level = filterLevelSelect.value;
+          if (level !== 'ALL') loadFilterData();
           // 1. Reset và Ẩn tất cả các cột lọc chi tiết
           groupFilterDiv.classList.add('hidden');
           ptFilterDiv.classList.add('hidden');
@@ -732,27 +779,6 @@
         // ====================================================================
         // THÊM: HÀM LỌC DỮ LIỆU TRÊN CLIENT (MỚI)
         // ====================================================================
-        const filterReportData = (reportData) => {
-          const level = filterLevelSelect.value;
-          const nhomPtFilter = nhomPtSelect.value;
-          const maPtFilter = ptSelect.value;
-        
-          if (level === 'ALL') return reportData;
-        
-          return reportData.filter(row => {
-            const maPt = row.maPt;
-            
-            if (level === 'INDIVIDUAL' && maPtFilter) {
-                return maPt === maPtFilter;
-            }
-            
-            if (level === 'GROUP' && nhomPtFilter) {
-                return equipmentGroupByMaPt[maPt] === nhomPtFilter;
-            }
-            return true;
-          });
-        };
-
         const DATA_TABLE_VI_LANGUAGE = {
           emptyTable: 'Không có dữ liệu trong bảng',
           info: 'Hiển thị _START_ đến _END_ của _TOTAL_ mục',
@@ -789,113 +815,108 @@
 
         
 
-        // Hàm tải và hiển thị Modal Xem Chi tiết (Giữ nguyên)
-        const loadAndShowDetails = async (maNk) => { 
-            window.setLoadingState(null, msg.id, true, '<i class="fas fa-spinner fa-spin me-2"></i> Đang tải chi tiết...');
-            modalMaNkSpan.textContent = maNk;
-            modalDetailsDiv.innerHTML = 'Đang tải...';
-            
+        let detailRequest = 0;
+        const loadAndShowDetails = async (maNk) => {
+            const request = ++detailRequest;
+            window.setLoadingState(null, msg.id, true, 'Đang tải chi tiết…');
             try {
-                const data = await window.googleScriptRunPromise('getRepairDetailsForContextMenu', maNk); // SỬ DỤNG AWAIT
-                
-                window.setLoadingState(null, msg.id, false);
-                msg.innerHTML = ''; 
-                
-                let html = `
-                    <h4 class="mb-3 text-primary">Thông tin chính</h4>
-                    <p class="mb-1"><strong>Mã PT:</strong> ${data.main.Ma_PT_Ref} | <strong>Loại SC:</strong> ${repairTypeLabel(data.main.Loai_SC)}</p>
-                    <p class="mb-1"><strong>Trạng thái:</strong> ${data.main.Trang_Thai_Trimmed}</p>
-                    <p class="mb-1"><strong>Ngày Bắt đầu SC:</strong> ${formatDisplayDateTime(data.main.Ngay_Gio_BD)}</p>                   
-                    <p class="mb-1"><strong>Ngày Kết thúc SC:</strong> ${formatDisplayDateTime(data.main.Ngay_Gio_HT_Formatted) || 'Chưa hoàn thành'}</p>
-                    <p class="mb-1"><strong>Mô tả HH:</strong> ${data.main.Mo_Ta_HH}</p>
-                    <p class="mb-0"><strong>Kết quả SC:</strong> ${data.main.Ket_Qua_SC || 'Chưa hoàn thành'}</p>  
-                    <h4 class="mt-4 mb-3 text-primary">Lịch sử Gia hạn (${data.extensions.length} lần)</h4>
-                    ${data.extensions.length > 0 ? '<ul class="list-group list-group-flush">' + data.extensions.map(e => `<li class="list-group-item">Ngày KT Mới: ${formatDisplayDate(e.ngayKT_Moi)} - Lý do: ${e.lyDo}</li>`).join('') + '</ul>' : '<div class="alert alert-info">Không có lịch sử gia hạn.</div>'}
-                    
-                    <h4 class="mt-4 mb-3 text-primary">Lịch sử Công việc (${data.workLog.length} mục)</h4>
-                    ${data.workLog.length > 0 ? '<ul class="list-group list-group-flush">' + data.workLog.map(w => `<li class="list-group-item">${formatDisplayDateTime(w.ngay)} (${w.nguoi}): ${w.moTa}</li>`).join('') + '</ul>' : '<div class="alert alert-info">Không có lịch sử công việc.</div>'}
-                `;
-                modalDetailsDiv.innerHTML = html;
+                const data = await window.googleScriptRunPromise('getRepairDetailsForContextMenu', maNk, true);
+                if (request !== detailRequest || !detailModal.isConnected) return;
+                const main = data.main;
+                const extensions = data.extensions;
+                const latest = extensions[extensions.length - 1];
+                const escape = reportDataEscape_;
+                const field = (label, value, className = '') =>
+                    `<div class="${className}"><dt>${label}</dt><dd>${escape(value || '—')}</dd></div>`;
+                const timing = data.planStatus;
+                let statusText = main.Trang_Thai_Trimmed || '—';
+                if (timing?.ngayHT) {
+                    const assessment = !Number.isFinite(timing.daysFromDue) ? 'Thiếu ngày hạn' :
+                        (timing.daysFromDue <= 0 ? 'Đúng KH' : 'Trễ KH') + (extensions.length ? ' có GH' : ' ban đầu');
+                    statusText = 'Hoàn Thành – ' + assessment;
+                }
+                const hint = timing ? escape(plannedRepairTimingHint(timing)) : '';
+                const extRows = extensions.map(e => `<tr><td data-label="Lần ">${escape(e.lan)}</td>
+                    <td data-label="Ngày KT trước khi gia hạn">${escape(formatDisplayDateTime(e.ngayKT_Cu) || 'Chưa có dữ liệu')}</td>
+                    <td data-label="Ngày KT mới">${escape(formatDisplayDateTime(e.ngayKT_Moi) || '—')}</td><td data-label="Lý do gia hạn">${escape(e.lyDo || '—')}</td></tr>`).join('');
+                const workRows = data.workLog.map(w => `<tr><td>${escape(formatDisplayDateTime(w.ngay))}</td>
+                    <td>${escape(w.nguoi || '—')}</td><td>${escape(w.moTa || '—')}</td></tr>`).join('');
+                const wasClosed = detailModal.classList.contains('hidden');
+                modalMaNkSpan.textContent = maNk;
+                document.getElementById('prDetailPt').textContent = main.Ma_PT_Ref || '—';
+                modalDetailsDiv.innerHTML = `
+                    <section><h4>Thông tin phiếu</h4><dl>
+                    <div class="pr-status" ${hint ? `tabindex="0" data-tooltip="${hint}" title="${hint}"` : ''}><dt>Trạng thái</dt><dd>${escape(statusText)}</dd></div>
+                    ${field('Bắt đầu theo kế hoạch', formatDisplayDateTime(main.Ngay_KH_BD_SC))}
+                    ${field('Kết thúc theo kế hoạch ban đầu', formatDisplayDateTime(main.Ngay_KH_KT_SC_BD))}
+                    ${field('Bắt đầu thực tế', formatDisplayDateTime(main.Ngay_Gio_BD))}
+                    ${field('Kết thúc thực tế', formatDisplayDateTime(main.Ngay_Gio_HT_Formatted) || 'Chưa hoàn thành')}
+                    ${latest ? field('Hạn sau gia hạn', formatDisplayDateTime(latest.ngayKT_Moi), 'pr-current-due') : ''}
+                    ${field('Mô tả hư hỏng', main.Mo_Ta_HH)}
+                    ${field('Kết quả sửa chữa', main.Ket_Qua_SC)}</dl></section>
+                    <section><h4>Lịch sử gia hạn (${extensions.length} lần)</h4>
+                    ${extRows ? '<div class="pr-history pr-extensions"><table><thead><tr><th>Lần</th><th>Ngày KT trước khi gia hạn</th><th>Ngày KT mới</th><th>Lý do gia hạn</th></tr></thead><tbody>' + extRows + '</tbody></table></div>' : '<p>Chưa có lần gia hạn.</p>'}</section>
+                    <section><h4>Lịch sử công việc (${data.workLog.length} mục)</h4>
+                    ${workRows ? '<div class="pr-history"><table><thead><tr><th>Ngày ghi nhận</th><th>Người ghi</th><th>Nội dung công việc</th></tr></thead><tbody>' + workRows + '</tbody></table></div>' : '<p>Chưa có công việc được ghi nhận.</p>'}</section>`;
                 detailModal.classList.remove('hidden');
+                showMessage(msg.id, '', '');
+                if (wasClosed) detailModal.querySelector('.close-button').focus();
             } catch (e) {
-                window.setLoadingState(null, msg.id, false);
-                msg.innerHTML = ''; 
-                showMessage(msg.id, 'Lỗi khi tải chi tiết: ' + e.message, 'error');
+                if (request === detailRequest && detailModal.isConnected) {
+                    showMessage(msg.id, 'Lỗi khi tải chi tiết: ' + reportDataEscape_(e.message), 'error');
+                }
+            } finally {
+                if (request === detailRequest && detailModal.isConnected) window.setLoadingState(null, msg.id, false);
             }
         };
 
-        // HÀM Tải và hiển thị Modal Chỉnh sửa
-        const loadAndShowEditModal = async (maNk) => { // CHUYỂN THÀNH ASYNC
-            window.setLoadingState(null, msg.id, true, '<i class="fas fa-spinner fa-spin me-2"></i> Đang tải chi tiết để chỉnh sửa...');
-            editModalMessageDiv.innerHTML = ''; 
-            
+        let editDetails, initialTimeInputs, editRequest = 0;
+        const timeInputs = [
+            document.getElementById('editModalNewNgayGioBD'), document.getElementById('editModalNewNgayGioHT'),
+            editModalNewNgayKHBDInput, editModalNewNgayKHKTInput
+        ];
+        const displayEditDetails = details => {
+            editDetails = details;
+            originalModalData = details;
+            allHuHong = details.allHuHong;
+            phuongTienPrefixMap = details.phuongTienPrefixMap;
+            editModalMaNkSpan.textContent = details.maNk;
+            editModalPtMaTenSpan.textContent = details.tenPt + ' (' + details.maPt + ')';
+            editModalLoaiSCSpan.textContent = repairTypeLabel(details.loaiSc);
+            editModalTrangThaiSpan.textContent = details.trangThai;
+            editModalPlannedFieldsDiv.classList.remove('hidden');
+            editModalNewNgayKHBDInput.value = details.ngayKhBdSc || '';
+            editModalNewNgayKHKTInput.value = details.ngayKhKtScBd || '';
+            editModalNewNgayKHBDInput.disabled = editModalNewNgayKHKTInput.disabled = Boolean(details.hasExtensions);
+            const warning = details.hasExtensions ? 'Không thể sửa: Phiếu đã có Lịch sử Gia hạn.' : '';
+            khBdWarningSpan.textContent = khKtWarningSpan.textContent = warning;
+            editModalNgayGioBDSpan.textContent = formatDisplayDateTime(details.ngayGioBD);
+            editModalNgayGioHTSpan.textContent = details.ngayGioHT ? formatDisplayDateTime(details.ngayGioHT) : 'Chưa hoàn thành';
+            timeInputs[0].value = details.ngayGioBD ? formatDateTimeLocal(new Date(details.ngayGioBD)) : '';
+            timeInputs[1].value = details.ngayGioHT ? formatDateTimeLocal(new Date(details.ngayGioHT)) : '';
+            timeInputs[1].disabled = details.trangThai === 'Đang Sửa Chữa';
+            editModalNewMoTaHHTextarea.value = details.moTaHh;
+            editModalNewKetQuaSCTextarea.value = details.ketQuaSc;
+            filterDamageTypesForModal(details.maPt, details.maHhRef, details.nhomPt);
+            editDescriptionModal.classList.remove('hidden');
+            initialTimeInputs = timeInputs.map(input => input.value);
+        };
+        const loadAndShowEditModal = async maNk => {
+            const request = ++editRequest;
+            window.setLoadingState(null, msg.id, true, 'Đang tải phiếu để chỉnh sửa…');
+            editModalMessageDiv.innerHTML = '';
             try {
-                const details = await window.googleScriptRunPromise('getRepairDetailsForEdit', maNk); // SỬ DỤNG AWAIT
-                
-                window.setLoadingState(null, msg.id, false);
-                msg.innerHTML = ''; 
-               // THAY ĐỔI CỐT LÕI 2: LƯU DỮ LIỆU GỐC VÀO originalModalData
-                originalModalData = {
-                    ngayGioBD: details.ngayGioBD,
-                    ngayGioHT: details.ngayGioHT,
-                    ngayKhBdSc: details.ngayKhBdSc,
-                    ngayKhKtScBd: details.ngayKhKtScBd,
-                    maHhRef: details.maHhRef,
-                    moTaHh: details.moTaHh,
-                    ketQuaSc: details.ketQuaSc
-                };
-                
-                // Gán giá trị cho biến toàn cục (trong phạm vi initPage)
-
-                allHuHong = details.allHuHong;
-                phuongTienPrefixMap = details.phuongTienPrefixMap;
-                    
-                    editModalMaNkSpan.textContent = details.maNk;
-                    editModalPtMaTenSpan.textContent = `${details.tenPt} (${details.maPt})`;
-                    editModalLoaiSCSpan.textContent = repairTypeLabel(details.loaiSc);
-                    editModalTrangThaiSpan.textContent = details.trangThai;
-                    
-                    // THAY ĐỔI CỐT LÕI 1: Điền dữ liệu Kế hoạch và áp dụng R3 (UX)
-                const isPlannedRepair = details.loaiSc.includes('Kế hoạch'); // KHAI BÁO CỤC BỘ
-
-                    // THAY ĐỔI CỐT LÕI 2: Đảm bảo các trường Kế hoạch được điền và hiển thị          
-                    editModalPlannedFieldsDiv.classList.remove('hidden');
-                    editModalNewNgayKHBDInput.value = details.ngayKhBdSc; // Đã là yyyy-MM-dd
-                    editModalNewNgayKHKTInput.value = details.ngayKhKtScBd;
-                    
-                    // R3 (UX): Vô hiệu hóa nếu đã có Gia hạn
-                    if (details.hasExtensions) {
-                        editModalNewNgayKHBDInput.disabled = true;
-                        editModalNewNgayKHKTInput.disabled = true;
-                        khBdWarningSpan.textContent = 'Không thể sửa: Phiếu đã có Lịch sử Gia hạn.';
-                        khKtWarningSpan.textContent = 'Không thể sửa: Phiếu đã có Lịch sử Gia hạn.';
-                    } else {
-                        editModalNewNgayKHBDInput.disabled = false;
-                        editModalNewNgayKHKTInput.disabled = false;
-                        khBdWarningSpan.textContent = '';
-                        khKtWarningSpan.textContent = '';
-                    }
-                
-                // THAY ĐỔI CỐT LÕI 2: Vô hiệu hóa Ngày Kết thúc TT nếu Đang Sửa Chữa
-                const isRepairing = details.trangThai === 'Đang Sửa Chữa';
-                document.getElementById('editModalNewNgayGioHT').disabled = isRepairing;
-                
-                // Cập nhật các input Ngày BĐ và Ngày KT Thực tế (GIỮ LẠI CÁC LỆNH GÁN textContent)
-                editModalNgayGioBDSpan.textContent = formatDisplayDateTime(details.ngayGioBD);
-                editModalNgayGioHTSpan.textContent = details.ngayGioHT ? formatDisplayDateTime(details.ngayGioHT) : 'Chưa hoàn thành'; 
-                document.getElementById('editModalNewNgayGioBD').value = details.ngayGioBD ? formatDateTimeLocal(new Date(details.ngayGioBD)) : '';
-                document.getElementById('editModalNewNgayGioHT').value = details.ngayGioHT ? formatDateTimeLocal(new Date(details.ngayGioHT)) : '';
-                
-                editModalNewMoTaHHTextarea.value = details.moTaHh;
-                editModalNewKetQuaSCTextarea.value = details.ketQuaSc; 
-                
-                // THAY ĐỔI CỐT LÕI 4: Lọc và chọn Mã HH (R5)
-                filterDamageTypesForModal(details.maPt, details.maHhRef, details.nhomPt);
-                editDescriptionModal.classList.remove('hidden'); 
-              } catch (error) {
-                window.setLoadingState(null, msg.id, false);
-                msg.innerHTML = ''; 
-                showMessage(msg.id, 'Lỗi khi tải chi tiết sửa chữa để chỉnh sửa: ' + error.message, 'error');
+                const details = await window.googleScriptRunPromise('getRepairDetailsForEdit', maNk, true);
+                if (request !== editRequest || !editDescriptionModal.isConnected) return;
+                showMessage(msg.id, '', '');
+                submitEditModalBtn.disabled = false;
+                displayEditDetails(details);
+                closeEditModalBtn.focus({preventScroll:true});
+            } catch (error) {
+                if (request === editRequest) showMessage(msg.id, 'Lỗi khi tải phiếu: ' + reportDataEscape_(error.message), 'error');
+                return;
+            } finally {
+                if (request === editRequest) window.setLoadingState(null, msg.id, false);
             }
         };
         // THAY ĐỔI CỐT LÕI 2: TẠO HÀM XỬ LÝ HÀNH ĐỘNG CONTEXT MENU (KẾ THỪA LOGIC)
@@ -916,32 +937,16 @@
             const newKetQuaSC = editModalNewKetQuaSCTextarea.value;
             const newMaHHRef = editModalNewMaHHRefSelect.value;
             
-            // THAY ĐỔI CỐT LÕI 1: Lấy giá trị Ngày BĐ/KT Thực tế và Kế hoạch
-            const newNgayGioBD = document.getElementById('editModalNewNgayGioBD').value;
-            const newNgayGioHT = document.getElementById('editModalNewNgayGioHT').value;
-            
-            // THAY ĐỔI CỐT LÕI 2: Lấy giá trị Kế hoạch (Chỉ lấy nếu không bị disabled)
-            const newNgayKhBdSc = editModalNewNgayKHBDInput.disabled ? null : editModalNewNgayKHBDInput.value;
-            const newNgayKhKtScBd = editModalNewNgayKHKTInput.disabled ? null : editModalNewNgayKHKTInput.value;
+            const request = editRequest;
+            const initialDetails = editDetails;
+            const [newNgayGioBD, newNgayGioHT, newNgayKhBdSc, newNgayKhKtScBd] =
+                timeInputs.map((input, index) => input.disabled || input.value === initialTimeInputs[index] ? null : input.value);
 
             if (!newMoTaHH || !newMoTaHH.trim()) { 
                 showMessage(editModalMessageDiv.id, 'Vui lòng điền Mô tả Hư hỏng ban đầu MỚI.', 'error'); 
                 return; 
             }
             
-            // R1: Ràng buộc Ngày Kết thúc > Ngày Bắt đầu (Client-side)
-            /*
-            if (newNgayGioHT && new Date(newNgayGioHT) <= new Date(newNgayGioBD)) {
-              showMessage(editModalMessageDiv.id, 'Lỗi R1: Ngày Kết thúc phải sau Ngày Bắt đầu.', 'error');
-              return;
-            }
-            
-            // R4: Ràng buộc Ngày KH Kết thúc > Ngày KH Bắt đầu (Client-side)
-            if (newNgayKhBdSc && newNgayKhKtScBd && new Date(newNgayKhKtScBd) <= new Date(newNgayKhBdSc)) {
-              showMessage(editModalMessageDiv.id, 'Lỗi R4: Ngày KH Kết thúc phải sau Ngày KH Bắt đầu.', 'error');
-              return;
-            }
-            */
             window.setLoadingState(submitEditModalBtn.id, editModalMessageDiv.id, true, '<i class="fas fa-spinner fa-spin me-2"></i> Đang cập nhật...');
 
             try {
@@ -954,23 +959,28 @@
                     newNgayGioBD, 
                     newNgayGioHT, 
                     newNgayKhBdSc, 
-                    newNgayKhKtScBd 
+                    newNgayKhKtScBd, null, true
                 ); 
                 
-                window.setLoadingState(submitEditModalBtn.id, editModalMessageDiv.id, false);
-                editModalMessageDiv.innerHTML = ''; 
-                
+                const sameModal = request === editRequest && editDescriptionModal.isConnected;
+                if (sameModal) window.setLoadingState(submitEditModalBtn.id, editModalMessageDiv.id, false);
                 if (response.success) {
-                    showMessage(editModalMessageDiv.id, response.message, 'success');
-                    //editDescriptionModal.classList.add('hidden');
-                    loadAndShowEditModal(maNk); // Tải lại dữ liệu mới nhất vào Modal
-                    generateReport(); 
-                } else {
+                    const values = response.editValues;
+                    const reportFields = ['maHhRef', 'ngayGioBD', 'ngayGioHT', 'ngayKhBdSc', 'ngayKhKtScBd', 'hasExtensions', 'trangThai'];
+                    const reportChanged = !values || reportFields.some(key => values[key] !== initialDetails[key]);
+                    if (sameModal) {
+                        if (values) displayEditDetails(Object.assign({}, initialDetails, values));
+                        else await loadAndShowEditModal(maNk);
+                        showMessage(editModalMessageDiv.id, 'Đã lưu phiếu ' + reportDataEscape_(maNk) + '.', 'success');
+                    }
+                    if (reportChanged && btn.isConnected) generateReport();
+                } else if (sameModal) {
                     showMessage(editModalMessageDiv.id, response.message, 'error');
                     // THAY ĐỔI CỐT LÕI 4: KHÔI PHỤC TỪ originalModalData KHI LỖI
                     restoreModalData(originalModalData);
                 }
             } catch (error) {
+                if (request !== editRequest || !editDescriptionModal.isConnected) return;
                 window.setLoadingState(submitEditModalBtn.id, editModalMessageDiv.id, false);
                 editModalMessageDiv.innerHTML = ''; 
                 // THAY ĐỔI CỐT LÕI 4: Xử lý lỗi phiên làm việc
@@ -989,8 +999,8 @@
         // THAY ĐỔI CỐT LÕI 6: HÀM KHÔI PHỤC DỮ LIỆU TỪ BIẾN CỤC BỘ
         const restoreModalData = (data) => {
             // Khôi phục Ngày KH
-            editModalNewNgayKHBDInput.value = data.ngayKhBdSc ? new Date(data.ngayKhBdSc).toISOString().split('T')[0] : '';
-            editModalNewNgayKHKTInput.value = data.ngayKhKtScBd ? new Date(data.ngayKhKtScBd).toISOString().split('T')[0] : '';
+            editModalNewNgayKHBDInput.value = data.ngayKhBdSc;
+            editModalNewNgayKHKTInput.value = data.ngayKhKtScBd;
             
             // Khôi phục Ngày TT
             document.getElementById('editModalNewNgayGioBD').value = data.ngayGioBD ? formatDateTimeLocal(new Date(data.ngayGioBD)) : '';
@@ -1022,6 +1032,7 @@
                 return;
             }
 
+            const request = ++reportRequest;
             window.setLoadingState(btn.id, msg.id, true, '<i class="fas fa-spinner fa-spin me-2"></i> Đang tạo báo cáo...');
             nkContextMessageDiv.classList.add('hidden'); // Ẩn ngay để không hiện song song với "Đang tạo báo cáo..."
             activePrSummaryFilter = null; // Reset bộ lọc thẻ khi tạo báo cáo mới
@@ -1041,6 +1052,7 @@
                     nhomPtSelect.value,
                     ptSelect.value
                 );
+                if (request !== reportRequest || !btn.isConnected) return;
                 if (!allReportData) {
                     throw new Error("Máy chủ không trả về dữ liệu. Vui lòng kiểm tra lại kết nối hoặc thử lại sau.");
                 }
@@ -1067,36 +1079,20 @@
                 // HIỂN THỊ THÔNG BÁO CONTEXT MENU
                 nkContextMessageDiv.classList.remove('hidden');
 
-                let html = `
-                    <div class="pr-summary-row">
-                        <div class="pr-summary-card total" data-filter-type="ALL">
-                            <span class="label">Tổng số SC-KH:</span>
-                            <span class="value">${data.total}</span>
-                        </div>
-                        <div class="pr-summary-card onschedule" data-filter-type="onschedule">
-                            <span class="label">Đúng KH:</span>
-                            <span class="value">${data.onSchedule}</span>
-                        </div>
-                        <div class="pr-summary-card delayed" data-filter-type="delayed">
-                            <span class="label">Trễ KH:</span>
-                            <span class="value">${data.delayed}</span>
-                        </div>
-                        <div class="pr-summary-card currentlydelayed" data-filter-type="currentlydelayed">
-                            <span class="label">Đang trễ KH:</span>
-                            <span class="value">${data.currentlyDelayed}</span>
-                        </div>
-                        <div class="pr-summary-card inprogress" data-filter-type="inprogress">
-                            <span class="label">KH đang TH:</span>
-                            <span class="value">${data.inProgress}</span>
-                        </div>
-                        <div class="pr-summary-card extended" data-filter-type="extended">
-                            <span class="label">KH có gia hạn:</span>
-                            <span class="value">${data.extended}</span>
-                        </div>
-                    </div>
-                `;
+                const formatRate = rate => rate.percent == null ? '—' : rate.percent.toLocaleString('vi-VN') + '%';
+                const cards = data.cards.map(card => {
+                    const rates = (data.rates || []).filter(rate => rate.card === card.key);
+                    const hint = [card.hint, ...rates.map(rate => rate.label + ': ' + rate.count + '/' + rate.total +
+                        ' phiếu (' + formatRate(rate) + '). Mẫu số: ' + rate.basis + '.')].join(' ');
+                    return `
+                    <button type="button" class="pr-summary-card ${card.filter === 'ALL' ? 'total' : reportDataEscape_(card.filter)}"
+                        data-filter-type="${reportDataEscape_(card.filter)}" data-tooltip="${reportDataEscape_(hint)}" title="${reportDataEscape_(hint)}" aria-pressed="false">
+                        <span class="label">${reportDataEscape_(card.label)}</span><span class="value">${reportDataEscape_(data[card.key])}</span>
+                    </button>`;
+                }).join('');
+                let html = `<div class="pr-summary-row" role="group" aria-label="Lọc phiếu theo thẻ">${cards}</div>`;
                 html += `
-                    <div class="table-responsive">
+                    <div class="table-responsive qlbt-report-results-table">
                         <table class="table table-striped table-bordered table-hover align-middle" id="plannedRepairTable">
                             <thead>
                                 <tr>
@@ -1104,7 +1100,8 @@
                                     <th>Mã PT</th>
                                     <th>Mã HH</th>
                                     <th>Ngày KH BĐ</th>
-                                    <th>Ngày KH HT</th>
+                                    <th>KH kết thúc ban đầu</th>
+                                    <th>Hạn KH hiện tại</th>
                                     <th>Ngày HT TT</th>
                                     <th>Trạng thái</th>
                                     <th>Số lần GH</th>
@@ -1117,15 +1114,17 @@
                     else if (d.trangThai === 'Trễ kế hoạch' || d.trangThai === 'Đang trễ kế hoạch') statusClass = 'text-danger fw-bold';
                     else if (d.trangThai === 'Đang thực hiện') statusClass = 'text-primary fw-bold';
 
-                    html += `<tr data-mank="${d.maNk}" data-trangthai="${d.trangThai}" data-solangh="${d.soLanGH}">
-                        <td class="context-trigger-cell-nk" data-mank="${d.maNk}">${d.maNk}</td>
-                        <td>${d.maPt}</td>
-                        <td>${d.maHH}</td>
-                        <td>${formatDisplayDate(d.ngayKHBD)}</td>
-                        <td>${formatDisplayDate(d.ngayKTHienTai)}</td>
+                    const timing = reportDataEscape_(plannedRepairTimingHint(d));
+                    html += `<tr data-mank="${reportDataEscape_(d.maNk)}" data-trangthai="${reportDataEscape_(d.trangThai)}" data-solangh="${reportDataEscape_(d.soLanGH)}">
+                        <td class="context-trigger-cell-nk" data-mank="${reportDataEscape_(d.maNk)}">${reportDataEscape_(d.maNk)}</td>
+                        <td>${reportDataEscape_(d.maPt)}</td>
+                        <td>${reportDataEscape_(d.maHH)}</td>
+                        <td>${reportDataEscape_(formatDisplayDateTime(d.ngayKHBD))}</td>
+                        <td>${reportDataEscape_(formatDisplayDateTime(d.ngayKTBanDau))}</td>
+                        <td>${reportDataEscape_(formatDisplayDateTime(d.hanHienTaiLuc))}</td>
                         <td>${d.ngayHT ? formatDisplayDateTime(d.ngayHT) : '<span class="badge bg-warning text-dark">Chưa hoàn thành</span>'}</td>
-                        <td class="${statusClass}">${d.trangThai}</td>
-                        <td>${d.soLanGH}</td>
+                        <td class="${statusClass}" tabindex="0" data-tooltip="${timing}" title="${timing}">${reportDataEscape_(d.trangThai)}</td>
+                        <td>${reportDataEscape_(d.soLanGH)}</td>
                     </tr>`;
                 });
                 res.innerHTML = html + '</tbody></table></div>';
@@ -1151,6 +1150,7 @@
                         }
                     });
 
+                    if (window.configureQlbtReportTable) window.configureQlbtReportTable(document.getElementById('plannedRepairTable'));
                     // Gán sự kiện click cho các thẻ tóm tắt (lọc bảng theo trạng thái)
                     document.querySelectorAll('.pr-summary-card').forEach(card => {
                         card.addEventListener('click', () => {
@@ -1160,8 +1160,11 @@
                             } else {
                                 activePrSummaryFilter = filterType;
                             }
-                            document.querySelectorAll('.pr-summary-card').forEach(c => c.classList.remove('active'));
-                            if (activePrSummaryFilter) card.classList.add('active');
+                            res.querySelectorAll('.pr-summary-card').forEach(c => {
+                                const selected = c.dataset.filterType === activePrSummaryFilter;
+                                c.classList.toggle('active', selected);
+                                c.setAttribute('aria-pressed', String(selected));
+                            });
                             dataTableInstance.draw();
                         });
                     });
@@ -1178,7 +1181,8 @@
                         // Giả lập sự kiện chuột phải để mở Context Menu
                         showContextMenuCustom(event, maNk);
                     });
-            } catch (e) { 
+            } catch (e) {
+                if (request !== reportRequest || !btn.isConnected) return;
                 window.setLoadingState(btn.id, msg.id, false); 
                 showMessage(msg.id, 'Lỗi khi tạo báo cáo: ' + e.message, 'error'); 
                 exportPRReportBtn.style.display = 'none'; // ẨN NÚT XUẤT FILE
@@ -1196,7 +1200,7 @@
             const startDate = start.value;
             const endDate = end.value;
             plannedFileNameInput.value = `PlannedRepairStatus_${startDate}_to_${endDate}`;
-            plannedExportFormatSelect.value = 'csv';
+            plannedExportFormatSelect.value = 'xlsx';
             showMessage(plannedExportModalMessage.id, '', '');
             plannedExportModal.classList.remove('hidden');
         };
@@ -1207,7 +1211,7 @@
             const filterLevel = filterLevelSelect.value;
             const nhomPtFilter = nhomPtSelect.value;
             const maPtFilter = ptSelect.value;
-            const exportFormat = (plannedExportFormatSelect.value || 'csv').toLowerCase();
+            const exportFormat = (plannedExportFormatSelect.value || 'xlsx').toLowerCase();
             const fileName = (plannedFileNameInput.value || '').trim() || `PlannedRepairStatus_${startDate}_to_${endDate}`;
             const loadingText = exportFormat === 'csv' ? 'Đang xuất file CSV...' : 'Đang xuất file Excel...';
 
@@ -1256,8 +1260,9 @@
         filterLevelSelect.onchange = function() { toggleFilterVisibility(); saveFilters(); };
         nhomPtSelect.onchange      = function() { toggleFilterVisibility(); saveFilters(); };
         ptSelect.onchange          = function() { toggleFilterVisibility(); saveFilters(); };
-        loadFilterData();
-        
+        if (_saved_pr?.fl) filterLevelSelect.value = _saved_pr.fl;
+        toggleFilterVisibility();
+
         // THÊM: ẨN MENU KHI CUỘN
         // Đây là Event Listener để ẩn menu khi cửa sổ (hoặc phần tử cuộn chính trong GAS) cuộn
         window.addEventListener('scroll', window.hideContextMenu);
@@ -1268,19 +1273,40 @@
         }
         
         // Gán sự kiện đóng Modal (Giữ nguyên)
-        detailModal.querySelector('.close-button').onclick = () => {
+        const closeDetails = () => {
+            detailRequest++;
             detailModal.classList.add('hidden');
+            window.setLoadingState(null, msg.id, false);
+            showMessage(msg.id, '', '');
+            btn.focus();
         };
+        detailModal.querySelector('.close-button').onclick = closeDetails;
+        detailModal.addEventListener('keydown', event => {
+            if (event.key === 'Escape') { event.stopPropagation(); closeDetails(); }
+        });
         
-        closeEditModalBtn.onclick = () => {
+        const closeEdit = () => {
+            editRequest++;
+            window.setLoadingState(null, msg.id, false);
             editDescriptionModal.classList.add('hidden');
+            btn.focus({preventScroll:true});
         };
-        cancelEditModalBtn.onclick = () => {
-            editDescriptionModal.classList.add('hidden');
-        };
+        closeEditModalBtn.onclick = closeEdit;
+        cancelEditModalBtn.onclick = closeEdit;
+        editDescriptionModal.addEventListener('keydown', event => {
+            if (event.key === 'Escape') { event.stopPropagation(); closeEdit(); }
+        });
         submitEditModalBtn.onclick = handleSubmitEditModal; 
 
         btn.onclick = generateReport;
+        window.registerDataSyncRefreshHandler?.('PlannedRepairStatus', async () => {
+            const detailMaNk = !detailModal.classList.contains('hidden') ? String(modalMaNkSpan.textContent || '').trim() : '';
+            const editMaNk = !editDescriptionModal.classList.contains('hidden') ? String(editModalMaNkSpan.textContent || '').trim() : '';
+            await generateReport();
+            if (detailMaNk) await loadAndShowDetails(detailMaNk);
+            if (editMaNk) await loadAndShowEditModal(editMaNk);
+            return true;
+        });
         exportPRReportBtn.onclick = openPlannedExportModal;
         if (confirmPlannedExportBtn) confirmPlannedExportBtn.onclick = confirmPlannedExport;
         if (closePlannedExportModalBtn) closePlannedExportModalBtn.onclick = closePlannedExportModal;

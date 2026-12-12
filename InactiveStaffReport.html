@@ -126,18 +126,19 @@
     }
 </style>
 
-<div class="container">
+<div class="container qlbt-fixed-report-page" id="inactiveStaffReportRoot">
     <div class="page-header-wrapper qlbt-sticky-page-header">
         <h2 class="section-header mb-0">Nhân viên nghỉ việc / chuyển công tác</h2>
         <div id="inactiveStaffMessage" class="message"></div>
     </div>
 
     <div id="inactiveStaffSummary"></div>
-    <div id="inactiveStaffList" class="table-responsive"></div>
+    <div id="inactiveStaffList" class="table-responsive qlbt-report-results-table"></div>
 </div>
 
 <script>
     function initInactiveStaffReportPage() {
+        if (window.configureQlbtFixedReportPage) window.configureQlbtFixedReportPage(document.getElementById('inactiveStaffReportRoot'));
         const msg = document.getElementById('inactiveStaffMessage');
         const summary = document.getElementById('inactiveStaffSummary');
         const list = document.getElementById('inactiveStaffList');
@@ -216,14 +217,15 @@
             });
             list.innerHTML = html + '</tbody></table>';
             dataTableInstance = $('#inactiveStaffTable').DataTable({
-                paging: true,
+                paging: false,
                 searching: true,
                 ordering: true,
                 order: [],
-                info: true,
+                info: false,
+                lengthChange: false,
                 responsive: true,
                 pageLength: 10,
-                dom: '<"top"f>rt<"bottom"lip>',
+                dom: '<"top"f>rt',
                 columnDefs: [{ targets: 0, searchable: false, orderable: false }],
                 drawCallback: function() {
                     const api = this.api();
@@ -234,6 +236,7 @@
                 },
                 language: DATA_TABLE_VI_LANGUAGE,
                 initComplete: function() {
+                    if (window.configureQlbtReportTable) window.configureQlbtReportTable(document.getElementById('inactiveStaffTable'));
                     // Di chuyển ô tìm kiếm vào hàng Tóm tắt (cùng hàng với các thẻ)
                     const searchSlot = document.getElementById('inactiveSearchSlot');
                     if (searchSlot) {
@@ -257,6 +260,13 @@
             }
         };
 
+        window.registerDataSyncRefreshHandler?.('InactiveStaffReport', async () => {
+            const search = dataTableInstance ? dataTableInstance.search() : '';
+            const page = dataTableInstance ? dataTableInstance.page() : 0;
+            await loadData();
+            if (dataTableInstance) dataTableInstance.search(search).page(page).draw(false);
+            return true;
+        });
         loadData();
     }
     registerViewInit('InactiveStaffReport', initInactiveStaffReportPage);

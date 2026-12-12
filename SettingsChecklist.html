@@ -536,10 +536,15 @@
         padding: 8px;
       }
     }
+    /* Cố định tiêu đề/thao tác, chỉ cuộn danh sách cấu trúc file. */
+    .checklist-config-scroll-page > .content {display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:hidden}
+    .checklist-config-scroll-page .header,.checklist-config-scroll-page .toolbar-row,.checklist-config-scroll-page .section-title {flex:0 0 auto}
+    .checklist-config-scroll-page .table-wrapper {flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;margin-bottom:0}
+    .checklist-config-scroll-page .table-wrapper thead th {position:sticky;top:0;z-index:2;background:#f9f9f9}
   </style>
 </head>
 <body>
-  <div class="container">
+  <div class="container qlbt-fixed-report-page checklist-config-scroll-page" id="checklistConfigPage">
     <!-- HEADER -->
     <div class="header">
       <h1>⚙️ CẬP NHẬT CẤU TRÚC FILE CHECKLIST</h1>
@@ -814,6 +819,7 @@
     let settingsChecklistAlertTimer = null;
 
     function initSettingsChecklistPage() {
+      if (window.configureQlbtFixedReportPage) window.configureQlbtFixedReportPage(document.getElementById('checklistConfigPage'));
       if (!document.getElementById('configTableBody')) return;
       bindSettingsChecklistEvents();
       if (settingsChecklistInitialized) {

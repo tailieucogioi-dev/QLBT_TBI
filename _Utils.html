@@ -29,122 +29,111 @@
         return window.innerWidth <= 767.98 && (includeLandscape || !isLandscape);
     };
 
+    window.getQlbtDashboardDateRange = function() {
+        const today = new Date();
+        const formatLocalDate = date => {
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${date.getFullYear()}-${month}-${day}`;
+        };
+        return {
+            startDate: formatLocalDate(new Date(today.getTime() - 30 * 86400000)),
+            endDate: formatLocalDate(today)
+        };
+    };
+
+    function safeMessageHtml(text) {
+        const template = document.createElement('template');
+        template.innerHTML = String(text == null ? '' : text);
+        const allowed = new Set(['B','STRONG','EM','I','SPAN','BR','P','DIV','UL','OL','LI','SMALL','CODE','PRE']);
+        const clean = node => {
+            [...node.childNodes].forEach(child => {
+                if (child.nodeType !== 1) return;
+                if (!allowed.has(child.tagName)) { child.replaceWith(document.createTextNode(child.outerHTML)); return; }
+                [...child.attributes].forEach(attribute => {
+                    if (attribute.name !== 'class' || !/^[\w\s-]*$/.test(attribute.value)) child.removeAttribute(attribute.name);
+                });
+                clean(child);
+            });
+        };
+        clean(template.content);
+        return template.innerHTML;
+    }
+    window.safeMessageHtml = safeMessageHtml;
+
+    // Giữ thao tác bàn phím trong modal đang ở trên cùng; luồng đóng/lưu của
+    // từng view vẫn quyết định có cho phép đóng khi đang xử lý hay không.
+    (function installQlbtModalKeyboard() {
+        if (window.__qlbtModalKeyboardInstalled || typeof MutationObserver === 'undefined') return;
+        window.__qlbtModalKeyboardInstalled = true;
+        const selector = '[role="dialog"],[aria-modal="true"],.modal,.modal-overlay,.modal-mask,[id*="Modal"],[id*="Overlay"],[id*="modal"],[id*="overlay"]';
+        const opened = new Map();
+        let sequence = 0, top = null, scheduled = false;
+        const visible = node => Boolean(node && node.isConnected && node.getClientRects().length && getComputedStyle(node).visibility !== 'hidden');
+        const controls = modal => [...modal.querySelectorAll('button,input,select,textarea,a[href],[tabindex]')].filter(node => !node.disabled && node.tabIndex >= 0 && visible(node) && !node.closest('[inert]'));
+        const focusFirst = modal => {
+            const all = controls(modal);
+            const field = all.find(node => node.matches('input:not([type="hidden"]),select,textarea'));
+            const cancel = all.find(node => /^(hủy|đóng|quay lại)$/i.test(node.textContent.trim()));
+            (field || cancel || all[0] || modal).focus({preventScroll:true});
+        };
+        const refresh = () => {
+            scheduled = false;
+            const candidates = [...document.querySelectorAll(selector)].filter(node => visible(node) && getComputedStyle(node).position === 'fixed' && !node.closest('[id^="ktpt"],[id^="KTPT"]'));
+            const previousTop = top;
+            const closing = previousTop && !candidates.includes(previousTop) ? opened.get(previousTop) : null;
+            candidates.forEach(modal => {
+                if (!opened.has(modal)) {
+                    opened.set(modal, {trigger:document.activeElement, sequence:++sequence});
+                    if (!modal.hasAttribute('role')) modal.setAttribute('role', 'dialog');
+                    modal.setAttribute('aria-modal', 'true');
+                    if (!modal.hasAttribute('tabindex')) modal.tabIndex = -1;
+                    modal.querySelectorAll('.close-button:not(button):not(a)').forEach(close => { close.tabIndex = 0; close.setAttribute('role','button'); if (!close.getAttribute('aria-label')) close.setAttribute('aria-label','Đóng'); });
+                }
+            });
+            candidates.sort((a,b) => (parseInt(getComputedStyle(a).zIndex)||0) - (parseInt(getComputedStyle(b).zIndex)||0) || opened.get(a).sequence - opened.get(b).sequence);
+            top = candidates[candidates.length - 1] || null;
+            [...opened.keys()].filter(modal => !candidates.includes(modal)).forEach(modal => opened.delete(modal));
+            if (closing && visible(closing.trigger) && (!top || top.contains(closing.trigger))) closing.trigger.focus({preventScroll:true});
+            else if (top && previousTop !== top && !top.contains(document.activeElement)) focusFirst(top);
+        };
+        const schedule = () => { if (!scheduled) { scheduled = true; queueMicrotask(refresh); } };
+        new MutationObserver(schedule).observe(document.documentElement, {subtree:true,childList:true,attributes:true,attributeFilter:['class','style','hidden']});
+        document.addEventListener('keydown', event => {
+            if (!top || !visible(top)) return;
+            if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('.close-button[role="button"]:not(button):not(a)')) { event.preventDefault(); event.target.click(); return; }
+            if (event.key !== 'Tab') return;
+            const all = controls(top), first = all[0], last = all[all.length - 1];
+            if (!first) { event.preventDefault(); top.focus({preventScroll:true}); }
+            else if (!top.contains(document.activeElement) || (event.shiftKey && document.activeElement === first) || (!event.shiftKey && document.activeElement === last)) { event.preventDefault(); (event.shiftKey ? last : first).focus({preventScroll:true}); }
+        }, true);
+        schedule();
+    })();
+
     function showMessage(elementId, text, type) {
+        if (type === 'success' && String(text || '').includes('Đã lưu dữ liệu nhưng chưa ghi được nhật ký.')) type = 'warning';
         const messageElement = document.getElementById(elementId);
         if (messageElement) {
-            messageElement.innerHTML = text; // THAY ĐỔI: Sử dụng innerHTML để render HTML
+            if (messageElement.__qlbtAutoHideTimer) {
+                clearTimeout(messageElement.__qlbtAutoHideTimer);
+                messageElement.__qlbtAutoHideTimer = null;
+            }
+            messageElement.innerHTML = safeMessageHtml(text);
             messageElement.className = 'message ' + type;
+            const plainText = String(messageElement.textContent || '').trim();
+            const isLoadingMessage = /(^|\s)(đang|dang)\s/i.test(plainText) || /fa-spinner/.test(String(text || ''));
+            if (plainText && (type === 'success' || (type === 'info' && !isLoadingMessage))) {
+                messageElement.__qlbtAutoHideTimer = setTimeout(function() {
+                    messageElement.innerHTML = '';
+                    messageElement.className = 'message';
+                    messageElement.__qlbtAutoHideTimer = null;
+                }, type === 'success' ? 4500 : 5500);
+            }
         } else {
             debugLog(`showMessage: Không tìm thấy phần tử với ID: ${elementId}`, 'warn');
         }
     }
     window.showMessage = showMessage;
-
-    function calculateQlbtTooltipPosition(targetRect, tooltipWidth, tooltipHeight, viewportWidth) {
-        const edgeGap = 8;
-        const targetCenter = targetRect.left + (targetRect.width / 2);
-        const maxLeft = Math.max(edgeGap, viewportWidth - tooltipWidth - edgeGap);
-        const left = Math.min(Math.max(targetCenter - (tooltipWidth / 2), edgeGap), maxLeft);
-        const preferredTop = targetRect.top - tooltipHeight - edgeGap;
-        const top = preferredTop >= edgeGap ? preferredTop : targetRect.bottom + edgeGap;
-        return { left: Math.round(left), top: Math.round(top), placement: preferredTop >= edgeGap ? 'top' : 'bottom' };
-    }
-    window.calculateQlbtTooltipPosition = calculateQlbtTooltipPosition;
-
-    (function installQlbtFloatingTooltip() {
-        if (window.__qlbtFloatingTooltipInstalled) return;
-        window.__qlbtFloatingTooltipInstalled = true;
-
-        let tooltipElement = null;
-        let activeTarget = null;
-
-        const ensureTooltip = () => {
-            if (tooltipElement && tooltipElement.isConnected) return tooltipElement;
-            tooltipElement = document.createElement('div');
-            tooltipElement.id = 'qlbtFloatingTooltip';
-            tooltipElement.className = 'qlbt-floating-tooltip';
-            tooltipElement.setAttribute('role', 'tooltip');
-            document.body.appendChild(tooltipElement);
-            return tooltipElement;
-        };
-        const findTarget = node => {
-            if (!node || typeof node.closest !== 'function') return null;
-            const target = node.closest('[data-tooltip], [data-help], [title], [data-qlbt-original-title]');
-            if (!target) return null;
-            // Hai mẫu này đã có tooltip HTML riêng và đều mở phía trên.
-            if (target.closest('.checklist-scope-action')) return null;
-            if (target.classList.contains('summary-card') && target.querySelector('.help')) return null;
-            if (target.classList.contains('ps-help-th')) return null;
-            return target;
-        };
-        const tooltipText = target => String(
-            target.getAttribute('data-tooltip')
-            || target.getAttribute('data-help')
-            || target.getAttribute('title')
-            || target.getAttribute('data-qlbt-original-title')
-            || ''
-        ).trim();
-        const restoreNativeTitle = target => {
-            if (!target || !target.hasAttribute('data-qlbt-original-title')) return;
-            target.setAttribute('title', target.getAttribute('data-qlbt-original-title'));
-            target.removeAttribute('data-qlbt-original-title');
-        };
-        const positionTooltip = () => {
-            if (!activeTarget || !activeTarget.isConnected || !tooltipElement) return;
-            const rect = activeTarget.getBoundingClientRect();
-            const position = calculateQlbtTooltipPosition(rect, tooltipElement.offsetWidth, tooltipElement.offsetHeight, window.innerWidth);
-            tooltipElement.style.left = position.left + 'px';
-            tooltipElement.style.top = position.top + 'px';
-            tooltipElement.dataset.placement = position.placement;
-        };
-        const hideTooltip = () => {
-            if (tooltipElement) tooltipElement.classList.remove('is-visible');
-            restoreNativeTitle(activeTarget);
-            if (activeTarget) {
-                activeTarget.classList.remove('qlbt-tooltip-active');
-                activeTarget.removeAttribute('aria-describedby');
-            }
-            activeTarget = null;
-        };
-        const showTooltip = target => {
-            const text = tooltipText(target);
-            if (!text) return;
-            if (activeTarget && activeTarget !== target) hideTooltip();
-            activeTarget = target;
-            if (target.hasAttribute('title')) {
-                target.setAttribute('data-qlbt-original-title', target.getAttribute('title'));
-                target.removeAttribute('title');
-            }
-            const tooltip = ensureTooltip();
-            tooltip.textContent = text;
-            target.classList.add('qlbt-tooltip-active');
-            target.setAttribute('aria-describedby', tooltip.id);
-            tooltip.classList.add('is-visible');
-            positionTooltip();
-        };
-
-        document.addEventListener('mouseover', event => {
-            const target = findTarget(event.target);
-            if (target) showTooltip(target);
-        });
-        document.addEventListener('mouseout', event => {
-            if (!activeTarget || activeTarget.contains(event.relatedTarget) || document.activeElement === activeTarget) return;
-            hideTooltip();
-        });
-        document.addEventListener('focusin', event => {
-            const target = findTarget(event.target);
-            if (target) showTooltip(target);
-        });
-        document.addEventListener('focusout', event => {
-            if (!activeTarget || activeTarget.matches(':hover')) return;
-            hideTooltip();
-        });
-        document.addEventListener('keydown', event => {
-            if (event.key === 'Escape') hideTooltip();
-        });
-        window.addEventListener('resize', positionTooltip);
-        document.addEventListener('scroll', positionTooltip, true);
-    })();
 
     function getErrorMessage(error, fallbackMessage) {
         const fallback = String(fallbackMessage || 'Không thể hoàn tất thao tác. Vui lòng thử lại.').trim();
@@ -349,6 +338,34 @@
         }
     };
 
+    window.clearFieldInvalid = function(field) {
+        if (!field || !field.classList) return;
+        field.classList.remove('qlbt-field-invalid');
+        field.removeAttribute('aria-invalid');
+    };
+
+    window.markFieldInvalid = function(field) {
+        if (!field || !field.classList) return;
+        field.classList.add('qlbt-field-invalid');
+        field.setAttribute('aria-invalid', 'true');
+        if (typeof field.focus === 'function') field.focus();
+    };
+
+    window.bindModalFieldValidation = function(fields, messageElement) {
+        (fields || []).forEach(function(field) {
+            if (!field || field.dataset.qlbtValidationBound === '1') return;
+            field.dataset.qlbtValidationBound = '1';
+            ['input', 'change'].forEach(function(eventName) {
+                field.addEventListener(eventName, function() {
+                    window.clearFieldInvalid(field);
+                    if (messageElement && /\berror\b/.test(messageElement.className || '')) {
+                        showMessage(messageElement.id, '', '');
+                    }
+                });
+            });
+        });
+    };
+
      // ====================================================================
     // THÊM: HÀM HỖ TRỢ MENU NGỮ CẢNH (CONTEXT MENU UTILS)
     // ====================================================================
@@ -403,9 +420,14 @@
      */
     document.addEventListener('click', function(event) {
         if (event.target && event.target.closest && event.target.closest('.context-menu')) {
+            window.hideContextMenu();
             return;
         }
         window.hideContextMenu();
+    });
+
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') window.hideContextMenu();
     });
     
     // THÊM: Biến global để sử dụng chung cho các file quản lý
@@ -440,7 +462,10 @@
 
     window.ensureSheetJsReady = function() {
         return new Promise((resolve, reject) => {
-            if (window.XLSX && typeof window.XLSX.read === 'function' && typeof window.XLSX.writeFile === 'function') {
+            const hasXlsxApi = () => window.XLSX && typeof window.XLSX.read === 'function' && typeof window.XLSX.writeFile === 'function';
+            const existingStyled = document.querySelector('script[data-lib="xlsx-js-style"]');
+            if (existingStyled && existingStyled.dataset.ready === 'true' && hasXlsxApi()) window.__QLBT_XLSX_STYLE_READY = true;
+            if (window.__QLBT_XLSX_STYLE_READY === true && hasXlsxApi()) {
                 resolve(window.XLSX);
                 return;
             }
@@ -451,13 +476,14 @@
                 callback(value);
             };
             const checkReady = () => {
-                if (window.XLSX && typeof window.XLSX.read === 'function' && typeof window.XLSX.writeFile === 'function') {
+                if (hasXlsxApi()) {
+                    window.__QLBT_XLSX_STYLE_READY = true;
                     finish(resolve, window.XLSX);
                     return true;
                 }
                 return false;
             };
-            const existing = document.querySelector('script[data-lib="sheetjs-xlsx"]');
+            const existing = document.querySelector('script[data-lib="xlsx-js-style"]');
             if (existing) {
                 if (checkReady()) return;
                 existing.addEventListener('load', () => {
@@ -470,10 +496,12 @@
                 return;
             }
             const script = document.createElement('script');
-            script.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+            script.src = 'https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js';
             script.async = true;
-            script.setAttribute('data-lib', 'sheetjs-xlsx');
+            script.setAttribute('data-lib', 'xlsx-js-style');
             script.onload = () => {
+                script.dataset.ready = 'true';
+                window.__QLBT_XLSX_STYLE_READY = true;
                 if (!checkReady()) finish(reject, new Error('Thư viện XLSX không sẵn sàng sau khi tải.'));
             };
             script.onerror = () => finish(reject, new Error('Không thể tải thư viện XLSX.'));
@@ -484,7 +512,230 @@
         });
     };
 
-    window.downloadXlsxFileFromCsv = async function(csvContent, fileName) {
+    window.QLBT_EXPORT_THEME_DEFAULT = {
+        primary: '1F4E78',
+        header: '1F4E78',
+        pale: 'DCE6F1',
+        stripe: 'F5F8FC',
+        border: 'B8C7D9'
+    };
+
+    window.qlbtExcelColor = function(value, fallback) {
+        const input = String(value || '').trim();
+        if (/^#?[0-9a-f]{6}$/i.test(input)) return input.replace('#', '').toUpperCase();
+        const match = input.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+        if (!match) return String(fallback || '1F4E78').replace('#', '').toUpperCase();
+        return [match[1], match[2], match[3]].map(part => Math.max(0, Math.min(255, Number(part))).toString(16).padStart(2, '0')).join('').toUpperCase();
+    };
+
+    window.getQlbtScreenExportTheme = function(sourceFunction) {
+        const fallback = Object.assign({}, window.QLBT_EXPORT_THEME_DEFAULT);
+        const source = String(sourceFunction || '').toLowerCase();
+        if (source.includes('audit')) Object.assign(fallback, { primary: '34495E', header: '34495E', pale: 'E8EDF1' });
+        else if (source.includes('maintenance') || source.includes('bao_duong')) Object.assign(fallback, { primary: '0D6978', header: '0D6978', pale: 'E5F5F7' });
+        else if (source.includes('checklist')) Object.assign(fallback, { primary: '185C85', header: '185C85', pale: 'E8F3F8' });
+        try {
+            const candidates = Array.from(document.querySelectorAll('#content-area table thead th, #content-area .table thead th'));
+            const header = candidates.find(cell => {
+                const style = window.getComputedStyle(cell);
+                const color = style.backgroundColor;
+                return color && color !== 'rgba(0, 0, 0, 0)' && color !== 'transparent';
+            });
+            if (header) {
+                const color = window.qlbtExcelColor(window.getComputedStyle(header).backgroundColor, fallback.header);
+                fallback.primary = color;
+                fallback.header = color;
+            }
+        } catch (e) {
+            console.warn('[EXPORT_THEME] Không đọc được màu bảng hiện tại.', e);
+        }
+        return fallback;
+    };
+
+    window.detectQlbtExcelHeaderRow = function(XLSX, worksheet) {
+        if (!worksheet || !worksheet['!ref']) return 0;
+        const range = XLSX.utils.decode_range(worksheet['!ref']);
+        const keywords = /^(stt|mã|mã pt|mã nk|tên|tên pt|nhóm|nhóm pt|ngày|trạng thái|nội dung|ghi chú|giờ|loại|chỉ tiêu|vai trò)/i;
+        let bestRow = range.s.r;
+        let bestScore = -1;
+        const lastRow = Math.min(range.e.r, range.s.r + 24);
+        for (let row = range.s.r; row <= lastRow; row += 1) {
+            let nonEmpty = 0;
+            let keywordCount = 0;
+            for (let col = range.s.c; col <= range.e.c; col += 1) {
+                const cell = worksheet[XLSX.utils.encode_cell({ r: row, c: col })];
+                const text = cell && cell.v !== undefined ? String(cell.v).trim() : '';
+                if (!text) continue;
+                nonEmpty += 1;
+                if (keywords.test(text)) keywordCount += 1;
+            }
+            if (nonEmpty < 2) continue;
+            const score = nonEmpty + keywordCount * 5;
+            if (score > bestScore) {
+                bestScore = score;
+                bestRow = row;
+            }
+        }
+        return bestRow;
+    };
+
+    window.findQlbtExcelHeaderRows = function(XLSX, worksheet, primaryHeaderRow) {
+        if (!worksheet || !worksheet['!ref']) return [Number(primaryHeaderRow || 0)];
+        const range = XLSX.utils.decode_range(worksheet['!ref']);
+        const keywords = /^(stt|mã|mã pt|mã nk|tên|tên pt|nhóm|nhóm pt|ngày|trạng thái|nội dung|ghi chú|giờ|loại|chỉ tiêu|vai trò)/i;
+        const rows = new Set([Number(primaryHeaderRow || 0)]);
+        for (let row = range.s.r; row <= range.e.r; row += 1) {
+            let nonEmpty = 0;
+            let keywordCount = 0;
+            for (let col = range.s.c; col <= range.e.c; col += 1) {
+                const cell = worksheet[XLSX.utils.encode_cell({ r: row, c: col })];
+                const text = cell && cell.v !== undefined ? String(cell.v).trim() : '';
+                if (!text) continue;
+                nonEmpty += 1;
+                if (keywords.test(text)) keywordCount += 1;
+            }
+            if (nonEmpty >= 2 && keywordCount >= 2) rows.add(row);
+        }
+        return Array.from(rows).sort((a, b) => a - b);
+    };
+
+    window.applyQlbtExcelSheetTheme = function(XLSX, worksheet, options) {
+        if (!XLSX || !worksheet || !worksheet['!ref']) return worksheet;
+        const opts = options || {};
+        const theme = Object.assign({}, window.QLBT_EXPORT_THEME_DEFAULT, opts.theme || {});
+        const range = XLSX.utils.decode_range(worksheet['!ref']);
+        const headerRow = Number.isInteger(opts.headerRow) ? opts.headerRow : window.detectQlbtExcelHeaderRow(XLSX, worksheet);
+        const headerRows = window.findQlbtExcelHeaderRows(XLSX, worksheet, headerRow);
+        const headerRowSet = new Set(headerRows);
+        const titleRow = Number.isInteger(opts.titleRow) ? opts.titleRow : range.s.r;
+        const statusHeaderPattern = /(trạng thái|tình trạng|đánh giá|mức xử lý|kết quả|đúng hạn|quá hạn)/i;
+        const statusColumns = new Set();
+        for (let col = range.s.c; col <= range.e.c; col += 1) {
+            const headerCell = worksheet[XLSX.utils.encode_cell({ r: headerRow, c: col })];
+            if (headerCell && statusHeaderPattern.test(String(headerCell.v || '').trim())) statusColumns.add(col);
+        }
+        const thinBorder = {
+            top: { style: 'thin', color: { rgb: theme.border } },
+            bottom: { style: 'thin', color: { rgb: theme.border } },
+            left: { style: 'thin', color: { rgb: theme.border } },
+            right: { style: 'thin', color: { rgb: theme.border } }
+        };
+        const widths = [];
+        for (let col = range.s.c; col <= range.e.c; col += 1) {
+            let maxLength = 8;
+            for (let row = range.s.r; row <= range.e.r; row += 1) {
+                const address = XLSX.utils.encode_cell({ r: row, c: col });
+                let cell = worksheet[address];
+                if (!cell && (row === titleRow || headerRowSet.has(row))) {
+                    cell = worksheet[address] = { t: 's', v: '' };
+                }
+                if (!cell) continue;
+                const text = cell.v === null || cell.v === undefined ? '' : String(cell.v);
+                maxLength = Math.max(maxLength, Math.min(44, text.length + 2));
+                cell.s = cell.s || {};
+                cell.s.alignment = Object.assign({ vertical: 'center', wrapText: true }, cell.s.alignment || {});
+                if (row === titleRow && !headerRowSet.has(titleRow)) {
+                    cell.s.fill = { patternType: 'solid', fgColor: { rgb: theme.primary } };
+                    cell.s.font = { bold: true, color: { rgb: 'FFFFFF' }, sz: 14 };
+                    cell.s.alignment = { horizontal: col === range.s.c ? 'left' : 'center', vertical: 'center' };
+                } else if (row < headerRow) {
+                    const normalized = text.trim();
+                    if (normalized) {
+                        cell.s.fill = { patternType: 'solid', fgColor: { rgb: theme.pale } };
+                        cell.s.font = { bold: row === titleRow, color: { rgb: theme.primary } };
+                        cell.s.alignment = { horizontal: 'left', vertical: 'center', wrapText: true };
+                    }
+                } else if (headerRowSet.has(row)) {
+                    cell.s.fill = { patternType: 'solid', fgColor: { rgb: theme.header } };
+                    cell.s.font = { bold: true, color: { rgb: 'FFFFFF' } };
+                    cell.s.alignment = { horizontal: 'center', vertical: 'center', wrapText: true };
+                    cell.s.border = thinBorder;
+                } else if (row > headerRow) {
+                    cell.s.border = thinBorder;
+                    if ((row - headerRow) % 2 === 0) cell.s.fill = { patternType: 'solid', fgColor: { rgb: theme.stripe } };
+                    const normalized = text.toLowerCase();
+                    if (statusColumns.has(col) && /quá hạn|cần cải thiện|không hợp lệ|cần kiểm tra|thiếu dữ liệu|đã hủy|tạm ngưng|ngừng/.test(normalized)) {
+                        cell.s.fill = { patternType: 'solid', fgColor: { rgb: 'FDE9E7' } };
+                        cell.s.font = { bold: true, color: { rgb: '9C1725' } };
+                    } else if (statusColumns.has(col) && /theo dõi|cảnh báo|sắp đến hạn|đang sửa|đang thực hiện|chưa hoàn thành/.test(normalized)) {
+                        cell.s.fill = { patternType: 'solid', fgColor: { rgb: 'FFF2CC' } };
+                        cell.s.font = { bold: true, color: { rgb: '8A5A00' } };
+                    } else if (statusColumns.has(col) && /^(tốt|đạt)$|hoàn thành|hoạt động|đúng hạn|đủ dữ liệu/.test(normalized)) {
+                        cell.s.fill = { patternType: 'solid', fgColor: { rgb: 'E2F0D9' } };
+                        cell.s.font = { bold: true, color: { rgb: '1F6D3D' } };
+                    }
+                }
+            }
+            widths.push({ wch: maxLength });
+        }
+        worksheet['!cols'] = widths;
+        worksheet['!rows'] = worksheet['!rows'] || [];
+        worksheet['!rows'][titleRow] = { hpt: 24 };
+        headerRows.forEach(row => { worksheet['!rows'][row] = { hpt: 30 }; });
+        if (opts.mergeIntroRows !== false && headerRow > titleRow) {
+            worksheet['!merges'] = worksheet['!merges'] || [];
+            const mergeKeys = new Set(worksheet['!merges'].map(merge => `${merge.s.r}:${merge.s.c}:${merge.e.r}:${merge.e.c}`));
+            for (let row = titleRow; row < headerRow; row += 1) {
+                let nonEmpty = 0;
+                for (let col = range.s.c; col <= range.e.c; col += 1) {
+                    const cell = worksheet[XLSX.utils.encode_cell({ r: row, c: col })];
+                    if (cell && String(cell.v ?? '').trim()) nonEmpty += 1;
+                }
+                if (nonEmpty !== 1 || range.e.c <= range.s.c) continue;
+                const merge = { s: { r: row, c: range.s.c }, e: { r: row, c: range.e.c } };
+                const key = `${merge.s.r}:${merge.s.c}:${merge.e.r}:${merge.e.c}`;
+                if (!mergeKeys.has(key)) { worksheet['!merges'].push(merge); mergeKeys.add(key); }
+            }
+        }
+        if (headerRows.length === 1) worksheet['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: headerRow, c: range.s.c }, e: { r: range.e.r, c: range.e.c } }) };
+        return worksheet;
+    };
+
+    window.applyQlbtExcelWorkbookTheme = function(XLSX, workbook, options) {
+        if (!workbook || !Array.isArray(workbook.SheetNames)) return workbook;
+        workbook.SheetNames.forEach(name => window.applyQlbtExcelSheetTheme(XLSX, workbook.Sheets[name], options));
+        return workbook;
+    };
+
+    window.formatPlannedRepairExcelDates = function(XLSX, sheet) {
+        const range = XLSX.utils.decode_range(sheet['!ref']);
+        const header = window.detectQlbtExcelHeaderRow(XLSX, sheet);
+        for (let r = 1; r <= header; r++) {
+            if (!String(sheet['A'+r]?.v || '').startsWith('Tỷ lệ ')) continue;
+            const count = Number(sheet['C'+r]?.v), total = Number(sheet['D'+r]?.v);
+            if (!Number.isFinite(count) || !Number.isFinite(total)) continue;
+            sheet['C'+r] = {t:'n',v:count};
+            sheet['D'+r] = {t:'n',v:total};
+            if (total) sheet['B'+r] = {t:'n',v:count/total,f:'C'+r+'/D'+r,z:'0.0%'};
+        }
+        const formats = { 'Ngày KH BĐ': 'dd-mm-yyyy hh:mm:ss', 'Ngày KH kết thúc ban đầu': 'dd-mm-yyyy hh:mm:ss', 'Hạn KH hiện tại': 'dd-mm-yyyy hh:mm:ss', 'Ngày HT TT': 'dd-mm-yyyy hh:mm' };
+        for (let col = range.s.c; col <= range.e.c; col++) {
+            const name = sheet[XLSX.utils.encode_cell({r: header, c: col})]?.v;
+            const format = formats[name];
+            if (!format && name !== 'Quá hạn (ngày)') continue;
+            for (let row = header + 1; row <= range.e.r; row++) {
+                const cell = sheet[XLSX.utils.encode_cell({r: row, c: col})];
+                if (name === 'Quá hạn (ngày)') {
+                    if (cell && /^-?\d+$/.test(String(cell.v))) {
+                        cell.t = 'n';
+                        cell.v = Number(cell.v);
+                        cell.z = '+0;-0;0';
+                        delete cell.w;
+                    }
+                    continue;
+                }
+                const parts = /^(\d{2})-(\d{2})-(\d{4})(?: (\d{2}):(\d{2})(?::(\d{2}))?)?$/.exec(String(cell?.v || ''));
+                if (!parts) continue;
+                const [, day, month, year, hour = 0, minute = 0, second = 0] = parts;
+                cell.v = (Date.UTC(year, month - 1, day, hour, minute, second) - Date.UTC(1899, 11, 30)) / 86400000;
+                cell.t = 'n';
+                cell.z = format;
+                delete cell.w;
+            }
+        }
+    };
+
+    window.downloadXlsxFileFromCsv = async function(csvContent, fileName, exportOptions) {
         if (!csvContent) {
             console.warn("downloadXlsxFileFromCsv: Không có nội dung để tải xuống.");
             return { extension: 'xlsx', downloaded: false };
@@ -493,24 +744,36 @@
         try {
             const XLSX = await window.ensureSheetJsReady();
             const workbook = XLSX.read(csvContent, { type: 'string', raw: true });
-            XLSX.writeFile(workbook, `${safeFileName}.xlsx`);
+            const options = Object.assign({}, exportOptions || {});
+            if (!options.theme) options.theme = window.getQlbtScreenExportTheme(options.sourceFunction || '');
+            window.applyQlbtExcelWorkbookTheme(XLSX, workbook, options);
+            if (options.sourceFunction === 'exportPlannedRepairStatus') window.formatPlannedRepairExcelDates(XLSX, workbook.Sheets[workbook.SheetNames[0]]);
+            if (window.writeQlbtWorkbookWithChart) await window.writeQlbtWorkbookWithChart(XLSX, workbook, safeFileName, options);
+            else XLSX.writeFile(workbook, `${safeFileName}.xlsx`, { cellStyles: true });
             return { extension: 'xlsx', downloaded: true, fallback: false };
         } catch (error) {
-            console.warn('downloadXlsxFileFromCsv: XLSX failed, fallback to CSV.', error);
-            const csvResult = window.downloadCsvFile(csvContent, safeFileName);
-            return { extension: 'csv', downloaded: csvResult && csvResult.downloaded !== false, fallback: true, error };
+            console.error('downloadXlsxFileFromCsv: Không thể tạo file Excel.', error);
+            throw new Error('Không thể tạo file Excel. Vui lòng thử lại hoặc chủ động chọn CSV.');
         }
     };
 
-    window.downloadReportFileFromCsv = async function(csvContent, fileName, exportFormat) {
+    window.downloadReportFileFromCsv = async function(csvContent, fileName, exportFormat, exportOptions) {
+        const chartFormat=String(exportFormat||'xlsx').toLowerCase();
+        if(window.prepareQlbtChartExport)exportOptions=await window.prepareQlbtChartExport(chartFormat,exportOptions);
+        if(chartFormat==='png'){
+            if(!exportOptions?.chartImage)throw new Error('Chưa có biểu đồ để xuất ảnh.');
+            window.downloadQlbtBlob(exportOptions.chartImage.blob,String(fileName||'Bieu-do').replace(/[\\/:*?"<>|]+/g,'_')+'.png');
+            return {extension:'png',downloaded:true,fallback:false};
+        }
+
         if (!csvContent) {
             throw new Error('Không có dữ liệu để xuất.');
         }
-        const requestedFormat = String(exportFormat || 'csv').toLowerCase();
+        const requestedFormat = String(exportFormat || 'xlsx').toLowerCase();
         if (requestedFormat === 'csv') {
             return window.downloadCsvFile(csvContent, fileName);
         }
-        return window.downloadXlsxFileFromCsv(csvContent, fileName);
+        return window.downloadXlsxFileFromCsv(csvContent, fileName, exportOptions);
     };
 
     window.openExportFileLink = function(result) {
@@ -530,7 +793,7 @@
         }
     };
 
-    window.exportReportFileFromServer = async function(exportFunctionName, exportArgs, fileName, exportFormat) {
+    window.exportReportFileFromServer = async function(exportFunctionName, exportArgs, fileName, exportFormat, chartOptions) {
         if (!exportFunctionName) {
             throw new Error('Thiếu tên hàm xuất file.');
         }
@@ -541,8 +804,11 @@
 
         console.log('[EXPORT_CLIENT_START_DIRECT]', exportFunctionName, exportArgs, fileName, exportFormat);
         const args = Array.isArray(exportArgs) ? exportArgs : [];
+        const preparedCharts=window.prepareQlbtChartExport?await window.prepareQlbtChartExport(String(exportFormat||'xlsx').toLowerCase(),chartOptions):{};
+        if(String(exportFormat).toLowerCase()==='png')return window.downloadReportFileFromCsv('',fileName,'png',preparedCharts);
         const csvContent = await window.googleScriptRunPromise(exportFunctionName, ...args);
-        const result = await window.downloadReportFileFromCsv(csvContent, fileName, exportFormat || 'csv');
+        const exportOptions = { theme: window.getQlbtScreenExportTheme(exportFunctionName), sourceFunction: exportFunctionName };
+        const result = await window.downloadReportFileFromCsv(csvContent, fileName, exportFormat || 'xlsx', Object.assign(exportOptions,preparedCharts));
         result.exportFunctionName = exportFunctionName;
         result.csvLength = csvContent ? String(csvContent).length : 0;
         console.log('[EXPORT_CLIENT_SUCCESS]', result);
@@ -695,6 +961,8 @@
     // THÊM: CƠ CHẾ THROTTLE CHO CẬP NHẬT HOẠT ĐỘNG
     // ====================================================================
     window.lastActivityUpdateTime = 0;
+    window.lastActivityAttemptTime = 0;
+    window.activityUpdateInFlight = false;
     const ACTIVITY_UPDATE_THROTTLE_MS = 120000; // 2 phút
 
     /**
@@ -704,11 +972,30 @@
     window.throttledUpdateActivity = function(maNv) {
         if (!maNv) return;
         const now = Date.now();
-        if (now - window.lastActivityUpdateTime > ACTIVITY_UPDATE_THROTTLE_MS) {
-            window.lastActivityUpdateTime = now;
-            window.googleScriptRunPromise('updateLastActivity', maNv).catch(console.error);
-            debugLog("UTIL: Đã gửi yêu cầu updateLastActivity (Throttled).");
-        }
+        if (window.activityUpdateInFlight) return;
+        if (now - window.lastActivityUpdateTime <= ACTIVITY_UPDATE_THROTTLE_MS) return;
+        if (now - window.lastActivityAttemptTime <= 10000) return;
+        window.lastActivityAttemptTime = now;
+        window.activityUpdateInFlight = true;
+        window.googleScriptRunPromise('updateLastActivity', maNv)
+            .then(result => {
+                if (!result || result.activityPersisted !== false) window.lastActivityUpdateTime = Date.now();
+            })
+            .catch(console.error)
+            .finally(() => { window.activityUpdateInFlight = false; });
+        debugLog("UTIL: Đã gửi yêu cầu updateLastActivity (Throttled).");
+    };
+
+    window.registerSessionActivityTracking = function() {
+        if (window.__qlbtSessionActivityTrackingRegistered) return;
+        window.__qlbtSessionActivityTrackingRegistered = true;
+        const notifyActivity = function() {
+            const maNv = sessionStorage.getItem('current_user_ma_nv');
+            if (maNv) window.throttledUpdateActivity(maNv);
+        };
+        ['pointerdown', 'keydown', 'input', 'touchstart', 'scroll'].forEach(eventName => {
+            document.addEventListener(eventName, notifyActivity, { passive: true, capture: eventName === 'scroll' });
+        });
     };
 
     // Global function to register and potentially call view initialization functions
@@ -724,11 +1011,18 @@
         if (window.currentActiveView === viewName) {
             debugLog(`registerViewInit: Calling registered init function for active view ${viewName} with a slight delay.`);
             // THAY ĐỔI QUAN TRỌNG: Thêm một setTimeout 0ms để đảm bảo DOM đã sẵn sàng
+            const viewScript = document.currentScript;
             setTimeout(() => {
-                initFunction(); 
+                if (viewScript && !viewScript.isConnected) return;
+                initFunction();
                 debugLog(`registerViewInit: Init function for ${viewName} executed after delay.`);
             }, 0); // Một timeout 0ms vẫn hoãn việc thực thi đến cuối vòng lặp sự kiện hiện tại
             window.currentActiveView = null; // Reset after calling
         }
     }
     window.registerViewInit = registerViewInit;
+// Redraw only the already-loaded chart when its modal changes size.
+function drawQlbtModalChart(chart, target, data, options) {
+    chart.draw(data, options);
+    window.qlbtModalWindows?.rememberChart(target, chart, data, options);
+}

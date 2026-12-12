@@ -9,6 +9,10 @@
         color: #6f42c1;
         font-weight: 700;
     }
+    .checklist-technical-table { max-height: 560px; overflow: auto; }
+    .checklist-technical-table th { position: sticky; top: 0; background: #eaf3fc; z-index: 1; }
+    .checklist-technical-table th, .checklist-technical-table td { font-size: 13px; vertical-align: middle; }
+    .checklist-warning-text { color: #854d0e; font-weight: 500; }
     .btn-missing-action {
         min-height: 44px;
         display: flex;
@@ -24,10 +28,14 @@
         margin-bottom: 14px;
         background: #f8fbff;
     }
-    .last-run-category-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:9px; margin-bottom:14px; }
-    .last-run-category-btn { min-height:66px; border:1px solid #cfdeed; border-left:4px solid var(--accent,#0d6efd); border-radius:9px; background:#f8fbff; padding:8px 10px; text-align:left; color:#31516d; }
-    .last-run-category-btn strong { display:block; margin-top:2px; font-size:20px; color:#173f63; }
+    .last-run-modal-panel { background:#fff;max-width:1400px;width:calc(100vw - 36px);max-height:90vh;overflow:auto;border-radius:10px;box-shadow:0 16px 40px rgba(0,0,0,.25); }
+    .last-run-category-grid { display:grid; grid-template-columns:repeat(7,minmax(112px,1fr)); gap:7px; margin-bottom:14px; overflow:visible; }
+    .last-run-category-btn { position:relative; min-height:52px; border:1px solid #cfdeed; border-left:4px solid var(--accent,#0d6efd); border-radius:8px; background:#f8fbff; padding:5px 7px; text-align:center; color:#31516d; font-size:11px; line-height:1.2; }
+    .last-run-category-btn strong { display:block; margin-top:2px; font-size:14px; color:#173f63; }
     .last-run-category-btn.is-active { background:#e7f2ff; border-color:#4d9cf4; box-shadow:0 0 0 2px rgba(13,110,253,.12); }
+    .last-run-category-btn::after { content:attr(data-tooltip); position:absolute; z-index:30; left:50%; bottom:calc(100% + 8px); width:max-content; max-width:280px; transform:translate(-50%,4px); padding:7px 9px; border-radius:6px; background:#173f63; color:#fff; font-size:12px; font-weight:400; line-height:1.35; text-align:left; box-shadow:0 6px 18px rgba(0,0,0,.22); opacity:0; visibility:hidden; pointer-events:none; transition:opacity .15s ease,transform .15s ease; }
+    .last-run-category-btn:hover::after,
+    .last-run-category-btn:focus-visible::after { opacity:1;visibility:visible;transform:translate(-50%,0); }
     .checklist-confirm-header {
         display: grid;
         grid-template-columns: minmax(220px, auto) minmax(0, 1fr) auto;
@@ -76,6 +84,8 @@
         transform: translateY(0);
     }
     @media (max-width: 700px) {
+        .last-run-category-grid { display:flex;overflow-x:auto;padding-top:4px; }
+        .last-run-category-btn { flex:0 0 132px; }
         .checklist-confirm-header {
             grid-template-columns: minmax(0, 1fr) auto;
             grid-template-areas: "title close" "message message";
@@ -135,7 +145,13 @@
     <details class="mt-4" id="checklistFileStatusDetails">
         <summary class="fw-bold text-primary" style="cursor:pointer;">Trạng thái Checklist theo file (kỹ thuật)</summary>
         <div class="small text-muted mt-2">Phần này phục vụ kiểm tra kỹ thuật, không bắt buộc cho người dùng vận hành hằng ngày.</div>
-        <div id="checklistFileStatus" class="table-responsive mt-2"></div>
+        <div class="d-flex flex-wrap gap-2 align-items-center mt-2">
+            <button type="button" class="btn btn-outline-primary btn-sm" id="refreshImportDiagnosticBtn">Cập nhật trạng thái</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="copyImportDiagnosticBtn">Sao chép chẩn đoán</button>
+        </div>
+        <div id="checklistImportDiagnostic" class="mt-2 small" aria-live="polite"></div>
+        <h6 class="mt-3">Mốc đọc hiện tại của nguồn Checklist</h6>
+        <div id="checklistFileStatus" class="table-responsive checklist-technical-table mt-2"></div>
     </details>
 
     <div class="mt-4">
@@ -157,8 +173,8 @@
 
 </div>
 
-<div id="lastRunReportModal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:2000;align-items:center;justify-content:center;padding:20px;">
-    <div style="background:#fff;max-width:980px;width:100%;max-height:88vh;overflow:auto;border-radius:10px;box-shadow:0 16px 40px rgba(0,0,0,.25);">
+<div id="lastRunReportModal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:2000;align-items:flex-start;justify-content:center;padding:56px 18px 18px;">
+    <div class="last-run-modal-panel">
         <div class="d-flex justify-content-between align-items-center" style="padding:16px 20px;border-bottom:1px solid #e5e7eb;">
             <h4 style="margin:0;color:#0d6efd;">Báo cáo chi tiết lần chạy gần nhất</h4>
             <button type="button" class="btn btn-outline-secondary btn-sm" id="closeLastRunReportBtn">Đóng</button>
@@ -210,6 +226,10 @@ function initChecklistImportManagerPage() {
     const resultDiv = document.getElementById('autoImportLastResult');
     const fileStatusDiv = document.getElementById('checklistFileStatus');
     const fileStatusDetails = document.getElementById('checklistFileStatusDetails');
+    const importDiagnosticDiv = document.getElementById('checklistImportDiagnostic');
+    const refreshDiagnosticBtn = document.getElementById('refreshImportDiagnosticBtn');
+    const copyDiagnosticBtn = document.getElementById('copyImportDiagnosticBtn');
+    let currentFileStatus = [];
     const missingTableDiv = document.getElementById('missingHoursTable');
     const dateInput = document.getElementById('missingDate');
     const lastRunCard = document.getElementById('lastRunSummaryCard');
@@ -308,23 +328,25 @@ function initChecklistImportManagerPage() {
         const hh = String(d.getHours()).padStart(2, '0');
         const mi = String(d.getMinutes()).padStart(2, '0');
         const ss = String(d.getSeconds()).padStart(2, '0');
-        return `${dd}/${mm}/${yyyy} ${hh}:${mi}:${ss}`;
+        return `${dd}-${mm}-${yyyy} ${hh}:${mi}:${ss}`;
     };
 
     const formatDateDisplay = (value) => {
         if (!value) return '';
         if (typeof value === 'string') {
             const m = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-            if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+            if (m) return `${m[3]}-${m[2]}-${m[1]}`;
             const dm = value.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-            if (dm) return value;
+            if (dm) return `${dm[1]}-${dm[2]}-${dm[3]}`;
+            const dash = value.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+            if (dash) return value;
         }
         const d = new Date(value);
         if (isNaN(d.getTime())) return String(value);
         const dd = String(d.getDate()).padStart(2, '0');
         const mm = String(d.getMonth() + 1).padStart(2, '0');
         const yyyy = d.getFullYear();
-        return `${dd}/${mm}/${yyyy}`;
+        return `${dd}-${mm}-${yyyy}`;
     };
 
     const escapeHtml = (value) => {
@@ -351,7 +373,11 @@ function initChecklistImportManagerPage() {
         html += '</tr></thead><tbody>';
         rows.forEach(row => {
             html += '<tr>';
-            columns.forEach(col => { html += `<td>${escapeHtml(row[col.key] ?? '')}</td>`; });
+            columns.forEach(col => {
+                const rawValue = row[col.key] ?? '';
+                const displayValue = col.format === 'date' ? formatDateDisplay(rawValue) : rawValue;
+                html += `<td>${escapeHtml(displayValue)}</td>`;
+            });
             html += '</tr>';
         });
         html += '</tbody></table></div></div>';
@@ -388,18 +414,24 @@ function initChecklistImportManagerPage() {
             pendingMeterContent.innerHTML = '<div class="text-success small">Không còn trường hợp chờ xác nhận thay đồng hồ.</div>';
             return;
         }
-        let html = '<div class="small text-muted mb-2">Các trường hợp dưới đây chưa được ghi vào LS_GIO_HD. Chỉ xác nhận sau khi đã kiểm tra thực tế.</div>';
+        let html = '<div class="small text-muted mb-2">Auto Import phát hiện chỉ số giảm/reset mạnh. Chỉ xác nhận sau khi đã kiểm tra thực tế; dữ liệu giờ phải có trong LS_GIO_HD.</div>';
         html += '<div class="table-responsive"><table class="table table-bordered align-middle mb-0"><thead><tr>';
         html += '<th style="width:42px;"><input type="checkbox" id="pendingMeterSelectAll" aria-label="Chọn tất cả"></th>';
-        html += '<th>Mã PT</th><th>Ngày</th><th>Chỉ số cũ</th><th>Chỉ số Checklist</th><th>Phát hiện</th><th>Nguồn</th></tr></thead><tbody>';
+        html += '<th>Mã PT</th><th>Ngày</th><th>Chỉ số cũ</th><th>Chỉ số Checklist</th><th>LS_GIO_HD</th><th>Phát hiện</th><th>Nguồn</th></tr></thead><tbody>';
         rows.forEach(row => {
             const detection = row.loaiBienDong === 'RESET_GIAM' ? 'Giảm mạnh/reset' : 'Tăng vượt ngưỡng';
+            const lsStatus = row.lsHourStatus === 'MATCHED'
+                ? '<span class="text-success">Đã có đúng chỉ số</span>'
+                : row.lsHourStatus === 'DIFFERENT'
+                    ? '<span class="text-danger">Đang có chỉ số khác</span>'
+                    : '<span class="checklist-warning-text">Chưa có — cần cập nhật</span>';
             html += `<tr class="checklist-review-row">
                 <td><input type="checkbox" class="pending-meter-checkbox" data-key="${escapeHtml(row.key)}" aria-label="Chọn ${escapeHtml(row.maPt)}"></td>
                 <td><strong>${escapeHtml(row.maPt)}</strong></td>
-                <td>${escapeHtml(row.ngay || formatDateDisplay(row.dateKey))}</td>
+                <td>${escapeHtml(formatDateDisplay(row.ngay || row.dateKey))}</td>
                 <td>${escapeHtml(row.chiSoCu)}</td>
                 <td>${escapeHtml(row.chiSoMoi)}</td>
+                <td>${lsStatus}</td>
                 <td>${escapeHtml(detection)}</td>
                 <td>${escapeHtml(row.sourceLabel || '')}</td>
             </tr>`;
@@ -462,29 +494,40 @@ function initChecklistImportManagerPage() {
         } else {
             const detail = lastStatus.lastResult.detail;
             const detailMissingPt = flattenMissingPtList(detail.missingPtList);
+            const importedRows = detail.importedRows || [];
+            const updatedRows = detail.updatedRows || [];
+            const writeErrorRows = (detail.writeErrors || []).map(value => ({value}));
+            const fileErrorRows = (detail.fileErrors || []).map(value => ({value}));
+            const lowerRows = (detail.warnLowerSameDayRows || detail.lowerSameDayRows || []).concat(detail.decreasingRows || []);
+            const remainingOpenHourIssues = (detail.openHourIssues || []).filter(row => row.type !== 'LOW_CHECKLIST');
             const categories = [
-                { key:'imported', label:'Đã import', rows:detail.importedRows || [], columns:[{key:'maPt',label:'Mã PT'},{key:'ngay',label:'Ngày'},{key:'chiSoMoi',label:'Chỉ số Checklist'}], empty:'Không có bản ghi import từ Checklist.' },
-                { key:'updated', label:'Cập nhật cùng ngày', rows:detail.updatedRows || [], columns:[{key:'maPt',label:'Mã PT'},{key:'ngay',label:'Ngày'},{key:'chiSoCu',label:'LS_GIO_HĐ trước cập nhật'},{key:'chiSoMoi',label:'Checklist'}], empty:'Không có bản ghi cần cập nhật lại cùng ngày.' },
-                { key:'lower', label:'Checklist thấp hơn', rows:detail.warnLowerSameDayRows || detail.lowerSameDayRows || [], columns:[{key:'maPt',label:'Mã PT'},{key:'ngay',label:'Ngày'},{key:'chiSoChecklist',label:'Checklist'},{key:'chiSoSheet',label:'LS_GIO_HĐ cùng ngày'}], empty:'Không có trường hợp Checklist nhỏ hơn LS_GIO_HĐ cùng ngày.' },
-                { key:'decreasing', label:'Giảm chỉ số', rows:detail.decreasingRows || [], columns:[{key:'maPt',label:'Mã PT'},{key:'ngay',label:'Ngày'},{key:'chiSoChecklist',label:'Checklist'},{key:'chiSoTruoc',label:'LS_GIO_HĐ lần cuối'},{key:'ngayChiSoTruoc',label:'Ngày lần cuối'}], empty:'Không có trường hợp giảm chỉ số.' },
-                { key:'excessive', label:'Vượt 25 giờ/ngày', rows:detail.excessiveIncreaseRows || [], columns:[{key:'maPt',label:'Mã PT'},{key:'ngay',label:'Ngày Checklist'},{key:'chiSoChecklist',label:'Checklist'},{key:'chiSoTruoc',label:'Chỉ số trước'},{key:'soNgayChenhLech',label:'Số ngày'},{key:'gioToiDa',label:'Giới hạn'}], empty:'Không có trường hợp vượt giới hạn.' },
-                { key:'meter', label:'Chờ xác nhận đồng hồ', rows:detail.potentialHourMeterReplaced || [], columns:[{key:'maPt',label:'Mã PT'},{key:'ngay',label:'Ngày'},{key:'chiSoCu',label:'Chỉ số cũ'},{key:'chiSoMoi',label:'Checklist'},{key:'phatHien',label:'Phát hiện'},{key:'trangThaiXacNhan',label:'Trạng thái'}], empty:'Không có trường hợp chờ xác nhận.' },
-                { key:'invalid', label:'Mã PT không hợp lệ', rows:detail.invalidMaPtRows || [], columns:[{key:'maPt',label:'Mã PT'},{key:'ngay',label:'Ngày'},{key:'chiSoChecklist',label:'Chỉ số'},{key:'loaiFile',label:'Loại file'}], empty:'Không có mã PT không hợp lệ.' },
-                { key:'missing', label:'Thiếu giờ Checklist', rows:detailMissingPt, columns:[{key:'maPt',label:'Mã PT'},{key:'tenPt',label:'Tên PT'},{key:'trangThai',label:'Tình trạng'},{key:'ngay',label:'Ngày'},{key:'missingDays',label:'Số ngày thiếu'},{key:'mucDo',label:'Mức'}], empty:'Không có PT thiếu giờ trong Checklist.' },
-                { key:'dateWarning', label:'Lệch ngày gửi', rows:detail.dateWarnings || [], columns:[{key:'maPt',label:'Mã PT'},{key:'ngayChecklist',label:'Ngày Checklist'},{key:'ngayGui',label:'Ngày gửi'},{key:'sourceRow',label:'Dòng nguồn'},{key:'sourceLabel',label:'Nguồn'}], empty:'Không có trường hợp ngày gửi khác Ngày Checklist.' },
-                { key:'writeErrors', label:'Lỗi ghi', rows:(detail.writeErrors || []).map(value => ({value})), columns:[{key:'value',label:'Chi tiết lỗi'}], empty:'Không có lỗi ghi.' },
-                { key:'fileErrors', label:'Lỗi đọc file', rows:(detail.fileErrors || []).map(value => ({value})), columns:[{key:'value',label:'Chi tiết lỗi'}], empty:'Không có lỗi đọc file.' }
+                { key:'saved', label:'Đã import / cập nhật', help:'Số dòng được thêm mới hoặc cập nhật chỉ số lớn hơn trong cùng ngày.', rows:importedRows.concat(updatedRows), sections:[
+                    { title:'Đã import', rows:importedRows, columns:[{key:'maPt',label:'Mã PT'},{key:'ngay',label:'Ngày',format:'date'},{key:'chiSoMoi',label:'Chỉ số Checklist'}], empty:'Không có bản ghi import mới từ Checklist.' },
+                    { title:'Cập nhật cùng ngày', rows:updatedRows, columns:[{key:'maPt',label:'Mã PT'},{key:'ngay',label:'Ngày',format:'date'},{key:'chiSoCu',label:'LS_GIO_HĐ trước cập nhật'},{key:'chiSoMoi',label:'Checklist'}], empty:'Không có bản ghi cập nhật lại cùng ngày.' }
+                ] },
+                { key:'lower', label:'Checklist thấp hơn', help:'Checklist nhỏ hơn chỉ số đã có; trường hợp giảm không quá 95% không được xem là thay đồng hồ.', rows:lowerRows, columns:[{key:'maPt',label:'Mã PT'},{key:'ngay',label:'Ngày',format:'date'},{key:'chiSoChecklist',label:'Checklist'},{key:'chiSoSheet',label:'LS_GIO_HĐ cùng ngày'},{key:'chiSoTruoc',label:'Chỉ số ngày trước'}], empty:'Không có trường hợp Checklist thấp hơn.' },
+                { key:'openIssues', label:'Lỗi giờ chưa xử lý', help:'Các lỗi tăng giờ còn tồn và chỉ biến mất sau khi dòng nguồn được khắc phục và kiểm tra lại thành công.', rows:remainingOpenHourIssues, columns:[{key:'maPt',label:'Mã PT'},{key:'ngay',label:'Ngày',format:'date'},{key:'label',label:'Loại lỗi'},{key:'chiSoChecklist',label:'Checklist'},{key:'chiSoTruoc',label:'Chỉ số trước'},{key:'ngayChiSoTruoc',label:'Ngày chỉ số trước',format:'date'},{key:'soNgayChenhLech',label:'Số ngày'},{key:'gioToiDa',label:'Giới hạn'}], empty:'Không còn lỗi tăng giờ chưa xử lý.' },
+                { key:'meter', label:'Chờ xác nhận đồng hồ', help:'Chỉ số giảm trên 95%, có khả năng thay/reset đồng hồ và cần người dùng xác nhận.', rows:detail.potentialHourMeterReplaced || [], columns:[{key:'maPt',label:'Mã PT'},{key:'ngay',label:'Ngày',format:'date'},{key:'chiSoCu',label:'Chỉ số cũ'},{key:'chiSoMoi',label:'Checklist'},{key:'phatHien',label:'Phát hiện'},{key:'trangThaiXacNhan',label:'Trạng thái'}], empty:'Không có trường hợp chờ xác nhận.' },
+                { key:'missing', label:'Thiếu giờ Checklist', help:'PT thuộc diện theo dõi nhưng không có chỉ số Checklist trong ngày cần kiểm tra.', rows:detailMissingPt, columns:[{key:'maPt',label:'Mã PT'},{key:'tenPt',label:'Tên PT'},{key:'trangThai',label:'Tình trạng'},{key:'ngay',label:'Ngày',format:'date'},{key:'missingDays',label:'Số ngày thiếu'},{key:'mucDo',label:'Mức'}], empty:'Không có PT thiếu giờ trong Checklist.' },
+                { key:'dateWarning', label:'Lệch ngày gửi', help:'Ngày Checklist khác ngày của dấu thời gian gửi; dòng này cần được kiểm tra ngày trước khi dùng.', rows:detail.dateWarnings || [], columns:[{key:'maPt',label:'Mã PT'},{key:'ngayChecklist',label:'Ngày Checklist',format:'date'},{key:'ngayGui',label:'Ngày gửi',format:'date'},{key:'sourceRow',label:'Dòng nguồn'},{key:'sourceLabel',label:'Nguồn'}], empty:'Không có trường hợp ngày gửi khác Ngày Checklist.' },
+                { key:'systemErrors', label:'Lỗi đọc / ghi', help:'Tổng số lỗi đọc file Checklist và lỗi ghi dữ liệu; bấm thẻ để xem hai phần riêng.', rows:writeErrorRows.concat(fileErrorRows), sections:[
+                    { title:'Lỗi đọc file', rows:fileErrorRows, columns:[{key:'value',label:'Chi tiết lỗi'}], empty:'Không có lỗi đọc file.' },
+                    { title:'Lỗi ghi', rows:writeErrorRows, columns:[{key:'value',label:'Chi tiết lỗi'}], empty:'Không có lỗi ghi.' }
+                ] }
             ];
             const firstKey = (categories.find(category => category.rows.length) || categories[0]).key;
-            let html = `<div class="mb-3 small text-muted">Lần chạy gần nhất: <strong>${escapeHtml(formatDateTime(lastStatus.lastRun))}</strong>. Chọn một thẻ để xem chi tiết; toàn bộ báo cáo cũ vẫn được giữ nguyên.</div><div class="last-run-category-grid">`;
+            let html = `<div class="mb-3 small text-muted">Lần chạy gần nhất: <strong>${escapeHtml(formatDateTime(lastStatus.lastRun))}</strong>. Lỗi giờ chưa xử lý được giữ lại cho đến khi đúng PT/ngày có dữ liệu hợp lệ trong LS_GIO_HD hoặc Checklist sửa đúng được import thành công.</div><div class="last-run-category-grid">`;
             categories.forEach((category, index) => {
-                html += `<button type="button" class="last-run-category-btn${category.key === firstKey ? ' is-active' : ''}" data-last-run-category="${category.key}" style="--accent:${['#0d6efd','#198754','#6f42c1','#fd7e14','#dc3545'][index % 5]}"><span>${escapeHtml(category.label)}</span><strong>${category.rows.length}</strong></button>`;
+                html += `<button type="button" class="last-run-category-btn${category.key === firstKey ? ' is-active' : ''}" data-last-run-category="${category.key}" data-tooltip="${escapeHtml(category.help || '')}" aria-label="${escapeHtml(category.label)}: ${category.rows.length}. ${escapeHtml(category.help || '')}" style="--accent:${['#0d6efd','#198754','#6f42c1','#fd7e14','#dc3545'][index % 5]}"><span>${escapeHtml(category.label)}</span><strong>${category.rows.length}</strong></button>`;
             });
             html += '</div><div id="lastRunSelectedDetail"></div>';
             lastRunReportContent.innerHTML = html;
             const renderCategory = key => {
                 const category = categories.find(item => item.key === key) || categories[0];
-                document.getElementById('lastRunSelectedDetail').innerHTML = renderDetailSection(category.label, category.rows, category.columns, category.empty);
+                const detailHtml = Array.isArray(category.sections)
+                    ? category.sections.map(section => renderDetailSection(section.title, section.rows, section.columns, section.empty)).join('')
+                    : renderDetailSection(category.label, category.rows, category.columns, category.empty);
+                document.getElementById('lastRunSelectedDetail').innerHTML = detailHtml;
                 lastRunReportContent.querySelectorAll('[data-last-run-category]').forEach(button => button.classList.toggle('is-active', button.dataset.lastRunCategory === category.key));
             };
             lastRunReportContent.querySelectorAll('[data-last-run-category]').forEach(button => button.addEventListener('click', () => renderCategory(button.dataset.lastRunCategory)));
@@ -499,13 +542,40 @@ function initChecklistImportManagerPage() {
         lastRunModal.style.display = 'none';
     };
 
+    const renderImportDiagnostic = (record) => {
+        copyDiagnosticBtn.disabled = !record;
+        if (!record) {
+            importDiagnosticDiv.innerHTML = '<span class="text-muted">Chưa có chẩn đoán tiến độ. Dữ liệu sẽ được ghi từ lượt Auto Import tiếp theo sau cập nhật.</span>';
+            return;
+        }
+        const labels = { RUNNING: 'Đang xử lý', INTERRUPTED: 'Có dấu hiệu bị gián đoạn — chưa ghi nhận kết thúc', COMPLETED: 'Hoàn thành', COMPLETED_WITH_ERRORS: 'Hoàn thành có lỗi kỹ thuật', FAILED: 'Thất bại' };
+        const tone = record.displayStatus === 'COMPLETED' ? 'text-success' : record.displayStatus === 'RUNNING' ? 'text-primary' : 'text-danger';
+        const seconds = value => Number.isFinite(Number(value)) ? `${(Number(value) / 1000).toFixed(1)} giây` : '—';
+        let html = `<div class="${tone} fw-bold">${escapeHtml(labels[record.displayStatus] || record.status)}</div>
+            <div>Bắt đầu: ${escapeHtml(formatDateTime(record.startedAt))} · Ghi nhận gần nhất: ${escapeHtml(formatDateTime(record.updatedAt))}</div>
+            <div>Bước gần nhất: <strong>${escapeHtml(record.stage || '')}</strong>${record.currentFile ? ` · ${escapeHtml(record.currentFile.nhom)} (${escapeHtml(record.currentFile.sheetName)})` : ''}</div>
+            <div>Thời gian đến lần ghi nhận cuối: ${seconds(record.elapsedMs)}. Số liệu dưới đây thuộc lượt này; mốc dòng bên dưới là trạng thái nguồn hiện tại.</div>`;
+        if (record.displayStatus === 'INTERRUPTED') html += '<div class="checklist-warning-text">Quá 7 phút từ lúc bắt đầu nhưng chưa có kết quả cuối. Đối chiếu Lần thực thi trong Apps Script để xác nhận lỗi; dữ liệu có thể đã được ghi một phần.</div>';
+        const timingLabels = { lockMs: 'Chờ khóa', checklistReadMs: 'Đọc Checklist', localDataReadMs: 'Đọc dữ liệu nội bộ', validationMs: 'Đối chiếu', writeMs: 'Ghi LS_GIO_HD', stateSaveMs: 'Lưu trạng thái', missingCheckMs: 'Kiểm tra thiếu giờ' };
+        html += `<div class="text-muted mt-1">${Object.entries(record.timings || {}).map(([key, value]) => `${timingLabels[key] || escapeHtml(key)}: ${seconds(value)}`).join(' · ')}</div>`;
+        const errors = [record.error, ...(record.errors || [])].filter(Boolean);
+        if (errors.length) html += `<ul class="text-danger mb-2">${errors.map(error => `<li>${escapeHtml(error)}</li>`).join('')}</ul>`;
+        const modes = { TECHNICAL_STATE: 'Đọc nhanh', RAW_MONTH: 'Đọc nguồn', RAW_ISSUE_RECHECK: 'Kiểm tra lỗi cũ' };
+        html += '<div class="table-responsive checklist-technical-table mt-2"><table class="table table-bordered table-striped mb-0"><thead><tr><th>Nhóm / file</th><th>Sheet</th><th>Cách đọc</th><th class="text-center">Dòng đọc</th><th class="text-center">Thời gian</th><th>Lỗi</th></tr></thead><tbody>';
+        html += (record.files || []).map(file => `<tr><td title="${escapeHtml(file.ssId || '')}">${escapeHtml(file.nhom || '')}</td><td>${escapeHtml(file.sheetName || '')}</td><td>${escapeHtml(modes[file.mode] || file.mode || '')}</td><td class="text-center">${Number(file.readRows || 0)}</td><td class="text-center">${seconds(file.durationMs)}</td><td class="text-danger">${escapeHtml((file.errors || []).join(' · '))}</td></tr>`).join('');
+        if (!(record.files || []).length) html += '<tr><td colspan="6" class="text-muted">Chưa đọc xong file nào trong lượt này.</td></tr>';
+        html += '</tbody></table></div>';
+        importDiagnosticDiv.innerHTML = html;
+    };
+
     const renderStatus = (status) => {
         lastStatus = status;
+        renderImportDiagnostic(status.importDiagnostic);
         const lastRunText = formatDateTime(status.lastRun);
         statusDiv.innerHTML = `
             <div><strong>Trigger:</strong> ${status.hasTrigger ? 'Đang bật' : 'Đang tắt'}</div>
             <div><strong>Lịch:</strong> ${status.schedule}</div>
-            <div><strong>Lần chạy gần nhất:</strong> ${lastRunText}</div>
+            <div><strong>Kết quả được lưu gần nhất:</strong> ${lastRunText}</div>
         `;
         const triggerHtml = status.hasTrigger
             ? '<i class="fas fa-stop me-2"></i>Gỡ Trigger 09:00'
@@ -525,12 +595,13 @@ function initChecklistImportManagerPage() {
             const r = status.lastResult;
             resultDiv.innerHTML = `
                 <ul class="mb-0">
-                    <li>Tổng PT + ngày đọc từ Checklist của hôm qua và hôm nay: <strong>${r.totalEntries || 0}</strong></li>
+                    <li>Tổng cặp PT + ngày được kiểm tra: <strong>${r.totalEntries || 0}</strong></li>
                     <li>Đã import từ Checklist: <strong>${r.imported || 0}</strong></li>
                     <li>Cập nhật chỉ số giờ cho ngày đã có trong LS_GIO_HĐ: <strong>${r.updated || 0}</strong></li>
                     <li>Checklist nhỏ hơn LS_GIO_HĐ cùng ngày: <strong>${r.warnLowerSameDay || r.lowerSameDay || 0}</strong></li>
                     <li>So sánh chỉ số giờ giữa Checklist và LS_GIO_HĐ: <strong>${(r.skippedDecreasing || []).length}</strong></li>
                     <li>Checklist vượt quá giới hạn 25 giờ/ngày: <strong>${(r.excessiveIncreaseRows || []).length}</strong></li>
+                    <li>Lỗi chỉ số giờ chưa xử lý: <strong>${(r.openHourIssues || (r.detail && r.detail.openHourIssues) || []).length}</strong></li>
                     <li>Mã PT không hợp lệ: <strong>${(r.invalidMaPt || []).length}</strong></li>
                     <li>Mã PT thiếu giờ HĐ trong Checklist: <strong>${countMissingPtList(r.missingPtResult || r.missingPtList || (r.detail && r.detail.missingPtList))}</strong></li>
                     <li>Ngày gửi khác Ngày Checklist (vẫn dùng Ngày Checklist): <strong>${(r.dateWarnings || (r.detail && r.detail.dateWarnings) || []).length}</strong></li>
@@ -544,6 +615,7 @@ function initChecklistImportManagerPage() {
     };
 
     const renderFileStatus = (files) => {
+        currentFileStatus = files || [];
         if (!files || files.length === 0) {
             fileStatusDiv.innerHTML = '<div class="alert alert-info">Không có dữ liệu file checklist.</div>';
             return;
@@ -561,12 +633,12 @@ function initChecklistImportManagerPage() {
             </thead><tbody>`;
         files.forEach(f => {
             html += `<tr>
-                <td>${f.nhom}</td>
-                <td>${f.sheetName}</td>
+                <td>${escapeHtml(f.nhom || '')}</td>
+                <td>${escapeHtml(f.sheetName || '')}</td>
                 <td>${f.lastRowStored || 0}</td>
                 <td>${f.currentLastRow || 0}</td>
                 <td>${f.pendingRows || 0}</td>
-                <td>${f.error ? `<span class="text-danger">${f.error}</span>` : ''}</td>
+                <td>${f.error ? `<span class="text-danger">${escapeHtml(f.error)}</span>` : Number(f.lastRowStored) > Number(f.currentLastRow) ? '<span class="checklist-warning-text">Mốc cũ lớn hơn nguồn hiện tại; app kiểm tra lại khi đọc.</span>' : ''}</td>
             </tr>`;
         });
         html += '</tbody></table>';
@@ -867,6 +939,21 @@ function initChecklistImportManagerPage() {
             }
         });
     }
+    refreshDiagnosticBtn.onclick = async () => {
+        refreshDiagnosticBtn.disabled = true;
+        try { await loadStatus(); await loadChecklistFileStatus(true); }
+        catch (error) { setInlineMessage('Không cập nhật được trạng thái: ' + error.message, 'error'); }
+        finally { refreshDiagnosticBtn.disabled = false; }
+    };
+    copyDiagnosticBtn.onclick = async () => {
+        if (!lastStatus || !lastStatus.importDiagnostic) return;
+        copyDiagnosticBtn.disabled = true;
+        try {
+            await navigator.clipboard.writeText(JSON.stringify({ importDiagnostic: lastStatus.importDiagnostic, sourceStatus: currentFileStatus }, null, 2));
+            setInlineMessage('Đã sao chép chẩn đoán.', 'success');
+        } catch (error) { setInlineMessage('Không sao chép được. Kiểm tra quyền truy cập clipboard của trình duyệt.', 'error'); }
+        finally { copyDiagnosticBtn.disabled = false; }
+    };
     lastRunCard.addEventListener('click', openLastRunModal);
     lastRunModal.addEventListener('click', (event) => {
         if (event.target === lastRunModal) closeLastRunModal();

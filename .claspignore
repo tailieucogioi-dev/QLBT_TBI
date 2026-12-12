@@ -5,7 +5,11 @@ tmp/**
 *.docx
 *.xlsx
 outputs/**
+app checklist/**
+MAU_CHECKLIST_APPSHEET.html
 dr/**
 KTPT_*.js
 KTPT_*.html
 .git/**
+
+handoff/**

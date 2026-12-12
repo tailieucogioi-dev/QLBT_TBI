@@ -89,10 +89,17 @@
       padding: 11px 18px;
     }
     .end-repair-page .end-elapsed-preview {
-      margin-top: 7px;
-      color: #315b88;
+      margin: 0;
+      color: #0b63b6;
       font-weight: 700;
-      min-height: 21px;
+      font-size: 0.9rem;
+    }
+    .end-repair-page .end-completion-heading { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 8px 0; margin-bottom: 8px; }
+    .end-repair-page .end-completion-heading .form-label { margin: 0; color: #0b63b6; }
+    .end-repair-page .end-elapsed-value { color: #087f5b; }
+    .end-repair-page #ngayGioHT { color: #243447; }
+    @media(max-width:680px) {
+      .end-repair-page .end-completion-heading { grid-template-columns: minmax(0, 1fr); }
     }
     .end-repair-page .end-next-actions {
       display: flex;
@@ -161,7 +168,8 @@
       padding: 10px 12px;
     }
     .end-repair-page .modal-head {
-      display: flex;
+      display: grid;
+      grid-template-columns: minmax(260px, auto) minmax(260px, 1fr) auto;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
@@ -169,6 +177,25 @@
       padding-bottom: 6px;
       margin-bottom: 8px;
     }
+    .end-repair-page #multiEndMessage {
+      min-width: 0;
+      margin: 0;
+      font-size: 0.88rem;
+      font-style: italic;
+      text-align: left;
+    }
+    .end-repair-page #multiEndMessage.message.error,
+    .end-repair-page #multiEndMessage.message.success,
+    .end-repair-page #multiEndMessage.message.warn,
+    .end-repair-page #multiEndMessage.message.info {
+      padding: 0 !important;
+      border: 0 !important;
+      background: transparent !important;
+    }
+    .end-repair-page #multiEndMessage.message.error { color: #b4232d; }
+    .end-repair-page #multiEndMessage.message.success { color: #18794e; }
+    .end-repair-page #multiEndMessage.message.warn { color: #9a6700; }
+    .end-repair-page #multiEndMessage.message.info { color: #0b6b7a; }
     .end-repair-page .modal-title {
       margin: 0;
       font-size: 1.08rem;
@@ -323,6 +350,8 @@
         line-height: 1.14;
       }
       .end-repair-page .modal-box { padding: 9px; }
+      .end-repair-page .modal-head { grid-template-columns: 1fr auto; }
+      .end-repair-page #multiEndMessage { grid-column: 1 / -1; grid-row: 2; }
       .end-repair-page .mini-input { min-width: 150px; }
       .end-repair-page .mini-text { min-width: 170px; }
       .end-repair-page .single-action-row {
@@ -452,9 +481,11 @@
 
   <div class="end-card single-detail-card">
     <div class="mb-3">
-      <label for="ngayGioHT" class="form-label">Ngày giờ hoàn thành thực tế</label>
+      <div class="end-completion-heading">
+        <label for="ngayGioHT" class="form-label">Ngày giờ hoàn thành thực tế:</label>
+        <div id="endElapsedPreview" class="end-elapsed-preview hidden" aria-live="polite"><span>Thời gian sửa chữa: </span><span id="endElapsedValue" class="end-elapsed-value"></span></div>
+      </div>
       <input type="datetime-local" id="ngayGioHT" class="form-control">
-      <div id="endElapsedPreview" class="end-elapsed-preview" aria-live="polite"></div>
     </div>
 
     <div class="mb-1">
@@ -463,10 +494,6 @@
     </div>
     <div class="single-action-row">
       <button class="btn btn-primary single-submit-btn" id="submitEndRepairBtn">Ghi nhận hoàn thành</button>
-      <div class="end-next-actions hidden" id="endNextActions">
-        <button type="button" class="btn btn-outline-primary" id="endNextRepairBtn">Phiếu tiếp theo</button>
-        <button type="button" class="btn btn-outline-success" id="endGoStartBtn">Bắt đầu sửa chữa</button>
-      </div>
     </div>
   </div>
 
@@ -475,6 +502,7 @@
     <div class="modal-box">
       <div class="modal-head">
         <h3 class="modal-title" id="multiModalTitle">Kết thúc sửa chữa phương tiện</h3>
+        <span id="multiEndMessage" class="message multi-modal-message" role="status" aria-live="polite"></span>
         <button class="btn-close-x" id="multiCloseX" title="Đóng">&times;</button>
       </div>
 
@@ -518,6 +546,8 @@
 
 <script>
   function initEndRepairPage() {
+        const draftOwner = String(window.currentUserMaNV || '').trim();
+    const repairEscape = v => String(v == null ? '' : v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const repairTypeLabel = typeof window.formatRepairTypeLabel === 'function'
       ? window.formatRepairTypeLabel
       : value => String(value || '').trim();
@@ -541,9 +571,7 @@
     const END_REPAIR_DRAFTS_KEY = 'end_repair_drafts_v1';
     const endOperatorShortcutsDiv = document.getElementById('endOperatorShortcuts');
     const endElapsedPreviewDiv = document.getElementById('endElapsedPreview');
-    const endNextActionsDiv = document.getElementById('endNextActions');
-    const endNextRepairBtn = document.getElementById('endNextRepairBtn');
-    const endGoStartBtn = document.getElementById('endGoStartBtn');
+    const endElapsedValue = document.getElementById('endElapsedValue');
 
     const multiEndModalMask = document.getElementById('multiEndModalMask');
     const multiModalTitle = document.getElementById('multiModalTitle');
@@ -554,6 +582,31 @@
     const multiUncheckAll = document.getElementById('multiUncheckAll');
     const multiCloseX = document.getElementById('multiCloseX');
     const multiSubmitBtn = document.getElementById('multiSubmitBtn');
+    const multiEndMessage = document.getElementById('multiEndMessage');
+    let endMessageTimer = null;
+    let multiMessageTimer = null;
+    const cleanModalError = value => String(value || '')
+      .replace(/^\s*(Error|Lỗi)\s*:\s*/i, '')
+      .trim();
+    const showMultiMessage = (text, type, autoHide) => {
+      if (multiMessageTimer) clearTimeout(multiMessageTimer);
+      showMessage(multiEndMessage.id, cleanModalError(text), type || 'info');
+      if (autoHide || type === 'success' || type === 'info') {
+        multiMessageTimer = setTimeout(() => showMessage(multiEndMessage.id, '', ''), 4500);
+      }
+    };
+    const clearEndMessage = () => {
+      if (endMessageTimer) clearTimeout(endMessageTimer);
+      endMessageTimer = null;
+      showMessage(endMessageDiv.id, '', '');
+    };
+    const showEndMessage = (text, type, autoHide) => {
+      clearEndMessage();
+      showMessage(endMessageDiv.id, cleanModalError(text), type || 'info');
+      if (autoHide || type === 'success' || type === 'info') {
+        endMessageTimer = setTimeout(clearEndMessage, 4500);
+      }
+    };
 
     const getPtName = (maPt) => {
       const item = allPhuongTien.find(pt => String(pt.maPt || pt.Ma_PT).trim() === String(maPt).trim());
@@ -578,11 +631,11 @@
         </div>
         <div class="end-meta-card">
           <div class="end-meta-label">Mã NK gần nhất</div>
-          <div class="end-meta-value">${selectedNk}</div>
+          <div class="end-meta-value">${repairEscape(selectedNk)}</div>
         </div>
         <div class="end-meta-card">
           <div class="end-meta-label">Phương tiện đang chọn</div>
-          <div class="end-meta-value">${ptLabel}</div>
+          <div class="end-meta-value">${repairEscape(ptLabel)}</div>
         </div>
       `;
     };
@@ -602,11 +655,20 @@
       const maNk = String(maNkEndSelect.value || '').trim();
       if (maNk) sessionStorage.setItem(END_REPAIR_LAST_NK_KEY, maNk);
     };
+    let scopedEndDrafts = {};
     const readEndDrafts = () => {
+      if (window.qlbtDrafts) return scopedEndDrafts;
       try { return JSON.parse(sessionStorage.getItem(END_REPAIR_DRAFTS_KEY) || '{}') || {}; }
       catch (_) { return {}; }
     };
     const writeEndDrafts = drafts => {
+      if (!endMessageDiv.isConnected) return;
+      if (window.qlbtDrafts) {
+        scopedEndDrafts = drafts || {};
+        if (Object.keys(scopedEndDrafts).length) window.qlbtDrafts.save('EndRepair',{drafts:scopedEndDrafts,lastNk:maNkEndSelect.value,multiPt:multiCurrentMaPt},'main',draftOwner);
+        else window.qlbtDrafts.remove('EndRepair',draftOwner);
+        return;
+      }
       try { sessionStorage.setItem(END_REPAIR_DRAFTS_KEY, JSON.stringify(drafts || {})); } catch (_) {}
     };
     const saveEndDraft = () => {
@@ -763,11 +825,13 @@
       const bd = repair ? parseDateSafeClient(repair.ngayGioBD) : null;
       const ht = parseDateSafeClient(ngayGioHTInput.value);
       if (!bd || !ht || ht.getTime() < bd.getTime()) {
-        endElapsedPreviewDiv.textContent = '';
+        endElapsedPreviewDiv.classList.add('hidden');
+        endElapsedValue.textContent = '';
         return;
       }
       const elapsedMs = ht.getTime() - bd.getTime();
-      endElapsedPreviewDiv.textContent = `Thời gian sửa chữa: ${formatElapsedRepair(elapsedMs)}`;
+      endElapsedPreviewDiv.classList.remove('hidden');
+      endElapsedValue.textContent = formatElapsedRepair(elapsedMs);
     };
 
     const syncModalFieldsFromMain = () => {
@@ -801,15 +865,15 @@
         const rowKetQua = typeof draft.ketQuaSC === 'string' ? draft.ketQuaSC : defaultKetQua;
         const rowChecked = draft.selected === false ? '' : ' checked';
         return `
-        <tr data-mank="${String(r.maNk).replace(/"/g, '&quot;')}" data-bd="${getLocalDateTimeValue(r.ngayGioBD)}">
+        <tr data-mank="${repairEscape(r.maNk)}" data-bd="${repairEscape(getLocalDateTimeValue(r.ngayGioBD))}">
           <td>${idx + 1}</td>
-          <td>${r.maHHRef || ''}</td>
-          <td>${r.moTaHh || ''}</td>
-          <td>${formatDisplayDateTime(r.ngayGioBD)}</td>
-          <td>${repairTypeLabel(r.loaiSc)}</td>
-          <td>${r.nguoiBc || ''}</td>
-          <td><input type="datetime-local" class="form-control form-control-sm mini-input multi-ngaygioht" value="${rowNgayGioHT}" max="${nowValue}"></td>
-          <td><textarea class="form-control form-control-sm mini-text multi-ketquasc" rows="2">${rowKetQua}</textarea></td>
+          <td>${repairEscape(r.maHHRef || '')}</td>
+          <td>${repairEscape(r.moTaHh || '')}</td>
+          <td>${repairEscape(formatDisplayDateTime(r.ngayGioBD))}</td>
+          <td>${repairEscape(repairTypeLabel(r.loaiSc))}</td>
+          <td>${repairEscape(r.nguoiBc || '')}</td>
+          <td><input type="datetime-local" class="form-control form-control-sm mini-input multi-ngaygioht" value="${repairEscape(rowNgayGioHT)}" max="${repairEscape(nowValue)}"></td>
+          <td><textarea class="form-control form-control-sm mini-text multi-ketquasc" rows="2">${repairEscape(rowKetQua)}</textarea></td>
           <td class="check-cell"><input type="checkbox" class="form-check-input multi-check"${rowChecked}></td>
         </tr>
       `;
@@ -820,36 +884,36 @@
         const rowKetQua = typeof draft.ketQuaSC === 'string' ? draft.ketQuaSC : defaultKetQua;
         const rowChecked = draft.selected === false ? '' : ' checked';
         return `
-        <div class="mobile-modal-card is-selected" data-mank="${String(r.maNk).replace(/"/g, '&quot;')}" data-bd="${getLocalDateTimeValue(r.ngayGioBD)}">
+        <div class="mobile-modal-card is-selected" data-mank="${repairEscape(r.maNk)}" data-bd="${repairEscape(getLocalDateTimeValue(r.ngayGioBD))}">
           <div class="mobile-modal-card-head">
-            <div class="mobile-modal-card-title">Phiếu ${idx + 1}: ${r.maHHRef || ''}</div>
+            <div class="mobile-modal-card-title">Phiếu ${idx + 1}: ${repairEscape(r.maHHRef || '')}</div>
             <input type="checkbox" class="form-check-input multi-check"${rowChecked}>
           </div>
           <div class="mobile-modal-grid">
             <div class="mobile-modal-field">
               <div class="mobile-modal-label">Mô tả HH</div>
-              <div class="mobile-modal-value">${r.moTaHh || ''}</div>
+              <div class="mobile-modal-value">${repairEscape(r.moTaHh || '')}</div>
             </div>
             <div class="mobile-modal-field">
               <div class="mobile-modal-label">Ngày giờ BĐ-SC</div>
-              <div class="mobile-modal-value">${formatDisplayDateTime(r.ngayGioBD)}</div>
+              <div class="mobile-modal-value">${repairEscape(formatDisplayDateTime(r.ngayGioBD))}</div>
             </div>
             <div class="mobile-modal-field">
               <div class="mobile-modal-label">Loại SC</div>
-              <div class="mobile-modal-value">${repairTypeLabel(r.loaiSc)}</div>
+              <div class="mobile-modal-value">${repairEscape(repairTypeLabel(r.loaiSc))}</div>
             </div>
             <div class="mobile-modal-field">
               <div class="mobile-modal-label">Người BC</div>
-              <div class="mobile-modal-value">${r.nguoiBc || ''}</div>
+              <div class="mobile-modal-value">${repairEscape(r.nguoiBc || '')}</div>
             </div>
           </div>
           <div class="mb-2">
             <label class="form-label fw-bold">Ngày giờ HT</label>
-            <input type="datetime-local" class="form-control form-control-sm mini-input multi-ngaygioht" value="${rowNgayGioHT}" max="${nowValue}">
+            <input type="datetime-local" class="form-control form-control-sm mini-input multi-ngaygioht" value="${repairEscape(rowNgayGioHT)}" max="${repairEscape(nowValue)}">
           </div>
           <div>
             <label class="form-label fw-bold">Kết quả sửa chữa</label>
-            <textarea class="form-control form-control-sm mini-text multi-ketquasc" rows="2">${rowKetQua}</textarea>
+            <textarea class="form-control form-control-sm mini-text multi-ketquasc" rows="2">${repairEscape(rowKetQua)}</textarea>
           </div>
         </div>
       `;
@@ -897,23 +961,45 @@
       multiEndMobileList.querySelectorAll('.mobile-modal-card[data-mank]').forEach(bindMultiRowEvents);
       updateMultiSelectedInfo();
       multiEndModalMask.style.display = 'flex';
+      showMultiMessage('Kiểm tra các phiếu đã chọn trước khi ghi nhận.', 'info', true);
     };
 
     const resetMainToInitialView = () => {
       maNkEndSelect.value = '';
+      if (typeof $.fn.select2 !== 'undefined') $(maNkEndSelect).val(null).trigger('change.select2');
       repairDetailsSummaryDiv.innerHTML = '';
       repairDetailsSummaryDiv.style.display = 'none';
-      showMessage(endMessageDiv.id, '', '');
+      clearEndMessage();
       const nowValue = getNowLocalValue();
       ngayGioHTInput.value = nowValue;
       ngayGioHTInput.setAttribute('max', nowValue);
       ketQuaSCTextarea.value = '';
+      [maNkEndSelect, ngayGioHTInput, ketQuaSCTextarea].forEach(control => {
+        if (control && control.dataset) delete control.dataset.qlbtSyncEdited;
+      });
       updateEndQuickMeta();
     };
 
+    let multiFrozenControls = [];
+    const setMultiBusy = active => {
+      if (active) {
+        multiFrozenControls = Array.from(multiEndModalMask.querySelectorAll('input,textarea,button')).map(control => [control,control.disabled]);
+        multiFrozenControls.forEach(([control]) => control.disabled = true);
+        multiEndModalMask.setAttribute('aria-busy','true');
+        multiCloseX.setAttribute('aria-disabled','true');
+      } else {
+        multiFrozenControls.forEach(([control,disabled]) => control.disabled = disabled);
+        multiFrozenControls = [];
+        multiEndModalMask.removeAttribute('aria-busy');
+        multiCloseX.removeAttribute('aria-disabled');
+      }
+    };
+
     const closeMultiModal = (options = {}) => {
+      if (isSubmittingMultipleRepairs && options.force !== true) return;
       const resetMain = options.resetMain !== false;
       multiEndModalMask.style.display = 'none';
+      showMessage(multiEndMessage.id, '', '');
       multiCurrentMaPt = '';
       multiEndTableBody.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-3">Chưa có dữ liệu.</td></tr>';
       if (multiEndMobileList) multiEndMobileList.innerHTML = '';
@@ -944,12 +1030,12 @@
       const tenHh = getHuHongLabel(repair.maHHRef);
       repairDetailsSummaryDiv.style.display = 'block';
       repairDetailsSummaryDiv.innerHTML = `
-        <strong>Phương tiện:</strong> ${tenPt} (${repair.maPt})<br>
-        <strong>Loại SC:</strong> ${repairTypeLabel(repair.loaiSc)}<br>
-        <strong>Người báo cáo:</strong> ${repair.nguoiBc}<br>
-        <strong>Ngày BĐ SC:</strong> ${formatDisplayDateTime(repair.ngayGioBD)}<br>
-        <strong>Mã HH ban đầu:</strong> ${repair.maHHRef}${tenHh ? ' - ' + tenHh : ''}<br>
-        <strong>Mô tả HH ban đầu:</strong> ${repair.moTaHh || ''}
+        <strong>Phương tiện:</strong> ${repairEscape(tenPt)} (${repairEscape(repair.maPt)})<br>
+        <strong>Loại SC:</strong> ${repairEscape(repairTypeLabel(repair.loaiSc))}<br>
+        <strong>Người báo cáo:</strong> ${repairEscape(repair.nguoiBc)}<br>
+        <strong>Ngày BĐ SC:</strong> ${repairEscape(formatDisplayDateTime(repair.ngayGioBD))}<br>
+        <strong>Mã HH ban đầu:</strong> ${repairEscape(repair.maHHRef)}${repairEscape(tenHh ? ' - ' + tenHh : '')}<br>
+        <strong>Mô tả HH ban đầu:</strong> ${repairEscape(repair.moTaHh || '')}
       `;
 
       if (samePtRepairs.length > 1) {
@@ -974,10 +1060,19 @@
       return null;
     };
 
-    const removeCompletedFromLocal = (completedNkList) => {
+    const removeCompletedFromLocal = (completedNkList, activeRepairUpdates = []) => {
       const doneSet = new Set((completedNkList || []).map(v => String(v).trim()));
-      if (doneSet.size === 0) return;
-      currentActiveRepairs = currentActiveRepairs.filter(r => !doneSet.has(String(r.maNk).trim()));
+      const startByCode = new Map((activeRepairUpdates || []).map(item => [
+        String(item && item.maNk || '').trim(),
+        String(item && item.ngayGioBD || '').trim()
+      ]));
+      if (doneSet.size === 0 && startByCode.size === 0) return;
+      currentActiveRepairs = currentActiveRepairs
+        .filter(r => !doneSet.has(String(r.maNk).trim()))
+        .map(r => {
+          const newStart = startByCode.get(String(r.maNk || '').trim());
+          return newStart ? Object.assign({}, r, { ngayGioBD: newStart }) : r;
+        });
       groupedRepairsByPt = groupByPt(currentActiveRepairs);
       populateEndRepairDropdown();
       clearEndDrafts(Array.from(doneSet));
@@ -986,14 +1081,35 @@
       renderSingleSummary();
     };
 
-    const loadInitialData = async () => {
+    const loadInitialData = async (options = {}) => {
       try {
         const cache = window.PROJECT_CACHE || {};
         allHuHong = [...(cache.damageTypes || [])];
         allPhuongTien = [...(cache.equipment || [])];
+        const catalogOptions = {
+          includeEquipment: allPhuongTien.length === 0,
+          includeDamage: allHuHong.length === 0
+        };
 
         const tempMaPt = window.getTempAssignedMaPt();
-        const data = await window.googleScriptRunPromise('getActiveRepairData', tempMaPt);
+        const requestStartedAt = window.performance && typeof window.performance.now === 'function' ? window.performance.now() : Date.now();
+        const data = await window.googleScriptRunPromise('getActiveRepairData', tempMaPt, catalogOptions);
+        if (!endMessageDiv.isConnected) return;
+        if (typeof window.recordRepairPerformance === 'function') window.recordRepairPerformance('end-load', requestStartedAt, data);
+        if (typeof window.acceptDataVersionSnapshot === 'function') {
+          window.acceptDataVersionSnapshot(data.dataVersions, false);
+        }
+        if (Array.isArray(data.huHongList) && data.huHongList.length) {
+          allHuHong = data.huHongList;
+        }
+        if (Array.isArray(data.allPhuongTien) && data.allPhuongTien.length) {
+          allPhuongTien = data.allPhuongTien.map(pt => ({
+            Ma_PT: pt.maPt,
+            Ten_PT: pt.tenPt,
+            Nhom_PT: pt.nhomPt,
+            Trang_thai: pt.trangThai
+          }));
+        }
         currentActiveRepairs = [...(data.activeRepairs || [])];
         groupedRepairsByPt = groupByPt(currentActiveRepairs);
 
@@ -1018,8 +1134,21 @@
         restoreEndDraft(maNkEndSelect.value);
         updateEndQuickMeta();
         renderSingleSummary();
+        if (window.qlbtDrafts && endMessageDiv.isConnected && !options.skipDraftBinding) await window.qlbtDrafts.bind('EndRepair',()=>{if(!multiCurrentMaPt)saveEndDraft();},async draft=>{
+          await loadInitialData({skipDraftBinding:true,propagateError:true});
+          scopedEndDrafts=draft.drafts || {};
+          const valid=currentActiveRepairs.filter(r=>Object.prototype.hasOwnProperty.call(scopedEndDrafts,String(r.maNk)));
+          if (!valid.length) throw new Error('Các phiếu trong bản nháp đã kết thúc hoặc không còn trong phạm vi được phép. Bản nháp vẫn được giữ.');
+          const selected=valid.find(r=>String(r.maNk)===String(draft.lastNk)) || valid[0];
+          maNkEndSelect.value=selected.maNk;
+          if (typeof $.fn.select2 !== 'undefined') $(maNkEndSelect).val(selected.maNk).trigger('change.select2');
+          restoreEndDraft(selected.maNk);updateEndQuickMeta();renderSingleSummary();
+          if (draft.multiPt && groupedRepairsByPt[String(draft.multiPt)]) openMultiModalForPt(draft.multiPt);
+          if (valid.length !== Object.keys(scopedEndDrafts).length) throw new Error('Một số phiếu trong bản nháp đã kết thúc hoặc không còn được phép thao tác. Phần nháp gốc vẫn được giữ.');
+        },draftOwner);
       } catch (error) {
         showMessage(endMessageDiv.id, 'Lỗi khi tải dữ liệu: ' + error.message, 'error');
+        if (options.propagateError) throw error;
       }
     };
 
@@ -1048,16 +1177,20 @@
       isSubmittingSingleRepair = true;
       window.setLoadingState(submitEndRepairBtn.id, endMessageDiv.id, true, 'Đang ghi nhận hoàn thành...');
       try {
+        const requestStartedAt = window.performance && typeof window.performance.now === 'function' ? window.performance.now() : Date.now();
         const response = await window.googleScriptRunPromise('submitEndRepair', {
           maNk: maNk,
           maPt: selectedRepair.maPt,
           ngayGioHT: ngayGioHT,
           ketQuaSC: ketQuaSC
         });
+        if (typeof window.recordRepairPerformance === 'function') window.recordRepairPerformance('end-save', requestStartedAt, response);
         if (response && response.success) {
-          showMessage(endMessageDiv.id, response.message || 'Đã ghi nhận hoàn thành.', 'success');
-          removeCompletedFromLocal([maNk]);
-          if (endNextActionsDiv) endNextActionsDiv.classList.remove('hidden');
+          if (typeof window.acceptDataVersionSnapshot === 'function') window.acceptDataVersionSnapshot(response.dataVersions, false);
+          removeCompletedFromLocal(response.completedNkList || [maNk], response.activeRepairUpdates || []);
+          if (response.recoveredRequest) await loadInitialData();
+          resetMainToInitialView();
+          showEndMessage(response.message || 'Đã ghi nhận hoàn thành.', 'success', true);
         } else {
           showMessage(endMessageDiv.id, (response && response.message) || 'Không thể ghi nhận hoàn thành.', 'error');
         }
@@ -1090,69 +1223,75 @@
         }));
 
       if (!multiCurrentMaPt) {
-        showMessage(endMessageDiv.id, 'Lỗi: Không xác định được phương tiện đang xử lý.', 'error');
+        showMultiMessage('Không xác định được phương tiện đang xử lý.', 'error');
         return;
       }
       if (items.length === 0) {
-        showMessage(endMessageDiv.id, 'Vui lòng chọn ít nhất 1 phiếu cần kết thúc.', 'error');
+        showMultiMessage('Vui lòng chọn ít nhất 1 phiếu cần kết thúc.', 'error');
         return;
       }
 
       for (const it of items) {
         if (!it.ngayGioHT) {
-          showMessage(endMessageDiv.id, `Vui lòng nhập Ngày giờ hoàn thành cho phiếu ${it.maNk}.`, 'error');
+          showMultiMessage(`Vui lòng nhập Ngày giờ hoàn thành cho phiếu ${it.maNk}.`, 'error');
           return;
         }
         if (!it.ketQuaSC) {
-          showMessage(endMessageDiv.id, `Vui lòng nhập Kết quả sửa chữa cho phiếu ${it.maNk}.`, 'error');
+          showMultiMessage(`Vui lòng nhập Kết quả sửa chữa cho phiếu ${it.maNk}.`, 'error');
           return;
         }
         const htDate = new Date(it.ngayGioHT);
         const bdDate = new Date(it.bd);
         if (isNaN(htDate.getTime())) {
-          showMessage(endMessageDiv.id, `Ngày giờ hoàn thành của phiếu ${it.maNk} không hợp lệ.`, 'error');
+          showMultiMessage(`Ngày giờ hoàn thành của phiếu ${it.maNk} không hợp lệ.`, 'error');
           return;
         }
         if (htDate.getTime() > Date.now()) {
-          showMessage(endMessageDiv.id, `Lỗi: Ngày giờ Hoàn thành của phiếu ${it.maNk} không được chọn trong tương lai.`, 'error');
+          showMultiMessage(`Ngày giờ hoàn thành của phiếu ${it.maNk} không được chọn trong tương lai.`, 'error');
           return;
         }
         if (isNaN(bdDate.getTime())) {
-          showMessage(endMessageDiv.id, `Lỗi: Ngày giờ bắt đầu của phiếu ${it.maNk} không hợp lệ.`, 'error');
+          showMultiMessage(`Ngày giờ bắt đầu của phiếu ${it.maNk} không hợp lệ.`, 'error');
           return;
         }
         if (htDate.getTime() < bdDate.getTime()) {
-          showMessage(endMessageDiv.id, `Lỗi: Ngày giờ Hoàn thành của phiếu ${it.maNk} không được nhỏ hơn Ngày giờ Bắt đầu sửa chữa.`, 'error');
+          showMultiMessage(`Ngày giờ hoàn thành của phiếu ${it.maNk} không được nhỏ hơn ngày giờ bắt đầu sửa chữa.`, 'error');
           return;
         }
       }
 
       isSubmittingMultipleRepairs = true;
-      window.setLoadingState(multiSubmitBtn.id, endMessageDiv.id, true, 'Đang ghi nhận hoàn thành nhiều mã...');
+      setMultiBusy(true);
+      window.setLoadingState(multiSubmitBtn.id, multiEndMessage.id, true, 'Đang ghi nhận hoàn thành các phiếu đã chọn...');
       try {
+        const requestStartedAt = window.performance && typeof window.performance.now === 'function' ? window.performance.now() : Date.now();
         const response = await window.googleScriptRunPromise('submitEndRepairBatch', {
           maPt: multiCurrentMaPt,
           items: items.map(it => ({ maNk: it.maNk, ngayGioHT: it.ngayGioHT, ketQuaSC: it.ketQuaSC }))
         });
-        const completed = (response && response.completedNkList) ? response.completedNkList : [];
+        if (typeof window.recordRepairPerformance === 'function') window.recordRepairPerformance('end-batch-save', requestStartedAt, response);
+        const completed = (response && response.completedNkList) ? response.completedNkList : response && response.recoveredRequest ? items.map(it=>it.maNk) : [];
         if (completed.length > 0) {
-          removeCompletedFromLocal(completed);
+          removeCompletedFromLocal(completed, response.activeRepairUpdates || []);
         }
         if (response && response.success) {
-          closeMultiModal();
-          showMessage(endMessageDiv.id, response.message || 'Đã ghi nhận hoàn thành nhiều mã.', 'success');
-          if (endNextActionsDiv) endNextActionsDiv.classList.remove('hidden');
+          if (typeof window.acceptDataVersionSnapshot === 'function') window.acceptDataVersionSnapshot(response.dataVersions, false);
+          closeMultiModal({force:true});
+          if (response.recoveredRequest) await loadInitialData();
+          showEndMessage(response.message || 'Đã ghi nhận hoàn thành nhiều mã.', 'success', true);
         } else {
-          showMessage(endMessageDiv.id, (response && response.message) || 'Có lỗi khi xử lý nhiều mã.', 'error');
+          showMultiMessage((response && response.message) || 'Không thể kết thúc các phiếu đã chọn.', 'error');
+          await loadInitialData();
         }
       } catch (error) {
         const errorMessage = typeof window.getErrorMessage === 'function'
           ? window.getErrorMessage(error)
           : ((error && error.message) || String(error || 'Không xác định'));
-        showMessage(endMessageDiv.id, 'Lỗi khi kết thúc nhiều mã: ' + errorMessage, 'error');
+        showMultiMessage('Không thể kết thúc các phiếu: ' + errorMessage, 'error');
       } finally {
         isSubmittingMultipleRepairs = false;
-        window.setLoadingState(multiSubmitBtn.id, endMessageDiv.id, false);
+        setMultiBusy(false);
+        window.setLoadingState(multiSubmitBtn.id, multiEndMessage.id, false);
       }
     };
 
@@ -1189,9 +1328,8 @@
       updateMultiSelectedInfo();
     });
     multiCloseX.addEventListener('click', closeMultiModal);
-    multiEndModalMask.addEventListener('click', (e) => {
-      if (e.target === multiEndModalMask) closeMultiModal();
-    });
+    // Click nền không đóng form hoặc làm mất nội dung đang nhập.
+    multiEndModalMask.addEventListener('click', e => { if (e.target === multiEndModalMask) e.stopPropagation(); });
     multiSubmitBtn.addEventListener('click', handleSubmitMulti);
 
     // Khi nhập ở form chính, nếu modal đang mở thì tự đồng bộ cho toàn bộ dòng.
@@ -1204,29 +1342,22 @@
       saveEndDraft();
       updateElapsedPreview();
     });
+    ngayGioHTInput.addEventListener('input', updateElapsedPreview);
     ketQuaSCTextarea.addEventListener('input', () => {
       if (multiEndModalMask.style.display === 'flex') syncModalFieldsFromMain();
       saveEndDraft();
     });
-    if (endNextRepairBtn) {
-      endNextRepairBtn.addEventListener('click', () => {
-        const next = currentActiveRepairs[0];
-        if (!next) {
-          showMessage(endMessageDiv.id, 'Hiện không còn phiếu đang sửa chữa.', 'info');
-          return;
-        }
-        maNkEndSelect.value = next.maNk;
-        if (typeof $.fn.select2 !== 'undefined') $(maNkEndSelect).val(next.maNk).trigger('change');
-        else maNkEndSelect.dispatchEvent(new Event('change'));
-        ketQuaSCTextarea.focus();
-      });
-    }
-    if (endGoStartBtn) {
-      endGoStartBtn.addEventListener('click', () => {
-        if (typeof window.requestNavigate === 'function') window.requestNavigate('StartRepair');
-        else if (typeof window.navigateTo === 'function') window.navigateTo('StartRepair');
-      });
-    }
+    window.registerDataSyncRefreshHandler?.('EndRepair', async () => {
+      if (!endMessageDiv.isConnected) return null;
+      const dirty = isSubmittingSingleRepair || isSubmittingMultipleRepairs ||
+        String(ketQuaSCTextarea.value || '').trim() || multiEndModalMask.style.display === 'flex';
+      if (dirty) {
+        showMessage(endMessageDiv.id, 'Dữ liệu sửa chữa đã thay đổi ở trình duyệt khác. Nội dung đang nhập được giữ nguyên; hãy tải lại sau khi lưu hoặc hủy.', 'warn');
+        return null;
+      }
+      await loadInitialData({ propagateError: true });
+      return true;
+    });
 
     loadInitialData();
     syncOperatorShortcutsVisibility();

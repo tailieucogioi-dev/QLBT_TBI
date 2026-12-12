@@ -63,6 +63,18 @@
             padding: 14px 16px;
             margin-bottom: 14px;
         }
+        .start-repair-page.is-saving .start-shell,
+        .start-repair-page.is-saving ~ #additionalRepairModal .modal-content {
+            opacity: 0.52;
+            filter: grayscale(0.12);
+        }
+        .start-save-blocker {
+            position: fixed;
+            inset: 0;
+            z-index: 20000;
+            background: rgba(255, 255, 255, 0.18);
+            cursor: wait;
+        }
         .start-repair-page .start-top-card {
             background: linear-gradient(180deg, #f2fbf8 0%, #ffffff 100%);
             border-color: #b8ddd1;
@@ -161,6 +173,60 @@
             padding-top: 12px;
             border-top: 1px solid rgba(22, 155, 126, 0.18);
         }
+        .start-repair-page .start-completion-option {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            color: #21584d;
+            cursor: pointer;
+        }
+        .start-repair-page .start-completion-option input {
+            width: 18px;
+            height: 18px;
+            accent-color: #169b7e;
+        }
+        .start-repair-page .start-completion-fields {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(22, 155, 126, 0.18);
+        }
+        .start-repair-page .start-completion-heading { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 8px 1rem; margin-bottom: 8px; }
+        .start-repair-page .start-completion-heading .form-label { margin: 0; }
+        .start-repair-page .start-elapsed-preview { margin: 0; font-size: 0.9rem; font-weight: 700; color: #0b63b6; }
+        .start-repair-page .start-elapsed-value { color: #087f5b; }
+        .start-repair-page .start-card label[for="ngayGioHTStart"] { color: #0b63b6; }
+        .start-repair-page #ngayGioHTStart { color: #243447; }
+        .start-repair-page .start-completed-damage-item:has(input:disabled) { cursor: default; }
+        @media(max-width:768px) {
+            .start-repair-page .start-completion-heading { grid-template-columns: minmax(0, 1fr); }
+        }
+        @media(max-width:992px) and (orientation:landscape) {
+            .start-repair-page .start-completion-heading { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        .start-repair-page .start-completed-damage-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 14px;
+            padding: 10px 12px;
+            border: 1px solid #c6ddd5;
+            border-radius: 8px;
+            background: #ffffff;
+        }
+        .start-repair-page .start-completed-damage-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin: 0;
+            color: #21493f;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+        .start-repair-page .start-completed-damage-item input {
+            width: 16px;
+            height: 16px;
+            accent-color: #169b7e;
+        }
         .start-repair-page .start-submit-btn {
             min-width: 220px;
             font-weight: 700;
@@ -220,19 +286,73 @@
         .select2-dropdown.start-repair-dropdown .select2-results__option--highlighted[aria-selected] {
             background-color: #179f81;
         }
-        .start-repair-page #additionalRepairModal .modal-content {
-            max-width: min(720px, 96vw);
+        #additionalRepairModal .modal-content {
+            box-sizing: border-box;
+            width: min(1040px, calc(100vw - 32px));
+            max-width: none;
+            max-height: calc(100vh - 32px);
+            overflow-y: auto;
             padding: 14px 14px 16px;
             border-radius: 18px;
         }
-        .start-repair-page #additionalRepairModal .modal-details-section {
+        #additionalRepairModal .additional-repair-modal-header {
+            grid-template-columns: minmax(260px, auto) minmax(0, 1fr) auto;
+            margin-bottom: 12px;
+        }
+        #additionalRepairModal .additional-repair-modal-header h3 {
+            color: #075eb5;
+            white-space: nowrap;
+        }
+        #additionalRepairModal #modalAdditionalMessage.message.error { color: #b42318; background: none; font-size: 12px; }
+        #additionalRepairModal #modalAdditionalMessage.message.info { color: #075eb5; background: none; font-size: 12px; }
+        #additionalRepairModal .additional-repair-modal-header .close-button {
+            border: 0;
+            background: transparent;
+            padding: 2px 4px;
+        }
+        #additionalRepairModal .modal-details-section {
             border-radius: 14px;
             border: 1px solid #d7ece5;
             background: #fbfefd;
             padding: 12px;
         }
-        .start-repair-page #additionalRepairModal .modal-buttons {
+        #additionalRepairModal .modal-buttons {
             margin-top: 14px;
+        }
+        #modalDynamicMoTaHHFields {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px 12px;
+        }
+        #modalDynamicMoTaHHFields textarea {
+            min-height: 64px;
+            resize: vertical;
+        }
+        #additionalRepairModal .select2-container {
+            width: 100% !important;
+        }
+        #modalMaHhMoi {
+            min-height: 42px;
+            height: auto;
+            max-height: 96px;
+        }
+        #modalMaHhMoi + .select2-container .select2-selection--multiple {
+            min-height: 42px;
+            height: auto;
+            max-height: 96px;
+            overflow-y: auto;
+        }
+        #modalMaHhMoi + .select2-container .select2-selection__rendered {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 3px;
+            min-height: 34px;
+            padding: 2px 4px;
+        }
+        #additionalRepairModal .modal-description-field {
+            min-width: 0;
+            margin-bottom: 0;
         }
         @media (max-width: 768px) {
             .start-repair-page .start-intro-card,
@@ -299,21 +419,41 @@
             .select2-dropdown.start-repair-dropdown {
                 margin-top: -86px;
             }
-            .start-repair-page #additionalRepairModal .modal-content {
-                width: 96vw;
-                max-width: 96vw;
+            #additionalRepairModal .modal-content {
+                width: calc(100vw - 20px);
+                max-width: none;
                 max-height: 92vh;
                 overflow-y: auto;
                 padding: 12px;
             }
-            .start-repair-page #additionalRepairModal .modal-buttons {
+            #additionalRepairModal .additional-repair-modal-header {
+                grid-template-columns: minmax(0, 1fr) auto;
+                grid-template-areas:
+                    "title close"
+                    "message message";
+                gap: 6px 10px;
+            }
+            #additionalRepairModal .additional-repair-modal-header h3 {
+                grid-area: title;
+                white-space: normal;
+            }
+            #additionalRepairModal .additional-repair-modal-header .message {
+                grid-area: message;
+            }
+            #additionalRepairModal .additional-repair-modal-header .close-button {
+                grid-area: close;
+            }
+            #additionalRepairModal .modal-buttons {
                 position: sticky;
                 bottom: 0;
                 background: #ffffff;
                 padding-top: 10px;
             }
-            .start-repair-page #additionalRepairModal .modal-buttons .btn {
+            #additionalRepairModal .modal-buttons .btn {
                 flex: 1 1 0;
+            }
+            #modalDynamicMoTaHHFields {
+                grid-template-columns: 1fr;
             }
         }
         @media (max-width: 992px) and (orientation: landscape) {
@@ -468,27 +608,49 @@
     </div>
 
     <div class="start-card start-entry-card">
+        <label class="start-completion-option" for="ghiNhanKetThucStart">
+            <input type="checkbox" id="ghiNhanKetThucStart">
+            <span>Ghi nhận kết thúc</span>
+        </label>
+        <div class="start-completion-fields hidden" id="startCompletionFields">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label for="ngayGioHTStart" class="form-label">Ngày giờ hoàn thành thực tế:</label>
+                    <input type="datetime-local" id="ngayGioHTStart" class="form-control">
+                </div>
+                <div class="col-md-6">
+                    <label for="ketQuaSCStart" class="form-label">Kết quả sửa chữa:</label>
+                    <textarea id="ketQuaSCStart" rows="2" class="form-control"></textarea>
+                </div>
+            </div>
+            <div class="mt-3">
+                <div class="start-completion-heading">
+                    <label class="form-label">Mã hư hỏng hoàn thành trong lần này:</label>
+                    <div id="startElapsedPreview" class="start-elapsed-preview hidden" aria-live="polite"><span>Thời gian sửa chữa: </span><span id="startElapsedValue" class="start-elapsed-value"></span></div>
+                </div>
+                <div id="startCompletedDamageList" class="start-completed-damage-list"></div>
+                <small id="startCompletedDamageHint" class="form-text text-muted">Mặc định chọn tất cả; luôn giữ ít nhất một mã hoàn thành.</small>
+            </div>
+        </div>
         <div class="start-submit-row">
             <button class="btn btn-success start-submit-btn" id="submitStartRepairBtn">Ghi nhận bắt đầu</button>
-            <div class="start-next-actions hidden" id="startNextActions">
-                <button type="button" class="btn btn-outline-success" id="startAddDamageBtn">Thêm HH cùng PT</button>
-                <button type="button" class="btn btn-outline-primary" id="startGoEndBtn">Kết thúc sửa chữa</button>
-            </div>
         </div>
     </div>
     </div>
 </div>
 <!-- MODAL BỔ SUNG HƯ HỎNG -->
 <div id="additionalRepairModal" class="modal hidden">
-    <div class="modal-content" style="max-width: 700px;">
-        <span class="close-button" id="closeAdditionalModalBtn">&times;</span>
-        <h3 class="mb-3">Bổ sung Hư hỏng cho PT: <span id="modalMaPtTitle"></span></h3>
-        
-        <div id="modalAdditionalMessage" class="message"></div>
+    <div class="modal-content">
+        <div class="qlbt-form-modal-header additional-repair-modal-header">
+            <h3>Bổ sung hư hỏng cho PT: <span id="modalMaPtTitle"></span></h3>
+            <div id="modalAdditionalMessage" class="message" role="status" aria-live="polite"></div>
+            <button type="button" class="close-button" id="closeAdditionalModalBtn" aria-label="Đóng">&times;</button>
+        </div>
 
         <!-- THÔNG TIN HƯ HỎNG TRƯỚC (READ-ONLY) -->
         <div class="modal-details-section mb-3">
             <h5 class="text-primary">Thông tin hư hỏng trước</h5>
+            <div class="small mb-2">Phiếu SC đang mở: <strong id="modalSourceRepairId"></strong></div>
             <div class="row g-3">
                 <div class="col-md-6">
                     <label class="form-label">Ngày BĐ SC:</label>
@@ -515,29 +677,33 @@
             <div class="row g-3">
                 <div class="col-md-6">
                     <label for="modalNhomHhMoi" class="form-label">Nhóm HH mới:</label>
-                    <select id="modalNhomHhMoi" class="form-select" required></select>
+                    <select id="modalNhomHhMoi" class="form-select"></select>
                 </div>
                 <div class="col-md-6">
-                    <label for="modalMaHhMoi" class="form-label">Mã HH Mới:</label>
-                    <select id="modalMaHhMoi" class="form-select" required></select>
+                    <label for="modalMaHhMoi" class="form-label">Mã HH Mới (Chọn nhiều):</label>
+                    <select id="modalMaHhMoi" class="form-select" multiple="multiple" required></select>
                 </div>
-                <div class="col-md-6">
-                    <label for="modalMoTaHhMoi" class="form-label">Mô tả HH Mới:</label>
-                    <textarea id="modalMoTaHhMoi" rows="2" class="form-control" required></textarea>
+                <div class="col-12 hidden" id="modalMoTaHHInputsContainer">
+                    <label class="form-label">Mô tả hư hỏng bổ sung:</label>
+                    <div id="modalDynamicMoTaHHFields"></div>
                 </div>
             </div>
         </div>
 
-        <div class="modal-buttons d-flex justify-content-end gap-2">
-            <button class="btn btn-success" id="submitAdditionalRepairBtn"><i class="fas fa-save me-2"></i> Lưu Bổ sung</button>
+        <div class="modal-buttons qlbt-compact-modal-buttons d-flex justify-content-end gap-2">
             <button class="btn btn-secondary" id="cancelAdditionalRepairBtn"><i class="fas fa-times-circle me-2"></i> Hủy</button>
+            <button class="btn btn-success" id="submitAdditionalRepairBtn"><i class="fas fa-save me-2"></i> Lưu bổ sung</button>
+            <button type="button" class="btn btn-primary hidden" id="transferAdditionalToNewRepairBtn">Cập nhật trạng thái và chuyển sang SC mới</button>
         </div>
     </div>
 </div>
+<div id="startSaveBlocker" class="start-save-blocker hidden" aria-hidden="true"></div>
 <script>
     debugLog("--- StartRepair.html script block loaded. ---");
 
     function initStartRepairPage() {
+        const draftOwner = String(window.currentUserMaNV || '').trim();
+    const repairEscape = v => String(v == null ? '' : v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         debugLog("StartRepair.html: initStartRepairPage called.");
 
         // KHAI BÁO CÁC BIẾN DOM CỤC BỘ BẰNG CONST
@@ -561,9 +727,14 @@
         const startQuickMetaDiv = document.getElementById('startQuickMeta');
         const startSelectionHintDiv = document.getElementById('startSelectionHint');
         const startOperatorShortcutsDiv = document.getElementById('startOperatorShortcuts');
-        const startNextActionsDiv = document.getElementById('startNextActions');
-        const startAddDamageBtn = document.getElementById('startAddDamageBtn');
-        const startGoEndBtn = document.getElementById('startGoEndBtn');
+        const ghiNhanKetThucStart = document.getElementById('ghiNhanKetThucStart');
+        const startCompletionFields = document.getElementById('startCompletionFields');
+        const ngayGioHTStartInput = document.getElementById('ngayGioHTStart');
+        const ketQuaSCStartInput = document.getElementById('ketQuaSCStart');
+        const startCompletedDamageList = document.getElementById('startCompletedDamageList');
+        const startCompletedDamageHint = document.getElementById('startCompletedDamageHint');
+        const startElapsedPreview = document.getElementById('startElapsedPreview');
+        const startElapsedValue = document.getElementById('startElapsedValue');
 
         // THÊM: Biến DOM Modal
         const additionalRepairModal = document.getElementById('additionalRepairModal');
@@ -574,15 +745,18 @@
         const modalMoTaHhGoc = document.getElementById('modalMoTaHhGoc');
         const modalNhomHhMoi = document.getElementById('modalNhomHhMoi');
         const modalMaHhMoi = document.getElementById('modalMaHhMoi');
-        const modalMoTaHhMoi = document.getElementById('modalMoTaHhMoi');
+        const modalMoTaHHInputsContainer = document.getElementById('modalMoTaHHInputsContainer');
+        const modalDynamicMoTaHHFields = document.getElementById('modalDynamicMoTaHHFields');
         const modalAdditionalMessage = document.getElementById('modalAdditionalMessage');
         const submitAdditionalRepairBtn = document.getElementById('submitAdditionalRepairBtn');
         const closeAdditionalModalBtn = document.getElementById('closeAdditionalModalBtn');
         const cancelAdditionalRepairBtn = document.getElementById('cancelAdditionalRepairBtn');
+        const startSaveBlocker = document.getElementById('startSaveBlocker');
         
         // THÊM: Biến lưu trữ dữ liệu từ server
         let isResettingForm = false;
         let isSubmittingStartRepair = false;
+        let isSubmittingAdditionalRepair = false;
         let allPhuongTien = []; 
         let allHuHong = [];     
         let phuongTienPrefixMap = {};
@@ -591,12 +765,39 @@
         let modalDamageTypeCache = {};
         let statusCheckRequestId = 0;
         let statusCheckTimer = null;
-        let lastCreatedMaPt = '';
+        let initialDamageFilterTimer = null;
         let suppressedAdditionalModalMaPt = '';
         let suppressedAdditionalModalUntil = 0;
+        const transferAdditionalBtn = document.getElementById('transferAdditionalToNewRepairBtn');
+        let additionalSourceClosed = false;
+        const setStartSavingLocked = (locked) => {
+            const page = document.querySelector('.start-repair-page');
+            if (page) {
+                page.classList.toggle('is-saving', !!locked);
+                page.setAttribute('aria-busy', locked ? 'true' : 'false');
+            }
+            if (startSaveBlocker) startSaveBlocker.classList.toggle('hidden', !locked);
+            if (locked && typeof $ !== 'undefined' && $.fn && $.fn.select2) {
+                document.querySelectorAll('.start-repair-page select').forEach(function(select) {
+                    if ($(select).data('select2')) $(select).select2('close');
+                });
+            }
+            if (document.body && 'inert' in document.body) {
+                if (locked && document.activeElement && typeof document.activeElement.blur === 'function') {
+                    document.activeElement.blur();
+                }
+                document.body.inert = !!locked;
+            }
+        };
         const START_REPAIR_LAST_PT_KEY = 'start_repair_last_pt_operator';
         const START_REPAIR_LAST_TYPE_KEY = 'start_repair_last_type_operator';
         const START_REPAIR_DRAFT_KEY = 'start_repair_draft_v1';
+        const START_REPAIR_BACKLOG_KEY = 'equipment_backlog_start_repair_v1';
+        let backlogContext = null;
+        try {
+          const parsedBacklogContext = JSON.parse(sessionStorage.getItem(START_REPAIR_BACKLOG_KEY) || 'null');
+          if (parsedBacklogContext && parsedBacklogContext.maTd && parsedBacklogContext.maPt) backlogContext = parsedBacklogContext;
+        } catch (_) {}
         const normalizeToken = (value) => String(value || '')
           .normalize('NFD')
           .replace(/[\u0300-\u036f]/g, '')
@@ -676,7 +877,9 @@
             }
             $('#maHHRefStart').select2({
                 width: '100%',
-                placeholder: placeholderText || "Chọn một hoặc nhiều Mã HH",
+                placeholder: loaiSCSelect.value === 'Sửa chữa có kế hoạch' ? 'Chọn một Mã HH chính' : (placeholderText || "Chọn một hoặc nhiều Mã HH"),
+                maximumSelectionLength: loaiSCSelect.value === 'Sửa chữa có kế hoạch' ? 1 : 0,
+                language: { maximumSelected: () => 'Sửa chữa KH chỉ chọn một Mã HH chính.' },
                 dropdownCssClass: 'start-repair-dropdown',
                 minimumResultsForSearch: 0,
                 matcher: function(params, data) {
@@ -735,11 +938,11 @@
                 </div>
                 <div class="start-meta-card">
                     <div class="start-meta-label">PT thao tác gần nhất</div>
-                    <div class="start-meta-value">${selectedPt}</div>
+                    <div class="start-meta-value">${repairEscape(selectedPt)}</div>
                 </div>
                 <div class="start-meta-card">
                     <div class="start-meta-label">Loại sửa chữa hiện chọn</div>
-                    <div class="start-meta-value">${selectedType}</div>
+                    <div class="start-meta-value">${repairEscape(selectedType)}</div>
                 </div>
             `;
         };
@@ -875,29 +1078,140 @@
         // ====================================================================
         // THAY ĐỔI CỐT LÕI 4: HÀM RENDER INPUT MÔ TẢ HH ĐỘNG
         // ====================================================================
+        const getSelectedDamageCodes = () => {
+          if (typeof $.fn.select2 !== 'undefined') {
+            return ($(maHHRefStartSelect).val() || []).map(value => String(value || '').trim()).filter(Boolean);
+          }
+          return Array.from(maHHRefStartSelect.selectedOptions || [])
+            .map(option => String(option.value || '').trim())
+            .filter(Boolean);
+        };
+        const updateStartElapsedPreview = () => {
+          const bd = new Date(ngayGioBDInput.value), ht = new Date(ngayGioHTStartInput.value);
+          const elapsedMs = ht.getTime() - bd.getTime();
+          const valid = ghiNhanKetThucStart.checked && Number.isFinite(elapsedMs) && elapsedMs >= 0;
+          startElapsedPreview.classList.toggle('hidden', !valid);
+          startElapsedValue.textContent = '';
+          if (!valid) return;
+          // Same elapsed-window presentation as EndRepair; no per-code allocation here.
+          const totalMinutes = Math.floor(elapsedMs / 60000);
+          const days = Math.floor(totalMinutes / 1440);
+          const hours = Math.floor((totalMinutes % 1440) / 60);
+          const minutes = totalMinutes % 60;
+          const parts = [];
+          if (days) parts.push(`${days} ngày`);
+          if (hours || days) parts.push(`${hours} giờ`);
+          parts.push(`${minutes} phút`);
+          startElapsedValue.textContent = parts.join(' ');
+        };
+        const lockLastCompletedDamage = (changedInput = null) => {
+          const inputs = Array.from(startCompletedDamageList.querySelectorAll('.start-completed-damage-check'));
+          let checked = inputs.filter(input => input.checked);
+          if (!checked.length && inputs.length) {
+            const fallback = inputs.includes(changedInput) ? changedInput : inputs[0];
+            fallback.checked = true;
+            checked = [fallback];
+          }
+          inputs.forEach(input => {
+            input.disabled = checked.length === 1 && input.checked;
+            input.title = input.disabled ? 'Phải giữ ít nhất một mã hoàn thành. Chọn thêm mã khác để đổi lựa chọn.' : '';
+          });
+          startCompletedDamageHint.textContent = inputs.length === 1
+            ? 'Phiếu chỉ có một mã HH: giữ chọn mã này để ghi nhận kết thúc.'
+            : 'Mặc định chọn tất cả. Bỏ chọn mã còn tiếp tục sửa; luôn giữ ít nhất một mã hoàn thành.';
+        };
+        const renderCompletedDamageChoices = (preferredCodes = null) => {
+          if (!startCompletedDamageList) return;
+          const selectedCodes = getSelectedDamageCodes();
+          const existingInputs = Array.from(
+            startCompletedDamageList.querySelectorAll('.start-completed-damage-check')
+          );
+          const existingCodes = new Set(existingInputs.map(input => String(input.value || '').trim()).filter(Boolean));
+          const existingCheckedCodes = new Set(
+            existingInputs.filter(input => input.checked).map(input => String(input.value || '').trim()).filter(Boolean)
+          );
+          const preferredSet = preferredCodes === null
+            ? new Set(selectedCodes.filter(code => !existingCodes.has(code) || existingCheckedCodes.has(code)))
+            : new Set((preferredCodes || []).map(code => String(code || '').trim()).filter(Boolean));
+          startCompletedDamageList.innerHTML = '';
+          if (selectedCodes.length === 0) {
+            startCompletedDamageList.innerHTML = '<span class="text-muted">Chọn Mã hư hỏng trước.</span>';
+            return;
+          }
+          selectedCodes.forEach(code => {
+            const label = document.createElement('label');
+            label.className = 'start-completed-damage-item';
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.className = 'start-completed-damage-check';
+            checkbox.value = code;
+            checkbox.checked = preferredSet.has(code);
+            checkbox.setAttribute('aria-describedby', 'startCompletedDamageHint');
+            checkbox.addEventListener('change', () => {
+              lockLastCompletedDamage(checkbox);
+              saveStartDraft();
+            });
+            const text = document.createElement('span');
+            text.textContent = code;
+            label.appendChild(checkbox);
+            label.appendChild(text);
+            startCompletedDamageList.appendChild(label);
+          });
+          lockLastCompletedDamage();
+        };
+        const getCompletedDamageCodes = () => Array.from(
+          startCompletedDamageList.querySelectorAll('.start-completed-damage-check:checked')
+        ).map(input => String(input.value || '').trim()).filter(Boolean);
+        const syncStartCompletionMode = (preferredCodes = null) => {
+          const enabled = !!(ghiNhanKetThucStart && ghiNhanKetThucStart.checked);
+          if (startCompletionFields) startCompletionFields.classList.toggle('hidden', !enabled);
+          if (submitStartRepairBtn) submitStartRepairBtn.textContent = enabled
+            ? 'Lưu bắt đầu và kết thúc'
+            : 'Ghi nhận bắt đầu';
+          if (enabled) {
+            const nowValue = formatDateTimeLocal(new Date());
+            ngayGioHTStartInput.setAttribute('max', nowValue);
+            if (!ngayGioHTStartInput.value) ngayGioHTStartInput.value = nowValue;
+            renderCompletedDamageChoices(preferredCodes);
+          }
+          updateStartElapsedPreview();
+        };
         const renderMoTaHHInputs = () => {
           const selectedMaHhArray = ($(maHHRefStartSelect).val() || []).filter(val => val && val.trim() !== "");
+          const existingDescriptions = {};
+          dynamicMoTaHHFieldsDiv.querySelectorAll('.moTaHH-input').forEach(input => {
+            existingDescriptions[String(input.dataset.mahh || '').trim()] = input.value;
+          });
           dynamicMoTaHHFieldsDiv.innerHTML = '';
         
           if (selectedMaHhArray.length === 0) {
             moTaHHInputsContainer.classList.add('hidden');
+            if (ghiNhanKetThucStart && ghiNhanKetThucStart.checked) renderCompletedDamageChoices([]);
             return;
           }
         
           moTaHHInputsContainer.classList.remove('hidden');
         
-          selectedMaHhArray.forEach(maHh => {
+          selectedMaHhArray.forEach((maHh, selectedIndex) => {
             const hhDetail = allHuHong.find(hh => hh.maHh === maHh);
             const hhName = hhDetail ? hhDetail.tenHh.split(' - ')[1] || hhDetail.tenHh : maHh; // Lấy phần tên sau Mã HH
+            const descriptionValue = Object.prototype.hasOwnProperty.call(existingDescriptions, maHh)
+              ? existingDescriptions[maHh]
+              : (selectedIndex === 0 && backlogContext && backlogContext.noiDung ? String(backlogContext.noiDung) : hhName);
+            const safeDescriptionValue = String(descriptionValue || '')
+              .replace(/&/g, '&amp;')
+              .replace(/</g, '&lt;')
+              .replace(/>/g, '&gt;');
             
             const inputGroup = document.createElement('div');
             inputGroup.className = 'mb-2';
             inputGroup.innerHTML = `
-                <label for="moTaHH-${maHh}" class="form-label small fw-bold text-primary">${maHh} - ${hhName}:</label>
-                <textarea id="moTaHH-${maHh}" rows="2" class="form-control moTaHH-input" data-mahh="${maHh}" required>${hhName}</textarea>
+                <label for="moTaHH-${repairEscape(maHh)}" class="form-label small fw-bold text-primary">${repairEscape(maHh)} - ${repairEscape(hhName)}:</label>
+                <textarea id="moTaHH-${repairEscape(maHh)}" rows="2" class="form-control moTaHH-input" data-mahh="${repairEscape(maHh)}" required>${safeDescriptionValue}</textarea>
             `;
             dynamicMoTaHHFieldsDiv.appendChild(inputGroup);
           });
+          if (ghiNhanKetThucStart && ghiNhanKetThucStart.checked) renderCompletedDamageChoices();
         };
          // ====================================================================
         // THÊM: HÀM RESET MODAL BỔ SUNG
@@ -911,6 +1225,11 @@
             ngayKHBD_SCInput.value = '';
             ngayKH_KT_SCInput.value = '';
             tongTGDuKien_SCInput.value = '';
+            ghiNhanKetThucStart.checked = false;
+            ngayGioHTStartInput.value = '';
+            ketQuaSCStartInput.value = '';
+            startCompletedDamageList.innerHTML = '';
+            syncStartCompletionMode();
                      
             // Reset Select2 Multi-select
             if (typeof $.fn.select2 !== 'undefined') {
@@ -933,6 +1252,10 @@
         };
 
         const resetAdditionalModal = () => {
+            additionalSourceClosed = false;
+            submitAdditionalRepairBtn.disabled = false;
+            transferAdditionalBtn.classList.add('hidden');
+            document.getElementById('modalSourceRepairId').textContent = '';
             const dismissedMaPt = String(maPtSelect.value || modalMaPtTitle.textContent || '').trim();
             statusCheckRequestId++;
             activeRepairDetails = null;
@@ -943,10 +1266,13 @@
             modalLoaiSc.value = '';
             modalMaHhGoc.value = '';
             modalMoTaHhGoc.value = '';
+            if (typeof $.fn.select2 !== 'undefined' && $(modalMaHhMoi).data('select2')) {
+                $(modalMaHhMoi).select2('destroy');
+            }
             modalNhomHhMoi.innerHTML = '';
-            modalMaHhMoi.value = '';
             modalMaHhMoi.innerHTML = '';
-            modalMoTaHhMoi.value = '';
+            modalDynamicMoTaHHFields.innerHTML = '';
+            modalMoTaHHInputsContainer.classList.add('hidden');
             modalAdditionalMessage.innerHTML = '';
             modalAdditionalMessage.className = 'message';
             
@@ -964,7 +1290,9 @@
         // ====================================================================
         // Lọc Mã Hư hỏng theo 2 cấp: Phương tiện -> Nhóm HH -> Mã HH
         // ====================================================================
-        const filterDamageTypes = () => {
+        const filterDamageTypes = (options = {}) => {
+            if (initialDamageFilterTimer !== null) clearTimeout(initialDamageFilterTimer);
+            initialDamageFilterTimer = null;
             const selectedMaPt = maPtSelect.value;
 
             nhomHHStartSelect.innerHTML = '';
@@ -994,7 +1322,12 @@
                 // Mặc định chọn "✦ Tất cả nhóm hư hỏng"
                 $(nhomHHStartSelect).val(['__ALL__']);
                 // Dùng setTimeout để đảm bảo maHHRefStartSelect đã init Select2 xong
-                setTimeout(() => { filterDamageTypesBySelectedGroup(); }, 50);
+                if (options.deferInitialFilter !== false) {
+                    initialDamageFilterTimer = setTimeout(() => {
+                        initialDamageFilterTimer = null;
+                        if (maPtSelect.value === selectedMaPt) filterDamageTypesBySelectedGroup();
+                    }, 50);
+                }
                 // RÀNG BUỘC: Tất cả vs nhóm cụ thể — dùng select2:selecting để bắt trước khi chọn
                 $(nhomHHStartSelect).off('select2:selecting.nhomHH').on('select2:selecting.nhomHH', function(e) {
                     const selecting = e.params.args.data.id;
@@ -1098,6 +1431,13 @@
             plannedRepairFields.classList.add('hidden');
             
             const loaiSC = loaiSCSelect.value;
+            const isPlanned = loaiSC === 'Sửa chữa có kế hoạch';
+            document.querySelector('label[for="maHHRefStart"]').textContent = isPlanned
+                ? 'Mã hư hỏng chính (Chọn một):' : 'Mã hư hỏng ban đầu (Chọn nhiều):';
+            initMainDamageSelect();
+            if (isPlanned && getSelectedDamageCodes().length > 1) {
+                showMessage(startMessageDiv.id, 'Sửa chữa KH chỉ chọn một Mã HH chính. Hãy bỏ chọn các mã còn lại; nội dung đang nhập vẫn được giữ.', 'error');
+            }
             if (loaiSC === "Đột xuất (Đang hoạt động)") {
                 hdTruocSCGroup.classList.remove('hidden');
             } else if (loaiSC === "Sửa chữa có kế hoạch") {
@@ -1107,6 +1447,62 @@
         // ====================================================================
         // THÊM: LOGIC XỬ LÝ CẢNH BÁO VÀ BỔ SUNG HƯ HỎNG
         // ====================================================================
+        const initModalDamageSelect = () => {
+            if (typeof $.fn.select2 === 'undefined') return;
+            if ($(modalMaHhMoi).data('select2')) $(modalMaHhMoi).select2('destroy');
+            $(modalMaHhMoi).select2({
+                width: '100%',
+                placeholder: 'Chọn một hoặc nhiều Mã HH',
+                dropdownParent: $('#additionalRepairModal .modal-content'),
+                minimumResultsForSearch: 0,
+                matcher: function(params, data) {
+                    if ($.trim(params.term) === '') return data;
+                    const term = normalizeLookupKey(params.term);
+                    const searchText = normalizeLookupKey((data.id || '') + ' ' + (data.text || ''));
+                    return searchText.indexOf(term) > -1 ? data : null;
+                }
+            });
+            $(modalMaHhMoi).off('change.additionalRepair').on('change.additionalRepair', renderModalDamageDescriptions);
+        };
+
+        const getModalSelectedDamageCodes = () => {
+            if (typeof $.fn.select2 !== 'undefined' && $(modalMaHhMoi).data('select2')) {
+                return ($(modalMaHhMoi).val() || []).map(value => String(value || '').trim()).filter(Boolean);
+            }
+            return Array.from(modalMaHhMoi.selectedOptions || []).map(option => String(option.value || '').trim()).filter(Boolean);
+        };
+
+        function renderModalDamageDescriptions() {
+            const previousValues = {};
+            modalDynamicMoTaHHFields.querySelectorAll('.modal-mo-ta-hh-input').forEach(input => {
+                previousValues[String(input.dataset.mahh || '').trim()] = input.value;
+            });
+            const selectedCodes = getModalSelectedDamageCodes();
+            modalDynamicMoTaHHFields.innerHTML = '';
+            modalMoTaHHInputsContainer.classList.toggle('hidden', selectedCodes.length === 0);
+            selectedCodes.forEach(code => {
+                const hh = allHuHong.find(item => String(item.maHh || '').trim() === code) || {};
+                const rawName = String(hh.tenHh || '').trim();
+                const defaultDescription = rawName.indexOf(' - ') >= 0 ? rawName.split(' - ').slice(1).join(' - ') : rawName;
+                const value = Object.prototype.hasOwnProperty.call(previousValues, code)
+                    ? previousValues[code]
+                    : defaultDescription;
+                const wrapper = document.createElement('div');
+                wrapper.className = 'modal-description-field';
+                const label = document.createElement('label');
+                label.className = 'form-label small fw-bold text-primary';
+                label.textContent = code + ':';
+                const textarea = document.createElement('textarea');
+                textarea.className = 'form-control modal-mo-ta-hh-input';
+                textarea.rows = 2;
+                textarea.dataset.mahh = code;
+                textarea.value = value;
+                wrapper.appendChild(label);
+                wrapper.appendChild(textarea);
+                modalDynamicMoTaHHFields.appendChild(wrapper);
+            });
+        }
+
         const filterDamageTypesForModal = (maPt, selectElement, maHhGoc) => {
             const prefix = resolvePrefixByMaPt(maPt);
             const damageGroups = getDamageGroupsByPrefix(prefix, maHhGoc);
@@ -1114,18 +1510,32 @@
             modalNhomHhMoi.innerHTML = '';
             modalNhomHhMoi.dataset.maPt = String(maPt || '').trim();
             modalNhomHhMoi.dataset.maHhGoc = String(maHhGoc || '').trim();
-            modalNhomHhMoi.appendChild(createOptionElement('', damageGroups.length ? '-- Chọn nhóm HH mới --' : '-- Không có nhóm HH phù hợp --'));
+            modalNhomHhMoi.appendChild(createOptionElement('', damageGroups.length ? 'Tất cả nhóm hư hỏng' : '-- Không có nhóm HH phù hợp --'));
             damageGroups.forEach(group => {
                 modalNhomHhMoi.appendChild(createOptionElement(group.value, group.label));
             });
             selectElement.innerHTML = '';
+            filterDamageTypesForModalGroup();
         };
 
         const filterDamageTypesForModalGroup = () => {
             const selectedGroup = modalNhomHhMoi.value;
             const maHhGoc = modalNhomHhMoi.dataset.maHhGoc || '';
-            const filteredHuHong = getDamageRowsByGroupValue(selectedGroup, maHhGoc);
+            const prefix = resolvePrefixByMaPt(modalNhomHhMoi.dataset.maPt || '');
+            const filteredHuHong = selectedGroup
+                ? getDamageRowsByGroupValue(selectedGroup, maHhGoc)
+                : allHuHong.filter(hh => {
+                    const code = String(hh.maHh || '').trim();
+                    return code.startsWith(prefix + '-') && code !== maHhGoc;
+                });
             populateDamageSelect(modalMaHhMoi, filteredHuHong);
+            if (typeof $.fn.select2 !== 'undefined') {
+                initModalDamageSelect();
+                $(modalMaHhMoi).val(null).trigger('change');
+            } else {
+                Array.from(modalMaHhMoi.options).forEach(option => { option.selected = false; });
+                renderModalDamageDescriptions();
+            }
         };
         
         const checkAndHandleStatus = async (options = {}) => {
@@ -1149,7 +1559,8 @@
                     }
                     activeRepairDetails = response && response.activeRepair ? response.activeRepair : null;
                     const trangThaiToken = normalizeToken(response ? response.trangThai : '');
-                    const isRepairing = trangThaiToken === 'dangsuachua' || !!activeRepairDetails;
+                    const isRepairing = !!activeRepairDetails;
+                    const isMaintaining = response.hasOpenMaintenance === true;
                     const isDamaged = trangThaiToken === 'huhong';
                     setEquipmentOptionState(maPt, isRepairing ? 'repairing' : 'active');
                     setPtVisualState(isRepairing ? 'repairing' : (trangThaiToken === 'hoatdong' ? 'active' : ''));
@@ -1159,18 +1570,36 @@
                     showMessage(startMessageDiv.id, '', '');
                     
                     if (isRepairing) {
+                        showMessage(startMessageDiv.id, isMaintaining
+                            ? `PT ${maPt} đang sửa chữa và bảo dưỡng. Bổ sung hư hỏng vào đợt SC hiện tại.`
+                            : `PT ${maPt} đang sửa chữa. Bổ sung hư hỏng vào đợt SC hiện tại.`, 'info');
                         const modalIsSuppressed = suppressedAdditionalModalMaPt === String(maPt).trim()
                             && Date.now() < suppressedAdditionalModalUntil;
+                        const sourceIsPlanned = ['Sửa chữa có kế hoạch', 'Kế hoạch từ Đột xuất', 'Kế hoạch từ Chủ động'].includes(String(activeRepairDetails.loaiSc || '').trim());
+                        const canSupplement = activeRepairDetails.canSupplement !== false && (!sourceIsPlanned || isManagerRole());
+                        if (!canSupplement) {
+                            submitStartRepairBtn.disabled = true;
+                            showMessage(startMessageDiv.id, 'PT đang sửa chữa có kế hoạch. Chỉ quản lý được bổ sung hư hỏng vào phiếu KH đang mở.', 'info');
+                            additionalRepairModal.classList.add('hidden');
+                            return;
+                        }
                         // Chỉ mở modal khi người dùng chủ động chọn PT hoặc bấm "Thêm HH cùng PT".
                         if (activeRepairDetails) {
                             submitStartRepairBtn.disabled = true;
                             if (allowAdditionalModal && !modalIsSuppressed) {
                                 modalMaPtTitle.textContent = maPt;
+                                document.getElementById('modalSourceRepairId').textContent = activeRepairDetails.maNk;
+                                additionalSourceClosed = false;
+                                submitAdditionalRepairBtn.disabled = false;
+                                transferAdditionalBtn.classList.add('hidden');
                                 modalNgayBdSc.value = formatDisplayDateTime(activeRepairDetails.ngayGioBD);
                                 modalLoaiSc.value = activeRepairDetails.loaiSc;
                                 modalMaHhGoc.value = activeRepairDetails.maHhRef;
                                 modalMoTaHhGoc.value = activeRepairDetails.moTaHh;
                                 filterDamageTypesForModal(maPt, modalMaHhMoi, activeRepairDetails.maHhRef);
+                                showMessage(modalAdditionalMessage.id, sourceIsPlanned
+                                    ? 'Mã HH và mô tả bổ sung được nối vào mô tả phiếu KH hiện tại.'
+                                    : 'Loại SC được giữ nguyên theo phiếu đang mở.', 'info');
                                 additionalRepairModal.classList.remove('hidden');
                             }
                         } else {
@@ -1181,6 +1610,11 @@
                             submitStartRepairBtn.disabled = true;
                         }
                     
+                } else if (response.stateConflict) {
+                    showMessage(startMessageDiv.id, `PT ${maPt} có trạng thái Đang sửa chữa nhưng không có đợt SC hoặc BD đang mở. Cần quản lý kiểm tra lại dữ liệu.`, 'error');
+                    submitStartRepairBtn.disabled = true;
+                } else if (isMaintaining) {
+                    showMessage(startMessageDiv.id, `PT ${maPt} đang bảo dưỡng. Có thể ghi nhận SC mới nếu phát sinh hư hỏng.`, 'info');
                 } else if (isDamaged) {
                     showMessage(startMessageDiv.id, `CẢNH BÁO: PT ${maPt} đang ở trạng thái Hư hỏng. Vui lòng kiểm tra lại.`, 'warn');
                 } else {
@@ -1192,6 +1626,7 @@
                 setPtVisualState('');
                 debugLog('StartRepair.html: Lỗi khi kiểm tra trạng thái PT: ' + error.message, 'error', 'startMessage');
                 showMessage(startMessageDiv.id, 'Lỗi khi kiểm tra trạng thái PT: ' + error.message, 'error');
+                if (options.propagateError) throw error;
             }
         };
         const scheduleStatusCheck = (options = {}) => {
@@ -1202,6 +1637,7 @@
             }, 120);
         };
         const saveStartDraft = () => {
+            if (!startMessageDiv.isConnected) return;
             if (isResettingForm || isSubmittingStartRepair) return;
             const groups = typeof $.fn.select2 !== 'undefined'
                 ? ($(nhomHHStartSelect).val() || [])
@@ -1221,19 +1657,31 @@
                 ngayKHBD: ngayKHBD_SCInput.value,
                 ngayKHKT: ngayKH_KT_SCInput.value,
                 tongTG: tongTGDuKien_SCInput.value,
+                ghiNhanKetThuc: !!ghiNhanKetThucStart.checked,
+                ngayGioHT: ngayGioHTStartInput.value,
+                ketQuaSC: ketQuaSCStartInput.value,
+                completedDamageCodes: getCompletedDamageCodes(),
                 groups: groups,
                 damageCodes: damageCodes,
                 descriptions: descriptions
             };
-            try { sessionStorage.setItem(START_REPAIR_DRAFT_KEY, JSON.stringify(draft)); } catch (_) {}
+            const additionalDescriptions = {};
+            modalDynamicMoTaHHFields.querySelectorAll('.modal-mo-ta-hh-input').forEach(input => additionalDescriptions[input.dataset.mahh] = input.value);
+            if (!additionalRepairModal.classList.contains('hidden')) draft.additional = {maPt:String(modalMaPtTitle.textContent || '').trim(),sourceMaNk:String(activeRepairDetails && activeRepairDetails.maNk || ''),groups:typeof $.fn.select2 !== 'undefined' ? ($(modalNhomHhMoi).val() || []) : Array.from(modalNhomHhMoi.selectedOptions || []).map(o=>o.value),codes:getModalSelectedDamageCodes(),descriptions:additionalDescriptions};
+            if (backlogContext) draft.backlogContext = Object.assign({}, backlogContext);
+            if (window.qlbtDrafts) {
+                window.qlbtDrafts.save('StartRepair',draft,draft.maPt || 'main',draftOwner);
+            } else { try { sessionStorage.setItem(START_REPAIR_DRAFT_KEY, JSON.stringify(draft)); } catch (_) {} }
         };
         const clearStartDraft = () => {
             try { sessionStorage.removeItem(START_REPAIR_DRAFT_KEY); } catch (_) {}
         };
-        const restoreStartDraft = () => {
-            let draft = null;
-            try { draft = JSON.parse(sessionStorage.getItem(START_REPAIR_DRAFT_KEY) || 'null'); } catch (_) {}
+        const restoreStartDraft = (restoredData) => {
+            let draft = restoredData || null;
+            if (!window.qlbtDrafts) { try { draft = JSON.parse(sessionStorage.getItem(START_REPAIR_DRAFT_KEY) || 'null'); } catch (_) {} }
             if (!draft || typeof draft !== 'object') return false;
+            if (window.qlbtDrafts && draft.maPt && !Array.from(maPtSelect.options).some(option=>option.value===draft.maPt)) throw new Error('PT '+draft.maPt+' không còn trong danh sách được phép thao tác. Bản nháp vẫn được giữ.');
+            if (window.qlbtDrafts) backlogContext = draft.backlogContext || null;
             if (draft.loaiSC && Array.from(loaiSCSelect.options).some(option => option.value === draft.loaiSC)) {
                 loaiSCSelect.value = draft.loaiSC;
             }
@@ -1247,10 +1695,15 @@
             ngayKHBD_SCInput.value = draft.ngayKHBD || '';
             ngayKH_KT_SCInput.value = draft.ngayKHKT || '';
             tongTGDuKien_SCInput.value = draft.tongTG || '';
+            ghiNhanKetThucStart.checked = draft.ghiNhanKetThuc === true;
+            ngayGioHTStartInput.value = draft.ngayGioHT || '';
+            ketQuaSCStartInput.value = draft.ketQuaSC || '';
             if (maPtSelect.value) {
-                filterDamageTypes();
+                // Danh sách được dựng ngay bên dưới. Lọc trễ sẽ xóa mã vừa phục hồi.
+                filterDamageTypes({deferInitialFilter:false});
                 const groups = Array.isArray(draft.groups) && draft.groups.length ? draft.groups : ['__ALL__'];
                 if (typeof $.fn.select2 !== 'undefined') $(nhomHHStartSelect).val(groups);
+                else Array.from(nhomHHStartSelect.options).forEach(option=>option.selected=groups.includes(option.value));
                 filterDamageTypesBySelectedGroup();
                 const validCodes = (Array.isArray(draft.damageCodes) ? draft.damageCodes : [])
                     .filter(code => Array.from(maHHRefStartSelect.options).some(option => option.value === code));
@@ -1261,50 +1714,110 @@
                     const input = dynamicMoTaHHFieldsDiv.querySelector(`.moTaHH-input[data-mahh="${CSS.escape(code)}"]`);
                     if (input) input.value = value;
                 });
+                if (window.qlbtDrafts && validCodes.length !== (draft.damageCodes || []).length) throw new Error('Một số mã hư hỏng đã thay đổi hoặc không còn được phép chọn. Bản nháp gốc vẫn được giữ.');
             }
+            syncStartCompletionMode(Array.isArray(draft.completedDamageCodes) ? draft.completedDamageCodes : null);
             return true;
         };
-        const showStartNextActions = (maPt) => {
-            lastCreatedMaPt = String(maPt || '').trim();
-            if (startNextActionsDiv) startNextActionsDiv.classList.toggle('hidden', !lastCreatedMaPt);
-        };
-
         const handleSubmitAdditionalRepair = async () => {
+            if (isSubmittingAdditionalRepair || additionalSourceClosed) return;
+            const sourceIsPlanned = ['Sửa chữa có kế hoạch', 'Kế hoạch từ Đột xuất', 'Kế hoạch từ Chủ động'].includes(String(activeRepairDetails && activeRepairDetails.loaiSc || '').trim());
+            if (sourceIsPlanned && !isManagerRole()) {
+                showMessage(modalAdditionalMessage.id, 'Chỉ quản lý được bổ sung hư hỏng cho sửa chữa có kế hoạch.', 'error');
+                return;
+            }
             const maPt = modalMaPtTitle.textContent;
-            const maHhMoi = modalMaHhMoi.value;
-            const moTaHhMoi = modalMoTaHhMoi.value;
+            const selectedCodes = getModalSelectedDamageCodes();
+            if (selectedCodes.length === 0) { showMessage(modalAdditionalMessage.id, 'Vui lòng chọn ít nhất một Mã HH bổ sung.', 'error'); return; }
+            const multiRepairData = [];
+            for (const code of selectedCodes) {
+                const input = modalDynamicMoTaHHFields.querySelector(`.modal-mo-ta-hh-input[data-mahh="${CSS.escape(code)}"]`);
+                const description = String(input && input.value || '').trim();
+                if (!description) {
+                    showMessage(modalAdditionalMessage.id, `Vui lòng điền Mô tả cho Mã HH ${code}.`, 'error');
+                    return;
+                }
+                multiRepairData.push({ maHHRef: code, moTaHH: description });
+            }
             
-            if (!maHhMoi) { showMessage(modalAdditionalMessage.id, 'Vui lòng chọn Mã HH Bổ sung.', 'error'); return; }
-            if (!moTaHhMoi || !moTaHhMoi.trim()) { showMessage(modalAdditionalMessage.id, 'Vui lòng điền Mô tả HH Bổ sung.', 'error'); return; }
-            
-            // Lấy thông tin từ phiếu gốc (đã được lưu trong activeRepairDetails)
             const repairData = {
-                loaiSC: activeRepairDetails.loaiSc, // Giữ nguyên Loại SC gốc
                 maPt: maPt,
-                ngayGioBD: formatDateTimeLocal(new Date()), // Ngày giờ BĐ là hiện tại
-                multiRepairData: [{ maHHRef: maHhMoi, moTaHH: moTaHhMoi.trim() }], // THAY ĐỔI CỐT LÕI: SỬ DỤNG MẢNG
-                // THAY ĐỔI CỐT LÕI: Truyền HD_Truoc_SC gốc
-                hdTruocSC: activeRepairDetails.hdTruocSc // Lấy HD_Truoc_SC gốc
+                sourceMaNk: String(activeRepairDetails && activeRepairDetails.maNk || '').trim(),
+                multiRepairData: multiRepairData
             };
-            
+            isSubmittingAdditionalRepair = true;
+            setStartSavingLocked(true);
             window.setLoadingState(submitAdditionalRepairBtn.id, modalAdditionalMessage.id, true, 'Đang ghi nhận bổ sung hư hỏng...');
 
             try {
-                const response = await window.googleScriptRunPromise('submitStartRepair', repairData);
-                    window.setLoadingState(submitAdditionalRepairBtn.id, modalAdditionalMessage.id, false);
+                const requestStartedAt = window.performance && typeof window.performance.now === 'function' ? window.performance.now() : Date.now();
+                const response = await window.googleScriptRunPromise('submitAdditionalRepair', repairData);
+                    if (typeof window.recordRepairPerformance === 'function') window.recordRepairPerformance('start-additional-save', requestStartedAt, response);
                     if (response.success) {
+                        if (typeof window.acceptDataVersionSnapshot === 'function') {
+                          window.acceptDataVersionSnapshot(response.dataVersions, false);
+                        }
                         updateClientEquipmentStatus(maPt, 'Đang sửa chữa');
                         resetAdditionalModal();
-                        showStartNextActions(maPt);
-                        showMessage(startMessageDiv.id, `Đã ghi nhận bổ sung hư hỏng. Mã NK mới: ${response.maNk}`, 'success');
-                        // loadInitialData();  
+                        const codes = Array.isArray(response.maNkList) ? response.maNkList.join(', ') : response.maNk;
+                        showMessage(startMessageDiv.id, response.message || `Đã ghi nhận bổ sung hư hỏng. Mã NK: ${codes}`, 'success');
                     } else {
-                        showMessage(modalAdditionalMessage.id, response.message, 'error');
+                        showMessage(modalAdditionalMessage.id, response.message || 'Nội dung bổ sung chưa được lưu.', 'error');
+                        if (response.code === 'REPAIR_SOURCE_CLOSED') {
+                            additionalSourceClosed = true;
+                            transferAdditionalBtn.classList.remove('hidden');
+                        }
                     }
                 }catch (error) {
-                    window.setLoadingState(submitAdditionalRepairBtn.id, modalAdditionalMessage.id, false);
                     showMessage(modalAdditionalMessage.id, 'Lỗi khi ghi nhận bổ sung: ' + error.message, 'error');
-                }        
+                } finally {
+                    isSubmittingAdditionalRepair = false;
+                    setStartSavingLocked(false);
+                    window.setLoadingState(submitAdditionalRepairBtn.id, modalAdditionalMessage.id, false);
+                    if (additionalSourceClosed) submitAdditionalRepairBtn.disabled = true;
+                }
+        };
+
+        transferAdditionalBtn.onclick = async () => {
+            if (!additionalSourceClosed || isSubmittingAdditionalRepair) return;
+            const maPt = String(modalMaPtTitle.textContent || '').trim();
+            const descriptions = {};
+            const codes = getModalSelectedDamageCodes();
+            for (const code of codes) {
+                const input = modalDynamicMoTaHHFields.querySelector(`.modal-mo-ta-hh-input[data-mahh="${CSS.escape(code)}"]`);
+                descriptions[code] = input ? input.value : '';
+            }
+            transferAdditionalBtn.disabled = true;
+            try {
+                const state = await window.googleScriptRunPromise('checkEquipmentStatusAndActiveRepair', maPt);
+                if (String(maPtSelect.value || '').trim() !== maPt) throw new Error('Mã PT đã thay đổi. Nội dung bổ sung vẫn được giữ trong modal.');
+                if (state.activeRepair) throw new Error('PT đã có một đợt SC đang mở. Nội dung vẫn được giữ; hãy kiểm tra đợt SC hiện tại trước khi ghi nhận.');
+                if (state.stateConflict) throw new Error('Trạng thái PT chưa khớp dữ liệu SC/BD. Nội dung vẫn được giữ; cần quản lý kiểm tra.');
+                filterDamageTypes();
+                if (typeof $.fn.select2 !== 'undefined') $(nhomHHStartSelect).val(['__ALL__']);
+                else Array.from(nhomHHStartSelect.options).forEach(option => { option.selected = option.value === '__ALL__'; });
+                filterDamageTypesBySelectedGroup();
+                if (codes.some(code => !Array.from(maHHRefStartSelect.options).some(option => option.value === code))) throw new Error('Có mã hư hỏng không còn trong danh mục của PT. Nội dung vẫn được giữ trong modal.');
+                if (typeof $.fn.select2 !== 'undefined') $(maHHRefStartSelect).val(codes).trigger('change');
+                else Array.from(maHHRefStartSelect.options).forEach(option => { option.selected = codes.includes(option.value); });
+                renderMoTaHHInputs();
+                for (const code of codes) {
+                    const input = dynamicMoTaHHFieldsDiv.querySelector(`.moTaHH-input[data-mahh="${CSS.escape(code)}"]`);
+                    if (input) input.value = descriptions[code];
+                }
+                ngayGioBDInput.value = formatDateTimeLocal(new Date());
+                ghiNhanKetThucStart.checked = false;
+                syncStartCompletionMode();
+                additionalRepairModal.classList.add('hidden');
+                activeRepairDetails = null;
+                suppressedAdditionalModalMaPt = maPt;
+                suppressedAdditionalModalUntil = Date.now() + 2500;
+                await checkAndHandleStatus({ forceServer: true, allowAdditionalModal: false });
+                saveStartDraft();
+                showMessage(startMessageDiv.id, 'Đã chuyển nội dung hư hỏng sang form SC mới, chưa lưu. Kiểm tra loại SC, thời điểm bắt đầu và thông tin trước khi ghi nhận.', 'info');
+            } catch (error) {
+                showMessage(modalAdditionalMessage.id, error.message || 'Không cập nhật được trạng thái. Nội dung nhập vẫn được giữ.', 'error');
+            } finally { transferAdditionalBtn.disabled = false; }
         };
 
         const handleSubmitStartRepair = async () => {
@@ -1339,6 +1852,10 @@
             if (!maPt) { showMessage(startMessageDiv.id, 'Vui lòng chọn Mã Phương tiện.', 'error'); return; }
             if (!ngayGioBD) { showMessage(startMessageDiv.id, 'Vui lòng chọn Ngày giờ Bắt đầu thực tế.', 'error'); return; }
             if (multiRepairData.length === 0) { showMessage(startMessageDiv.id, 'Vui lòng chọn ít nhất một Mã Hư hỏng và điền Mô tả.', 'error'); return; }
+            if (loaiSC === 'Sửa chữa có kế hoạch' && getSelectedDamageCodes().length !== 1) {
+                showMessage(startMessageDiv.id, 'Sửa chữa KH chỉ chọn một Mã HH chính. Ghi các hư hỏng khác trong mô tả hoặc bổ sung vào phiếu KH đang mở.', 'error');
+                return;
+            }
             
             const baseRepairData = {
                 loaiSC: loaiSC,
@@ -1346,6 +1863,51 @@
                 ngayGioBD: ngayGioBD,
                 multiRepairData: multiRepairData // THAY  ?I C?T L I 12: TRUY?N M?NG D? LI?U
             };
+
+            if (ghiNhanKetThucStart.checked) {
+                const ngayGioHT = String(ngayGioHTStartInput.value || '').trim();
+                const ketQuaSC = String(ketQuaSCStartInput.value || '').trim();
+                const completedDamageCodes = getCompletedDamageCodes();
+                if (!ngayGioHT) {
+                    showMessage(startMessageDiv.id, 'Vui lòng nhập Ngày giờ hoàn thành thực tế.', 'error');
+                    ngayGioHTStartInput.focus();
+                    return;
+                }
+                if (!ketQuaSC) {
+                    showMessage(startMessageDiv.id, 'Vui lòng nhập Kết quả sửa chữa.', 'error');
+                    ketQuaSCStartInput.focus();
+                    return;
+                }
+                if (completedDamageCodes.length === 0) {
+                    showMessage(startMessageDiv.id, 'Vui lòng chọn ít nhất một Mã hư hỏng đã hoàn thành.', 'error');
+                    return;
+                }
+                const ngayGioHTDate = new Date(ngayGioHT);
+                if (isNaN(ngayGioHTDate.getTime())) {
+                    showMessage(startMessageDiv.id, 'Ngày giờ hoàn thành không hợp lệ.', 'error');
+                    ngayGioHTStartInput.focus();
+                    return;
+                }
+                if (ngayGioHTDate.getTime() > now.getTime()) {
+                    showMessage(startMessageDiv.id, 'Ngày giờ Hoàn thành không được chọn trong tương lai.', 'error');
+                    ngayGioHTStartInput.focus();
+                    return;
+                }
+                const repairWindowMs = ngayGioHTDate.getTime() - ngayGioBDDate.getTime();
+                if (repairWindowMs <= 0) {
+                    showMessage(startMessageDiv.id, 'Ngày giờ Hoàn thành phải sau Ngày giờ Bắt đầu sửa chữa.', 'error');
+                    ngayGioHTStartInput.focus();
+                    return;
+                }
+                if (repairWindowMs < completedDamageCodes.length * 60000) {
+                    showMessage(startMessageDiv.id, 'Mỗi phiếu hoàn thành phải có thời gian sửa chữa tối thiểu 1 phút.', 'error');
+                    return;
+                }
+                baseRepairData.ghiNhanKetThuc = true;
+                baseRepairData.ngayGioHT = ngayGioHT;
+                baseRepairData.ketQuaSC = ketQuaSC;
+                baseRepairData.completedDamageCodes = completedDamageCodes;
+            }
 
             if (loaiSC === "Đột xuất (Đang hoạt động)") {
                const hdTruocSCInput = document.getElementById('hdTruocSC');
@@ -1383,18 +1945,39 @@
             }
             // THÊM: Đặt trạng thái tải
             isSubmittingStartRepair = true;
-            window.setLoadingState(submitStartRepairBtn.id, startMessageDiv.id, true, 'Đang ghi nhận bắt đầu sửa chữa...');
+            setStartSavingLocked(true);
+            const isQuickComplete = baseRepairData.ghiNhanKetThuc === true;
+            window.setLoadingState(
+                submitStartRepairBtn.id,
+                startMessageDiv.id,
+                true,
+                isQuickComplete ? 'Đang ghi nhận bắt đầu và kết thúc...' : 'Đang ghi nhận bắt đầu sửa chữa...'
+            );
 
             try {
-                const response = await window.googleScriptRunPromise('submitStartRepair', baseRepairData); 
+                const requestStartedAt = window.performance && typeof window.performance.now === 'function' ? window.performance.now() : Date.now();
+                const response = backlogContext
+                    ? await window.googleScriptRunPromise('submitStartRepairForBacklog', baseRepairData, backlogContext.maTd)
+                    : await window.googleScriptRunPromise('submitStartRepair', baseRepairData);
+                if (typeof window.recordRepairPerformance === 'function') window.recordRepairPerformance('start-save', requestStartedAt, response);
 
                 if (response.success) {
+                    if (typeof window.acceptDataVersionSnapshot === 'function') {
+                      window.acceptDataVersionSnapshot(response.dataVersions, false);
+                    }
+                    if (backlogContext) {
+                      sessionStorage.removeItem(START_REPAIR_BACKLOG_KEY);
+                      backlogContext = null;
+                    }
                     persistLastSelections();
                     sessionStorage.removeItem(START_REPAIR_LAST_PT_KEY);
-                    updateClientEquipmentStatus(maPt, 'Đang sửa chữa');
-                    setEquipmentOptionState(maPt, 'repairing');
+                    const hasOpenRepairs = response.hasOpenRepairs !== false;
+                    if (hasOpenRepairs) {
+                        updateClientEquipmentStatus(maPt, 'Đang sửa chữa');
+                        setEquipmentOptionState(maPt, 'repairing');
+                    }
                     resetMainForm();
-                    showStartNextActions(maPt);
+                    if (response.recoveredRequest) await loadInitialData();
                     showMessage(startMessageDiv.id, response.message + ` (Mã NK: ${response.maNk})`, 'success');
                 } else {
                     showMessage(startMessageDiv.id, response.message, 'error');
@@ -1407,11 +1990,12 @@
                 showMessage(startMessageDiv.id, 'Lỗi khi ghi nhận bắt đầu sửa chữa: ' + errorMessage, 'error');
             } finally {
                 isSubmittingStartRepair = false;
+                setStartSavingLocked(false);
                 window.setLoadingState(submitStartRepairBtn.id, startMessageDiv.id, false);
             }
         };
 
-        const loadInitialData = async () => { // CHUYỂN THÀNH ĐỒNG BỘ
+        const loadInitialData = async (options = {}) => { // CHUYỂN THÀNH ĐỒNG BỘ
            debugLog("StartRepair.html: loadInitialData (Cached) called.");
             if (!resolveCurrentRole()) {
               const cacheRole = window.PROJECT_CACHE && window.PROJECT_CACHE.userRole ? window.PROJECT_CACHE.userRole : '';
@@ -1422,64 +2006,42 @@
             maPtSelect.onchange = null; 
     
             try {
-              // SỬ DỤNG Dữ liệu từ PROJECT_CACHE và ánh xạ vào mảng allPhuongTien (đảm bảo đúng key maPt, tenPt, nhomPt)
-              let cache = window.PROJECT_CACHE || {};
-              let equipment = Array.isArray(cache.equipment) ? cache.equipment : [];
-              let damageTypes = Array.isArray(cache.damageTypes) ? cache.damageTypes : [];
-              let assignedPhuongTienList = Array.isArray(cache.assignedPhuongTien) ? cache.assignedPhuongTien : [];
-              try {
-                equipmentStateMap = await window.googleScriptRunPromise('getStartRepairEquipmentStates') || {};
-              } catch (stateError) {
-                equipmentStateMap = {};
-                equipment.forEach(pt => {
-                  const maPt = String(pt.Ma_PT || pt.maPt || '').trim();
-                  if (!maPt) return;
-                  equipmentStateMap[maPt] = normalizeToken(pt.Trang_thai || pt.trangThai) === 'dangsuachua'
-                    ? 'repairing'
-                    : 'active';
-                });
-                debugLog('StartRepair.html: Không tải được trạng thái PT hiện tại: ' + stateError.message, 'warn', 'startMessage');
-              }
-              const needsStartInit = equipment.length === 0 || damageTypes.length === 0 || (isOperatorRole() && assignedPhuongTienList.length === 0);
-              if (needsStartInit) {
-                try {
-                  const startInit = await window.googleScriptRunPromise('getInitialStartRepairData');
-                  if (equipment.length === 0 && startInit && Array.isArray(startInit.allPhuongTien)) {
-                    equipment = startInit.allPhuongTien.map(pt => ({
-                      Ma_PT: pt.maPt,
-                      Ten_PT: pt.Ten_PT,
-                      Nhom_PT: pt.nhomPt
-                    }));
-                  }
-                  if (damageTypes.length === 0 && startInit && Array.isArray(startInit.huHongList)) {
-                    damageTypes = startInit.huHongList;
-                  }
-                  if (assignedPhuongTienList.length === 0 && startInit && Array.isArray(startInit.phuongTienList)) {
-                    assignedPhuongTienList = startInit.phuongTienList;
-                  }
-                  phuongTienPrefixMap = (startInit && startInit.phuongTienPrefixMap) || cache.prefixMap || {};
-                  window.PROJECT_CACHE = Object.assign({}, cache, {
-                    equipment: equipment,
-                    damageTypes: damageTypes,
-                    assignedPhuongTien: assignedPhuongTienList,
-                    prefixMap: phuongTienPrefixMap
-                  });
-                  cache = window.PROJECT_CACHE;
-                  sessionStorage.setItem('PROJECT_CACHE', JSON.stringify(cache));
-                } catch (startInitError) {
-                  debugLog('StartRepair.html: fallback getInitialStartRepairData failed: ' + startInitError.message, 'warn', 'startMessage');
-                }
+              const requestStartedAt = window.performance && typeof window.performance.now === 'function' ? window.performance.now() : Date.now();
+              const startInit = await window.googleScriptRunPromise('getStartRepairPageData');
+              if (!startMessageDiv.isConnected) return;
+              if (typeof window.recordRepairPerformance === 'function') window.recordRepairPerformance('start-load', requestStartedAt, startInit);
+              const cache = window.PROJECT_CACHE || {};
+              const equipment = Array.isArray(startInit.allPhuongTien) ? startInit.allPhuongTien.map(pt => ({
+                Ma_PT: pt.maPt,
+                Ten_PT: pt.Ten_PT,
+                Nhom_PT: pt.nhomPt,
+                Trang_thai: pt.trangThai
+              })) : [];
+              const damageTypes = Array.isArray(startInit.huHongList) ? startInit.huHongList : [];
+              let assignedPhuongTienList = Array.isArray(startInit.phuongTienList) ? startInit.phuongTienList : [];
+              equipmentStateMap = startInit.equipmentStates || {};
+              phuongTienPrefixMap = startInit.phuongTienPrefixMap || cache.prefixMap || {};
+              window.PROJECT_CACHE = Object.assign({}, cache, {
+                equipment: equipment,
+                damageTypes: damageTypes,
+                assignedPhuongTien: assignedPhuongTienList,
+                prefixMap: phuongTienPrefixMap
+              });
+              try { sessionStorage.setItem('PROJECT_CACHE', JSON.stringify(window.PROJECT_CACHE)); } catch (e) {}
+              if (typeof window.acceptDataVersionSnapshot === 'function') {
+                window.acceptDataVersionSnapshot(startInit.dataVersions, false);
               }
 
               allPhuongTien.splice(0, allPhuongTien.length, ...equipment.map(pt => ({
                   maPt: String(pt.Ma_PT).trim(),
                   tenPt: `${String(pt.Ma_PT).trim()} - ${String(pt.Ten_PT).trim()}`,
-                  nhomPt: String(pt.Nhom_PT).trim()
+                  nhomPt: String(pt.Nhom_PT).trim(),
+                  trangThai: String(pt.Trang_thai || '').trim()
               })));
 
               allHuHong.splice(0, allHuHong.length, ...damageTypes);
               modalDamageTypeCache = {};
-              phuongTienPrefixMap = cache.prefixMap || {};
+              phuongTienPrefixMap = window.PROJECT_CACHE.prefixMap || {};
               
               if (isOperatorRole() && assignedPhuongTienList.length > 0) {
                 debugLog(`StartRepair.html: using cached assignedPhuongTien for operator, count=${assignedPhuongTienList.length}`);
@@ -1495,6 +2057,7 @@
               const combinedPtList = window.getCombinedAssignedPts(assignedPhuongTienList);
               updateSelectionHint(assignedPhuongTienList);
               updateQuickMeta(assignedPhuongTienList);
+
         
               // 1. Populate Dropdown
               populateDropdown(maPtSelect, combinedPtList, 'maPt', 'tenPt');
@@ -1576,7 +2139,25 @@
               nhomHHStartSelect.onchange = filterDamageTypesBySelectedGroup;
 	              $('#maHHRefStart').off('change.startRepair').on('change.startRepair', renderMoTaHHInputs);
 
-              const restoredDraft = restoreStartDraft();
+              let restoredDraft = false;
+              if (backlogContext) {
+                clearStartDraft();
+                const backlogMaPt = String(backlogContext.maPt || '').trim();
+                if (combinedPtList.some(pt => String(pt.maPt || '').trim() === backlogMaPt)) {
+                  maPtSelect.value = backlogMaPt;
+                  if (typeof $.fn.select2 !== 'undefined' && $('#maPt').data('select2')) {
+                    $('#maPt').val(backlogMaPt).trigger('change.select2');
+                  }
+                  filterDamageTypes();
+                  showMessage(startMessageDiv.id, `Đang lập phiếu sửa chữa cho tồn đọng ${backlogContext.maTd}. Chọn Mã hư hỏng và kiểm tra mô tả trước khi lưu.`, 'info');
+                } else {
+                  sessionStorage.removeItem(START_REPAIR_BACKLOG_KEY);
+                  backlogContext = null;
+                  showMessage(startMessageDiv.id, 'Mã PT của tồn đọng không còn trong danh sách được phép thao tác.', 'error');
+                }
+              } else {
+                restoredDraft = restoreStartDraft();
+              }
 
               // 5. KIỂM TRA TRẠNG THÁI CUỐI CÙNG (Chỉ khi có PT được chọn)
               if (maPtSelect.value) {
@@ -1594,10 +2175,27 @@
               syncRepairTypeOptionsByRole();
               toggleRepairTypeFields();
               updateQuickMeta(assignedPhuongTienList);
+              if (window.qlbtDrafts && startMessageDiv.isConnected && !options.skipDraftBinding) await window.qlbtDrafts.bind('StartRepair',saveStartDraft,async draft=>{
+                await loadInitialData({skipDraftBinding:true,propagateError:true});
+                restoreStartDraft(draft);
+                await checkAndHandleStatus({allowAdditionalModal:!!draft.additional,propagateError:true});
+                if (draft.additional) {
+                  if (String(activeRepairDetails && activeRepairDetails.maNk || '') !== String(draft.additional.sourceMaNk)) throw new Error('Phiếu gốc đã thay đổi hoặc kết thúc. Hãy kiểm tra đợt sửa chữa trước khi bổ sung.');
+                  if (typeof $.fn.select2 !== 'undefined') $(modalNhomHhMoi).val(draft.additional.groups || ['__ALL__']).trigger('change');
+                  else {modalNhomHhMoi.value=(draft.additional.groups || [''])[0];modalNhomHhMoi.dispatchEvent(new Event('change',{bubbles:true}));}
+                  const allowed=Array.from(modalMaHhMoi.options).map(o=>o.value),codes=(draft.additional.codes||[]).filter(c=>allowed.includes(c));
+                  if (codes.length !== (draft.additional.codes || []).length) throw new Error('Một số mã hư hỏng bổ sung không còn được phép chọn. Nội dung gốc vẫn được giữ.');
+                  if (typeof $.fn.select2 !== 'undefined') $(modalMaHhMoi).val(codes).trigger('change');
+                  else Array.from(modalMaHhMoi.options).forEach(o=>o.selected=codes.includes(o.value));
+                  renderModalDamageDescriptions();
+                  modalDynamicMoTaHHFields.querySelectorAll('.modal-mo-ta-hh-input').forEach(input=>input.value=(draft.additional.descriptions || {})[input.dataset.mahh] || '');
+                }
+              },draftOwner);
 
             } catch (error) {
               debugLog('StartRepair.html: Lỗi khi tải dữ liệu ban đầu từ server: ' + error.message, 'error', 'startMessage');
               showMessage(startMessageDiv.id, 'Lỗi khi tải dữ liệu ban đầu: ' + error.message, 'error');
+              if (options.propagateError) throw error;
             }
         };  
               
@@ -1616,34 +2214,29 @@
         ngayGioBDInput.onchange = () => {
             if (loaiSCSelect.value === 'Sửa chữa có kế hoạch') calculatePlannedDuration();
             saveStartDraft();
+            updateStartElapsedPreview();
         };
+        ngayGioBDInput.addEventListener('input', updateStartElapsedPreview);
         [hdTruocSCInput, ngayKHBD_SCInput, ngayKH_KT_SCInput, tongTGDuKien_SCInput].forEach(input => {
             input.addEventListener('input', saveStartDraft);
             input.addEventListener('change', saveStartDraft);
         });
         dynamicMoTaHHFieldsDiv.addEventListener('input', saveStartDraft);
+        modalDynamicMoTaHHFields.addEventListener('input',saveStartDraft);
+        $(modalMaHhMoi).off('change.recoverableDraft').on('change.recoverableDraft',()=>setTimeout(saveStartDraft,0));
+        ghiNhanKetThucStart.addEventListener('change', () => {
+            syncStartCompletionMode();
+            saveStartDraft();
+        });
+        ngayGioHTStartInput.addEventListener('input', saveStartDraft);
+        ngayGioHTStartInput.addEventListener('change', saveStartDraft);
+        ngayGioHTStartInput.addEventListener('input', updateStartElapsedPreview);
+        ngayGioHTStartInput.addEventListener('change', updateStartElapsedPreview);
+        ketQuaSCStartInput.addEventListener('input', saveStartDraft);
         $(nhomHHStartSelect).off('change.startDraft').on('change.startDraft', saveStartDraft);
         $(maHHRefStartSelect).off('change.startDraft').on('change.startDraft', () => setTimeout(saveStartDraft, 0));
         // Gán sự kiện click cho nút "Ghi nhận Bắt đầu"
         submitStartRepairBtn.onclick = handleSubmitStartRepair;
-        if (startAddDamageBtn) {
-            startAddDamageBtn.onclick = () => {
-                if (!lastCreatedMaPt) return;
-                suppressedAdditionalModalMaPt = '';
-                suppressedAdditionalModalUntil = 0;
-                maPtSelect.value = lastCreatedMaPt;
-                if (typeof $.fn.select2 !== 'undefined') $('#maPt').val(lastCreatedMaPt);
-                filterDamageTypes();
-                scheduleStatusCheck({ allowAdditionalModal: true });
-            };
-        }
-        if (startGoEndBtn) {
-            startGoEndBtn.onclick = () => {
-                if (typeof window.requestNavigate === 'function') window.requestNavigate('EndRepair');
-                else if (typeof window.navigateTo === 'function') window.navigateTo('EndRepair');
-            };
-        }
-                       
         // PHỤC HỒI: Gán sự kiện cho Modal Bổ sung
         closeAdditionalModalBtn.onclick = (event) => {
             if (event) {
@@ -1654,6 +2247,7 @@
         }; 
         cancelAdditionalRepairBtn.onclick = resetAdditionalModal; 
         modalNhomHhMoi.onchange = filterDamageTypesForModalGroup;
+        if (typeof $.fn.select2 === 'undefined') modalMaHhMoi.onchange = renderModalDamageDescriptions;
         submitAdditionalRepairBtn.onclick = handleSubmitAdditionalRepair;
         document.querySelectorAll('.operator-shortcut-btn[data-target-view]').forEach(button => {
             button.addEventListener('click', () => {
@@ -1666,6 +2260,19 @@
                 }
             });
         });
+        window.registerDataSyncRefreshHandler?.('StartRepair', async () => {
+            if (!startMessageDiv.isConnected) return null;
+            const hasDraftText = Array.from(document.querySelectorAll('.start-repair-page .moTaHH-input'))
+              .some(input => String(input.value || '').trim());
+            const modalOpen = additionalRepairModal && !additionalRepairModal.classList.contains('hidden');
+            if (isSubmittingStartRepair || hasDraftText || modalOpen) {
+              showMessage(startMessageDiv.id, 'Dữ liệu sửa chữa đã thay đổi ở trình duyệt khác. Nội dung đang nhập được giữ nguyên; hãy tải lại sau khi lưu hoặc hủy.', 'warn');
+              return null;
+            }
+            await loadInitialData({ propagateError: true });
+            return true;
+        });
+
         // Tải dữ liệu ban đầu
         syncRepairTypeOptionsByRole();
         loadInitialData();

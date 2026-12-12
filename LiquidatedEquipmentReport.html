@@ -146,18 +146,19 @@
     }
 </style>
 
-<div class="container">
+<div class="container qlbt-fixed-report-page" id="liquidatedEquipmentReportRoot">
     <div class="page-header-wrapper qlbt-sticky-page-header">
         <h2 class="section-header mb-0">Phương tiện thanh lý / chuyển đơn vị</h2>
         <div id="liquidatedEquipmentMessage" class="message"></div>
     </div>
 
     <div id="liquidatedEquipmentSummary"></div>
-    <div id="liquidatedEquipmentList" class="table-responsive"></div>
+    <div id="liquidatedEquipmentList" class="table-responsive qlbt-report-results-table"></div>
 </div>
 
 <script>
     function initLiquidatedEquipmentReportPage() {
+        if (window.configureQlbtFixedReportPage) window.configureQlbtFixedReportPage(document.getElementById('liquidatedEquipmentReportRoot'));
         const msg = document.getElementById('liquidatedEquipmentMessage');
         const summary = document.getElementById('liquidatedEquipmentSummary');
         const list = document.getElementById('liquidatedEquipmentList');
@@ -306,14 +307,15 @@
             });
             list.innerHTML = html + '</tbody></table>';
             dataTableInstance = $('#liquidatedEquipmentTable').DataTable({
-                paging: true,
+                paging: false,
                 searching: true,
                 ordering: true,
                 order: [],
-                info: true,
+                info: false,
+                lengthChange: false,
                 responsive: true,
                 pageLength: 10,
-                dom: '<"top"f>rt<"bottom"lip>',
+                dom: '<"top"f>rt',
                 columnDefs: [{ targets: 0, searchable: false, orderable: false }],
                 drawCallback: function() {
                     const api = this.api();
@@ -324,6 +326,7 @@
                 },
                 language: DATA_TABLE_VI_LANGUAGE,
                 initComplete: function() {
+                    if (window.configureQlbtReportTable) window.configureQlbtReportTable(document.getElementById('liquidatedEquipmentTable'));
                     // Di chuyển ô tìm kiếm vào hàng Tóm tắt (cùng hàng với các thẻ)
                     const searchSlot = document.getElementById('liquidatedSearchSlot');
                     if (searchSlot) {
@@ -398,6 +401,13 @@
             }
         });
 
+        window.registerDataSyncRefreshHandler?.('LiquidatedEquipmentReport', async () => {
+            const search = dataTableInstance ? dataTableInstance.search() : '';
+            const page = dataTableInstance ? dataTableInstance.page() : 0;
+            await loadData();
+            if (dataTableInstance) dataTableInstance.search(search).page(page).draw(false);
+            return true;
+        });
         loadData();
     }
     registerViewInit('LiquidatedEquipmentReport', initLiquidatedEquipmentReportPage);

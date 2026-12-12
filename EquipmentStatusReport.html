@@ -238,8 +238,8 @@
         <div class="mb-3">
             <label for="statusExportFormatSelect" class="form-label">Định dạng xuất:</label>
             <select id="statusExportFormatSelect" class="form-select">
-                <option value="csv">CSV (.csv) - Nhanh</option>
-                <option value="xlsx">Excel (.xlsx) - Tùy chọn</option>
+                <option value="xlsx">Excel (.xlsx) - Mặc định</option>
+                <option value="csv">CSV (.csv)</option>
             </select>
         </div>
         <div class="modal-buttons d-flex justify-content-end gap-2">
@@ -250,6 +250,8 @@
 </div>
 
 <script>
+function reportDataEscape_(value) { return String(value==null?'':value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
     function initEquipmentStatusReportPage() {
         const repairTypeLabel = typeof window.formatRepairTypeLabel === 'function'
             ? window.formatRepairTypeLabel
@@ -376,10 +378,10 @@
                         reportData.activeReserve.forEach((row, index) => {
                             tablesHtml += `<tr>
                                 <td>${index + 1}</td>
-                                <td><strong>${row.maPt}</strong></td>
-                                <td>${row.tenPt}</td>
-                                <td>${row.nhomPt}</td>
-                                <td><span class="badge bg-success">${row.trangThai}</span></td>
+                                <td><strong>${reportDataEscape_(row.maPt)}</strong></td>
+                                <td>${reportDataEscape_(row.tenPt)}</td>
+                                <td>${reportDataEscape_(row.nhomPt)}</td>
+                                <td><span class="badge bg-success">${reportDataEscape_(row.trangThai)}</span></td>
                             </tr>`;
                         });
                         tablesHtml += '</tbody></table></div>';
@@ -404,13 +406,13 @@
                         reportData.repairing.forEach((row, index) => {
                             tablesHtml += `<tr>
                                 <td>${index + 1}</td>
-                                <td><strong>${row.maPt}</strong></td>
+                                <td><strong>${reportDataEscape_(row.maPt)}</strong></td>
                                 <td>${repairTypeLabel(row.loaiSC)}</td>
-                                <td>${row.maHh || ''}</td>
-                                <td>${row.moTaHh}</td>
+                                <td>${reportDataEscape_(row.maHh || '')}</td>
+                                <td>${reportDataEscape_(row.moTaHh)}</td>
                                 <td>${row.tgBdSc ? formatDisplayDateTime(row.tgBdSc) : ''}</td>
-                                <td><span class="badge bg-primary">${row.trangThai}</span></td>
-                                <td>${row.nguoiBc || ''}</td>
+                                <td><span class="badge bg-primary">${reportDataEscape_(row.trangThai)}</span></td>
+                                <td>${reportDataEscape_(row.nguoiBc || '')}</td>
                             </tr>`;
                         });
                         tablesHtml += '</tbody></table></div>';
@@ -432,10 +434,10 @@
                         reportData.damaged.forEach((row, index) => {
                             tablesHtml += `<tr>
                                 <td>${index + 1}</td>
-                                <td><strong>${row.maPt}</strong></td>
-                                <td>${row.tenPt}</td>
-                                <td>${row.nhomPt}</td>
-                                <td><span class="badge bg-danger">${row.trangThai}</span></td>
+                                <td><strong>${reportDataEscape_(row.maPt)}</strong></td>
+                                <td>${reportDataEscape_(row.tenPt)}</td>
+                                <td>${reportDataEscape_(row.nhomPt)}</td>
+                                <td><span class="badge bg-danger">${reportDataEscape_(row.trangThai)}</span></td>
                             </tr>`;
                         });
                         tablesHtml += '</tbody></table></div>';
@@ -496,7 +498,7 @@
         const openStatusExportModal = () => {
             const reportType = reportTypeSelect.value;
             statusFileNameInput.value = `StatusReport_${reportType}_${new Date().toISOString().split('T')[0]}`;
-            statusExportFormatSelect.value = 'csv';
+            statusExportFormatSelect.value = 'xlsx';
             showMessage(statusExportModalMessage.id, '', '');
             statusExportModal.classList.remove('hidden');
         };
@@ -504,7 +506,7 @@
         const confirmStatusExport = async () => {
             const reportType = reportTypeSelect.value;
             const nhomPtFilter = nhomPtFilterSelect.value;
-            const exportFormat = (statusExportFormatSelect.value || 'csv').toLowerCase();
+            const exportFormat = (statusExportFormatSelect.value || 'xlsx').toLowerCase();
             const fileName = (statusFileNameInput.value || '').trim() || `StatusReport_${reportType}_${new Date().toISOString().split('T')[0]}`;
             const loadingText = exportFormat === 'csv' ? 'Đang xuất file CSV...' : 'Đang xuất file Excel...';
 
@@ -529,6 +531,11 @@
 
         reportTypeSelect.onchange = toggleFiltersAndButton;
         generateStatusReportBtn.onclick = generateStatusReport;
+        window.registerDataSyncRefreshHandler?.('EquipmentStatusReport', async () => {
+            if (!reportTypeSelect.value) return true;
+            await generateStatusReport();
+            return true;
+        });
         exportStatusReportBtn.onclick = openStatusExportModal;
         if (confirmStatusExportBtn) confirmStatusExportBtn.onclick = confirmStatusExport;
         if (closeStatusExportModalBtn) closeStatusExportModalBtn.onclick = closeStatusExportModal;

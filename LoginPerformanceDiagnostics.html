@@ -1,0 +1,710 @@
+<div class="container login-performance-page">
+    <style>
+        .login-performance-page .page-head {
+            display: grid;
+            grid-template-columns: minmax(220px, auto) minmax(0, 1fr);
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 14px;
+        }
+        .login-performance-page .page-head .message {
+            margin: 0;
+            padding: 0;
+            border: 0;
+            background: none;
+            font-size: 12px;
+            font-style: italic;
+            text-align: right;
+        }
+        .login-performance-page .measure-card {
+            border-left: 4px solid #0d6efd;
+        }
+        .login-performance-page .checklist-measure-card {
+            border-left: 4px solid #fd7e14;
+        }
+        .login-performance-page .report-measure-card {
+            border-left: 4px solid #198754;
+        }
+        .login-performance-page .measure-note {
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.55;
+            margin-bottom: 12px;
+        }
+        .login-performance-page .measure-count {
+            color: #0f5132;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .login-performance-page .measure-table-wrap {
+            max-height: 420px;
+            overflow: auto;
+            border: 1px solid #d9e2ec;
+            border-radius: 6px;
+        }
+        .login-performance-page table { margin-bottom: 0; font-size: 13px; }
+        .login-performance-page thead th {
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            background: #e8f1ff;
+            text-align: center;
+            white-space: nowrap;
+        }
+        .login-performance-page td { vertical-align: middle; }
+        .login-performance-page td.measure-number { text-align: right; white-space: nowrap; }
+        .login-performance-page .checklist-actions { display:flex; flex-wrap:wrap; gap:8px; }
+        .login-performance-page .checklist-actions .btn { min-height:34px; font-size:13px; }
+        .login-performance-page .mode-summary { white-space:nowrap; font-size:12px; }
+        .login-performance-page .report-measure-controls {
+            display: grid;
+            grid-template-columns: minmax(160px, 220px) minmax(160px, 220px) minmax(0, 1fr);
+            gap: 10px;
+            align-items: end;
+        }
+        .login-performance-page .report-measure-actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; }
+        .login-performance-page .report-measure-controls label { font-size:13px; font-weight:600; color:#4b5563; }
+        .login-performance-page .report-measure-controls .form-control { min-height:34px; font-size:13px; }
+        .login-performance-page .cache-size-warning { color:#9a6700; font-weight:600; }
+        .login-performance-page .cache-size-error { color:#b42318; font-weight:600; }
+        @media (max-width: 680px) {
+            .login-performance-page .page-head { grid-template-columns: 1fr; gap: 6px; }
+            .login-performance-page .page-head .message { text-align: left; }
+            .login-performance-page .report-measure-controls { grid-template-columns: 1fr; }
+            .login-performance-page .report-measure-actions { justify-content:flex-start; }
+        }
+    </style>
+
+    <div class="page-head">
+        <h2 class="section-header mb-0">Đo tốc độ đăng nhập, Checklist &amp; Báo cáo</h2>
+        <div id="loginPerformanceMessage" class="message"></div>
+    </div>
+
+    <div class="card shadow-sm measure-card mb-3">
+        <div class="card-body">
+            <h3 class="h5">Đo thao tác SC, BD, Đặc tính &amp; Tồn đọng PT</h3>
+            <p class="measure-note">Mặc định tắt. Bật đo rồi sử dụng chức năng bình thường; quay lại đây để xem. Chỉ ghi tối đa 100 lượt RPC trong bộ nhớ tab, không tự gọi máy chủ, không ghi sheet hoặc tạo trigger. RPC là thời gian chờ máy chủ và mạng, chưa bao gồm dựng giao diện/làm mới sau lưu. Tải lại tab sẽ mất kết quả.</p>
+            <div class="checklist-actions mb-2">
+                <button id="operationPerfToggle" type="button" class="btn btn-outline-primary btn-sm">Bật đo thao tác</button>
+                <button id="operationPerfRefresh" type="button" class="btn btn-outline-secondary btn-sm">Xem kết quả</button>
+                <button id="operationPerfCopy" type="button" class="btn btn-outline-success btn-sm">Sao chép kết quả</button>
+                <button id="operationPerfClear" type="button" class="btn btn-outline-secondary btn-sm">Xóa kết quả đo</button>
+            </div>
+            <div id="operationPerfCount" class="measure-count mb-2"></div>
+            <p id="operationPerfSummary" class="measure-note"></p>
+            <div class="measure-table-wrap"><table class="table table-striped table-bordered"><thead><tr><th>Thời điểm</th><th>Chức năng</th><th>Thao tác</th><th>Chờ RPC<br>(ms)</th><th>Kết quả</th><th>Số đo máy chủ<br>(nếu có)</th></tr></thead><tbody id="operationPerfRows"></tbody></table></div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm measure-card">
+        <div class="card-body">
+            <div class="measure-note">
+                Hệ thống lưu tối đa 10 lần đăng nhập gần nhất trong phiên trình duyệt này. Việc đo không ghi vào Google Sheet và không tạo thêm lượt gọi máy chủ.
+            </div>
+            <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap mb-3">
+                <div id="loginPerformanceCount" class="measure-count">Chưa có kết quả đo.</div>
+                <button type="button" class="btn btn-primary btn-sm" id="copyLoginPerformanceBtn" disabled>
+                    <i class="fas fa-copy me-1"></i> Sao chép kết quả đo
+                </button>
+            </div>
+            <div class="measure-table-wrap qlbt-scroll-table">
+                <table class="table table-sm table-bordered table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Lần đo</th>
+                            <th>Thời điểm</th>
+                            <th>Đăng nhập API</th>
+                            <th>Màn hình đầu</th>
+                            <th>Dashboard chính</th>
+                            <th>Dashboard đầy đủ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="loginPerformanceRows">
+                        <tr><td colspan="6" class="text-center text-muted py-3">Chưa có dữ liệu.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm checklist-measure-card mt-3">
+        <div class="card-body">
+            <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap mb-2">
+                <h3 class="h6 mb-0 text-primary">Đo tốc độ Checklist</h3>
+                <div class="checklist-actions">
+                    <button type="button" class="btn btn-outline-primary btn-sm" data-checklist-measure="abnormal">
+                        <i class="fas fa-clipboard-check me-1"></i>Bất thường hôm nay
+                    </button>
+                    <button type="button" class="btn btn-outline-primary btn-sm" data-checklist-measure="hours">
+                        <i class="fas fa-clock me-1"></i>Giờ HĐ hôm nay
+                    </button>
+                    <button type="button" class="btn btn-outline-warning btn-sm" data-checklist-measure="auto">
+                        <i class="fas fa-sync-alt me-1"></i>Auto Import thực tế
+                    </button>
+                </div>
+            </div>
+            <div class="measure-note">
+                Đo đúng luồng đang sử dụng và lưu tối đa 10 kết quả trong phiên trình duyệt. Hai báo cáo chỉ đọc; Auto Import là lần chạy thật và có thể cập nhật LS_GIO_HD.
+            </div>
+            <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap mb-3">
+                <div id="checklistPerformanceCount" class="measure-count">Chưa có kết quả đo Checklist.</div>
+                <button type="button" class="btn btn-primary btn-sm" id="copyChecklistPerformanceBtn" disabled>
+                    <i class="fas fa-copy me-1"></i>Sao chép kết quả Checklist
+                </button>
+            </div>
+            <div class="measure-table-wrap qlbt-scroll-table">
+                <table class="table table-sm table-bordered table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Lần đo</th>
+                            <th>Luồng</th>
+                            <th>Thời điểm</th>
+                            <th>Tổng chờ</th>
+                            <th>Máy chủ</th>
+                            <th>Đọc file</th>
+                            <th>Xử lý nội bộ</th>
+                            <th>Ghi LS_GIO_HD</th>
+                            <th>Chế độ đọc</th>
+                            <th>File chậm nhất</th>
+                            <th>Kết quả</th>
+                        </tr>
+                    </thead>
+                    <tbody id="checklistPerformanceRows">
+                        <tr><td colspan="11" class="text-center text-muted py-3">Chưa có dữ liệu.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm report-measure-card mt-3">
+        <div class="card-body">
+            <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap mb-2">
+                <h3 class="h6 mb-0 text-primary">Đo tốc độ Báo cáo, Phân tích &amp; Cache</h3>
+                <div id="reportPerformanceCount" class="measure-count">Chưa có mốc đo.</div>
+            </div>
+            <div class="measure-note">
+                Mỗi nội dung được đo một lần bỏ qua cache đọc và một lần dùng cache vừa tạo; tối đa 5 mốc được giữ trong phiên trình duyệt để so sánh trước–sau. Công cụ chỉ đọc dữ liệu, không xóa cache dùng chung, không ghi Google Sheet và không tạo file trên Drive.
+            </div>
+            <div class="report-measure-controls mb-3">
+                <label>Từ ngày
+                    <input type="date" class="form-control" id="reportPerformanceStartDate">
+                </label>
+                <label>Đến ngày
+                    <input type="date" class="form-control" id="reportPerformanceEndDate">
+                </label>
+                <div class="report-measure-actions">
+                    <button type="button" class="btn btn-outline-success btn-sm" id="runReportPerformanceBtn">
+                        <i class="fas fa-stopwatch me-1"></i>Đo toàn bộ
+                    </button>
+                    <button type="button" class="btn btn-primary btn-sm" id="copyReportPerformanceBtn" disabled>
+                        <i class="fas fa-copy me-1"></i>Sao chép mốc đo
+                    </button>
+                </div>
+            </div>
+            <div class="measure-table-wrap qlbt-scroll-table">
+                <table class="table table-sm table-bordered table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>STT</th>
+                            <th>Chức năng</th>
+                            <th>Loại</th>
+                            <th>Lần đầu</th>
+                            <th>Có cache</th>
+                            <th>Đọc nguồn</th>
+                            <th>Xử lý</th>
+                            <th>Dữ liệu trả về</th>
+                            <th>Cache lớn nhất</th>
+                            <th>Đối chiếu</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reportPerformanceRows">
+                        <tr><td colspan="10" class="text-center text-muted py-3">Chưa có dữ liệu.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function initLoginPerformanceDiagnosticsPage() {
+        const messageId = 'loginPerformanceMessage';
+        const countEl = document.getElementById('loginPerformanceCount');
+        const rowsEl = document.getElementById('loginPerformanceRows');
+        const copyBtn = document.getElementById('copyLoginPerformanceBtn');
+        const checklistCountEl = document.getElementById('checklistPerformanceCount');
+        const checklistRowsEl = document.getElementById('checklistPerformanceRows');
+        const copyChecklistBtn = document.getElementById('copyChecklistPerformanceBtn');
+        const checklistButtons = Array.from(document.querySelectorAll('[data-checklist-measure]'));
+        const checklistStorageKey = 'QLBT_CHECKLIST_PERFORMANCE_HISTORY_V1';
+        const checklistHistoryLimit = 10;
+        const reportPerformanceStartDate = document.getElementById('reportPerformanceStartDate');
+        const reportPerformanceEndDate = document.getElementById('reportPerformanceEndDate');
+        const reportPerformanceRows = document.getElementById('reportPerformanceRows');
+        const reportPerformanceCount = document.getElementById('reportPerformanceCount');
+        const runReportPerformanceBtn = document.getElementById('runReportPerformanceBtn');
+        const copyReportPerformanceBtn = document.getElementById('copyReportPerformanceBtn');
+        const reportPerformanceStorageKey = 'QLBT_REPORT_PERFORMANCE_BASELINE_V2';
+        const reportPerformanceCases = [
+            ['breakdownGenerate', 'Thời gian sửa chữa', 'Tạo báo cáo'],
+            ['plannedGenerate', 'Sửa chữa kế hoạch', 'Tạo báo cáo'],
+            ['equipmentStatusGenerate', 'Tình trạng phương tiện', 'Tạo báo cáo'],
+            ['equipmentHoursGenerate', 'Giờ hoạt động phương tiện', 'Tạo báo cáo'],
+            ['auditGenerate', 'Nhật ký hoạt động', 'Tạo báo cáo'],
+            ['generalStatsGenerate', 'Thống kê tổng hợp', 'Phân tích'],
+            ['recurrentGenerate', 'Hư hỏng lặp lại', 'Phân tích'],
+            ['performanceGenerate', 'Hiệu suất phương tiện', 'Phân tích'],
+            ['maintenanceGenerate', 'Hiệu quả sửa chữa', 'Phân tích'],
+            ['trendGenerate', 'Xu hướng 6 tháng', 'Phân tích'],
+            ['breakdownExport', 'Xuất thời gian sửa chữa', 'Xuất file'],
+            ['performanceExport', 'Xuất hiệu suất phương tiện', 'Xuất file'],
+            ['equipmentStatusExport', 'Xuất tình trạng phương tiện', 'Xuất file'],
+            ['equipmentHoursExport', 'Xuất giờ hoạt động', 'Xuất file'],
+            ['auditExport', 'Xuất nhật ký hoạt động', 'Xuất file']
+        ];
+        let diagnosticMessageTimer = null;
+
+        const showDiagnosticMessage = (text, type, keepVisible) => {
+            if (diagnosticMessageTimer) clearTimeout(diagnosticMessageTimer);
+            showMessage(messageId, text, type);
+            if (!keepVisible && type !== 'error') {
+                diagnosticMessageTimer = setTimeout(() => showMessage(messageId, '', ''), 5000);
+            }
+        };
+
+        const escapeHtml = value => String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+
+        const markMs = (record, name) => {
+            const mark = (record.marks || []).find(item => item.name === name);
+            return mark && Number.isFinite(Number(mark.deltaMs)) ? Math.round(Number(mark.deltaMs)) + ' ms' : '—';
+        };
+
+        const displayTime = value => {
+            const date = new Date(value);
+            return Number.isNaN(date.getTime()) ? '—' : window.formatDisplayDateTime(date);
+        };
+        const renderOperationPerformance = () => {
+            const snapshot = typeof window.getOperationPerformance === 'function' ? window.getOperationPerformance() : {enabled:false,rows:[]};
+            document.getElementById('operationPerfToggle').textContent = snapshot.enabled ? 'Tắt đo thao tác' : 'Bật đo thao tác';
+            document.getElementById('operationPerfCount').textContent = (snapshot.enabled?'Đang bật':'Đang tắt') + ' · ' + snapshot.rows.length + '/100 lượt RPC. Không có thao tác chạy thử tự động.';
+            document.getElementById('operationPerfRows').innerHTML = snapshot.rows.slice().reverse().map(row=>`<tr><td>${escapeHtml(displayTime(row.capturedAt))}</td><td>${escapeHtml(row.module)}</td><td>${escapeHtml(row.action)}</td><td class="measure-number">${row.rpcMs}</td><td>${escapeHtml(row.status)}</td><td>${escapeHtml(Object.entries(row.server||{}).map(([key,value])=>key+'='+value+' ms').join('; ')||'—')}</td></tr>`).join('');
+            const groups = {};
+            snapshot.rows.filter(row=>row.status==='RPC hoàn tất').forEach(row=>{(groups[row.action]||(groups[row.action]=[])).push(row.rpcMs);});
+            document.getElementById('operationPerfSummary').textContent = Object.entries(groups).map(([label,values])=>{
+                values.sort((a,b)=>a-b);const n=values.length,median=n%2?values[(n-1)/2]:(values[n/2-1]+values[n/2])/2;
+                return label+': n='+n+', trung vị='+median+' ms, P95='+values[Math.max(0,Math.ceil(n*.95)-1)]+' ms';
+            }).join(' | ') || 'Chưa có lượt RPC hoàn tất để tổng hợp.';
+            document.getElementById('operationPerfSummary').textContent += ' · P95 với ít mẫu chỉ có tính tham khảo.';
+            document.getElementById('operationPerfCopy').disabled = snapshot.rows.length===0;
+        };
+        document.getElementById('operationPerfToggle').onclick=()=>{
+            if(typeof window.setOperationPerformanceEnabled!=='function')return showDiagnosticMessage('Cần tải lại app để dùng bộ đo mới.','error');
+            window.setOperationPerformanceEnabled(!window.getOperationPerformance().enabled);renderOperationPerformance();
+        };
+        document.getElementById('operationPerfRefresh').onclick=renderOperationPerformance;
+        document.getElementById('operationPerfClear').onclick=()=>{window.clearOperationPerformance?.();renderOperationPerformance();};
+        document.getElementById('operationPerfCopy').onclick=async()=>{
+            try{await navigator.clipboard.writeText(JSON.stringify(window.getOperationPerformance(),null,2));showDiagnosticMessage('Đã sao chép kết quả đo thao tác.','success');}
+            catch(error){showDiagnosticMessage('Trình duyệt không cho sao chép. Hãy cấp quyền clipboard rồi thử lại.','error');}
+        };
+        renderOperationPerformance();
+
+        const history = typeof window.getLoginPerformanceDiagnostics === 'function'
+            ? window.getLoginPerformanceDiagnostics()
+            : [];
+
+        countEl.textContent = history.length > 0
+            ? `Đã lưu ${history.length}/10 lần đo gần nhất.`
+            : 'Chưa có kết quả đo. Hãy đăng xuất và đăng nhập lại.';
+        copyBtn.disabled = history.length === 0;
+        rowsEl.innerHTML = history.length === 0
+            ? '<tr><td colspan="6" class="text-center text-muted py-3">Chưa có dữ liệu.</td></tr>'
+            : history.map((record, index) => `
+                <tr>
+                    <td class="text-center">${index + 1}</td>
+                    <td>${escapeHtml(displayTime(record.startedAtIso))}</td>
+                    <td class="measure-number">${escapeHtml(markMs(record, 'login_api_success'))}</td>
+                    <td class="measure-number">${escapeHtml(markMs(record, 'first_view_ready'))}</td>
+                    <td class="measure-number">${escapeHtml(markMs(record, 'dashboard_core_ready'))}</td>
+                    <td class="measure-number">${escapeHtml(markMs(record, 'dashboard_full_ready'))}</td>
+                </tr>`).join('');
+
+        copyBtn.onclick = async () => {
+            copyBtn.disabled = true;
+            try {
+                const count = await window.copyLoginPerformanceDiagnostics();
+                showDiagnosticMessage(`Đã sao chép ${count} lần đo. Bạn có thể dán trực tiếp vào cuộc trò chuyện.`, 'success');
+            } catch (error) {
+                showDiagnosticMessage(error && error.message ? error.message : 'Không sao chép được kết quả đo.', 'error');
+            } finally {
+                copyBtn.disabled = history.length === 0;
+            }
+        };
+
+        const readChecklistHistory = () => {
+            try {
+                const parsed = JSON.parse(sessionStorage.getItem(checklistStorageKey) || '[]');
+                return Array.isArray(parsed) ? parsed.slice(0, checklistHistoryLimit) : [];
+            } catch (error) {
+                return [];
+            }
+        };
+        const writeChecklistHistory = records => {
+            const normalized = (records || []).slice(0, checklistHistoryLimit);
+            sessionStorage.setItem(checklistStorageKey, JSON.stringify(normalized));
+            return normalized;
+        };
+        const msText = value => Number.isFinite(Number(value)) ? `${Math.round(Number(value))} ms` : '—';
+        const flowLabel = flow => ({ abnormal: 'Bất thường', hours: 'Giờ HĐ hôm nay', auto: 'Auto Import' }[flow] || flow);
+        const localIsoDate = date => {
+            const pad = value => String(value).padStart(2, '0');
+            return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+        };
+        const localIsoDateTime = date => {
+            const pad = value => String(value).padStart(2, '0');
+            return `${localIsoDate(date)}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+        };
+        const summarizeFiles = response => {
+            const diagnostics = response && response.diagnostics || {};
+            const files = Array.isArray(diagnostics.fileStatus)
+                ? diagnostics.fileStatus
+                : (Array.isArray(response && response.fileStatus) ? response.fileStatus : []);
+            const technical = files.filter(item => item.mode === 'TECHNICAL_STATE').length;
+            const recheck = files.filter(item => item.mode === 'RAW_ISSUE_RECHECK').length;
+            const raw = files.filter(item => item.mode !== 'TECHNICAL_STATE' && item.mode !== 'RAW_ISSUE_RECHECK').length;
+            const failed = files.filter(item => item.success === false || (Array.isArray(item.errors) && item.errors.length > 0)).length;
+            const slowest = files.slice().sort((a, b) => Number(b.durationMs || 0) - Number(a.durationMs || 0))[0] || null;
+            return {
+                count: files.length,
+                technical,
+                raw,
+                recheck,
+                failed,
+                slowest: slowest ? `${slowest.source || slowest.nhom || 'Không rõ'} · ${msText(slowest.durationMs)}` : '—',
+                details: files.map(item => ({
+                    source: item.source || item.nhom || item.loaiFile || 'Không rõ',
+                    mode: item.mode || '',
+                    durationMs: Number(item.durationMs || 0),
+                    fallbackUsed: !!item.fallbackUsed,
+                    success: item.success !== false && !(Array.isArray(item.errors) && item.errors.length),
+                    errors: Array.isArray(item.errors) ? item.errors.slice() : []
+                }))
+            };
+        };
+        const renderChecklistHistory = () => {
+            const records = readChecklistHistory();
+            checklistCountEl.textContent = records.length
+                ? `Đã lưu ${records.length}/${checklistHistoryLimit} kết quả đo gần nhất.`
+                : 'Chưa có kết quả đo Checklist.';
+            copyChecklistBtn.disabled = records.length === 0;
+            checklistRowsEl.innerHTML = records.length === 0
+                ? '<tr><td colspan="11" class="text-center text-muted py-3">Chưa có dữ liệu.</td></tr>'
+                : records.map((record, index) => `
+                    <tr>
+                        <td class="text-center">${index + 1}</td>
+                        <td>${escapeHtml(flowLabel(record.flow))}</td>
+                        <td>${escapeHtml(displayTime(record.measuredAt))}</td>
+                        <td class="measure-number">${escapeHtml(msText(record.clientMs))}</td>
+                        <td class="measure-number">${escapeHtml(msText(record.serverMs))}</td>
+                        <td class="measure-number">${escapeHtml(msText(record.fileReadMs))}</td>
+                        <td class="measure-number" title="Phần thời gian máy chủ ngoài khóa, đọc file Checklist và ghi LS_GIO_HD.">${escapeHtml(msText(record.processingMs != null ? record.processingMs : record.otherMs))}</td>
+                        <td class="measure-number">${escapeHtml(msText(record.writeMs))}</td>
+                        <td class="mode-summary" title="Kỹ thuật: ${record.technicalFiles || 0}; dữ liệu gốc: ${record.rawFiles || 0}; đối chiếu lỗi cũ: ${record.recheckFiles || 0}">KT ${record.technicalFiles || 0} · Gốc ${record.rawFiles || 0} · Cũ ${record.recheckFiles || 0}</td>
+                        <td>${escapeHtml(record.slowestFile || '—')}</td>
+                        <td class="${record.success ? 'text-success' : 'text-danger'}">${escapeHtml(record.status || (record.success ? 'Thành công' : 'Lỗi'))}</td>
+                    </tr>`).join('');
+        };
+        const setChecklistLoading = activeButton => {
+            checklistButtons.forEach(button => {
+                button.disabled = !!activeButton;
+                if (!button.dataset.defaultHtml) button.dataset.defaultHtml = button.innerHTML;
+                button.innerHTML = button === activeButton
+                    ? '<span class="spinner-border spinner-border-sm me-1"></span>Đang đo...'
+                    : button.dataset.defaultHtml;
+            });
+        };
+        const measureChecklistFlow = async flow => {
+            if (flow === 'auto' && !confirm('Đây là lần chạy Auto Import thực tế và có thể cập nhật LS_GIO_HD. Bạn có muốn tiếp tục đo?')) return;
+            const button = checklistButtons.find(item => item.dataset.checklistMeasure === flow);
+            setChecklistLoading(button);
+            showDiagnosticMessage(`Đang đo ${flowLabel(flow)}...`, 'info', true);
+            const startedAt = window.performance && typeof window.performance.now === 'function'
+                ? window.performance.now()
+                : Date.now();
+            let response = null;
+            let failure = null;
+            try {
+                const now = new Date();
+                const today = localIsoDate(now);
+                if (flow === 'abnormal') {
+                    response = await window.googleScriptRunPromise('getChecklistAbnormalReport', `${today}T00:00`, localIsoDateTime(now));
+                } else if (flow === 'hours') {
+                    response = await window.googleScriptRunPromise('getChecklistDailyHourReportRange', today, today, localIsoDateTime(now));
+                } else {
+                    response = await window.googleScriptRunPromise('runAutoImportNow');
+                }
+            } catch (error) {
+                failure = error;
+            }
+            const finishedAt = window.performance && typeof window.performance.now === 'function'
+                ? window.performance.now()
+                : Date.now();
+            const diagnostics = response && response.diagnostics || {};
+            const files = summarizeFiles(response || {});
+            const fileReadMs = diagnostics.fileReadMs != null ? diagnostics.fileReadMs : diagnostics.checklistReadMs;
+            const processingMs = diagnostics.serverMs != null && fileReadMs != null
+                ? Math.max(0, Number(diagnostics.serverMs) - Number(fileReadMs) - Number(diagnostics.lockMs || 0) - Number(diagnostics.writeMs || 0))
+                : null;
+            const record = {
+                flow,
+                measuredAt: new Date().toISOString(),
+                clientMs: Math.max(0, finishedAt - startedAt),
+                serverMs: diagnostics.serverMs,
+                fileReadMs,
+                processingMs,
+                otherMs: processingMs,
+                lockMs: diagnostics.lockMs,
+                writeMs: diagnostics.writeMs,
+                localDataReadMs: diagnostics.localDataReadMs,
+                validationMs: diagnostics.validationMs,
+                stateSaveMs: diagnostics.stateSaveMs,
+                missingCheckMs: diagnostics.missingCheckMs,
+                notificationMs: diagnostics.notificationMs,
+                unaccountedMs: diagnostics.unaccountedMs,
+                technicalFiles: files.technical,
+                rawFiles: files.raw,
+                recheckFiles: files.recheck,
+                failedFiles: files.failed,
+                slowestFile: files.slowest,
+                fileDetails: files.details,
+                success: !failure && (!response || response.success !== false),
+                status: failure ? (failure.message || String(failure)) : (files.failed ? `${files.failed} file lỗi` : 'Thành công')
+            };
+            writeChecklistHistory([record].concat(readChecklistHistory()));
+            renderChecklistHistory();
+            setChecklistLoading(null);
+            if (record.success) {
+                showDiagnosticMessage(`Đã đo ${flowLabel(flow)}: tổng chờ ${msText(record.clientMs)}.`, 'success');
+            } else {
+                showDiagnosticMessage(`Đo ${flowLabel(flow)} không thành công: ${record.status}`, 'error');
+            }
+        };
+        checklistButtons.forEach(button => {
+            button.onclick = () => measureChecklistFlow(button.dataset.checklistMeasure);
+        });
+        copyChecklistBtn.onclick = async () => {
+            const records = readChecklistHistory();
+            if (!records.length) return;
+            copyChecklistBtn.disabled = true;
+            try {
+                const payload = JSON.stringify({
+                    exportedAtIso: new Date().toISOString(),
+                    recordCount: records.length,
+                    records
+                }, null, 2);
+                let copied = false;
+                if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                    try {
+                        await navigator.clipboard.writeText(payload);
+                        copied = true;
+                    } catch (error) {}
+                }
+                if (!copied) {
+                    const textarea = document.createElement('textarea');
+                    textarea.value = payload;
+                    textarea.style.position = 'fixed';
+                    textarea.style.opacity = '0';
+                    document.body.appendChild(textarea);
+                    textarea.select();
+                    copied = document.execCommand('copy');
+                    textarea.remove();
+                }
+                if (!copied) throw new Error('Trình duyệt không cho phép sao chép tự động.');
+                showDiagnosticMessage(`Đã sao chép ${records.length} kết quả đo Checklist.`, 'success');
+            } catch (error) {
+                showDiagnosticMessage(error && error.message ? error.message : 'Không sao chép được kết quả đo Checklist.', 'error');
+            } finally {
+                copyChecklistBtn.disabled = records.length === 0;
+            }
+        };
+        renderChecklistHistory();
+
+        const formatBytes = value => {
+            const bytes = Number(value || 0);
+            if (bytes < 1024) return `${Math.round(bytes)} B`;
+            if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+            return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+        };
+        const readReportPerformanceHistory = () => {
+            try {
+                const parsed = JSON.parse(sessionStorage.getItem(reportPerformanceStorageKey) || 'null');
+                if (Array.isArray(parsed)) return parsed.filter(item => item && Array.isArray(item.results)).slice(0, 5);
+                return parsed && Array.isArray(parsed.results) ? [parsed] : [];
+            } catch (error) {
+                return [];
+            }
+        };
+        const readReportPerformanceBaseline = () => readReportPerformanceHistory()[0] || null;
+        const saveReportPerformanceBaseline = baseline => {
+            const history = readReportPerformanceHistory();
+            history.unshift(baseline);
+            sessionStorage.setItem(reportPerformanceStorageKey, JSON.stringify(history.slice(0, 5)));
+            return history.slice(0, 5);
+        };
+        const getLargestCacheItem = measurement => {
+            const items = []
+                .concat(measurement && measurement.cold && measurement.cold.cache && measurement.cold.cache.largestItems || [])
+                .concat(measurement && measurement.warm && measurement.warm.cache && measurement.warm.cache.largestItems || []);
+            return items.sort((a, b) => Number(b.bytes || 0) - Number(a.bytes || 0))[0] || null;
+        };
+        const cacheSizeClass = item => {
+            if (!item) return '';
+            if (item.status === 'Vượt giới hạn') return 'cache-size-error';
+            if (item.status === 'Gần giới hạn') return 'cache-size-warning';
+            return '';
+        };
+        const renderReportPerformance = baseline => {
+            const results = baseline && Array.isArray(baseline.results) ? baseline.results : [];
+            reportPerformanceCount.textContent = baseline
+                ? `Mốc ${displayTime(baseline.measuredAt)} · ${results.filter(item => item.success).length}/${reportPerformanceCases.length} nội dung.`
+                : 'Chưa có mốc đo.';
+            copyReportPerformanceBtn.disabled = !baseline;
+            reportPerformanceRows.innerHTML = results.length === 0
+                ? '<tr><td colspan="10" class="text-center text-muted py-3">Chưa có dữ liệu.</td></tr>'
+                : results.map((item, index) => {
+                    if (!item.success) {
+                        return `<tr>
+                            <td class="text-center">${index + 1}</td>
+                            <td>${escapeHtml(item.label)}</td>
+                            <td>${escapeHtml(item.kind)}</td>
+                            <td colspan="6" class="text-danger">${escapeHtml(item.error || 'Không đo được.')}</td>
+                            <td class="text-danger">Lỗi</td>
+                        </tr>`;
+                    }
+                    const largest = getLargestCacheItem(item);
+                    const largestText = largest ? `${largest.source} · ${formatBytes(largest.bytes)}` : '—';
+                    return `<tr>
+                        <td class="text-center">${index + 1}</td>
+                        <td>${escapeHtml(item.label)}</td>
+                        <td>${escapeHtml(item.kind)}</td>
+                        <td class="measure-number">${escapeHtml(msText(item.cold.totalMs))}</td>
+                        <td class="measure-number">${escapeHtml(msText(item.warm.totalMs))}</td>
+                        <td class="measure-number" title="Thời gian đọc Sheet/cache nguồn ở lượt đầu.">${escapeHtml(msText(item.cold.sourceReadMs))}</td>
+                        <td class="measure-number" title="Phần còn lại sau thời gian truy cập dữ liệu ở lượt đầu.">${escapeHtml(msText(item.cold.processingMs))}</td>
+                        <td class="measure-number">${escapeHtml(formatBytes(item.cold.payloadBytes))}</td>
+                        <td class="${cacheSizeClass(largest)}" title="${escapeHtml(largest ? largest.status : '')}">${escapeHtml(largestText)}</td>
+                        <td class="${item.resultStable ? 'text-success' : 'text-danger'}">${item.resultStable ? 'Khớp' : 'Cần kiểm tra'}</td>
+                    </tr>`;
+                }).join('');
+        };
+        const setReportPerformanceLoading = active => {
+            runReportPerformanceBtn.disabled = active;
+            copyReportPerformanceBtn.disabled = active || !readReportPerformanceBaseline();
+            reportPerformanceStartDate.disabled = active;
+            reportPerformanceEndDate.disabled = active;
+            if (!runReportPerformanceBtn.dataset.defaultHtml) runReportPerformanceBtn.dataset.defaultHtml = runReportPerformanceBtn.innerHTML;
+            runReportPerformanceBtn.innerHTML = active
+                ? '<span class="spinner-border spinner-border-sm me-1"></span>Đang đo...'
+                : runReportPerformanceBtn.dataset.defaultHtml;
+        };
+        const today = new Date();
+        const baselineStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 30);
+        reportPerformanceStartDate.value = localIsoDate(baselineStart);
+        reportPerformanceEndDate.value = localIsoDate(today);
+        const savedReportBaseline = readReportPerformanceBaseline();
+        if (savedReportBaseline && savedReportBaseline.range) {
+            reportPerformanceStartDate.value = savedReportBaseline.range.startDate || reportPerformanceStartDate.value;
+            reportPerformanceEndDate.value = savedReportBaseline.range.endDate || reportPerformanceEndDate.value;
+        }
+        renderReportPerformance(savedReportBaseline);
+
+        runReportPerformanceBtn.onclick = async () => {
+            const startDate = reportPerformanceStartDate.value;
+            const endDate = reportPerformanceEndDate.value;
+            if (!startDate || !endDate || startDate > endDate) {
+                showDiagnosticMessage('Khoảng ngày đo không hợp lệ. Hãy kiểm tra Từ ngày và Đến ngày.', 'error');
+                return;
+            }
+            const baseline = {
+                version: 'v7_phase4_final_tuning_20260922',
+                measuredAt: new Date().toISOString(),
+                range: { startDate, endDate, nhomPtFilter: '' },
+                results: []
+            };
+            setReportPerformanceLoading(true);
+            try {
+                for (let index = 0; index < reportPerformanceCases.length; index++) {
+                    const [key, label, kind] = reportPerformanceCases[index];
+                    showDiagnosticMessage(`Đang đo ${index + 1}/${reportPerformanceCases.length}: ${label}...`, 'info', true);
+                    try {
+                        const measurement = await window.googleScriptRunPromise('measureReportPerformanceCase', key, startDate, endDate, '');
+                        baseline.results.push(Object.assign({ success: true }, measurement));
+                    } catch (error) {
+                        baseline.results.push({
+                            key,
+                            label,
+                            kind,
+                            success: false,
+                            error: error && error.message ? error.message : String(error || 'Không đo được.')
+                        });
+                    }
+                    renderReportPerformance(baseline);
+                }
+                saveReportPerformanceBaseline(baseline);
+                renderReportPerformance(baseline);
+                const failedCount = baseline.results.filter(item => !item.success).length;
+                if (failedCount) {
+                    showDiagnosticMessage(`Đã hoàn tất mốc đo; có ${failedCount} nội dung chưa đo được.`, 'error');
+                } else {
+                    showDiagnosticMessage('Đã hoàn tất mốc đo Báo cáo, Phân tích và Cache.', 'success');
+                }
+            } finally {
+                setReportPerformanceLoading(false);
+            }
+        };
+        copyReportPerformanceBtn.onclick = async () => {
+            const baseline = readReportPerformanceBaseline();
+            if (!baseline) return;
+            copyReportPerformanceBtn.disabled = true;
+            try {
+                const history = readReportPerformanceHistory();
+                const payload = JSON.stringify({
+                    exportedAtIso: new Date().toISOString(),
+                    recordCount: history.length,
+                    records: history
+                }, null, 2);
+                let copied = false;
+                if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                    try {
+                        await navigator.clipboard.writeText(payload);
+                        copied = true;
+                    } catch (error) {}
+                }
+                if (!copied) {
+                    const textarea = document.createElement('textarea');
+                    textarea.value = payload;
+                    textarea.style.position = 'fixed';
+                    textarea.style.opacity = '0';
+                    document.body.appendChild(textarea);
+                    textarea.select();
+                    copied = document.execCommand('copy');
+                    textarea.remove();
+                }
+                if (!copied) throw new Error('Trình duyệt không cho phép sao chép tự động.');
+                showDiagnosticMessage('Đã sao chép mốc đo Báo cáo, Phân tích và Cache.', 'success');
+            } catch (error) {
+                showDiagnosticMessage(error && error.message ? error.message : 'Không sao chép được mốc đo.', 'error');
+            } finally {
+                copyReportPerformanceBtn.disabled = !readReportPerformanceBaseline();
+            }
+        };
+    }
+
+    registerViewInit('LoginPerformanceDiagnostics', initLoginPerformanceDiagnosticsPage);
+</script>
